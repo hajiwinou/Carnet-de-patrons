@@ -1,6 +1,23 @@
 (function() {
   'use strict';
 
+  /* ---- Jalon 8.2 : le thème Bliss est le seul rendu (le repli ?bliss=0 est retiré). ---- */
+  try { localStorage.removeItem('wp_bliss_preview'); } catch (e) {}
+  { ['theme/tokens.css', 'theme/fonts.css', 'theme/components.css'].forEach(function(h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }); document.body.classList.add('bliss-preview'); document.documentElement.setAttribute('data-theme', 'bliss'); }
+  var DZ_MAP = { btn: 'dos-btn', primary: 'dos-btn--primary', danger: 'dos-btn--danger', small: '', grow: 'dos-grow', 'in': 'dos-input', sub: 'dos-muted', n: 'dos-muted', fl: 'dos-stack', stack: 'dos-col', chip: 'dos-tag', mute: '', num: '',
+    'timer-big': 'dos-timer', ro: 'dos-readonly', toggle: 'dos-check', star: 'dos-star', stars: 'dos-stars', rrow: 'dos-ratingrow', rl: 'dos-ratinglabel', pjst: 'dos-statgrid', cvtile: 'dos-cvtile', cvck: 'dos-cvck', cvrow: 'dos-cvrow', cvgrp: 'dos-cvgrp', on: 'dos-on', 'icon-btn': 'dos-btn dos-btn--icon', ccbtn: 'dos-btn dos-colorbtn', cdot: 'dos-cdot', none: 'dos-none', cgrid: 'dos-cgrid', cswatch: 'dos-swatch', cmore: 'dos-swatch--more', yrow: 'dos-yrow', yl: 'dos-yline', yplan: 'dos-yplan', yskein: 'dos-yskein', yinc: 'dos-yinc',
+    'pc-top': 'dos-row', 'planned-color': 'dos-plannedcolor', 'planned-colors': 'dos-col', cpal: 'dos-cpal', masonry: 'dos-masonry', 'masonry-sm': 'dos-masonry--sm', pin: 'dos-pin', 'inspo-pin': 'dos-pin--inspo', 'pin-body': 'dos-pin__body', 'pin-x': 'dos-pin__x', 'pj-lk': 'dos-linkbtn', sec: 'dos-disclosure', selbar: 'dos-selbar', 'pin-pick': 'dos-pin__pick', picked: 'dos-pin--picked', empty: 'dos-empty', chips: 'dos-row dos-wrap', note: 'dos-note', info: '', hub: 'dos-toolhub', hubt: 'dos-tooltile', 'prov-card': 'dos-provcard', hint: 'dos-muted', 'ideas-cols': 'dos-ideas', dropzone: 'dos-dropzone', 'import-files': 'dos-col', ai: 'dos-aibadge', core: 'dos-coredot', seg: 'dos-seg dos-seg--wrap', 'blog-post': 'dos-post', 'blog-content': 'dos-postbody', search: 'dos-search', top: 'dos-pagehead dos-row', kc: 'dos-kc', 'kc-disp': 'dos-kc__disp', 'kc-expr': 'dos-kc__expr', 'kc-big': 'dos-kc__big', 'kc-pad': 'dos-kc__pad', 'kc-k': 'dos-kc__key', fn: 'dos-kc__key--fn', op: 'dos-kc__key--op', eq: 'dos-kc__key--eq', 'calc-res': 'dos-result', 'scroll-x': 'dos-scrollbox', ccell: 'dos-gridcell', chunk: 'dos-chunk', pcol: 'dos-colorpick', 'ig-prev': 'dos-igprev',
+    patpick: 'dos-patpick', 'patpick-btn': 'dos-patpick__btn', 'patpick-cur': 'dos-patpick__cur', 'patpick-pop': 'dos-patpick__pop', 'patpick-list': 'dos-patpick__list', 'patpick-opt': 'dos-patpick__opt', 'patpick-none': 'dos-patpick__none' };
+  /* Convertit des fragments d'ancien HTML (classes seulement) vers les classes dos- ; identité hors aperçu. */
+  function dz(h) {
+    {}
+    return String(h).replace(/class="([^"]*)"/g, function(m, c) {
+      var t = c.split(/\s+/).filter(Boolean), card = t.indexOf('card') >= 0, row = t.indexOf('row') >= 0;
+      var o = t.map(function(x) { return x === 'card' ? (row ? 'dos-panel dos-panel--row' : 'dos-panel dos-stackpanel') : x === 'row' ? 'dos-row dos-wrap' : (DZ_MAP.hasOwnProperty(x) ? DZ_MAP[x] : x); }).filter(Boolean);
+      if (card && !row) o = o.filter(function(x) { return x !== 'dos-col'; });
+      return 'class="' + o.join(' ') + '"';
+    }).replace(/ style="(?!grid-template-columns|background:)[^"]*"/g, '').replace(/<h3(?: class="[^"]*")?>/g, '<h3 class="dos-h3">').replace(/<input id="pjCover" type="file"/, '<input id="pjCover" class="dos-sr-only" type="file"');
+  }
   /* Bibliothèques lourdes chargées seulement au premier usage */
   var LIB_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
   var LIB_ZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
@@ -469,6 +486,7 @@
     overlayOpacity: 0.72
   };
 
+  var pjAud = null;   /* note vocale en cours : { st: 'req'|'rec'|'ready', blob, ms, url } (jamais persistée tant qu'elle n'est pas ajoutée au journal) */
   var S = {
     ui: Object.assign({}, defaultUi, load('carnet.ui', {})),
     pwHash: (function() { var h = load('carnet.pwHash', ''); return (typeof h === 'string' && /^(pbkdf2\$\d+\$[A-Za-z0-9+\/=]+\$[A-Za-z0-9+\/=]+|[0-9a-f]{64}|fallback_-?\d+)$/.test(h)) ? h : ''; })(),
@@ -476,6 +494,12 @@
     group: (function(g) { return (g === 'garment' || g === 'author' || g === 'folder' || g === 'all') ? g : 'garment'; })(load('carnet.group', 'garment')),
     favAuthors: load('carnet.favAuthors', []),
     docQ: '',
+    docCat: '',
+    toolQ: '',
+    themeId: (function(v) { return v === 'baroque' || v === 'aero' || v === 'ethereal' || v === 'circus' || v === 'pearl' ? v : 'bliss'; })(load('carnet.themeId', 'bliss')),
+    a11y: (function(o) { o = o && typeof o === 'object' ? o : {}; return { size: (o.size === 's' || o.size === 'l') ? o.size : 'm', motion: o.motion === true, contrast: o.contrast === true, shadows: o.shadows !== false }; })(load('carnet.a11y', {})),
+    fOpen: '',
+    toolRecent: (function(r) { return Array.isArray(r) ? r.filter(function(x) { return typeof x === 'string'; }).slice(0, 3) : []; })(load('carnet.toolRecent', [])),
     docSearch: false,
     ig: { url: '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false },
     igCfg: Object.assign({ endpoint: '', key: '' }, load('carnet.igApi', {})),
@@ -542,7 +566,7 @@
       mode: 'sts',
       val: 100
     },
-    open: { ident: 1 },
+    open: ({}),
     log: [],
     busy: '',
     opts: Object.assign({ expand: false, headers: true, min: 20, max: 30, auto: true, autoFile: '' }, savedOpts),
@@ -558,14 +582,109 @@
 
   if (!S.pwHash) S.unlocked = true;
 
-  function saveAiCfg() { keep('carnet.ai', S.ai); }
+  /* Réglages (Jalon 4.9a) : module engagé → il écrit lui-même les réglages et le fond d'écran wp_* ; sinon code d'origine. */
+  function setHost() { var h = window.DreamOSSettingsHost; return h && h.enabled ? h : null; }
+  function setKeep(key, value) { var h = setHost(); if (h && h.store) h.store.persist(key, value, keep); else keep(key, value); }
+  function setWpNewId() { var h = setHost(); if (h && h.media) return h.media.newId(uid); return 'wp_' + uid(); }
+  function setWpPut(id, blob) { var h = setHost(); if (h && h.media) return h.media.put(id, blob, saveBlob); return saveBlob(id, blob); }
+  function setWpDiscard(id) { var h = setHost(); if (h && h.media) h.media.discard(id, function(x) { IDB.del(x); }); else IDB.del(id); }
+  function pwFailPhys(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} }
+  function pwFailSet(o) { var h = setHost(); if (h && h.store) h.store.persist(PW_FAIL_KEY, o, pwFailPhys); else pwFailPhys(PW_FAIL_KEY, o); }
+  /* Valeurs des réglages (Jalon 4.9b) : module engagé → commande du module ; sinon code d'origine. */
+  function stCmd() { var h = setHost(); return h && h.commands ? h.commands : null; }
+  function stUiField(k, v) { var c = stCmd(); if (c) { c.setUiField(S.ui, k, v); return; } S.ui[k] = k === 'overlayOpacity' ? parseFloat(v) : v; }
+  function stDreamColor(k, v) { var c = stCmd(); if (c) { c.setDreamColor(S.ui, DREAM_PALETTES[0][1], k, v); return; } S.ui.dream = Object.assign({}, DREAM_PALETTES[0][1], S.ui.dream || {}); S.ui.dream[k] = v; }
+  function stDreamPalette(p) { var c = stCmd(); if (c) { c.setDreamPalette(S.ui, p); return; } S.ui.dream = Object.assign({}, p); }
+  function stAccent(v) { var c = stCmd(); if (c) { c.setAccent(S.ui, v); return; } S.ui.accent = v; }
+  function stResetColors() { var c = stCmd(); if (c) { c.resetColors(S.ui); return; } S.ui.bgColor = ''; S.ui.surfaceColor = ''; S.ui.accent = '#2A47C9'; }
+  function stStat(k, on) { var c = stCmd(); if (c) { c.setStat(S.ui, k, on); return; } var o = Object.assign({}, S.ui.stats || {}); o[k] = on; S.ui.stats = o; }
+  function stIsland(which, v, on) {
+    var c = stCmd(); if (c) return c.setIslandOption(S.ui, which, v, on, ISLAND_ANIMALS[0].id);
+    var io = Object.assign({ on: false, months: 3, animal: ISLAND_ANIMALS[0].id }, S.ui.island || {});
+    if (which === 'on') io.on = on; else if (which === 'animal') io.animal = v; else io.months = Math.max(1, parseInt(v, 10) || 3);
+    S.ui.island = io; return io;
+  }
+  function stEnableIsland() { var c = stCmd(); if (c) { c.enableIsland(S.ui); return; } S.ui.island = Object.assign({}, S.ui.island || {}, { on: true }); }
+  function stUiValue(k, v) { var c = stCmd(); if (c) { c.setUiValue(S.ui, k, v); return; } S.ui[k] = v; }
+  function stAiUrl(id, v) { var c = stCmd(); if (c) { c.setProviderUrl(S.ai, id, v); return; } S.ai.urls[id] = v.trim(); }
+  function stAiKey(id, v) { var c = stCmd(); if (c) { c.setProviderKey(S.ai, id, v); return; } S.ai.keys[id] = v; }
+  function stAiDefaults(id, vision) {
+    var c = stCmd(); if (c) { c.adoptDefaultProviders(S.ai, id, vision, provReady); return; }
+    if (!S.ai.prefText || !provReady(S.ai.prefText)) S.ai.prefText = id;
+    if (vision && (!S.ai.prefVision || !provReady(S.ai.prefVision))) S.ai.prefVision = id;
+  }
+  function stAiOmni(on) { var c = stCmd(); if (c) { c.setOmniVision(S.ai, on); return; } S.ai.omniVision = on; }
+  function stAiModel(id, v) { var c = stCmd(); if (c) { c.setModel(S.ai, id, v); return; } S.ai.models[id] = v; }
+  function stAiPref(k, v) { var c = stCmd(); if (c) { c.setPreference(S.ai, k, v); return; } S.ai[k] = v; }
+  function stAiFailover(on) { var c = stCmd(); if (c) { c.setAutoFailover(S.ai, on); return; } S.ai.autoFailover = on; }
+  function stOpt(k, checkbox, on, v) { var c = stCmd(); if (c) { c.setOption(S.opts, k, checkbox, on, v); return; } S.opts[k] = checkbox ? on : Math.max(1, parseInt(v, 10) || S.opts[k]); }
+  function stPwHash(h) { S.pwHash = h; setKeep('carnet.pwHash', h); }
+  function saveAiCfg() { setKeep('carnet.ai', S.ai); }
   var uiT = null;
-  function saveUiCfg() { keep('carnet.ui', S.ui); applyAppearance(); }
-  function saveUiSoon() { applyAppearance(); clearTimeout(uiT); uiT = setTimeout(function() { keep('carnet.ui', S.ui); }, 300); }
-  function saveDocs() { keep('carnet.docs', S.docs); }
-  function saveIdeas() { keep('carnet.ideas', S.ideas); }
-  function saveBoards() { keep('carnet.boards', S.boards); }
-  function saveCollapsed() { keep('carnet.collapsed', S.collapsedGroups); }
+  function saveUiCfg() { setKeep('carnet.ui', S.ui); applyAppearance(); }
+  function saveUiSoon() { applyAppearance(); clearTimeout(uiT); uiT = setTimeout(function() { setKeep('carnet.ui', S.ui); }, 300); }
+  /* dreamOS 4.1 : quand le module Documentation est engagé, il est la seule autorité d'écriture des articles (carnet.docs).
+     Il adopte CE tableau (même référence) : les lectures de S.docs restent valides et le retour arrière retrouve les mêmes données.
+     Toute écriture sur S.docs passe par les quatre fonctions ci-dessous (garde-fou : tests/jalon4_1). */
+  function docsStore() {
+    var h = window.DreamOSDocumentationHost; if (!h || !h.enabled || !h.store) return null;
+    var st = h.store; if (st.list() !== S.docs) st.adopt(S.docs, function(arr) { keep('carnet.docs', arr); });
+    return st;
+  }
+  function saveDocs() { var st = docsStore(); if (st) { st.save(); return; } keep('carnet.docs', S.docs); }
+  function docsAdd(post) { var st = docsStore(); if (st) { st.add(post); return; } S.docs.unshift(post); saveDocs(); }
+  function docsRemoveAt(i) { var st = docsStore(); if (st) return st.removeAt(i); var r = S.docs.splice(i, 1)[0]; saveDocs(); return r; }
+  function docsInsertAt(i, post) { var st = docsStore(); if (st) { st.insertAt(i, post); return; } S.docs.splice(Math.min(i, S.docs.length), 0, post); saveDocs(); }
+  function docsReplace(next, save) { var st = docsStore(); if (st) { st.replaceAll(next, save); return; } S.docs = next; if (save) saveDocs(); }
+  /* dreamOS 4.2 : mêmes règles pour les médias d'articles (docm_*) : création d'identifiant, écriture et suppression passent par le
+     module Documentation quand il est engagé ; l'écriture physique reste saveBlob / IDB.del d'app.js (passées en paramètre). */
+  function docmNewId() { var h = window.DreamOSDocumentationHost; return h && h.enabled && h.media ? h.media.newId(uid) : 'docm_' + uid(); }
+  function docmSave(id, blob) { var h = window.DreamOSDocumentationHost; return h && h.enabled && h.media ? h.media.put(id, blob, saveBlob) : saveBlob(id, blob); }
+  function docmDiscard(media) { var h = window.DreamOSDocumentationHost, del = function(id) { IDB.del(id); }; if (h && h.enabled && h.media) { h.media.discard(media, del); return; } if (media) media.forEach(function(m) { IDB.del(m.id); }); }
+  /* dreamOS 4.3 : Library devient l'autorité d'écriture des idées (carnet.ideas), des tableaux (carnet.boards) et des médias ideam_*
+     quand il est engagé. Même principe que Documentation : le magasin adopte les tableaux d'app.js (même référence), l'écriture physique
+     reste keep / saveBlob / IDB.del d'app.js. Toute écriture passe par les fonctions ci-dessous (garde-fou : tests/jalon4_3). */
+  function libStore(kind) {
+    var h = window.DreamOSLibraryHost; if (!h || !h.enabled || !h.store) return null;
+    var c = h.store[kind]; if (c.list() !== S[kind]) c.adopt(S[kind], function(arr) { keep('carnet.' + kind, arr); });
+    return c;
+  }
+  function libMedia() { var h = window.DreamOSLibraryHost; return h && h.enabled && h.media ? h.media : null; }
+  function saveIdeas() { var c = libStore('ideas'); if (c) { c.save(); return; } keep('carnet.ideas', S.ideas); }
+  function saveBoards() { var c = libStore('boards'); if (c) { c.save(); return; } keep('carnet.boards', S.boards); }
+  function ideasAdd(item) { var c = libStore('ideas'); if (c) { c.addFirst(item); return; } S.ideas.unshift(item); saveIdeas(); }
+  function ideasAddMany(made) { var c = libStore('ideas'); if (c) { c.addMany(made); return; } S.ideas = made.concat(S.ideas); saveIdeas(); }
+  function ideasRemoveAt(i) { var c = libStore('ideas'); if (c) return c.removeAt(i); var r = S.ideas.splice(i, 1)[0]; saveIdeas(); return r; }
+  function ideasInsertAt(i, item) { var c = libStore('ideas'); if (c) { c.insertAt(i, item); return; } S.ideas.splice(Math.min(i, S.ideas.length), 0, item); saveIdeas(); }
+  function ideasRemoveByIds(ids) { var c = libStore('ideas'); if (c) { c.removeByIds(ids); return; } S.ideas = S.ideas.filter(function(x) { return ids.indexOf(x.id) < 0; }); saveIdeas(); }
+  function ideasPatch(items, p) { var c = libStore('ideas'); if (c) { c.patch(items, p); return; } items.forEach(function(it) { var q = typeof p === 'function' ? p(it) : p; if (q) Object.assign(it, q); }); saveIdeas(); }
+  function ideasReplace(next, save) { var c = libStore('ideas'); if (c) { c.replaceAll(next, save); return; } S.ideas = next; if (save) saveIdeas(); }
+  function boardsAppend(b) { var c = libStore('boards'); if (c) { c.append(b); return; } S.boards.push(b); saveBoards(); }
+  function boardsRename(b, name) { var c = libStore('boards'); if (c) { c.rename(b, name); return; } b.name = name; saveBoards(); }
+  function boardsRemove(id) { var c = libStore('boards'); if (c) { c.removeById(id); return; } S.boards = S.boards.filter(function(x) { return x.id !== id; }); saveBoards(); }
+  function boardsReplace(next, save) { var c = libStore('boards'); if (c) { c.replaceAll(next, save); return; } S.boards = next; if (save) saveBoards(); }
+  function ideamNewId() { var m = libMedia(); return m ? m.newId(uid) : 'ideam_' + uid(); }
+  function ideamSave(id, blob) { var m = libMedia(); return m ? m.put(id, blob, saveBlob) : saveBlob(id, blob); }
+  function ideamDiscard(id) { var m = libMedia(); if (m) { m.discard(id, function(x) { IDB.del(x); }); return; } IDB.del(id); }
+  /* dreamOS 4.5 : Downloads devient l'autorité d'écriture de la configuration du service Cobalt (carnet.igApi : adresse et clé) quand il est
+     engagé ; l'objet reste en mémoire (S.igCfg), l'écriture physique reste keep. La clé n'est jamais journalisée. Garde-fou : tests/jalon4_5. */
+  function igCfgSet(field, value) { var h = window.DreamOSDownloadsHost; if (h && h.enabled && h.store) { h.store.setConfig(S.igCfg, field, value, keep); return; } S.igCfg[field] = value; keep('carnet.igApi', S.igCfg); }
+  /* dreamOS 4.4 : Tools devient l'autorité d'écriture des grilles (carnet.grids), du graphique (carnet.chart), du calculateur 3 (carnet.r3),
+     du pas de rangs (carnet.rowStep) et du bloc-notes (carnet.scratchpad) quand il est engagé. Les grilles (tableau) suivent le principe de
+     l'adoption du même tableau ; les valeurs d'état de l'écran (chart, r3, scratchpad) restent éditées en mémoire par app.js, mais leur ENREGISTREMENT
+     passe par toolsSave(). L'écriture physique reste celle d'app.js (keep + miroir IndexedDB des grilles). Garde-fou : tests/jalon4_4. */
+  function toolsStore() {
+    var h = toolsHost(); if (!h || !h.store) return null;
+    var g = h.store.grids; if (g.list() !== S.grids) g.adopt(S.grids, function(arr) { keep('carnet.grids', arr); IDB.put('meta_grids', JSON.stringify(arr)).catch(function() {}); });
+    return h.store;
+  }
+  function toolsSave(key, value) { var h = toolsHost(); if (h && h.store) h.store.persist(key, value, keep); else keep(key, value); }
+  function saveGrids() { var t = toolsStore(); if (t) { t.grids.save(); return; } keep('carnet.grids', S.grids); IDB.put('meta_grids', JSON.stringify(S.grids)).catch(function() {}); }
+  function gridsAdd(g) { var t = toolsStore(); if (t) { t.grids.addFirst(g); return; } S.grids.unshift(g); saveGrids(); }
+  function gridsPatch(g, data) { var t = toolsStore(); if (t) { t.grids.patch(g, data); return; } Object.assign(g, data); saveGrids(); }
+  function gridsRemoveAt(i) { var t = toolsStore(); if (t) return t.grids.removeAt(i); var r = S.grids.splice(i, 1)[0]; saveGrids(); return r; }
+  function gridsInsertAt(i, g) { var t = toolsStore(); if (t) { t.grids.insertAt(i, g); return; } S.grids.splice(Math.min(i, S.grids.length), 0, g); saveGrids(); }
+  function gridsReplace(next, save) { var t = toolsStore(); if (t) { t.grids.replaceAll(next, save); return; } S.grids = next; if (save) saveGrids(); }
   /* OmniRoute : configuré dès qu'une adresse est saisie (la clé est facultative) */
   function provReady(id) {
     if (id === 'omniroute') return !!((S.ai.urls && S.ai.urls.omniroute) || '').trim();
@@ -618,9 +737,22 @@
     root.style.setProperty('--font-body', fObj.body);
     root.style.setProperty('--font-head', fObj.head);
   }
+  function applyA11y() {
+    if (!document.body) return;
+    var c = document.body.classList, u = S.a11y;
+    c.toggle('a11y-s', u.size === 's'); c.toggle('a11y-l', u.size === 'l');
+    c.toggle('a11y-calm', u.motion); c.toggle('a11y-contrast', u.contrast); c.toggle('a11y-flat', !u.shadows);
+  }
   function applyAppearance() {
     var root = document.documentElement;
     var u = S.ui;
+    /* Aperçu Bliss : les tokens du thème règnent ; les anciens réglages restent enregistrés mais ne s'appliquent pas. */
+    applyA11y();
+    { root.setAttribute('data-theme', S.themeId || 'bliss'); ['--dm', '--dm-ink', '--dd', '--dp', '--dpop', '--ink', '--muted', '--ink-in', '--accent', '--accent-soft', '--bg', '--surface', '--surface-alpha', '--bg-overlay', '--font-body', '--font-head'].forEach(function(p) { root.style.removeProperty(p); }); return; }
+    /* dreamOS 3.4 : délégation facultative au Theme Manager. S'il applique l'apparence (retour true), le code historique
+       ci-dessous ne s'exécute pas : une seule autorité d'écriture. Absent, désactivé ou en erreur : comportement d'origine. */
+    var themeHost = window.DreamOSThemeHost;
+    if (themeHost && typeof themeHost.delegate === 'function' && themeHost.delegate(u, { wallpaper: applyWallpaper })) return;
     var isDark = u.theme === 'dark' || (u.theme === 'auto' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
 
     var dreamOn = u.theme === 'dreamos';
@@ -643,7 +775,7 @@
         var wasOld = Object.keys(pair[0]).every(function(k) { return dz[k] === pair[0][k]; });
         if (wasOld) dz = Object.assign({}, pair[1]);
       });
-      S.ui.dream = Object.assign({}, dz);
+      stDreamPalette(dz);
       var dreamPaletteId = 'custom';
       DREAM_PALETTES.forEach(function(pl, i) {
         if (Object.keys(pl[1]).every(function(k) { return dz[k] === pl[1][k]; })) dreamPaletteId = ['ciel','cyberpop98','retrodream','pixeldream','bliss95','nuit'][i];
@@ -691,6 +823,11 @@
     var op = typeof u.overlayOpacity === 'number' ? u.overlayOpacity : 0.72;
     root.style.setProperty('--bg-overlay', hexToRgba(baseBg, op));
 
+    applyWallpaper(u);
+  }
+  /* Fond d'écran personnalisé (bloc historique déplacé tel quel, appelé aussi par le Theme Manager). */
+  function applyWallpaper(u) {
+    var root = document.documentElement;
     if (u.wallpaperId) {
       var wpUrl = getBlobUrl(u.wallpaperId);
       if (wpUrl) {
@@ -757,9 +894,6 @@
     try { var o = JSON.parse(localStorage.getItem(PW_FAIL_KEY) || '{}'); return { n: o.n | 0, until: +o.until || 0 }; }
     catch (e) { return { n: 0, until: 0 }; }
   }
-  function pwFailSet(o) {
-    try { if (o) localStorage.setItem(PW_FAIL_KEY, JSON.stringify(o)); else localStorage.removeItem(PW_FAIL_KEY); } catch (e) {}
-  }
 
   function syncLockScreen() {
     var ls = $('#lockScreen');
@@ -797,7 +931,7 @@
       if (await checkPw(val, stored)) {
         pwFailSet(null);
         if (stored.indexOf('pbkdf2$') !== 0 && pwSupported()) {
-          try { S.pwHash = await hashPw(val); keep('carnet.pwHash', S.pwHash); } catch (e) {}
+          try { stPwHash(await hashPw(val)); } catch (e) {}
         }
         S.unlocked = true;
         if (inp) inp.value = '';
@@ -926,27 +1060,24 @@
     return q;
   }
   var patJson = {}, allDirty = true, mirrorT = null, mirrorStr = null;
-  function patStr(p) {
-    if (!patJson[p.id]) patJson[p.id] = JSON.stringify(p, function(k, v) { return k === '_v' ? undefined : v; });
-    return patJson[p.id];
-  }
+  
   function saveSoon(p) {
     delete patJson[p.id];
     clearTimeout(saveTimers[p.id]);
     saveTimers[p.id] = setTimeout(function() { persist(true); }, 500);
   }
   var persistTimer = null;
-  function persist(light) {
+  function persistPhys(light) {
     if (!light) patJson = {};
     clearTimeout(persistTimer);
-    persistTimer = setTimeout(persistNow, 250);
+    persistTimer = setTimeout(persistNowPhys, 250);
   }
   function mirrorFlush() {
     if (mirrorT) { clearTimeout(mirrorT); mirrorT = null; }
     if (mirrorStr) { var m = mirrorStr; mirrorStr = null; IDB.put('meta_patterns', m).catch(function() {}); }
   }
   function persistFlush() {
-    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; persistNow(); }
+    if (persistTimer) { clearTimeout(persistTimer); persistTimer = null; persistNowPhys(); }
     mirrorFlush();
   }
   window.addEventListener('pagehide', persistFlush);
@@ -962,7 +1093,7 @@
       el.innerHTML='<span>Certaines modifications ne sont pas sauvegardées.</span><button class="btn small" data-act="fullBackup">Exporter un ZIP</button>'; document.body.appendChild(el);
     }
   }
-  function persistNow() {
+  function persistNowPhys() {
     persistTimer=null;
     var json=JSON.stringify(S.patterns.map(lite)), ts=Date.now();
     durableQueue=durableQueue.catch(function() {}).then(async function() {
@@ -988,12 +1119,12 @@
       var keys=await IDB.keys(), snapshots=keys.filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort().reverse();
       for(var k of snapshots) {
         var snap=JSON.parse(await IDB.get(k));
-        (snap.patterns || []).forEach(function(p) { if(!S.patterns.some(function(x) {return x.id===p.id;})) { S.patterns.push(p); n++; } });
+        (snap.patterns || []).forEach(function(p) { if(!S.patterns.some(function(x) {return x.id===p.id;})) { patternsAppend(p); n++; } });
       }
       for(var k of keys.filter(function(k) {return String(k).startsWith('pdf_');})) {
-        if(S.patterns.some(function(p) {return p.source && p.source.pdf===k;})) continue;
+        if(S.patterns.some(function(p) {return (p.source && p.source.pdf===k) || docsOf(p).some(function(d) { return d.id===k; });})) continue;
         var bl=await IDB.get(k); if(!bl || !bl.arrayBuffer) continue;
-        S.patterns.push(newPattern(bl.name ? bl.name.replace(/\.pdf$/i,'') : 'Patron récupéré '+(n+1),'',{pdf:k,file:bl.name || 'PDF récupéré'})); n++;
+        patternsAppend(newPattern(bl.name ? bl.name.replace(/\.pdf$/i,'') : 'Patron récupéré '+(n+1),'',{pdf:k,file:bl.name || 'PDF récupéré'})); n++;
       }
       await safetySnapshot(); toast(n+' patron(s) récupéré(s).');
     } catch(e) { storageFailure(e); }
@@ -1006,11 +1137,11 @@
     return new Promise(function(resolve) {
       DLG = { o: o, resolve: resolve, back: document.activeElement };
       var el = $('#dlg');
-      el.innerHTML = '<div class="box" role="' + (o.input ? 'dialog' : 'alertdialog') + '" aria-modal="true" aria-labelledby="dlgT"' + (o.text ? ' aria-describedby="dlgD"' : '') + '>' +
+      el.innerHTML = dz('<div class="box" role="' + (o.input ? 'dialog' : 'alertdialog') + '" aria-modal="true" aria-labelledby="dlgT"' + (o.text ? ' aria-describedby="dlgD"' : '') + '>' +
         '<h2 id="dlgT">' + esc(o.title) + '</h2>' +
         (o.text ? '<p class="sub" id="dlgD" style="font-size:14px">' + esc(o.text) + '</p>' : '') +
         (o.input ? '<input class="in" id="dlgIn" type="text" maxlength="80" autocomplete="off" value="' + esc(o.value || '') + '" placeholder="' + esc(o.placeholder || '') + '" aria-label="' + esc(o.title) + '"><div class="note bad" id="dlgErr" role="alert" hidden></div>' : '') +
-        '<div class="row"><button type="button" class="btn grow" data-act="dlgNo" id="dlgNo">Annuler</button><button type="button" class="btn grow ' + (o.danger ? 'danger' : 'primary') + '" data-act="dlgYes" id="dlgYes">' + esc(o.ok || 'OK') + '</button></div></div>';
+        '<div class="row"><button type="button" class="btn grow" data-act="dlgNo" id="dlgNo">Annuler</button><button type="button" class="btn grow ' + (o.danger ? 'danger' : 'primary') + '" data-act="dlgYes" id="dlgYes">' + esc(o.ok || 'OK') + '</button></div></div>');
       el.hidden = false;
       var inp = $('#dlgIn');
       if (inp) { inp.focus(); inp.select(); } else { var fb = $(o.danger ? '#dlgNo' : '#dlgYes'); if (fb) fb.focus(); }
@@ -1036,6 +1167,7 @@
   function askConfirm(title, text, ok) { return dlgOpen({ title: title, text: text, ok: ok, danger: true }); }
   $('#dlg').addEventListener('click', function(e) { if (e.target === this) dlgClose(null); });
   document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && e.target && e.target.id === 'tbq') { e.preventDefault(); S.fq = e.target.value; S.tab = 'find'; S.delAsk = false; render(); window.scrollTo(0, 0); return; }
     if (!DLG) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dlgClose(null); }
     else if (e.key === 'Enter' && e.target && e.target.id === 'dlgIn') { e.preventDefault(); e.stopPropagation(); dlgSubmit(); }
@@ -1073,13 +1205,11 @@
     var gi = S.grids.findIndex(function(g) { return g.id === id; });
     if (gi < 0) return;
     var g = S.grids[gi], wasCur = S.curGrid === id;
-    S.grids.splice(gi, 1);
+    gridsRemoveAt(gi);
     if (wasCur) S.curGrid = null;
-    saveGrids();
     deferDelete('Grille « ' + g.name + ' » supprimée.', function() {
-      S.grids.splice(Math.min(gi, S.grids.length), 0, g);
+      gridsInsertAt(Math.min(gi, S.grids.length), g);
       if (wasCur && !S.curGrid) S.curGrid = g.id;
-      saveGrids();
     }, function() {});
     render();
   }
@@ -1088,11 +1218,11 @@
     if (fi < 0) return;
     var df = S.folders[fi], moved = S.patterns.filter(function(x) { return x.folder === df.id; });
     moved.forEach(function(x) { delete x.folder; });
-    S.folders.splice(fi, 1);
+    foldersRemoveAt(fi);
     S.delF = null; S.renameId = null;
     saveFolders(); persist();
     deferDelete('Dossier « ' + df.name + ' » supprimé' + (moved.length ? ' (' + moved.length + ' patron' + (moved.length > 1 ? 's' : '') + ' sorti' + (moved.length > 1 ? 's' : '') + ' du dossier)' : '') + '.', function() {
-      S.folders.splice(Math.min(fi, S.folders.length), 0, df);
+      foldersInsertAt(fi, df);
       moved.forEach(function(x) { x.folder = df.id; });
       saveFolders(); persist();
     }, function() {});
@@ -1100,30 +1230,26 @@
   }
   function removePSoft(p) {
     var pi = S.patterns.indexOf(p), links = S.projects.filter(function(x) { return x.patternId === p.id; });
-    S.patterns.splice(pi, 1);
-    links.forEach(function(x) { x.patternId = ''; });
+    patternsRemoveAt(pi);
+    pjLinkProjects(links, '');
     delete patJson[p.id];
     saveProjects(); persist();
     deferDelete('Patron supprimé.', function() {
-      S.patterns.splice(Math.min(pi, S.patterns.length), 0, p);
-      links.forEach(function(x) { x.patternId = p.id; });
+      patternsInsertAt(pi, p);
+      pjLinkProjects(links, p.id);
       saveProjects(); persist();
     }, function() {
-      if (p.source && p.source.pdf) IDB.del(p.source.pdf);
-      if (p.thumb) IDB.del(p.thumb);
-      (p.photos || []).forEach(function(ph) { if (ph.id) IDB.del(ph.id); });
+      patmDiscardAll(p);
     });
   }
   function removeP(p) {
-    if (p.source && p.source.pdf) IDB.del(p.source.pdf);
-    if (p.thumb) IDB.del(p.thumb);
-    (p.photos || []).forEach(function(ph) { if (ph.id) IDB.del(ph.id); });
-    S.patterns = S.patterns.filter(function(x) { return x.id !== p.id; });
-    S.projects.forEach(function(pr) { if (pr.patternId === p.id) pr.patternId = ''; });
+    patmDiscardAll(p);
+    patternsRemoveById(p.id);
+    pjUnlinkPattern(p.id);
     saveProjects();
     persist();
   }
-  function saveFolders() { keep('carnet.folders', S.folders); IDB.put('meta_folders', JSON.stringify(S.folders)).catch(function() {}); }
+  function saveFoldersPhys() { keep('carnet.folders', S.folders); IDB.put('meta_folders', JSON.stringify(S.folders)).catch(function() {}); }
 
   /* ============ Traitement du texte & Chunks ============ */
   var ABBR = [
@@ -1154,7 +1280,103 @@
     [/\brgs?\b\.?/gi, 'rang']
   ];
 
+  /* dreamOS 3.8 : le moteur pur de Patterns (nettoyage de texte, schéma de fiche, IA, grilles) est délégué au module Patterns
+     quand il est engagé ; sinon code d'origine. Le patron concerné est toujours passé en paramètre. */
+  function patHost() { var h = window.DreamOSPatternsHost; return h && h.enabled ? h : null; }
+
+  /* dreamOS 4.7a : liste des patrons et des dossiers = magasin du module Patterns quand il est engagé (il adopte les tableaux de S, même référence) ;
+     l'écriture physique reste ici (persistPhys / persistNowPhys / saveFoldersPhys). Sinon code d'origine. Garde-fou : tests/jalon4_7a. */
+  function patStore() {
+    var h = patHost(); if (!h || !h.store) return null;
+    var ps = h.store.patterns;
+    if (ps.list() !== S.patterns) ps.adopt(S.patterns, { save: function(a, light) { persistPhys(light); }, saveNow: function() { return persistNowPhys(); } });
+    return ps;
+  }
+  function fldStore() {
+    var h = patHost(); if (!h || !h.store) return null;
+    var fs = h.store.folders;
+    if (fs.list() !== S.folders) fs.adopt(S.folders, { save: function() { saveFoldersPhys(); } });
+    return fs;
+  }
+  function persist(light) { var s = patStore(); if (s) { s.save(light); return; } persistPhys(light); }
+  function persistNow() { var s = patStore(); if (s) return s.saveNow(); return persistNowPhys(); }
+  function saveFolders() { var s = fldStore(); if (s) { s.save(); return; } saveFoldersPhys(); }
+  function patKeep(key, value) { var h = patHost(); if (h && h.store) h.store.persist(key, value, keep); else keep(key, value); }
+  function patternsAppend(p) { var s = patStore(); if (s) return s.append(p); S.patterns.push(p); return p; }
+  function patternsPrepend(p) { var s = patStore(); if (s) return s.prepend(p); S.patterns.unshift(p); return p; }
+  function patternsRemoveAt(i) { var s = patStore(); if (s) return s.removeAt(i); return S.patterns.splice(i, 1)[0]; }
+  function patternsInsertAt(i, p) { var s = patStore(); if (s) { s.insertAt(i, p); return; } S.patterns.splice(Math.min(i, S.patterns.length), 0, p); }
+  function patternsRemoveById(id) { var s = patStore(); if (s) { s.removeById(id); return; } S.patterns = S.patterns.filter(function(x) { return x.id !== id; }); }
+  function patternsUpsert(p) { var s = patStore(); if (s) return s.upsert(p); var i = S.patterns.findIndex(function(x) { return x.id === p.id; }); if (i >= 0) S.patterns[i] = p; else S.patterns.unshift(p); return p; }
+  function patternsReplace(next) { var s = patStore(); if (s) { s.replaceAll(next); return; } S.patterns = next; }
+  function foldersAppend(f) { var s = fldStore(); if (s) return s.append(f); S.folders.push(f); return f; }
+  function foldersRemoveAt(i) { var s = fldStore(); if (s) return s.removeAt(i); return S.folders.splice(i, 1)[0]; }
+  function foldersInsertAt(i, f) { var s = fldStore(); if (s) { s.insertAt(i, f); return; } S.folders.splice(Math.min(i, S.folders.length), 0, f); }
+  function foldersReplace(next) { var s = fldStore(); if (s) { s.replaceAll(next); return; } S.folders = next; }
+  /* dreamOS 4.7b : médias de patrons (pdf_ / th_ / img_) = passerelle du module Patterns quand il est engagé ; sinon code d'origine. */
+  function patmHost() { var h = patHost(); return h && h.media ? h.media : null; }
+  function patmNewId(prefix) { var m = patmHost(); return m ? m.newId(prefix, uid) : prefix + uid(); }
+  function patmIdFor(prefix, pid) { var m = patmHost(); return m ? m.idFor(prefix, pid) : prefix + pid; }
+  function patmSave(id, blob) { var m = patmHost(); return m ? m.put(id, blob, saveBlob) : saveBlob(id, blob); }
+  function patmRestore(id, blob) { var m = patmHost(); return m ? m.restore(id, blob, saveBlob) : saveBlob(id, blob); }
+  /* Plusieurs PDF : p.source.docs = [{ id, name }] en plus du patron principal (p.source.pdf). */
+  function docsOf(p) { return (p && p.source && Array.isArray(p.source.docs)) ? p.source.docs.filter(function(d) { return d && typeof d.id === 'string'; }) : []; }
+  function patAddDoc(p, id, name) { var c = patCmd(); if (c && c.addDoc) { c.addDoc(p, id, name); return; } p.source = p.source || {}; p.source.docs = docsOf(p).concat([{ id: id, name: name }]); }
+  function patRenameDoc(p, id, name) { var c = patCmd(); if (c && c.renameDoc) { c.renameDoc(p, id, name); return; } docsOf(p).forEach(function(d) { if (d.id === id) d.name = name; }); }
+  function patRemoveDoc(p, id) { var c = patCmd(); if (c && c.removeDoc) { c.removeDoc(p, id); return; } if (p.source) p.source.docs = docsOf(p).filter(function(d) { return d.id !== id; }); }
+  async function addExtraDoc(p, f) {
+    if (!f || !/\.pdf$/i.test(f.name || '') && f.type !== 'application/pdf') { toast('Choisissez un fichier PDF.'); return; }
+    S.busy = 'Enregistrement du document…'; render();
+    try {
+      var buf = await f.arrayBuffer(); await pdfOpen(new Uint8Array(buf.slice(0)));
+      var id = patmIdFor('pdf_', p.id + '_d' + uid());
+      await patmSave(id, f);
+      patAddDoc(p, id, (f.name || 'Document').replace(/\.pdf$/i, '').slice(0, 80));
+      persist(); toast('Document ajouté.');
+    } catch (e) { toast('Ce PDF ne peut pas être lu.'); }
+    S.busy = ''; render();
+  }
+  function patmDiscard(id) { var m = patmHost(); if (m) { m.discard(id, function(x) { IDB.del(x); }); return; } IDB.del(id); }
+  function patmDiscardAll(p) { if (p.source && p.source.pdf) patmDiscard(p.source.pdf); docsOf(p).forEach(function(d) { patmDiscard(d.id); }); if (p.thumb) patmDiscard(p.thumb); (p.photos || []).forEach(function(ph) { if (ph.id) patmDiscard(ph.id); }); }
+  /* dreamOS 4.7c : modifications directes d'un patron = commandes du module Patterns quand il est engagé (le patron est passé en paramètre) ; sinon code d'origine.
+     Enregistrement (persist / saveSoon), médias et rendu restent à l'appelant. Garde-fou : tests/jalon4_7c. */
+  function patCmd() { var h = patHost(); return h && h.commands ? h.commands : null; }
+  function patSetField(p, f, v) { var c = patCmd(); if (c) { c.setField(p, f, v); return; } p[f] = v; }
+  function patSetRaw(p, v) { var c = patCmd(); if (c) { c.setRaw(p, v); return; } p.raw = v.slice(0, 90000); p._v = (p._v || 0) + 1; }
+  function patSetTranscript(p, text) { var c = patCmd(); if (c) { c.setTranscript(p, text); return; } p.raw = text; p.scanned = false; p._v = (p._v || 0) + 1; }
+  function patMarkScanned(p) { var c = patCmd(); if (c) { c.markScanned(p); return; } p.scanned = true; }
+  function patSetFolderField(p, v) { var c = patCmd(); if (c) { c.setFolderField(p, v); return; } if (v) p.folder = v; else delete p.folder; }
+  function patSetFolder(p, id) { var c = patCmd(); if (c) { c.setFolder(p, id); return; } p.folder = id; }
+  function patSetPhotoKind(p, i, v) { var c = patCmd(); if (c) { c.setPhotoKind(p, i, v); return; } p.photos[+i].kind = v; }
+  function patAddPhoto(p, id, kind) { var c = patCmd(); if (c) { c.addPhoto(p, id, kind); return; } p.photos = (p.photos || []).concat([{ id: id, kind: kind }]); }
+  function patSetStage(p, from, st) { var c = patCmd(); if (c) { c.setStage(p, from, st); return; } p.stage = st; p.stageAt = p.stageAt || {}; p.stageAt[st] = Date.now(); p.stagePrev = from; }
+  function patRename(p, name) { var c = patCmd(); if (c) { c.rename(p, name); return; } p.title = name; p.source = p.source || {}; p.source.file = name + '.pdf'; }
+  function patEnsureSource(p) { var c = patCmd(); if (c) { c.ensureSource(p); return; } p.source = p.source || {}; }
+  function patSetSourcePdf(p, id) { var c = patCmd(); if (c) { c.setSourcePdf(p, id); return; } p.source.pdf = id; }
+  function patSetSourceFileDefault(p, name) { var c = patCmd(); if (c) { c.setSourceFileDefault(p, name); return; } p.source.file = p.source.file || name; }
+  function patSetSourcePages(p, n) { var c = patCmd(); if (c) { c.setSourcePages(p, n); return; } p.source.pages = n; }
+  function patClearThumb(p) { var c = patCmd(); if (c) { c.clearThumb(p); return; } delete p.thumb; }
+  function patSetThumb(p, id) { var c = patCmd(); if (c) { c.setThumb(p, id); return; } p.thumb = id; }
+  function patSetFact(p, k, v) { var c = patCmd(); if (c) { c.setFact(p, k, v); return; } if (v === '' || v === undefined) delete p.f[k]; else p.f[k] = v; delete p.ai[k]; }
+  function patSetChipFact(p, k, arr) { var c = patCmd(); if (c) { c.setChipFact(p, k, arr); return; } if (arr.length) p.f[k] = arr; else delete p.f[k]; }
+  function patAddOption(p) { var c = patCmd(); if (c) { c.addOption(p); return; } p.opts = p.opts || []; p.opts.push({ id: uid(), group: 'Manches', name: '', desc: '', f: {}, measures: {}, counts: {}, ai: 0 }); }
+  function patRemoveOption(p, i) { var c = patCmd(); if (c) { c.removeOption(p, i); return; } p.opts.splice(+i, 1); }
+  function patSetOptionGrid(o, g, r, s, v) { var c = patCmd(); if (c) { c.setOptionGrid(o, g, r, s, v); return; } var gg = o[g] = o[g] || {}; gg[r] = gg[r] || {}; if (v === '') delete gg[r][s]; else gg[r][s] = parseFloat(v); }
+  function patSetOptionFact(o, k, v) { var c = patCmd(); if (c) { c.setOptionFact(o, k, v); return; } if (v === '' || v === undefined) delete o.f[k]; else o.f[k] = v; o.ai = 0; }
+  function patSetOptionProp(o, k, v) { var c = patCmd(); if (c) { c.setOptionProp(o, k, v); return; } o[k] = v; o.ai = 0; }
+  function patCreate(title, raw, source) { var c = patCmd(); if (c) return c.createPattern(title, raw, source); return { id: uid(), title: title || 'Patron sans titre', created: Date.now(), status: 'brouillon', source: source || {}, raw: raw || '', f: {}, g: { measures: {}, counts: {} }, photos: [], ai: {}, ev: {}, gai: {}, opts: [] }; }
+  function patMarkGuess(p, k, v, ev) { var c = patCmd(); if (c) { c.markGuess(p, k, v, ev); return; } p.f[k] = v; p.ai[k] = 1; p.ev[k] = ev; }
+  function patRestore(rec, photos) { var c = patCmd(); if (c) return c.restorePattern(rec, photos); return { id: rec.id, title: rec.title || 'Patron restauré', created: rec.created || Date.now(), status: rec.status || 'brouillon', stage: rec.stage || undefined, folder: rec.folder || undefined, source: rec.source || {}, raw: rec.raw || rec.text || '', f: rec.fields || {}, g: { measures: rec.measures || {}, counts: rec.counts || {} }, photos: photos, ai: {}, ev: {}, gai: {}, opts: rec.options || [] }; }
+  function patSetAnalysis(p, n, provider) { var c = patCmd(); if (c) { c.setAnalysis(p, n, provider); return; } p.analysis = { at: Date.now(), n: n, opts: (p.opts || []).length, provider: provider }; }
+  function patNewFolder(name) { var c = patCmd(); if (c) return c.createFolder(name); return { id: 'd' + uid(), name: name, created: Date.now() }; }
+  function patRenameFolder(f, name) { var c = patCmd(); if (c) { c.renameFolder(f, name); return; } f.name = name; }
+  function patToggleFavAuthor(key) { var c = patCmd(); if (c) c.toggleFavAuthor(S.favAuthors, key); else { var i = S.favAuthors.indexOf(key); if (i >= 0) S.favAuthors.splice(i, 1); else S.favAuthors.push(key); } patKeep('carnet.favAuthors', S.favAuthors); }
+  function patToggleGroup(id) { var c = patCmd(); if (c) c.toggleGroup(S.collapsedGroups, id); else { var cur = S.collapsedGroups[id] !== undefined ? !!S.collapsedGroups[id] : true; S.collapsedGroups[id] = cur ? 0 : 1; } patKeep('carnet.collapsed', S.collapsedGroups); }
+  function patCollapseGroups(ids) { var c = patCmd(); if (c) c.collapseGroups(S.collapsedGroups, ids); else ids.forEach(function(id) { S.collapsedGroups[id] = 1; }); patKeep('carnet.collapsed', S.collapsedGroups); }
+  function patExpandGroups(ids) { var c = patCmd(); if (c) c.expandGroups(S.collapsedGroups, ids); else ids.forEach(function(id) { delete S.collapsedGroups[id]; }); patKeep('carnet.collapsed', S.collapsedGroups); }
+  function patSetGroup(v) { S.group = v; patKeep('carnet.group', v); }
   function cleanText(raw, o) {
+    var ph = patHost(); if (ph) return ph.engine.cleanText(raw, o);
     var pages = String(raw || '').split('\f').map(function(s) {
       return s.split('\n').map(function(l) { return l.trim(); });
     });
@@ -1190,10 +1412,12 @@
 
   var HEAD = /^(taille|tailles|dos|devant|manches?|encolure|finitions?|montage|empi[eè]cement|assemblage|body|back|front|sleeves?|neck|neckline|yoke|finishing|assembly|mat[eé]riel|fournitures|[eé]chantillon|gauge|abr[eé]viations|materials)\b.{0,32}$/i;
   function isHeading(l) {
+    var ph = patHost(); if (ph) return ph.engine.isHeading(l);
     return l.length < 46 && !/[.;]$/.test(l) && (HEAD.test(l) || (/^[A-ZÉÈÀÂÊÎÔÛÇ0-9 '\/&:-]{4,}$/.test(l) && /[A-ZÉÈÀ]{3}/.test(l)));
   }
 
   function chunkText(clean, o) {
+    var ph = patHost(); if (ph) return ph.engine.chunkText(clean, o);
     var min = Math.max(5, +o.min || 20), max = Math.max(min + 2, +o.max || 30), out = [], section = '', buf = [];
     function flush() {
       if (buf.length) {
@@ -1293,9 +1517,9 @@
     for (var i = 0; i < files.length; i++) {
       try {
         var b = await shrink(files[i], 1600);
-        var id = 'img_' + uid();
-        await saveBlob(id, b);
-        p.photos = (p.photos || []).concat([{ id: id, kind: kind }]);
+        var id = patmNewId('img_');
+        await patmSave(id, b);
+        patAddPhoto(p, id, kind);
         n++;
       } catch (e) {
         toast('Photo ignorée');
@@ -1503,6 +1727,7 @@
 
   /* ============ Heuristiques & Contrôles ============ */
   function guessAuthor(t) {
+    var ph = patHost(); if (ph) return ph.engine.guessAuthor(t);
     t = String(t || '').slice(0, 8000);
     var cues = /(editor and designer|designed by|design by|designer|pattern by|created by|conçu par|créé par|modèle de|créatrice|créateur)\s*:?\s*/ig, m;
     while ((m = cues.exec(t))) {
@@ -1525,6 +1750,7 @@
     [/\bbag\b|\bsac\b/i, 'Sac']
   ];
   function guessGarment(t) {
+    var ph = patHost(); if (ph) return ph.engine.guessGarment(t);
     t = String(t || '').slice(0, 4000);
     for (var i = 0; i < GARMENT_RE.length; i++) if (GARMENT_RE[i][0].test(t)) return GARMENT_RE[i][1];
     return '';
@@ -1534,35 +1760,181 @@
   var PJ_STAGES = [['attente', 'En attente'], ['wip', 'WIP'], ['termine', 'Terminés']];
   var PJ_ONE = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' };
   var pjTimer = null;
+  /* dreamOS 4.6a : Projects devient l'autorité d'écriture de la LISTE des projets et de son enregistrement quand il est engagé
+     (les champs d'un projet restent modifiés en mémoire par app.js : étape 4.6c ; les médias : 4.6b). Même principe que les autres modules :
+     le magasin adopte ce tableau, l'écriture physique reste keep + miroir IndexedDB. Garde-fou : tests/jalon4_6a. */
+  function projStore() {
+    var h = projHost(); if (!h || !h.store) return null;
+    if (h.store.list() !== S.projects) h.store.adopt(S.projects, function(arr) { keep('carnet.projects', arr); IDB.put('meta_projects', JSON.stringify(arr)).catch(function() {}); });
+    return h.store;
+  }
+  function pjSettingSave(key, value) { var h = projHost(); if (h && h.store) h.store.persist(key, value, keep); else keep(key, value); }
   function saveProjects() {
     // Sauvegarder une fiche ne constitue pas une reprise du tricot :
     // seules les actions de travail (chronomètre / rangs) réinitialisent l'inactivité.
+    var st = projStore(); if (st) { st.save(); return; }
     keep('carnet.projects', S.projects);
     IDB.put('meta_projects', JSON.stringify(S.projects)).catch(function() {});
   }
-  function saveProjectsQuiet() {
-    keep('carnet.projects', S.projects);
-    IDB.put('meta_projects', JSON.stringify(S.projects)).catch(function() {});
+  function saveProjectsQuiet() { saveProjects(); }
+  function projectsAdd(pr) { var st = projStore(); if (st) { st.addFirst(pr); return; } S.projects.unshift(pr); saveProjects(); }
+  function projectsRemoveAt(i) { var st = projStore(); if (st) return st.removeAt(i); var r = S.projects.splice(i, 1)[0]; saveProjects(); return r; }
+  function projectsInsertAt(i, pr) { var st = projStore(); if (st) { st.insertAt(i, pr); return; } S.projects.splice(Math.min(i, S.projects.length), 0, pr); saveProjects(); }
+  function projectsReplace(next, save) { var st = projStore(); if (st) { st.replaceAll(next, save); return; } S.projects = next; if (save) saveProjects(); }
+  /* dreamOS 4.6b : même règle pour les médias de projets (pjc_ / pjp_ / pji_) : identifiant, écriture et suppression passent par le module Projects
+     quand il est engagé ; l'écriture physique reste saveBlob / IDB.del d'app.js. Garde-fou : tests/jalon4_6b. */
+  function pjmHost() { var h = projHost(); return h && h.media ? h.media : null; }
+  function pjmNewId(prefix) { var m = pjmHost(); return m ? m.newId(prefix, uid) : prefix + uid(); }
+  function pjmSave(id, blob) { var m = pjmHost(); return m ? m.put(id, blob, saveBlob) : saveBlob(id, blob); }
+  function pjmDiscard(id) { var m = pjmHost(); if (m) { m.discard(id, function(x) { IDB.del(x); }); return; } IDB.del(id); }
+  /* dreamOS 4.6c : modifications du journal, des photos et de la couverture d'un projet = commandes du module Projects quand il est engagé
+     (le projet est passé en paramètre) ; sinon code d'origine. Enregistrement (saveProjects) et suppression des médias restent à l'appelant.
+     Garde-fou : tests/jalon4_6c. */
+  function pjCmd() { var h = projHost(); return h && h.commands ? h.commands : null; }
+  function pjAddEntry(pr, text, photos) { var c = pjCmd(); if (c) return c.addLogEntry(pr, text, photos); var e = { id: 'e' + uid(), ts: Date.now(), text: text, photos: photos }; pr.log.unshift(e); return e; }
+  function pjAddTimeEntry(pr, ms, label) { var c = pjCmd(); if (c) { c.addTimeEntry(pr, ms, label); return; } pr.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: label, ms: ms, photos: [] }); pr.workAt = Date.now(); pr.timer = { acc: 0, start: 0 }; }
+  function pjEnsureTimer(pr) { var c = pjCmd(); if (c) { c.ensureTimer(pr); return; } if (!pr.timer) pr.timer = { acc: 0, start: 0 }; }
+  function pjResetTimer(pr) { var c = pjCmd(); if (c) { c.resetTimer(pr); return; } pr.timer = { acc: 0, start: 0 }; }
+  function pjEnsurePhotos(pr) { var c = pjCmd(); if (c) { c.ensurePhotos(pr); return; } if (!pr.photos) pr.photos = []; }
+  function pjEnsureInspo(pr) { var c = pjCmd(); if (c) { c.ensureInspo(pr); return; } if (!Array.isArray(pr.inspo)) pr.inspo = []; }
+  function pjAddPhoto(pr, id) { var c = pjCmd(); if (c) { c.addPhoto(pr, id); return; } pr.photos.push(id); }
+  function pjAddCoverPhoto(pr, id) { var c = pjCmd(); if (c) { c.addCoverPhoto(pr, id); return; } if (!pr.photos) pr.photos = []; pr.photos.push(id); pr.cover = id; pr.coverPdf = false; }
+  function pjAddInspoPhoto(pr, mediaId) { var c = pjCmd(); if (c) return c.addInspoPhoto(pr, mediaId); var e = { id: 'i' + uid(), mediaId: mediaId, mediaType: 'image' }; pr.inspo.push(e); return e; }
+  function pjAddInspoIdea(pr, ideaId) { var c = pjCmd(); if (c) return c.addInspoIdea(pr, ideaId); var e = { id: 'i' + uid(), ideaId: ideaId }; pr.inspo.push(e); return e; }
+  function pjClearCover(pr) { var c = pjCmd(); if (c) { c.clearCover(pr); return; } pr.cover = ''; }
+  function pjClearCoverIf(pr, id) { var c = pjCmd(); if (c) { c.clearCoverIf(pr, id); return; } if (pr.cover === id) pr.cover = ''; }
+  function pjPickCover(pr, key) { var c = pjCmd(); if (c) { c.pickCover(pr, key); return; } if (key === '__auto') { pr.cover = ''; pr.coverPdf = false; } else if (key === '__pdf') { pr.coverPdf = true; } else { pr.cover = key; pr.coverPdf = false; } }
+  function pjRemovePhoto(pr, id) { var c = pjCmd(); if (c) { c.removePhoto(pr, id); return; } if (pr.cover === id) pr.cover = ''; pr.photos = (pr.photos || []).filter(function(x) { return x !== id; }); }
+  /* ---- Notes vocales du journal (patch 85) : on MAINTIENT le bouton pour parler, on le RELÂCHE pour arrêter ;
+         la note se réécoute dans la boîte du journal avant d'être enregistrée (entry.audio = { id: 'pja_…', ms }). ---- */
+  var PJ_AUD_MAX = 120000, PJ_AUD_MIN = 500;
+  function pjAudSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
+  function pjAudMime() { var L = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']; for (var i = 0; i < L.length; i++) { try { if (MediaRecorder.isTypeSupported(L[i])) return L[i]; } catch (e) {} } return ''; }
+  function pjAudFmt(ms) { var s = Math.max(0, Math.round((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+  function pjAudClear() { if (pjAud && pjAud.url) { try { URL.revokeObjectURL(pjAud.url); } catch (e) {} } pjAud = null; }
+  function pjAudCleanup() { if (pjAud) { clearInterval(pjAud.tick); clearTimeout(pjAud.cap); if (pjAud.stream) pjAud.stream.getTracks().forEach(function(t) { t.stop(); }); } }
+  function pjAudTime() { var el = document.getElementById('pjRecTime'); if (el && pjAud && pjAud.t0) el.textContent = pjAudFmt(Date.now() - pjAud.t0); }
+  async function pjAudStart(btn, pointerId) {
+    if (pjAud || !pjAudSupported()) { if (!pjAudSupported()) toast('Les notes vocales ne sont pas disponibles sur cet appareil.'); return; }
+    var me = { st: 'req' }; pjAud = me;
+    try { if (btn && pointerId != null && btn.setPointerCapture) btn.setPointerCapture(pointerId); } catch (e) {}
+    var stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    catch (er) { if (pjAud === me) pjAud = null; toast('Micro refusé : autorisez-le dans les réglages du navigateur.'); render(); return; }
+    if (pjAud !== me) { stream.getTracks().forEach(function(t) { t.stop(); }); return; }   /* relâché avant l'autorisation */
+    var mime = pjAudMime(), chunks = [], rec;
+    try { rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream); }
+    catch (er2) { stream.getTracks().forEach(function(t) { t.stop(); }); pjAud = null; toast('Enregistrement impossible sur cet appareil.'); render(); return; }
+    me.st = 'rec'; me.pid = S.curProj; me.rec = rec; me.stream = stream; me.t0 = Date.now();
+    rec.ondataavailable = function(ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+    rec.onstop = function() {
+      var ms = Date.now() - me.t0; pjAudCleanup();
+      if (pjAud !== me) return;
+      if (me.cancel || ms < PJ_AUD_MIN || !chunks.length) { pjAud = null; if (!me.cancel) toast('Maintenez le bouton pour enregistrer.'); render(); return; }
+      var blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
+      pjAud = { st: 'ready', blob: blob, ms: ms, url: URL.createObjectURL(blob), pid: me.pid }; render();
+    };
+    rec.start();
+    var bt = document.querySelector('[data-act="pjRecHold"]'); if (bt) { bt.classList.add('is-rec'); bt.setAttribute('aria-pressed', 'true'); }
+    var lv = document.getElementById('pjRecLive'); if (lv) lv.hidden = false;
+    me.tick = setInterval(pjAudTime, 250); me.cap = setTimeout(function() { toast('Durée maximale atteinte (2 min).'); pjAudStop(false); }, PJ_AUD_MAX);
   }
+  function pjAudStop(cancel) {
+    if (!pjAud) return;
+    if (pjAud.st === 'req') { pjAud = null; return; }
+    if (pjAud.st !== 'rec') return;
+    pjAud.cancel = !!cancel; try { if (pjAud.rec.state !== 'inactive') pjAud.rec.stop(); } catch (e) { pjAudCleanup(); pjAud = null; render(); }
+  }
+  function pjAudBind() {
+    var sel = '[data-act="pjRecHold"]';
+    document.addEventListener('pointerdown', function(e) { var b = e.target.closest && e.target.closest(sel); if (!b || (e.button != null && e.button > 0)) return; e.preventDefault(); pjAudStart(b, e.pointerId); });
+    ['pointerup', 'pointercancel'].forEach(function(t) { document.addEventListener(t, function() { if (pjAud && (pjAud.st === 'rec' || pjAud.st === 'req')) pjAudStop(false); }); });
+    document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest(sel)) e.preventDefault(); });
+    document.addEventListener('keydown', function(e) { var b = e.target.closest && e.target.closest(sel); if (b && (e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); pjAudStart(b, null); } });
+    document.addEventListener('keyup', function(e) { if ((e.key === ' ' || e.key === 'Enter') && pjAud && pjAud.st === 'rec') pjAudStop(false); });
+    window.addEventListener('blur', function() { if (pjAud && pjAud.st === 'rec') pjAudStop(false); });
+  }
+  function pjAudCheck() { if (pjAud && pjAud.st === 'ready' && pjAud.pid !== S.curProj) pjAudClear(); }   /* une note prête n'appartient qu'au projet où elle a été enregistrée */
+  function pjAudHtml() {
+    pjAudCheck();
+    if (!pjAudSupported()) return '<span class="dos-muted">Les notes vocales ne sont pas disponibles sur cet appareil.</span>';
+    var st = pjAud ? pjAud.st : 'idle', rec = st === 'rec' || st === 'req';
+    if (st === 'ready') return '<div class="dos-aud" data-st="ready"><audio controls preload="metadata" src="' + esc(pjAud.url) + '" aria-label="Réécouter la note vocale"></audio><span class="dos-muted dos-num">' + pjAudFmt(pjAud.ms) + '</span>' +
+      '<button type="button" class="dos-btn dos-btn--sm" data-act="pjAudRedo">Refaire</button><button type="button" class="dos-btn dos-btn--icon" data-act="pjAudDel" aria-label="Supprimer la note vocale">&#10005;</button></div>';
+    return '<div class="dos-aud" data-st="' + (rec ? 'rec' : 'idle') + '"><button type="button" class="dos-btn dos-recbtn' + (rec ? ' is-rec' : '') + '" data-act="pjRecHold" aria-pressed="' + (rec ? 'true' : 'false') + '" aria-label="Maintenir pour enregistrer une note vocale">' +
+      '<svg class="dos-recbtn__ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg><span class="dos-recbtn__off">Maintenir pour parler</span><span class="dos-recbtn__on">Relâcher pour arrêter</span></button>' +
+      '<span id="pjRecLive" class="dos-muted dos-num" aria-live="off"' + (rec ? '' : ' hidden') + '><span id="pjRecTime">0:00</span> / 2:00 max</span></div>';
+  }
+  function pjAudEntryHtml(en) {
+    if (!en || !en.audio || !en.audio.id) return '';
+    var u = getBlobUrl(en.audio.id);
+    return '<div class="dos-aud dos-aud--entry"><audio controls preload="none" aria-label="Note vocale"' + (u ? ' src="' + esc(u) + '"' : ' data-blob-id="' + esc(en.audio.id) + '"') + '></audio>' + (en.audio.ms ? '<span class="dos-muted dos-num">' + pjAudFmt(en.audio.ms) + '</span>' : '') + '</div>';
+  }
+  /* Enregistre la note prête (s'il y en a une) et la rattache à l'entrée. Renvoie false si l'écriture échoue. */
+  async function pjAudAttach(entry) {
+    pjAudCheck();
+    if (!pjAud || pjAud.st !== 'ready' || !entry) return true;
+    try { var id = pjmNewId('pja_'); await pjmSave(id, pjAud.blob); entry.audio = { id: id, ms: pjAud.ms }; pjAudClear(); return true; }
+    catch (e) { toast('Note vocale impossible à enregistrer.'); return false; }
+  }
+  function pjAudCommit(pr) {
+    pjAudCheck();
+    var text = S.pjDraft.trim(), withAudio = !!(pjAud && pjAud.st === 'ready');
+    if (!text && !withAudio) { toast('Écrivez une entrée ou enregistrez une note vocale d\'abord.'); return; }
+    var e = pjAddEntry(pr, text, []);
+    function done() { S.pjDraft = ''; saveProjects(); render(); }
+    if (!withAudio) { done(); return; }   /* sans note vocale : strictement le comportement d'avant (synchrone) */
+    pjAudAttach(e).then(function(ok) { if (ok) done(); else pr.log = pr.log.filter(function(x) { return x !== e; }); });
+  }
+  function pjRemoveEntry(pr, entryId) { var c = pjCmd(); if (c) return c.removeLogEntry(pr, entryId); var en = pr.log.find(function(x) { return x.id === entryId; }), ph = []; if (en) { ph = (en.photos || []).slice(); if (en.audio && en.audio.id) ph.push(en.audio.id); if (pr.cover && (en.photos || []).indexOf(pr.cover) >= 0) pr.cover = ''; } pr.log = pr.log.filter(function(x) { return x.id !== entryId; }); return ph; }
+  function pjRemoveInspo(pr, inspoId) { var c = pjCmd(); if (c) { c.removeInspo(pr, inspoId); return; } pr.inspo = pr.inspo.filter(function(x) { return x.id !== inspoId; }); }
+  function pjAckIsland() { var c = pjCmd(); if (c) { c.ackIsland(S.projects, isIsland); return; } S.projects.forEach(function(x) { if (isIsland(x)) x.islandSeen = true; }); }
+  function pjSetField(pr, field, value) { var c = pjCmd(); if (c) { c.setField(pr, field, value); return; } pr[field] = value; }
+  function pjSetAgain(pr, v) { var c = pjCmd(); if (c) { c.setAgain(pr, v); return; } pr.again = v; }
+  function pjSetRowsTotal(pr, v) { var c = pjCmd(); if (c) { c.setRowsTotal(pr, v); return; } pr.rowsTotal = parseInt(v, 10) || 0; }
+  function pjDropGoal(pr) { var c = pjCmd(); if (c) { c.dropGoal(pr); return; } pr.sub = null; }
+  function pjSetPlannedSkeins(pr, v) { var c = pjCmd(); if (c) { c.setPlannedSkeins(pr, v); return; } pr.plannedSkeins = Math.max(0, parseInt(v, 10) || 0); }
+  function pjSetPlannedCount(col, v) { var c = pjCmd(); if (c) { c.setPlannedCount(col, v); return; } col.planned = Math.max(0, parseInt(v, 10) || 0); }
+  function pjSetYarnField(y, f, v) { var c = pjCmd(); if (c) { c.setYarnField(y, f, v); return; } y[f] = f === 'planned' ? Math.max(0, parseInt(v, 10) || 0) : v; }
+  function pjSetYarnName(y, v) { var c = pjCmd(); if (c) { c.setYarnName(y, v); return; } y.name = v; }
+  function pjAddYarn(pr) { var c = pjCmd(), ys = pjYarns(pr); if (c) return c.addYarn(ys); var y = { id: 'y' + uid(), name: '', used: 0 }; ys.push(y); return y; }
+  function pjRemoveYarn(pr, id) { var c = pjCmd(), ys = pjYarns(pr); if (c) { c.removeYarn(pr, ys, id); return; } pr.yarns = ys.filter(function(x) { return x.id !== id; }); }
+  function pjAddPlannedColor(pr) { var c = pjCmd(); if (c) return c.addPlannedColor(pr); if (!Array.isArray(pr.plannedColors)) pr.plannedColors = []; var n = { id: 'pc' + uid(), hex: '', name: '', yarn: 'À définir' }; if (!pr.plannedColors.length && pr.plannedSkeins > 0) { n.planned = pr.plannedSkeins; pr.plannedSkeins = 0; } pr.plannedColors.push(n); return n; }
+  function pjRemovePlannedColor(pr, id) { var c = pjCmd(); if (c) { c.removePlannedColor(pr, id); return; } var old = (pr.plannedColors || []).find(function(x) { return x.id === id; }); pr.plannedColors = (pr.plannedColors || []).filter(function(x) { return x.id !== id; }); if (!pr.plannedColors.length && old && old.planned > 0) pr.plannedSkeins = old.planned; }
+  function pjToggleIslandReason(pr, r, on) { var c = pjCmd(); if (c) { c.toggleIslandReason(pr, r, on); return; } if (!Array.isArray(pr.islandReasons)) pr.islandReasons = []; if (on && pr.islandReasons.indexOf(r) < 0) pr.islandReasons.push(r); if (!on) pr.islandReasons = pr.islandReasons.filter(function(x) { return x !== r; }); }
+  function pjDevReset(pr) { var c = pjCmd(); if (c) { c.devReset(pr); return; } delete pr.devAge; delete pr.islandSince; }
+  function pjDevPause(pr, m) { var c = pjCmd(); if (c) { c.devPause(pr, m); return; } pr.devAge = Date.now() - m * 30.44 * 86400000 - 86400000; delete pr.islandSince; delete pr.islandSeen; }
+  function pjCreate(o, seq) { var c = pjCmd(); if (c) return c.createProject(o, seq); var pr = { id: 'j' + uid(), seq: seq, name: o.name || 'Projet ' + seq, stage: o.stage || 'attente', patternId: o.patternId || '', cover: '', size: '', yarns: [], needles: '', rows: 0, log: [], timer: { acc: 0, start: 0 }, created: Date.now(), stageAt: {} }; pr.stageAt[pr.stage] = Date.now(); if (pr.stage === 'wip') pr.workAt = Date.now(); return pr; }
+  function pjChangeStage(pr, from, st) { var c = pjCmd(); if (c) { c.changeStage(pr, from, st); return; } pr.stagePrev = from; if (st === 'termine' && pr.timer && pr.timer.start) { pr.timer.acc += Date.now() - pr.timer.start; pr.timer.start = 0; } pr.stage = st; pr.stageAt[st] = Date.now(); if (st === 'termine') { delete pr.islandSince; delete pr.islandPin; delete pr.leftIsland; } else if (st === 'wip' && from !== 'wip') { pr.workAt = Date.now(); } }
+  function pjSetStageDate(pr, st, ts) { var c = pjCmd(); if (c) { c.setStageDate(pr, st, ts); return; } pr.stageAt = pr.stageAt || {}; pr.stageAt[st] = ts; }
+  function pjPinToIsland(pr) { var c = pjCmd(); if (c) { c.pinToIsland(pr); return; } pr.islandPin = true; delete pr.leftIsland; pr.islandSeen = true; }
+  function pjExitIsland(pr, was) { var c = pjCmd(); if (c) { c.exitIsland(pr, was); return; } delete pr.islandPin; if (was) pr.leftIsland = Date.now(); }
+  function pjTouch(pr) { var c = pjCmd(); if (c) { c.touch(pr); return; } pr.workAt = Date.now(); }
+  function pjEnsureLog(pr) { var c = pjCmd(); if (c) { c.ensureLog(pr); return; } if (!Array.isArray(pr.log)) pr.log = []; }
+  function pjSetPatternId(pr, id) { var c = pjCmd(); if (c) { c.setPatternId(pr, id); return; } pr.patternId = id || ''; }
+  function pjLinkProjects(list, id) { var c = pjCmd(); if (c) { c.linkProjects(list, id); return; } list.forEach(function(x) { x.patternId = id; }); }
+  function pjUnlinkPattern(id) { var c = pjCmd(); if (c) { c.unlinkPattern(S.projects, id); return; } S.projects.forEach(function(x) { if (x.patternId === id) x.patternId = ''; }); }
+  function pjRelinkPattern(from, to) { var c = pjCmd(); if (c) { c.relinkPattern(S.projects, from, to); return; } S.projects.forEach(function(x) { if (x.patternId === from) x.patternId = to; }); }
   function saveSoonPj() { clearTimeout(pjTimer); pjTimer = setTimeout(function() { pjTimer = null; saveProjects(); }, 500); }
   window.addEventListener('pagehide', function() { if (pjTimer) { clearTimeout(pjTimer); pjTimer = null; saveProjects(); } });
   function curPj() { return S.projects.find(function(x) { return x.id === S.curProj; }); }
-  function pjStageOf(pr) { return pr.stage === 'wip' || pr.stage === 'termine' ? pr.stage : 'attente'; }
+  /* dreamOS 3.9 : le moteur pur de Projects (étape, fils et pelotes, plan de couleurs, notes, raisons WIP Island, dates) est délégué
+     au module Projects quand il est engagé ; sinon code d'origine. Le projet concerné est toujours passé en paramètre. */
+  function projHost() { var h = window.DreamOSProjectsHost; return h && h.enabled ? h : null; }
+  function pjStageOf(pr) { var pjx = projHost(); if (pjx) return pjx.engine.pjStageOf(pr); return pr.stage === 'wip' || pr.stage === 'termine' ? pr.stage : 'attente'; }
   function patternOf(pr) { return pr.patternId ? S.patterns.find(function(p) { return p.id === pr.patternId; }) : null; }
   function projectsOf(pid) { return S.projects.filter(function(x) { return x.patternId === pid; }); }
   function nextPjSeq() { return S.projects.reduce(function(m, x) { return Math.max(m, x.seq || 0); }, 0) + 1; }
-  function isAutoPjName(n) { return !n || n === 'Nouveau projet' || /^Projet \d+$/.test(n); }
+  function isAutoPjName(n) { var pjx = projHost(); if (pjx) return pjx.engine.isAutoPjName(n); return !n || n === 'Nouveau projet' || /^Projet \d+$/.test(n); }
   function newProject(o) {
     var seq = nextPjSeq();
-    var pr = { id: 'j' + uid(), seq: seq, name: o.name || 'Projet ' + seq, stage: o.stage || 'attente', patternId: o.patternId || '', cover: '', size: '', yarns: [], needles: '', rows: 0, log: [], timer: { acc: 0, start: 0 }, created: Date.now(), stageAt: {} };
-    pr.stageAt[pr.stage] = Date.now();
-    if(pr.stage==='wip') pr.workAt=Date.now();
-    S.projects.unshift(pr);
-    saveProjects();
+    var pr = pjCreate(o, seq);
+    projectsAdd(pr);
     return pr;
   }
-  function lastActivity(pr) { return (pr.log && pr.log[0] && pr.log[0].ts) || pr.stageAt[pr.stage] || pr.created; }
+  function lastActivity(pr) { var pjx = projHost(); if (pjx) return pjx.engine.lastActivity(pr); return (pr.log && pr.log[0] && pr.log[0].ts) || pr.stageAt[pr.stage] || pr.created; }
   function pjLegacyCover(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.pjLegacyCover(pr);
     /* ancienne couverture envoyée à part (pas une photo du projet, du journal ni de l'inspiration) */
     var c = pr.cover;
     if (!c || String(c).indexOf('pjc_') !== 0) return false;
@@ -1612,12 +1984,14 @@
     return h;
   }
   function pjPlannedTotal(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.pjPlannedTotal(pr);
     var cols = pr.plannedColors || [];
     if (cols.length) return cols.reduce(function(t, c) { return t + (c.planned > 0 ? c.planned : 0); }, 0);
     return pr.plannedSkeins > 0 ? pr.plannedSkeins : 0;
   }
   /* Au passage « En attente » → WIP : les pelotes prévues deviennent des fils avec leur nombre prévu */
   function pjApplyPlan(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.pjApplyPlan(pr);
     var ys = pjYarns(pr), cols = Array.isArray(pr.plannedColors) ? pr.plannedColors : [];
     function sync(src, base) {
       var y = src.yarnId && ys.find(function(x) { return x.id === src.yarnId; });
@@ -1641,12 +2015,7 @@
   function setPjStage(pr, st, quiet) {
     var from = pjStageOf(pr);
     if (from === st) return;
-    pr.stagePrev = from;
-    if (st === 'termine' && pr.timer && pr.timer.start) { pr.timer.acc += Date.now() - pr.timer.start; pr.timer.start = 0; }
-    pr.stage = st;
-    pr.stageAt[st] = Date.now();
-    if (st === 'termine') { delete pr.islandSince; delete pr.islandPin; delete pr.leftIsland; }
-    else if (st === 'wip' && from !== 'wip') { pr.workAt = Date.now(); }
+    pjChangeStage(pr, from, st);
     if (from === 'attente') pjApplyPlan(pr);
     saveProjects();
     render();
@@ -1659,12 +2028,32 @@
     if (st === 'wip') return '<button class="btn small primary" data-act="pjStep" data-v="termine" data-id="' + id + '">Marquer terminé</button>';
     return '';
   }
-  function pjCardHtml(pr) {
+  /* Ordre manuel (Classer) : pr.order (nombre) ; sans ordre -> activité récente */
+  function pjOrderCmp(a, b) {
+    var oa = typeof a.order === 'number', ob = typeof b.order === 'number';
+    if (oa && ob && a.order !== b.order) return a.order - b.order;
+    if (oa !== ob) return oa ? -1 : 1;
+    return lastActivity(b) - lastActivity(a);
+  }
+  function pjMove(id, d) {
+    var pr = S.projects.find(function(x) { return x.id === id; }); if (!pr) return;
+    var st = pjStageOf(pr), l = S.projects.filter(function(x) { return pjStageOf(x) === st; }).sort(pjOrderCmp);
+    var i = l.indexOf(pr), j = i + d; if (j < 0 || j >= l.length) return;
+    l[i] = l[j]; l[j] = pr; l.forEach(function(x, k) { x.order = k; });
+    saveProjects(); render();
+  }
+  function pjFilter() {
+    var q = (S.pjQ || '').toLowerCase().trim();
+    document.querySelectorAll('[data-pjq]').forEach(function(el) { el.hidden = !!q && el.getAttribute('data-pjq').indexOf(q) < 0; });
+  }
+  var pjListLen = 0;
+  function pjCardHtml(pr, ix) {
+    var rank = typeof ix === 'number' ? ix + 1 : 0;
     var cid = pjCoverId(pr), p = patternOf(pr), n = (pr.log || []).length, st = pjStageOf(pr);
     var cover = cid ? blobImg(cid, pr.name) : '<span class="ph">Ajouter une photo</span>';
     var info = [];
     if (p) info.push(esc(p.title));
-    if (st === 'wip' && statOn('days')) info.push('commencé il y a ' + daysSince(pjStartTs(pr)) + ' j');
+    if (st === 'wip' && statOn('days')) { var dsn = daysSince(pjStartTs(pr)); if (isFinite(dsn)) info.push('commencé il y a ' + dsn + ' j'); }
     if (st === 'termine' && ratingAvg(pr)) info.push('★ ' + ratingAvg(pr));
     if (st === 'termine' && pr.stageAt.termine && statOn('days')) info.push('terminé le ' + new Date(pr.stageAt.termine).toLocaleDateString('fr-BE'));
     if (n) info.push(n + ' entrée' + (n > 1 ? 's' : ''));
@@ -1674,6 +2063,20 @@
     var skn = pjSkeins(pr);
     if (skn && statOn('skeins')) info.push('🧶 ' + pjSkeinsTxt(pr));
     if (st === 'attente') { var ptot = pjPlannedTotal(pr); if (ptot > 0) info.push('🧶 ' + ptot + ' pelote' + (ptot > 1 ? 's' : '') + ' prévue' + (ptot > 1 ? 's' : '')); }
+    {
+      var stKey = st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done', pid = esc(pr.id);
+      var tot2 = pr.rowsTotal || 0, rw = pr.rows || 0, pct = tot2 > 0 ? Math.min(100, Math.round(rw / tot2 * 100)) : 0;
+      var meta = [];
+      if (st === 'wip') meta.push(tot2 > 0 ? 'Rang ' + rw + ' sur ' + tot2 + ', ' + pct + ' %' : 'Rang ' + rw);
+      var infoTxt = info.filter(function(x) { return !p || x !== esc(p.title); });
+      var prog = st === 'wip' && tot2 > 0 ? '<span class="dos-meter" role="img" aria-label="Avancement ' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '';
+      var side = S.pjRank ? '<span class="dos-pcard__mv"><button type="button" class="dos-btn" data-act="pjMove" data-v="-1" data-id="' + pid + '" aria-label="Monter ' + esc(pr.name || 'ce projet') + '"' + (rank === 1 ? ' disabled' : '') + '>▲</button><button type="button" class="dos-btn" data-act="pjMove" data-v="1" data-id="' + pid + '" aria-label="Descendre ' + esc(pr.name || 'ce projet') + '"' + (ix === (pjListLen - 1) ? ' disabled' : '') + '>▼</button></span>' : st === 'wip' ? '<button type="button" class="dos-pcard__quick" data-act="pjQuick" data-id="' + pid + '" aria-label="Ajouter un rang à ' + esc(pr.name || 'ce projet') + '">+1</button>' :
+        st === 'attente' ? '<span class="dos-pcard__quick2"><button type="button" class="dos-btn" data-act="openPj" data-id="' + pid + '">Fiche</button><button type="button" class="dos-btn dos-btn--primary" data-act="pjStep" data-v="wip" data-id="' + pid + '">Démarrer</button></span>' : '';
+      return '<article class="dos-panel dos-pcard dos-pcard--row" data-pjq="' + esc(((pr.name || '') + ' ' + (p ? p.title : '')).toLowerCase()) + '"' + (S.pjQ && ((pr.name || '') + ' ' + (p ? p.title : '')).toLowerCase().indexOf(S.pjQ.toLowerCase().trim()) < 0 ? ' hidden' : '') + ' data-status="' + stKey + '"><button type="button" class="dos-pcard__main" data-act="openPj" data-id="' + pid + '">' +
+        '<span class="dos-pcard__thumb">' + (cid ? blobImg(cid, pr.name) : '<span class="dos-muted">Page 1</span>') + '<i class="dos-pcard__rank">' + (rank || '') + '</i></span>' +
+        '<span class="dos-pcard__txt"><b class="dos-pcard__title2">' + esc(pr.name || 'Sans nom') + '</b>' + (p ? '<span class="dos-muted">' + esc(p.title) + '</span>' : '') + prog +
+        '<span class="dos-muted">' + (meta.concat(infoTxt).join(' · ')) + '</span>' + (isIsland(pr) ? islandMiniTags(pr) : '') + '</span></button>' + side + '</article>';
+    }
     return '<div class="pcard"><button class="cover" data-act="openPj" data-id="' + esc(pr.id) + '" aria-label="Ouvrir le projet">' + cover + '</button><div class="pinfo">' +
       '<div class="stack" style="gap:4px"><button type="button" class="ptitle" data-act="openPj" data-id="' + esc(pr.id) + '">' + esc(pr.name || 'Sans nom') + '</button>' +
       (info.length ? '<span class="sub">' + info.join(' · ') + '</span>' : '') + (isIsland(pr) ? islandMiniTags(pr) : '') + '</div>' +
@@ -1690,10 +2093,12 @@
   ];
   function statOn(k) { var st = S.ui && S.ui.stats; return !st || st[k] !== false; }
   function fmtEntryDate(ts) {
+    var pjx = projHost(); if (pjx) return pjx.engine.fmtEntryDate(ts);
     var d = new Date(ts);
     return d.toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) + ' à ' + d.toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' });
   }
   function pjYarns(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.pjYarns(pr);
     if (!Array.isArray(pr.yarns)) {
       pr.yarns = [];
       if (pr.yarn && String(pr.yarn).trim()) pr.yarns.push({ id: 'y' + uid(), name: String(pr.yarn).trim(), used: 0 });
@@ -1701,8 +2106,8 @@
     }
     return pr.yarns;
   }
-  function pjSkeins(pr) { return pjYarns(pr).reduce(function(t, y) { return t + (y.used || 0); }, 0); }
-  function pjYarnNames(pr) { return pjYarns(pr).map(function(y) { return [y.name, y.brand, y.color].join(' '); }).join(' '); }
+  function pjSkeins(pr) { var pjx = projHost(); if (pjx) return pjx.engine.pjSkeins(pr); return pjYarns(pr).reduce(function(t, y) { return t + (y.used || 0); }, 0); }
+  function pjYarnNames(pr) { var pjx = projHost(); if (pjx) return pjx.engine.pjYarnNames(pr); return pjYarns(pr).map(function(y) { return [y.name, y.brand, y.color].join(' '); }).join(' '); }
   function migratePjV32() {
     var ch = false;
     var chrono = S.projects.slice().sort(function(a, b) { return (a.created || 0) - (b.created || 0); }), n = 0;
@@ -1728,30 +2133,16 @@
     ['Enfant / bébé', ['Naissance', '1 mois', '3 mois', '6 mois', '12 mois', '18 mois', '2 ans', '3 ans', '4 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans']],
     ['Autre', ['Taille unique', 'Sur mesure']]
   ];
-  function sizeSelectHtml(pr, p) {
-    var cur = pr.size || '', fromPat = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes : null;
-    function opt(z) { return '<option value="' + esc(z) + '"' + (cur === z ? ' selected' : '') + '>' + esc(z) + '</option>'; }
-    var o = '<option value="">— Choisir —</option>';
-    if (fromPat) {
-      if (cur && fromPat.indexOf(cur) < 0) o += opt(cur);
-      o += fromPat.map(opt).join('');
-    } else {
-      var known = false;
-      SIZES_STD.forEach(function(g) { if (g[1].indexOf(cur) >= 0) known = true; });
-      if (cur && !known) o += opt(cur);
-      o += SIZES_STD.map(function(g) { return '<optgroup label="' + esc(g[0]) + '">' + g[1].map(opt).join('') + '</optgroup>'; }).join('');
-    }
-    return '<label class="fl"><span class="n">Taille tricotée</span><select class="in" data-pj="size">' + o + '</select></label>';
-  }
   function pjStatsHtml(pr, st) {
     var out = [], id = esc(pr.id);
-    if (statOn('days')) out.push('<div><b class="num">' + (st === 'wip' ? daysSince(pjStartTs(pr)) + ' j' : st === 'termine' && pr.stageAt.termine ? new Date(pr.stageAt.termine).toLocaleDateString('fr-BE') : '—') + '</b><span>' + (st === 'wip' ? 'depuis le début' : st === 'termine' ? 'terminé le' : 'pas commencé') + '</span></div>');
+    if (statOn('days')) out.push('<div><b class="num">' + (st === 'wip' ? (isFinite(daysSince(pjStartTs(pr))) ? daysSince(pjStartTs(pr)) + ' j' : '—') : st === 'termine' && pr.stageAt.termine ? new Date(pr.stageAt.termine).toLocaleDateString('fr-BE') : '—') + '</b><span>' + (st === 'wip' ? 'depuis le début' : st === 'termine' ? 'terminé le' : 'pas commencé') + '</span></div>');
     if (statOn('time')) out.push('<div><b class="num" data-tmtot="' + id + '">' + tmShort(tmTotal(pr)) + '</b><span>tricoté au total</span></div>');
     if (statOn('rows')) out.push('<div><b class="num">' + (pr.rows || 0) + '</b><span>rangs comptés</span></div>');
     if (statOn('skeins')) out.push('<div><b class="num" data-skeins="' + id + '">' + pjSkeinsTxt(pr) + '</b><span>pelote(s) utilisée(s)</span></div>');
     return out.length ? '<div class="pjst" style="grid-template-columns:repeat(' + (out.length === 4 ? 2 : out.length) + ',minmax(0,1fr))">' + out.join('') + '</div>' : '';
   }
-  function yarnRowHtml(y) {
+  function yarnRowHtml(y) { return dz(yarnRowHtmlRaw(y)); }
+  function yarnRowHtmlRaw(y) {
     var id = esc(y.id), on = statOn('skeins');
     function fld(k, ph) { return '<input class="in" data-yf="' + k + '" data-id="' + id + '" value="' + esc(y[k] || '') + '" placeholder="' + ph + '" aria-label="' + ph + '">'; }
     return '<div class="yrow" data-yrow="' + id + '">' +
@@ -1763,7 +2154,8 @@
         '<button type="button" class="btn small yinc" data-act="yarnInc" data-id="' + id + '" data-v="1" aria-label="Une pelote de plus">🧶 <b class="num" data-yused="' + id + '">' + yarnCountTxt(y) + '</b></button></span></div>' : '') +
       '</div>';
   }
-  function yarnsHtml(pr) {
+  function yarnsHtml(pr) { return dz(yarnsHtmlRaw(pr)); }
+  function yarnsHtmlRaw(pr) {
     return '<div class="fl"><span class="n">Fil</span><div class="stack" id="yarnList" style="gap:6px">' + pjYarns(pr).map(yarnRowHtml).join('') + '</div>' +
       '<div class="stack" style="gap:6px;align-items:flex-start"><button type="button" class="btn small" data-act="yarnAdd">+ Ajouter un fil</button>' +
       (statOn('skeins') ? '<span class="sub">Appuyez sur 🧶 à côté d\'un fil pour compter une pelote utilisée de plus.</span>' : '') + '</div></div>';
@@ -1785,6 +2177,7 @@
   function islandCfg() { var c = S.ui && S.ui.island; return { on: !!(c && c.on), months: Math.max(1, parseInt(c && c.months, 10) || 3), animal: (c && c.animal) || ISLAND_ANIMALS[0].id }; }
   function islandAnimal() { var id = islandCfg().animal; return ISLAND_ANIMALS.find(function(x) { return x.id === id; }) || ISLAND_ANIMALS[0]; }
   function pjLastTouch(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.pjLastTouch(pr);
     if (pr.timer && pr.timer.start) return Date.now();
     if (pr.devAge) return pr.devAge; // simulation de test des réglages
     var rowsAt=(pr.rts&&pr.rts.length)?pr.rts[pr.rts.length-1]:0;
@@ -1805,9 +2198,8 @@
   /* Appelée juste avant qu'une modification fasse sortir un WIP de l'île : on garde la trace pour pouvoir le remettre */
   function islandExit(pr) {
     var was = isIsland(pr);
-    delete pr.islandPin;
+    pjExitIsland(pr, was);
     if (was) {
-      pr.leftIsland = Date.now();
       toastAct('« ' + (pr.name || 'Sans nom') + ' » est sorti de WIP island.', 'Remettre sur l’île', 'islandBack', pr.id);
     }
   }
@@ -1815,7 +2207,7 @@
     if (pjStageOf(pr) !== 'wip' || !islandCfg().on || isIsland(pr) || !pr.leftIsland || (Date.now() - pr.leftIsland) > 7 * 86400000) return '';
     return '<div class="note info"><div class="grow">Ce WIP vient de sortir de WIP island. Sorti sans faire exprès ?</div><button type="button" class="btn small" data-act="islandBack" data-id="' + esc(pr.id) + '">Remettre sur l’île</button></div>';
   }
-  function pjStartTs(pr) { var t = (pr.stageAt && pr.stageAt.wip) || pr.created; return pr.devAge ? Math.min(t, pr.devAge) : t; }
+  function pjStartTs(pr) { var pjx = projHost(); if (pjx) return pjx.engine.pjStartTs(pr); var t = (pr.stageAt && pr.stageAt.wip) || pr.created; return pr.devAge ? Math.min(t, pr.devAge) : t; }
   function islandFolderHtml(n) {
     var an = islandAnimal();
     return '<div class="island-entry"><button type="button" class="isl-folder" data-act="islandOpen" aria-label="Ouvrir le dossier WIP island : ' + n + ' projets"><img src="' + an.img + '" alt="' + esc(an.name) + '"><span class="sr-only">WIP island</span></button></div>';
@@ -1835,8 +2227,8 @@
   ];
   var ISLAND_REASONS = [];
   ISLAND_REASON_GROUPS.forEach(function(g) { g[1].forEach(function(r) { ISLAND_REASONS.push(r); }); });
-  function islandReasonLabel(id) { var r = ISLAND_REASONS.find(function(x) { return x[0] === id; }); return r ? r[1] : ''; }
-  function islandReasonList(pr) { return (Array.isArray(pr.islandReasons) ? pr.islandReasons : []).map(islandReasonLabel).filter(Boolean); }
+  function islandReasonLabel(id) { var pjx = projHost(); if (pjx) return pjx.engine.islandReasonLabel(id); var r = ISLAND_REASONS.find(function(x) { return x[0] === id; }); return r ? r[1] : ''; }
+  function islandReasonList(pr) { var pjx = projHost(); if (pjx) return pjx.engine.islandReasonList(pr); return (Array.isArray(pr.islandReasons) ? pr.islandReasons : []).map(islandReasonLabel).filter(Boolean); }
   function islandChosenHtml(pr) {
     var ls = islandReasonList(pr);
     return ls.length ? ls.map(function(l) { return '<span class="chip mute">' + esc(l) + '</span>'; }).join('') : '<span class="sub">Aucune raison choisie</span>';
@@ -1868,32 +2260,48 @@
     var d = new Date(ts), p = function(n) { return (n < 10 ? '0' : '') + n; };
     return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
   }
-  function yarnCountTxt(y) { return (y.used || 0) + (y.planned > 0 ? ' / ' + y.planned : ''); }
-  function pjSkeinsTxt(pr) { var pl = pjYarns(pr).reduce(function(t, y) { return t + (y.planned || 0); }, 0); return pjSkeins(pr) + (pl > 0 ? ' / ' + pl : ''); }
+  function yarnCountTxt(y) { var pjx = projHost(); if (pjx) return pjx.engine.yarnCountTxt(y); return (y.used || 0) + (y.planned > 0 ? ' / ' + y.planned : ''); }
+  function pjSkeinsTxt(pr) { var pjx = projHost(); if (pjx) return pjx.engine.pjSkeinsTxt(pr); var pl = pjYarns(pr).reduce(function(t, y) { return t + (y.planned || 0); }, 0); return pjSkeins(pr) + (pl > 0 ? ' / ' + pl : ''); }
 
   /* ===== Chronomètre ===== */
+  /* dreamOS 3.5 : logique du chronomètre et du compteur déléguée au module Tools quand il est engagé ; sinon code d'origine. */
+  function toolsHost() { var h = window.DreamOSToolsHost; return h && h.enabled ? h : null; }
+  function toolsCtx() {
+    return {
+      projects: S.projects, stageOf: pjStageOf,
+      startProject: function(x) { setPjStage(x, 'wip'); },
+      onGoalReached: function(t) { toast('Objectif de ' + t + ' rangs atteint 🎉 Vos rangs restent comptés.'); }
+    };
+  }
   function tmLogMs(en) {
+    var th = toolsHost(); if (th) return th.stopwatch.logMs(en);
     if (en && typeof en.ms === 'number') return en.ms;
     var m = /^Temps tricoté : (\d+):(\d\d):(\d\d)/.exec((en && en.text) || '');
     return m ? ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000 : 0;
   }
-  function tmTotal(pr) { var t = tmMs(pr); (pr.log || []).forEach(function(en) { t += tmLogMs(en); }); return t; }
+  function tmTotal(pr) { var th = toolsHost(); if (th) return th.stopwatch.total(pr); var t = tmMs(pr); (pr.log || []).forEach(function(en) { t += tmLogMs(en); }); return t; }
   function tmShort(ms) {
+    var th = toolsHost(); if (th) return th.stopwatch.short(ms);
     var m = Math.floor(ms / 60000), h = Math.floor(m / 60);
     if (ms > 0 && m < 1) return '< 1 min';
     return h ? h + ' h ' + (m % 60 < 10 ? '0' : '') + (m % 60) : m + ' min';
   }
-  function tmMs(pr) { var t = pr.timer; return t ? (t.acc || 0) + (t.start ? Date.now() - t.start : 0) : 0; }
+  function tmMs(pr) { var th = toolsHost(); if (th) return th.stopwatch.elapsed(pr); var t = pr.timer; return t ? (t.acc || 0) + (t.start ? Date.now() - t.start : 0) : 0; }
   function tmFmt(ms) {
+    var th = toolsHost(); if (th) return th.stopwatch.format(ms);
     var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); s = s % 60;
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
   function tmToggle(pr) {
+    var th = toolsHost();
+    if (th) th.stopwatch.toggle(pr, toolsCtx());
+    else {
     S.projects.forEach(function(x) { if (x !== pr && x.timer && x.timer.start) { x.timer.acc += Date.now() - x.timer.start; x.timer.start = 0; } });
-    if (!pr.timer) pr.timer = { acc: 0, start: 0 };
+    pjEnsureTimer(pr);
     if (!pr.timer.start && pjStageOf(pr) === 'attente') setPjStage(pr, 'wip'); /* lancer le chrono = le projet est commencé */
     pr.workAt = Date.now();
     if (pr.timer.start) { pr.timer.acc += Date.now() - pr.timer.start; pr.timer.start = 0; } else pr.timer.start = Date.now();
+    }
     saveProjects(); render();
   }
   function tmBar() {
@@ -1922,7 +2330,7 @@
 
   function viewPj() {
     var st = S.pjStage === 'island' ? 'wip' : S.pjStage;
-    var all = S.projects.filter(function(x) { return pjStageOf(x) === st; }).sort(function(a, b) { return lastActivity(b) - lastActivity(a); });
+    var all = S.projects.filter(function(x) { return pjStageOf(x) === st; }).sort(pjOrderCmp);
     var isl = st === 'wip' ? all.filter(isIsland) : [];
     if (S.pjIsland && !isl.length) S.pjIsland = false;
     var empty = {
@@ -1932,19 +2340,21 @@
     };
     if (S.pjIsland && st === 'wip') {
       return '<div class="top"><button class="icon-btn" data-act="islandClose" aria-label="Retour aux WIP">' + ico('back') + '</button><h1 class="grow">WIP island</h1><span class="chip mute num">' + isl.length + '</span></div>' +
-        '<div class="pgrid">' + isl.map(pjCardHtml).join('') + '</div>';
+        '<div class="pgrid">' + isl.map(function(x, i) { return pjCardHtml(x, i); }).join('') + '</div>';
     }
     var list = st === 'wip' ? all.filter(function(x) { return !isIsland(x); }) : all;
-    var cards = list.map(pjCardHtml).join('');
-    return '<div class="top top-clear" style="justify-content:flex-end"><button class="btn primary small" data-act="newPj">+ Projet</button></div>' +
-      '<div class="seg" style="margin-bottom:12px" role="tablist">' + PJ_STAGES.map(function(x) {
+    pjListLen = list.length; var cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button><button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
+      (S.pjRank ? '<p class="dos-muted">Classez vos projets par priorité : le 1 passe en premier.</p>' : '') +
+      '<input type="search" class="dos-input dos-pjsearch" id="pjSearch" placeholder="Rechercher un projet" aria-label="Rechercher un projet" value="' + esc(S.pjQ || '') + '">' +
+      '<div class="dos-seg dos-seg--one dos-spaced" role="group" aria-label="État des projets">' + PJ_STAGES.map(function(x) {
         var n = S.projects.filter(function(p) { return pjStageOf(p) === x[0]; }).length;
-        return '<button data-act="pjStage" data-v="' + x[0] + '" class="' + (st === x[0] ? 'on' : '') + '">' + esc(x[1]) + ' <span class="num">' + n + '</span></button>';
-      }).join('') + '</div>' +
+        return '<button type="button" data-act="pjStage" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + ' (' + n + ')</button>'; }).join('') + '</div>' +
       (st === 'wip' ? islandNoteHtml(isl.filter(function(x) { return !x.islandSeen; })) : '') +
       (st === 'wip' && isl.length ? islandFolderHtml(isl.length) : '') +
-      (cards ? '<div class="pgrid">' + cards + '</div>' :
-        '<div class="empty"><p>' + esc(empty[st]) + '</p><button class="btn primary" data-act="newPj">+ Nouveau projet</button></div>');
+      (cards ? '<div class="dos-pgrid">' + cards + '</div>' :
+        '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">' + esc(empty[st]) + '</p><button type="button" class="dos-btn dos-btn--primary" data-act="newPj">+ Nouveau projet</button></div>');
+    
   }
   /* ===== Projets terminés : infos figées + notes en étoiles ===== */
   var RATING_KEYS = [
@@ -1956,6 +2366,7 @@
     ['difficulty', 'La difficulté ressentie', '1 = facile, 5 = très difficile']
   ];
   function ratingAvg(pr) {
+    var pjx = projHost(); if (pjx) return pjx.engine.ratingAvg(pr);
     var r = pr.rating || {}, s = 0, n = 0;
     ['pattern', 'yarn', 'result', 'fit', 'comfort'].forEach(function(k) { if (r[k] > 0) { s += r[k]; n++; } });
     return n ? (Math.round(s / n * 10) / 10).toString().replace('.', ',') : '';
@@ -1974,10 +2385,8 @@
       '<label class="toggle"><input type="checkbox" data-again="1"' + (pr.again ? ' checked' : '') + '> Je le retricoterais</label>' +
       '<label class="fl"><span class="n">Pour la prochaine fois</span><textarea class="in" rows="2" data-pj="ratingNote" placeholder="Ce que je referais autrement, modifications à noter…">' + esc(pr.ratingNote || '') + '</textarea></label></div>';
   }
-  function roFieldHtml(label, val) {
-    return '<div class="fl"><span class="n">' + esc(label) + '</span><div class="ro">' + (val ? esc(val) : '—') + '</div></div>';
-  }
-  function yarnsLockedHtml(pr) {
+  function yarnsLockedHtml(pr) { return dz(yarnsLockedHtmlRaw(pr)); }
+  function yarnsLockedHtmlRaw(pr) {
     var ys = pjYarns(pr);
     return '<div class="fl"><span class="n">Fil</span>' + (ys.length ? '<div class="stack" style="gap:6px">' + ys.map(function(y) {
       var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '', det = [y.brand, y.color].filter(Boolean).join(' · ');
@@ -1996,6 +2405,7 @@
     ['Lavande', '#c4b2e0'], ['Violet', '#7a4fa8'], ['Prune', '#52284f']
   ];
   function colorNameFromHex(hex) {
+    var pjx = projHost(); if (pjx) return pjx.engine.colorNameFromHex(hex);
     var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
     if (!m) return '';
     var n = parseInt(m[1], 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, best = '', bd = 1e9;
@@ -2005,18 +2415,21 @@
     });
     return best;
   }
-  function colorBtnHtml(key, c, kind) {
+  function colorBtnHtml(key, c, kind) { return dz(colorBtnHtmlRaw(key, c, kind)); }
+  function colorBtnHtmlRaw(key, c, kind) {
     var hex = /^#[0-9a-f]{6}$/i.test(c.hex || '') ? c.hex : '', nm = (kind === 'y' ? c.color : c.name) || (hex ? colorNameFromHex(hex) : '');
     return '<button type="button" class="ccbtn" data-act="colorOpen" data-key="' + esc(key) + '" data-cbtn="' + esc(key) + '" aria-label="Choisir la couleur du fil">' +
       '<i class="cdot' + (hex ? '' : ' none') + '"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span data-cname>' + esc(nm || 'Choisir la couleur') + '</span></button>';
   }
-  function colorPalHtml(key, hex) {
+  function colorPalHtml(key, hex) { return dz(colorPalHtmlRaw(key, hex)); }
+  function colorPalHtmlRaw(key, hex) {
     var cur = String(hex || '').toLowerCase();
     return '<div class="cgrid">' + YARN_COLORS.map(function(c) {
       return '<button type="button" class="cswatch' + (cur === c[1] ? ' on' : '') + '" style="background:' + c[1] + '" data-act="colorSet" data-key="' + esc(key) + '" data-hex="' + c[1] + '" data-name="' + esc(c[0]) + '" title="' + esc(c[0]) + '" aria-label="' + esc(c[0]) + '"></button>';
     }).join('') + '<label class="cswatch cmore" title="Autre couleur">+<input type="color" data-colorpick="' + esc(key) + '" value="' + (/^#[0-9a-f]{6}$/i.test(cur) ? cur : '#d99eae') + '" aria-label="Autre couleur"></label></div>';
   }
   function colorTarget(pr, key) {
+    var pjx = projHost(); if (pjx) return pjx.engine.colorTarget(pr, key);
     var k = String(key).split(':');
     if (k[0] === 'y') return pjYarns(pr).find(function(x) { return x.id === k[1]; });
     return (pr.plannedColors || []).find(function(x) { return x.id === k[1]; });
@@ -2027,17 +2440,17 @@
     c.hex = hex;
     if (String(key).charAt(0) === 'y') c.color = name; else c.name = name;
     document.querySelectorAll('[data-cbtn="' + key + '"]').forEach(function(btn) {
-      var d = btn.querySelector('.cdot'), s = btn.querySelector('[data-cname]');
-      if (d) { d.style.background = hex; d.classList.remove('none'); }
+      var d = btn.querySelector('.cdot, .dos-cdot'), s = btn.querySelector('[data-cname]');
+      if (d) { d.style.background = hex; d.classList.remove('none'); d.classList.remove('dos-none'); }
       if (s) s.textContent = name;
     });
     saveSoonPj();
   }
-  function colorPalClose() { document.querySelectorAll('.cpal').forEach(function(el) { el.hidden = true; el.innerHTML = ''; }); }
+  function colorPalClose() { document.querySelectorAll('.cpal, .dos-cpal').forEach(function(el) { el.hidden = true; el.innerHTML = ''; }); }
 
   /* ===== Inspiration d'un projet (tableau façon Pinterest) ===== */
   function inspoItems(pr) {
-    if (!Array.isArray(pr.inspo)) pr.inspo = [];
+    pjEnsureInspo(pr);
     return pr.inspo.map(function(e) {
       if (e.ideaId) {
         var it = S.ideas.find(function(x) { return x.id === e.ideaId; });
@@ -2047,12 +2460,12 @@
     }).filter(Boolean);
   }
   function inspoAddIdeas(pr, ids) {
-    if (!Array.isArray(pr.inspo)) pr.inspo = [];
+    pjEnsureInspo(pr);
     var n = 0;
     ids.forEach(function(id) {
       if (!S.ideas.some(function(x) { return x.id === id; })) return;
       if (pr.inspo.some(function(e) { return e.ideaId === id; })) return;
-      pr.inspo.push({ id: 'i' + uid(), ideaId: id }); n++;
+      pjAddInspoIdea(pr, id); n++;
     });
     return n;
   }
@@ -2064,18 +2477,20 @@
     }
     return '<button type="button" class="inspo-img" data-act="lightbox" data-id="' + esc(mediaId) + '" aria-label="Voir en plein écran">' + blobImg(mediaId, alt || 'Inspiration') + '</button>';
   }
-  function inspoHtml(pr) {
+  function inspoHtml(pr) { return dz(inspoHtmlRaw(pr)); }
+  function inspoHtmlRaw(pr) {
     var items = inspoItems(pr);
     return '<div class="card stack"><div class="row"><h3 class="grow">Inspiration</h3>' + (items.length ? '<span class="chip mute num">' + items.length + '</span>' : '') + '</div>' +
       '<div class="row"><label class="btn small primary" for="inspoAddPh">+ Photos</label><input id="inspoAddPh" type="file" accept="image/*" multiple>' +
       '<button type="button" class="btn small" data-act="inspoFromIdeas">+ Depuis mes idées</button></div>' +
-      (items.length ? '<div class="masonry">' + items.map(function(it) {
+      (items.length ? '<div class="masonry masonry-sm">' + items.map(function(it) {
         return '<div class="pin inspo-pin">' + inspoMediaTag(it.mediaId, it.mediaType, it.title) +
           '<button type="button" class="pin-x" data-act="inspoDel" data-id="' + esc(it.e.id) + '" aria-label="Retirer de l’inspiration">&#10005;</button>' +
           ((it.title || (!it.mediaId && it.note)) ? '<div class="pin-body">' + (it.title ? '<h3>' + esc(it.title) + '</h3>' : '') + (!it.mediaId && it.note ? '<p class="sub" style="color:var(--ink)">' + esc(it.note) + '</p>' : '') + '</div>' : '') + '</div>';
       }).join('') + '</div>' : '<p class="sub">Ajoutez des photos d’inspiration ou piochez dans vos idées : elles s’afficheront ici en tableau.</p>') + '</div>';
   }
-  function inspoBannerHtml() {
+  function inspoBannerHtml() { return dz(inspoBannerRaw()); }
+  function inspoBannerRaw() {
     if (!S.inspoTarget) return '';
     var p = S.projects.find(function(x) { return x.id === S.inspoTarget; });
     if (!p) { S.inspoTarget = null; return ''; }
@@ -2097,7 +2512,8 @@
     return names.length ? '<div class="chips">' + names.map(function(n) { return '<span class="chip mute">📌 ' + esc(n) + '</span>'; }).join('') + '</div>' : '';
   }
 
-  function plannedColorsHtml(pr) {
+  function plannedColorsHtml(pr) { return dz(plannedColorsHtmlRaw(pr)); }
+  function plannedColorsHtmlRaw(pr) {
     if (!Array.isArray(pr.plannedColors)) pr.plannedColors = [];
     var openKey = S.colorOpen; S.colorOpen = null;
     var rows = pr.plannedColors.map(function(c) {
@@ -2135,7 +2551,8 @@
       '<span class="sub">Il continue de tourner même si vous changez de page.</span></div>';
   }
   /* Choix du patron : liste déroulante avec une case de recherche en première ligne */
-  function patPickHtml(pr, pats) {
+  function patPickHtml(pr, pats) { return dz(patPickHtmlRaw(pr, pats)); }
+  function patPickHtmlRaw(pr, pats) {
     var cur = pats.find(function(x) { return x.id === pr.patternId; });
     function opt(id, label, key) {
       return '<button type="button" class="patpick-opt' + ((pr.patternId || '') === id ? ' on' : '') + '" role="option" data-act="patPickSet" data-id="' + esc(id) + '" data-k="' + esc(key) + '">' + esc(label) + '</button>';
@@ -2150,108 +2567,209 @@
   function patPickFilter(q) {
     var k = gkey(q), root = document.getElementById('patPick'), n = 0;
     if (!root) return;
-    root.querySelectorAll('.patpick-opt').forEach(function(b) {
+    root.querySelectorAll('.patpick-opt, .dos-patpick__opt').forEach(function(b) {
       var show = !k || b.dataset.id === '' || (b.dataset.k || '').indexOf(k) >= 0;
       b.hidden = !show; if (show && b.dataset.id !== '') n++;
     });
-    var none = root.querySelector('.patpick-none'); if (none) none.hidden = !(k && !n);
+    var none = root.querySelector('.patpick-none, .dos-patpick__none'); if (none) none.hidden = !(k && !n);
   }
   function patPickClose() {
     var root = document.getElementById('patPick'); if (!root) return;
-    var pop = root.querySelector('.patpick-pop'), btn = root.querySelector('.patpick-btn');
+    var pop = root.querySelector('.patpick-pop, .dos-patpick__pop'), btn = root.querySelector('.patpick-btn, .dos-patpick__btn');
     if (pop) pop.hidden = true; if (btn) btn.setAttribute('aria-expanded', 'false');
   }
   function pjSetPattern(pr, id) {
-    pr.patternId = id || '';
-    if (id && isAutoPjName(pr.name)) { var lp = S.patterns.find(function(x) { return x.id === id; }); if (lp) pr.name = lp.title; }
+    pjSetPatternId(pr, id);
+    if (id && isAutoPjName(pr.name)) { var lp = S.patterns.find(function(x) { return x.id === id; }); if (lp) pjSetField(pr, 'name', lp.title); }
     saveProjects(); render();
+  }
+  /* Matériel & finitions (champs optionnels : pr.extras {zip,btn} ; pr.fin {bloque,fils,bz}) */
+  function pjExtras(pr) { return pr.extras || {}; }
+  function pjBzLabel(pr) { var e = pjExtras(pr); return e.zip && e.btn ? 'Zip et boutons' : e.zip ? 'Zip' : 'Boutons'; }
+  function pjFinItems(pr) {
+    var f = pr.fin || {}, e = pjExtras(pr), it = [['Bloqué', !!f.bloque, 'bloque'], ['Fils rentrés', !!f.fils, 'fils']];
+    if (e.zip || e.btn) it.push([pjBzLabel(pr), !!f.bz, 'bz']);
+    return it;
+  }
+  function pjFinCount(pr) { var it = pjFinItems(pr); return [it.filter(function(x) { return x[1]; }).length, it.length]; }
+  function pjSkeinSum(pr) { var t = 0, u = 0; pjYarns(pr).forEach(function(y) { t += y.planned > 0 ? y.planned : 0; u += y.used || 0; }); return t || u ? u + ' / ' + t + ' pelotes' : 'aucun fil'; }
+  function pjMatItems(pr, p) {
+    var e = pjExtras(pr), a = [];
+    pjYarns(pr).forEach(function(y) {
+      var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '';
+      a.push('<li><i class="dos-dot"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span><b>Fil</b> ' + esc([y.name || 'Sans nom', y.brand, y.color].filter(Boolean).join(', ')) + (y.planned > 0 ? ' · ' + y.planned + ' pelote' + (y.planned > 1 ? 's' : '') + ' prévue' + (y.planned > 1 ? 's' : '') : '') + '</span></li>');
+    });
+    if (e.zip) a.push('<li><i class="dos-dot"></i><span><b>Zip</b> prévu</span></li>');
+    if (e.btn) a.push('<li><i class="dos-dot"></i><span><b>Boutons</b> prévus</span></li>');
+    if (pr.needles) a.push('<li><i class="dos-dot"></i><span><b>Aiguilles</b> ' + esc(pr.needles) + '</span></li>');
+    var nm = (pr.stitchMarkers || []).length; if (nm) a.push('<li><i class="dos-dot"></i><span><b>Marqueurs</b> ' + nm + '</span></li>');
+    return a.length ? a.join('') : '<li><span class="dos-muted">Rien de prévu pour l\'instant.</span></li>';
+  }
+  function pjMatCardHtml(pr, p, st) {
+    var e = pjExtras(pr), ro = st === 'termine';
+    return '<div class="dos-pjmat"><div class="dos-row dos-between"><b>Matériel</b><span class="dos-muted">' + pjSkeinSum(pr) + '</span></div><ul class="dos-matlist">' + pjMatItems(pr, p) + '</ul>' +
+      (ro ? '' : '<span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>') + '</div>';
+  }
+  function pjFinTileHtml(pr, open) {
+    var c = pjFinCount(pr), it = pjFinItems(pr);
+    var tile = '<button type="button" class="dos-minitile" data-act="pjFinTog" aria-expanded="' + !!open + '"><span class="dos-muted">Finitions</span><b>' + c[0] + ' / ' + c[1] + '</b>' + it.map(function(x) { return '<span class="dos-fin"><i class="dos-dot' + (x[1] ? ' is-on' : '') + '"></i>' + esc(x[0]) + '</span>'; }).join('') + '</button>';
+    var f = pr.fin || {}, panel = open ? '<div class="dos-finpanel">' + it.map(function(x) {
+      return '<div><span class="dos-label">' + esc(x[0]) + '</span><div class="dos-szs dos-szs--2" role="group" aria-label="' + esc(x[0]) + '"><button type="button" class="dos-btn dos-szbtn" data-act="pjFin" data-v="' + x[2] + '" data-n="0" aria-pressed="' + !x[1] + '">Pas encore</button><button type="button" class="dos-btn dos-szbtn" data-act="pjFin" data-v="' + x[2] + '" data-n="1" aria-pressed="' + x[1] + '">Oui</button></div></div>'; }).join('') +
+      (c[0] === c[1] ? '<p class="dos-muted"><b>Prêt à porter.</b></p>' : '<p class="dos-muted">Il reste ' + (c[1] - c[0]) + ' finition' + (c[1] - c[0] > 1 ? 's' : '') + ' avant de le porter.</p>') + '</div>' : '';
+    return '<div class="dos-mini">' + tile + '<div class="dos-minitile dos-minitile--mat"><span class="dos-muted">Matériel</span><b>' + pjSkeinSum(pr) + '</b><span class="dos-muted">Marqueurs</span><b>' + (pr.stitchMarkers || []).length + '</b></div></div>' + panel;
+  }
+  /* Gauge (champ optionnel pr.gauge {pat:{st,r}, me:{st,r}}) ; patron pré-rempli depuis la fiche du patron */
+  function pjGaugeVal(pr, p, who, k) {
+    var g = (pr.gauge && pr.gauge[who]) || {}; if (g[k] !== undefined && g[k] !== '') return g[k];
+    if (who === 'pat' && p && p.f) return p.f[k === 'st' ? 'gauge_sts' : 'gauge_rows'] || '';
+    return '';
+  }
+  function pjGaugeSum(pr, p) {
+    function f(w) { var a = pjGaugeVal(pr, p, w, 'st'), b = pjGaugeVal(pr, p, w, 'r'); return a || b ? (a || '?') + '×' + (b || '?') : 'à saisir'; }
+    return 'Patron ' + f('pat') + ' · Moi ' + f('me');
+  }
+  function pjGaugeHtml(pr, p, ro) {
+    function cell(w, t, sub) {
+      var dis = ro ? ' disabled' : '';
+      return '<div class="dos-gc"><span class="dos-label">' + t + '</span><small class="dos-muted">' + sub + '</small>' +
+        '<label class="dos-muted" for="gg' + w + 's">Mailles / 10 cm</label><input class="dos-input" id="gg' + w + 's" type="number" inputmode="decimal" data-gg="' + w + '.st" value="' + esc(pjGaugeVal(pr, p, w, 'st')) + '"' + dis + '>' +
+        '<label class="dos-muted" for="gg' + w + 'r">Rangs / 10 cm</label><input class="dos-input" id="gg' + w + 'r" type="number" inputmode="decimal" data-gg="' + w + '.r" value="' + esc(pjGaugeVal(pr, p, w, 'r')) + '"' + dis + '></div>';
+    }
+    return '<details class="dos-panel dos-pj-gauge"' + (S.pjGaugeOpen ? ' open' : '') + ' data-gd><summary class="dos-row dos-between"><b>Gauge</b><small class="dos-muted" id="ggsum">' + esc(pjGaugeSum(pr, p)) + '</small></summary><div class="dos-two">' +
+      cell('pat', 'Gauge du patron', pr.gauge && pr.gauge.pat ? 'Saisie' : (p && p.f && (p.f.gauge_sts || p.f.gauge_rows) ? 'Détectée dans le patron' : 'À ajouter')) + cell('me', 'Ma gauge', 'Mon échantillon') + '</div></details>';
+  }
+  function pjTagsHtml(pr) {
+    var t = pr.rtags || {};
+    return '<div class="dos-szs dos-szs--2">' + [['clair', 'Instructions claires'], ['taille', 'Taille juste'], ['trop', 'Trop compliqué']].map(function(x) {
+      return '<button type="button" class="dos-btn dos-szbtn" data-act="pjTag" data-v="' + x[0] + '" aria-pressed="' + !!t[x[0]] + '">' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  /* Sections repliables : S.pjFold[id] (true = ouverte). open = état par défaut. */
+  function pjFold(id, html, anchor, open) {
+    var o = S.pjFold && S.pjFold[id] !== undefined ? S.pjFold[id] : open, i = html.indexOf(anchor);
+    if (i < 0) return html;
+    var btn = '<button type="button" class="dos-btn dos-btn--icon dos-foldtog" data-act="pjFold" data-id="' + id + '" aria-expanded="' + !!o + '" aria-label="' + (o ? 'Replier' : 'Déplier') + ' cette section">' + (o ? '▾' : '▸') + '</button>';
+    html = html.slice(0, i + anchor.length) + btn + html.slice(i + anchor.length);
+    return html.replace(/^<div class="/, '<div data-fold="' + id + '" class="dos-foldable' + (o ? '' : ' is-closed') + ' ');
+  }
+  function pjSizeChips(pr, p) {
+    var cur = pr.size || '', l = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes.slice() : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
+    if (cur && l.indexOf(cur) < 0) l.unshift(cur);
+    return '<div class="dos-pjsz"><span class="dos-label">Taille tricotée</span><div class="dos-szs">' + l.map(function(z) {
+      return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
+  }
+  function pjNeedleSel(pr) {
+    return '<label class="dos-pjneedle"><span class="dos-label">Aiguilles</span><select class="dos-select" data-pj="needles">' + needleOpts(pr.needles || '') + '</select></label>';
+  }
+  function pjTabsHtml(pr, st) {
+    var t = S.pjTab === 'notes' ? 'notes' : 'suivi';
+    return '<div class="dos-tabs dos-tabs--full" role="tablist"><button type="button" role="tab" data-act="pjTabSet" data-v="suivi" aria-selected="' + (t === 'suivi') + '">' + (st === 'attente' ? 'Préparation' : 'Suivi') + '</button><button type="button" role="tab" data-act="pjTabSet" data-v="notes" aria-selected="' + (t === 'notes') + '">Notes</button></div>';
+  }
+  /* Compteurs supplémentaires (champ optionnel pr.counters : [{id, n, v, ev}]) ; ev = rappel tous les N rangs */
+  function pjExtraHtml(pr) {
+    var rw = pr.rows || 0, l = Array.isArray(pr.counters) ? pr.counters : [];
+    var rows = l.map(function(c) {
+      var rem = '';
+      if (c.ev > 1) { var k = rw % c.ev, n = c.ev - k; rem = k === 0 && rw > 0 ? '<b>À faire ce rang</b>' : 'dans ' + n + (n > 1 ? ' rangs' : ' rang'); }
+      return '<div class="dos-crow"><span class="dos-crow__n">' + esc(c.n) + (rem ? '<small class="dos-muted">' + rem + '</small>' : '') + '</span><span class="dos-step"><button type="button" class="dos-btn" data-act="pjCInc" data-v="-1" data-id="' + esc(c.id) + '" aria-label="Retirer 1 à ' + esc(c.n) + '">−</button><output>' + (c.v || 0) + '</output><button type="button" class="dos-btn" data-act="pjCInc" data-v="1" data-id="' + esc(c.id) + '" aria-label="Ajouter 1 à ' + esc(c.n) + '">+</button><button type="button" class="dos-btn dos-btn--icon" data-act="pjCDel" data-id="' + esc(c.id) + '" aria-label="Supprimer le compteur ' + esc(c.n) + '">×</button></span></div>';
+    }).join('');
+    return '<div class="dos-extra">' + rows + '<div class="dos-row dos-wrap"><input class="dos-input" id="pjCn" placeholder="Nom du compteur" aria-label="Nom du compteur"><input class="dos-input" id="pjCe" type="number" min="2" inputmode="numeric" placeholder="Rappel tous les N rangs" aria-label="Rappel tous les N rangs, facultatif"><button type="button" class="dos-btn" data-act="pjCAdd">Ajouter</button></div></div>';
+  }
+  function pjSummaryHtml(pr, st) {
+    var tot = pr.rowsTotal || 0, rw = pr.rows || 0, pct = tot > 0 ? Math.min(100, Math.round(rw / tot * 100)) : 0;
+    var seg = '<div class="dos-seg dos-seg--one" role="group" aria-label="Avancement">' + PJ_STAGES.map(function(x) {
+      return '<button type="button" data-act="pjStep" data-id="' + esc(pr.id) + '" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + '</button>';
+    }).join('') + '</div>';
+    if (st === 'attente') return '<div class="dos-pjsum">' + seg + '</div>';
+    var ms = tmTotal(pr), rest = (st === 'wip' && rw > 0 && tot > rw && ms > 0) ? Math.round((tot - rw) * ms / rw / 3600000) : 0;
+    var rav = st === 'termine' ? ratingAvg(pr) : 0;
+    var t3 = '<div class="dos-pjsum__tiles"><div class="dos-panel"><b class="dos-num">' + (tot > 0 ? (st === 'termine' ? tot : rw) + '/' + tot : rw) + '</b><span class="dos-muted">rangs</span></div>' +
+      (st === 'termine' ? '<button type="button" class="dos-panel dos-tile-btn" data-act="pjRateTog" aria-expanded="' + !!S.pjRateOpen + '"><b class="dos-num">' + (rav ? rav + ' / 5' : 'Pas notée') + '</b><span class="dos-muted">note du patron</span></button>' : (tot > 0 ? '<div class="dos-panel"><b class="dos-num">' + pct + ' %</b><span class="dos-muted">avancement</span></div>' : '')) +
+      (statOn('time') ? '<div class="dos-panel"><b class="dos-num" data-tmtot="' + esc(pr.id) + '">' + tmShort(ms) + '</b><span class="dos-muted">' + (rest ? 'reste ~' + rest + ' h' : st === 'termine' ? 'temps' : 'tricoté') + '</span></div>' : '') + '</div>';
+    var bar = st === 'wip' && tot > 0 ? '<span class="dos-meter" role="img" aria-label="Avancement ' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '';
+    return '<div class="dos-pjsum">' + seg + t3 + bar + (st === 'termine' && S.pjRateOpen ? '<div class="dos-panel dos-ratepanel">' + dz(ratingHtml(pr)) + pjTagsHtml(pr) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjRedo">Retricoter ce patron</button><span class="dos-muted">Crée un nouveau projet « En attente » avec le même patron, la même taille et les mêmes aiguilles.</span></div>' : '') + (st === 'termine' ? '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjRedo">Refaire ce patron</button>' : '') + '</div>';
   }
   function viewPjd() {
     var pr = curPj();
     if (!pr) { S.tab = 'pj'; return viewPj(); }
     var st = pjStageOf(pr), p = patternOf(pr);
     var pats = S.patterns.slice().sort(function(a, b) { return String(a.title).localeCompare(String(b.title), 'fr'); });
-    var h = '<div class="top"><button class="icon-btn" data-act="tab" data-v="pj" aria-label="Retour">' + ico('back') + '</button><input class="in grow" id="pjName" data-pj="name" value="' + esc(pr.name) + '" aria-label="Nom du projet"></div>';
+    var h = ('<header class="dos-pagehead dos-row dos-pjbar" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '"><button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="pj" aria-label="Retour aux projets">' + blissIco('back') + '</button><input class="dos-input" id="pjName" data-pj="name" value="' + esc(pr.name) + '" aria-label="Nom du projet"><span class="dos-pill" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '">' + esc(STAGE_ONE[st] || st) + '</span></header>');
     var cv = pjCoverId(pr);
-    h += '<div class="stack">' +
-      /* 1. miniature + patron lié */
-      '<div class="card row" style="gap:12px;flex-wrap:nowrap;align-items:flex-start">' +
-      '<div style="position:relative;width:104px;flex:none;aspect-ratio:3/4;border-radius:10px;overflow:hidden;background:var(--line);display:grid;place-items:center">' + (cv ? blobImg(cv, 'Miniature') : '<span class="sub" style="padding:6px;text-align:center">Pas de photo</span>') + '</div>' +
-      '<div class="stack grow" style="gap:8px;min-width:0">' + patPickHtml(pr, pats) +
-      (p ? (pjHasPdf(pr) ? '<button class="btn primary small" data-act="viewPdf" data-id="' + esc(p.id) + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>' + (st === 'wip' ? '<span class="sub">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="sub">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button class="btn small" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
-        (pjHasPdf(pr) ? '' : '<span class="sub">Pas de PDF enregistré.</span>') : '<span class="sub">Liez un patron pour le consulter d\'un appui.</span>') + '</div></div>' +
-      pjCoverCardHtml(pr) +
+    var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
+    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + dz(pjNeedleSel(pr)) + '</div><div class="dos-pjhead__info">' + patPickHtml(pr, pats) +
+      (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
+        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
+      (S.pjCoverOpen ? '<div class="dos-pj-cover">' + dz(pjCoverCardHtml(pr)) + '</div>' : '') +
       /* 2. infos du projet + statistiques */
-      '<div class="card stack"><h3>Infos du projet</h3>' + (st==='wip' && !isIsland(pr)?'<button class="btn small" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
-      '<div class="seg" role="group" aria-label="Avancement">' + PJ_STAGES.map(function(x) {
-        return '<button data-act="pjStep" data-id="' + esc(pr.id) + '" data-v="' + x[0] + '" class="' + (st === x[0] ? 'on' : '') + '">' + esc(PJ_ONE[x[0]]) + '</button>';
-      }).join('') + '</div>' +
-      (st === 'attente' ? plannedColorsHtml(pr) : pjStatsHtml(pr, st)) +
+      (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
+      pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true) +
+      (st === 'attente' ? plannedColorsHtml(pr) : dz(pjStatsHtml(pr, st))) +
       (isIsland(pr) ? islandReasonsHtml(pr) : '') +
-      (st === 'termine' ? roFieldHtml('Taille tricotée', pr.size) : sizeSelectHtml(pr, p)) +
       (st === 'attente' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
-      (st === 'termine' ? roFieldHtml('Taille des aiguilles', pr.needles) + '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' :
-        '<label class="fl"><span class="n">Taille des aiguilles</span><select class="in" data-pj="needles">' + needleOpts(pr.needles || '') + '</select></label>') + '</div>';
-    if (st === 'termine') h += ratingHtml(pr);
-    if (st === 'wip') h += stitchMarkersHtml(pr);
-    if (st === 'attente') return h + pjTimerCardHtml(pr) + inspoHtml(pr) + pjDeleteCardHtml(pr) + '</div>';
-    if (inspoItems(pr).length) h += inspoHtml(pr);
+      dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
+    if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
+    if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);
+    if (st === 'attente') return h + pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true) + pjFold('inspo', inspoHtml(pr), '</h3>', false) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' + dz(pjDeleteCardHtml(pr)) + '</div>';
+    if (inspoItems(pr).length) h += pjFold('inspo', inspoHtml(pr), '</h3>', false);
     /* 3. photos : carrousel */
     var phs = []; if (pjLegacyCover(pr)) phs.push(pr.cover); (pr.photos || []).forEach(function(id) { if (phs.indexOf(id) < 0) phs.push(id); });
-    h += '<div class="card stack"><div class="row"><h3 class="grow">Photos</h3>' + (phs.length ? '<span class="chip mute num">' + phs.length + '</span>' : '') +
-      '<label class="btn small primary" for="pjAddPh">Ajouter une photo</label><input id="pjAddPh" type="file" accept="image/*" multiple></div>' +
+    h += '<section class="dos-panel dos-pj-photos"><div class="dos-panel__head dos-row dos-between"><h2 class="dos-h3">Photos</h2>' + (phs.length ? '<span class="dos-tag">' + phs.length + '</span>' : '') +
+      '<label class="dos-btn dos-btn--primary" for="pjAddPh">Ajouter une photo</label><input id="pjAddPh" class="dos-sr-only" type="file" accept="image/*" multiple></div><div class="dos-panel__body">' +
       (phs.length ? '<div class="pjcw">' + (phs.length > 1 ? '<button type="button" class="pjcar-nav pjcar-prev" data-act="pjCar" data-v="-1" aria-label="Photo précédente">‹</button><button type="button" class="pjcar-nav pjcar-next" data-act="pjCar" data-v="1" aria-label="Photo suivante">›</button>' : '') +
         '<div class="pjcar">' + phs.map(function(id) {
           return '<div class="pjslide"><button type="button" class="pjsl-img" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Photo du projet') + '</button>' +
             '<button type="button" class="pjsl-x" data-act="pjPhotoDel" data-id="' + esc(id) + '" aria-label="Supprimer la photo">&#10005;</button></div>';
-        }).join('') + '</div></div>' : '<p class="sub">Aucune photo pour l\'instant. Ajoutez celles de votre tricot : elles s\'afficheront ici en carrousel.</p>') + '</div>';
+        }).join('') + '</div></div>' : '<p class="dos-muted">Aucune photo pour l\'instant. Ajoutez celles de votre tricot : elles s\'afficheront ici en carrousel.</p>') + '</div></section>';
     /* chronomètre */
     var run = !!(pr.timer && pr.timer.start), tms = tmMs(pr);
-    if (st !== 'termine') h += pjTimerCardHtml(pr);
+    if (st !== 'termine') h += pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true);
     /* compteur : il vit maintenant dans le PDF (visionneuse). Ici : repli seulement si le projet n'a pas de PDF */
     if (st === 'wip') {
-      h += '<div class="card stack"><span class="n" style="font-size:14px;font-weight:500">Compteur de rangs</span><div class="counter">' +
-        '<button class="btn" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="big" aria-live="polite">' + (pr.rows || 0) + '</span><button class="btn primary" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button>' +
-        '<button class="btn" data-act="pjRows" data-v="10">+10</button><button class="btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button class="btn small" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
-        '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div></div>';
+      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-row dos-wrap">' +
+        '<button type="button" class="dos-btn" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><button type="button" class="dos-btn dos-btn--primary" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button>' +
+        '<button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
+        '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div>' + pjExtraHtml(pr) + '</div></section>';
     }
     /* journal */
-    h += '<div class="card stack"><h3>Journal de progression</h3>' +
-      '<textarea class="in" id="pjDraft" rows="3" placeholder="Une entrée de journal : avancement, modifications, mesures, idées…">' + esc(S.pjDraft) + '</textarea>' +
-      '<div class="row"><label class="btn primary grow" for="pjPhotos">Ajouter des photos</label><input id="pjPhotos" type="file" accept="image/*" multiple><button class="btn grow" data-act="pjAddNote">Ajouter l\'entrée</button></div>' +
-      '<span class="sub">Les photos sont ajoutées avec le texte écrit ci-dessus. La date et l\'heure sont enregistrées automatiquement.</span></div>';
-    (pr.log || []).forEach(function(en) {
-      if (S.pjEdit === en.id) {
-        h += '<div class="card stack" style="gap:8px"><label class="fl"><span class="n">Date et heure</span><input class="in" type="datetime-local" id="pjEditTs" value="' + localInput(en.ts) + '"></label>' +
-          '<label class="fl"><span class="n">Texte</span><textarea class="in" id="pjEditText" rows="4">' + esc(en.text || '') + '</textarea></label>' +
-          '<div class="row"><button class="btn primary grow" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button class="btn grow" data-act="pjEditCancel">Annuler</button></div></div>';
-        return;
-      }
-      h += '<div class="card stack" style="gap:8px"><div class="row"><span class="sub grow">' + fmtEntryDate(en.ts) + '</span>' +
-        '<button class="icon-btn" data-act="pjEditEntry" data-id="' + esc(en.id) + '" aria-label="Modifier l\'entrée">&#9998;</button>' +
-        (S.pjDelEntry === en.id ? '<button class="btn small danger" data-act="pjDelEntryYes" data-id="' + esc(en.id) + '">Supprimer</button><button class="btn small" data-act="pjDelEntryNo">Annuler</button>' : '<button class="icon-btn" data-act="pjDelEntry" data-id="' + esc(en.id) + '" aria-label="Supprimer l\'entrée">&#10005;</button>') + '</div>' +
-        (en.text ? '<p style="white-space:pre-wrap;overflow-wrap:anywhere">' + esc(en.text) + '</p>' : '') +
-        ((en.photos || []).length ? '<div class="pjph">' + en.photos.map(function(id) { return '<button type="button" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Progression') + '</button>'; }).join('') + '</div>' : '') + '</div>';
-    });
-    h += pjDeleteCardHtml(pr) + '</div>';
+    {
+      h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__head"><h2 class="dos-h3">Journal de progression</h2></div><div class="dos-panel__body">' +
+        '<textarea class="dos-input" id="pjDraft" rows="3" aria-label="Nouvelle entrée de journal" placeholder="Une entrée de journal : avancement, modifications, mesures, idées…">' + esc(S.pjDraft) + '</textarea>' +
+        pjAudHtml() + '<div class="dos-row dos-wrap"><label class="dos-btn dos-btn--primary" for="pjPhotos">Ajouter des photos</label><input id="pjPhotos" class="dos-sr-only" type="file" accept="image/*" multiple><button type="button" class="dos-btn" data-act="pjAddNote">Ajouter l\'entrée</button></div>' +
+        '<span class="dos-muted">Les photos et la note vocale sont ajoutées avec le texte écrit ci-dessus. La date et l\'heure sont enregistrées automatiquement.</span></div></section>';
+      (pr.log || []).forEach(function(en) {
+        if (S.pjEdit === en.id) {
+          h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><label class="dos-stack"><span>Date et heure</span><input class="dos-input" type="datetime-local" id="pjEditTs" value="' + localInput(en.ts) + '"></label>' +
+            '<label class="dos-stack"><span>Texte</span><textarea class="dos-input" id="pjEditText" rows="4">' + esc(en.text || '') + '</textarea></label>' +
+            '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="pjEditCancel">Annuler</button></div></div></section>';
+          return;
+        }
+        h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><div class="dos-row dos-between"><span class="dos-muted">' + fmtEntryDate(en.ts) + '</span><span class="dos-row">' +
+          '<button type="button" class="dos-btn dos-btn--icon" data-act="pjEditEntry" data-id="' + esc(en.id) + '" aria-label="Modifier l\'entrée">&#9998;</button>' +
+          (S.pjDelEntry === en.id ? '<button type="button" class="dos-btn dos-btn--danger" data-act="pjDelEntryYes" data-id="' + esc(en.id) + '">Supprimer</button><button type="button" class="dos-btn" data-act="pjDelEntryNo">Annuler</button>' : '<button type="button" class="dos-btn dos-btn--icon" data-act="pjDelEntry" data-id="' + esc(en.id) + '" aria-label="Supprimer l\'entrée">&#10005;</button>') + '</span></div>' +
+          (en.text ? '<p class="dos-entrytext">' + esc(en.text) + '</p>' : '') + pjAudEntryHtml(en) +
+          ((en.photos || []).length ? '<div class="pjph">' + en.photos.map(function(id) { return '<button type="button" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Progression') + '</button>'; }).join('') + '</div>' : '') + '</div></section>';
+      });
+    }
+    h += dz(pjDeleteCardHtml(pr)) + '</div>';
     return h;
   }
-  function projectsBlock(p) {
+  function projectsBlock(p, noNew) {
     var l = projectsOf(p.id);
     return '<div class="card stack" style="margin-bottom:12px"><div class="row"><h3 class="grow">Projets avec ce patron</h3><span class="chip mute num">' + l.length + '</span></div>' +
       l.map(function(pr) { return '<button type="button" class="btn" style="justify-content:space-between;text-align:left" data-act="openPj" data-id="' + esc(pr.id) + '"><span>' + esc(pr.name) + '</span><span class="sub">' + esc(PJ_ONE[pjStageOf(pr)]) + '</span></button>'; }).join('') +
-      '<button class="btn primary small" data-act="newProjFor" data-id="' + esc(p.id) + '" style="align-self:flex-start">+ Nouveau projet avec ce patron</button></div>';
+      (noNew ? '' : '<button class="btn primary small" data-act="newProjFor" data-id="' + esc(p.id) + '" style="align-self:flex-start">+ Nouveau projet avec ce patron</button>') + '</div>';
   }
   function migrateStages() {
     if (load('carnet.migPj', 0)) return;
     S.patterns.forEach(function(p) {
       if (p.stage === 'wip' || p.stage === 'termine') {
         var pr = newProject({ name: p.title, patternId: p.id, stage: p.stage });
-        if (p.stageAt && p.stageAt[p.stage]) pr.stageAt[p.stage] = p.stageAt[p.stage];
+        if (p.stageAt && p.stageAt[p.stage]) pjSetStageDate(pr, p.stage, p.stageAt[p.stage]);
       }
     });
     saveProjects();
-    keep('carnet.migPj', 1);
+    pjSettingSave('carnet.migPj', 1);
   }
 
   var STAGES = [['attente', 'En attente'], ['wip', 'WIP'], ['termine', 'Terminés']];
@@ -2261,10 +2779,7 @@
   function setStage(p, st, quiet) {
     var from = stageOf(p);
     if (from === st) return;
-    p.stage = st;
-    p.stageAt = p.stageAt || {};
-    p.stageAt[st] = Date.now();
-    p.stagePrev = from;
+    patSetStage(p, from, st);
     persist();
     if (st === 'termine') S.open.result = 1;
     render();
@@ -2273,18 +2788,9 @@
     else if (st === 'termine') toastAct(hasResultPhoto(p) ? 'Projet terminé, bravo !' : 'Projet terminé ! Pensez à ajouter la photo du résultat.', 'Annuler', 'undoStage', p.id);
     else toastAct('Remis en attente.', 'Annuler', 'undoStage', p.id);
   }
-  function daysSince(ts) { return Math.max(0, Math.floor((Date.now() - ts) / 86400000)); }
-  function stageChip(p) {
-    var st = stageOf(p);
-    return '<span class="chip ' + (st === 'termine' ? 'ok' : st === 'wip' ? 'warn' : 'mute') + '">' + esc(STAGE_ONE[st]) + '</span>';
-  }
-  function stageAction(p) {
-    var st = stageOf(p), id = esc(p.id);
-    if (st === 'attente') return '<button class="btn small primary" data-act="stage" data-v="wip" data-id="' + id + '">Commencer</button>';
-    if (st === 'wip') return '<button class="btn small primary" data-act="stage" data-v="termine" data-id="' + id + '">Marquer terminé</button>';
-    if (!hasResultPhoto(p)) return '<button class="btn small" data-act="resultPhoto" data-id="' + id + '">Ajouter la photo du résultat</button>';
-    return '';
-  }
+  function daysSince(ts) { var pjx = projHost(); if (pjx) return pjx.engine.daysSince(ts); return Math.max(0, Math.floor((Date.now() - ts) / 86400000)); }
+  
+  
 
   /* ============ Auteurs connus ============ */
   function knownAuthors() {
@@ -2328,9 +2834,7 @@
     return S.patterns.some(function(p) { return p.id !== exceptId && (dupKey((p.source && p.source.file) || '') === k || dupKey(p.title) === k); });
   }
   function renameP(p, name) {
-    p.title = name;
-    p.source = p.source || {};
-    p.source.file = name + '.pdf';
+    patRename(p, name);
     persist();
   }
   function dupAutoName(f) {
@@ -2380,30 +2884,26 @@
   }
 
   function newPattern(title, raw, source) {
-    var p = {
-      id: uid(), title: title || 'Patron sans titre', created: Date.now(), status: 'brouillon',
-      source: source || {}, raw: raw || '', f: {}, g: { measures: {}, counts: {} },
-      photos: [], ai: {}, ev: {}, gai: {}, opts: []
-    };
+    var p = patCreate(title, raw, source);
     var a = guessAuthor(raw);
-    if (a) { p.f.designer = a; p.ai.designer = 1; p.ev.designer = 'Repéré dans le texte'; }
+    if (a) patMarkGuess(p, 'designer', a, 'Repéré dans le texte');
     var g = guessGarment((title || '') + ' ' + (raw || '').slice(0, 1500));
-    if (g) { p.f.garment = g; p.ai.garment = 1; p.ev.garment = 'Déduit du titre'; }
+    if (g) patMarkGuess(p, 'garment', g, 'Déduit du titre');
     return p;
   }
 
   function gkey(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase(); }
-  function normAuthor(s) { return String(s || '').replace(/\s+/g, ' ').replace(/[.,;:]+$/, '').trim(); }
+  function normAuthor(s) { var ph = patHost(); if (ph) return ph.engine.normAuthor(s); return String(s || '').replace(/\s+/g, ' ').replace(/[.,;:]+$/, '').trim(); }
 
   function folderFor(name) {
     var k = gkey(name), f = S.folders.find(function(x) { return gkey(x.name) === k; });
-    if (!f) { f = { id: 'd' + uid(), name: name, created: Date.now() }; S.folders.push(f); saveFolders(); }
+    if (!f) { f = patNewFolder(name); foldersAppend(f); saveFolders(); }
     return f;
   }
   function autoFile(p, mode) {
     var name = mode === 'author' ? normAuthor(p.f.designer) : String(p.f.garment || '');
     if (!name || p.folder) return false;
-    p.folder = folderFor(name).id;
+    patSetFolder(p, folderFor(name).id);
     persist();
     return true;
   }
@@ -2413,8 +2913,9 @@
     toast(n ? n + ' patron(s) classé(s).' : 'Rien à classer.');
   }
 
-  function filled(v) { return Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && v !== ''); }
+  function filled(v) { var ph = patHost(); if (ph) return ph.engine.filled(v); return Array.isArray(v) ? v.length > 0 : (v !== undefined && v !== null && v !== ''); }
   function completeness(p) {
+    var ph = patHost(); if (ph) return ph.engine.completeness(p);
     var tot = 0, done = 0;
     ALLF.forEach(function(f) { if (f.core) { tot++; if (filled(p.f[f.k])) done++; } });
     var sizes = p.f.sizes || [];
@@ -2434,6 +2935,7 @@
   }
 
   function checks(p) {
+    var ph = patHost(); if (ph) return ph.engine.checks(p);
     var out = [], f = p.f, sizes = f.sizes || [], g = p.g, gs = +f.gauge_sts, gr = +f.gauge_rows;
     if (!(p.raw || '').trim()) out.push(['bad', 'Aucun texte de patron. Importez un PDF ou collez le texte.']);
     if (!gs || !gr) out.push(['bad', 'Échantillon incomplet : indiquez les mailles et les rangs pour 10 cm.']);
@@ -2465,6 +2967,7 @@
 
   /* ============ Extraction IA ============ */
   function coerce(f, v) {
+    var ph = patHost(); if (ph) return ph.engine.coerce(f, v);
     if (v === undefined || v === null || v === '') return undefined;
     if (f.t === 'select') { v = String(v); return f.o.indexOf(v) >= 0 ? v : undefined; }
     if (f.t === 'multi') {
@@ -2475,9 +2978,10 @@
     if (f.t === 'number') { v = parseFloat(v); return isNaN(v) ? undefined : v; }
     return String(v).slice(0, 600);
   }
-  function fieldDef(k) { return ALLF.find(function(x) { return x.k === k; }); }
+  function fieldDef(k) { var ph = patHost(); if (ph) return ph.engine.fieldDef(k); return ALLF.find(function(x) { return x.k === k; }); }
 
   function applyAI(p, res, keys, over) {
+    var ph = patHost(); if (ph) return ph.engine.applyAI(p, res, keys, over);
     var n = 0;
     res = res || {};
     var fl = res.fields || (keys ? res : {});
@@ -2504,6 +3008,7 @@
   }
 
   function putGrid(p, target, kind, rows, src, prefix, over, used) {
+    var ph = patHost(); if (ph) return ph.engine.putGrid(p, target, kind, rows, src, prefix, over, used);
     var n = 0;
     if (!src || typeof src !== 'object') return 0;
     rows.forEach(function(r) {
@@ -2526,6 +3031,7 @@
   }
 
   function applyGrids(p, res, over) {
+    var ph = patHost(); if (ph) return ph.engine.applyGrids(p, res, over);
     p.gai = p.gai || {};
     var used = {}, n = 0;
     res = res || {};
@@ -2539,11 +3045,13 @@
   }
 
   function findOpt(p, g, name) {
+    var ph = patHost(); if (ph) return ph.engine.findOpt(p, g, name);
     var k = (String(g) + '|' + String(name)).toLowerCase();
     return (p.opts || []).find(function(o) { return (o.group + '|' + o.name).toLowerCase() === k; });
   }
 
   function applyOptGrids(p, list, over) {
+    var ph = patHost(); if (ph) return ph.engine.applyOptGrids(p, list, over);
     var n = 0;
     if (!Array.isArray(list)) return 0;
     p.gai = p.gai || {};
@@ -2560,6 +3068,7 @@
   }
 
   function mergeOptions(p, list, over) {
+    var ph = patHost(); if (ph) return ph.engine.mergeOptions(p, list, over);
     if (!Array.isArray(list)) return 0;
     p.opts = p.opts || [];
     var n = 0;
@@ -2588,6 +3097,7 @@
   }
 
   function specText(keys) {
+    var ph = patHost(); if (ph) return ph.engine.specText(keys);
     return ALLF.filter(function(f) { return keys ? keys.indexOf(f.k) >= 0 : f.k.indexOf('r_') !== 0; }).map(function(f) {
       return f.k + ' (' + ({
         text: 'texte court', long: 'texte', number: 'nombre' + (f.u ? ' en ' + f.u : ''),
@@ -2597,12 +3107,15 @@
     }).join('\n');
   }
   function groupSpec() {
+    var ph = patHost(); if (ph) return ph.engine.groupSpec();
     return GROUP_NAMES.map(function(g) { var d = GROUPDEF[g]; return '- ' + g + (d.fields.length ? ' (clés permises : ' + d.fields.join(', ') + ')' : ''); }).join('\n');
   }
   function rowSpec() {
+    var ph = patHost(); if (ph) return ph.engine.rowSpec();
     return 'Lignes de "measures" (cm) :\n' + MEASURES.map(function(m) { return m[0] + ' = ' + m[1]; }).join('\n') + '\n\nLignes de "counts" :\n' + COUNTS.map(function(m) { return m[0] + ' = ' + m[1]; }).join('\n');
   }
   function optList(p) {
+    var ph = patHost(); if (ph) return ph.engine.optList(p);
     var l = (p.opts || []).map(function(o) { var d = GROUPDEF[o.group] || GROUPDEF.Autre; return '- groupe "' + o.group + '", nom "' + o.name + '" (lignes permises : ' + d.m.concat(d.c).join(', ') + ')'; });
     return l.length ? l.join('\n') : '(aucune variante détectée)';
   }
@@ -2663,7 +3176,7 @@
       } catch (e) {
         toast(aiMsg(e));
       }
-      p.analysis = { at: Date.now(), n: n, opts: (p.opts || []).length, provider: usedProvider };
+      patSetAnalysis(p, n, usedProvider);
       persist();
       toast(n + ' valeurs remplies via ' + usedProvider + '.');
     }
@@ -2738,9 +3251,7 @@
         usedProv = res.provider;
         out.push(res.data);
       }
-      p.raw = out.join('\n\f\n');
-      p.scanned = false;
-      p._v = (p._v || 0) + 1;
+      patSetTranscript(p, out.join('\n\f\n'));
       persist();
       toast('Texte transcrit via ' + usedProv + '.');
       return true;
@@ -2765,9 +3276,9 @@
     ctx.fillRect(0, 0, c.width, c.height);
     await page.render({ canvasContext: ctx, viewport: vp }).promise;
     var b = await new Promise(function(res) { c.toBlob(res, 'image/jpeg', 0.8); });
-    var tid = 'th_' + p.id;
-    await saveBlob(tid, b);
-    p.thumb = tid;
+    var tid = patmIdFor('th_', p.id);
+    await patmSave(tid, b);
+    patSetThumb(p, tid);
     persist();
     if (S.tab === 'lib') render();
   }
@@ -2823,20 +3334,20 @@
         var raw = r.pages.map(function(pg) { return pg.join('\n'); }).join('\n\f\n');
         var chars = raw.replace(/\s/g, '').length;
         var p = newPattern(fname.replace(/\.pdf$/i, ''), raw.slice(0, 90000), { file: fname, pages: r.pages.length });
-        if (chars < 150 * Math.max(1, Math.min(r.pages.length, 3))) p.scanned = true;
-        var pdfId = 'pdf_' + p.id;
-        await saveBlob(pdfId, f);
-        p.source.pdf = pdfId;
+        if (chars < 150 * Math.max(1, Math.min(r.pages.length, 3))) patMarkScanned(p);
+        var pdfId = patmIdFor('pdf_', p.id);
+        await patmSave(pdfId, f);
+        patSetSourcePdf(p, pdfId);
         pdfs.set(p.id, r);
         if (S.opts.autoFile) autoFile(p, S.opts.autoFile);
         if (S.opts.autoProj) newProject({ name: p.title, patternId: p.id, stage: 'attente' });
-        S.patterns.unshift(p);
+        patternsPrepend(p);
         clearTimeout(persistTimer);persistTimer=null;
-        try {await persistNow();} catch(e) {S.patterns=S.patterns.filter(function(x){return x.id!==p.id;});throw e;}
+        try {await persistNow();} catch(e) {patternsRemoveById(p.id);throw e;}
         if(pendingReplace) {
           /* le nouveau patron reprend les projets et le dossier de l'ancien */
-          S.projects.forEach(function(pj) { if (pj.patternId === pendingReplace.id) pj.patternId = p.id; });
-          if (pendingReplace.folder && !p.folder) p.folder = pendingReplace.folder;
+          pjRelinkPattern(pendingReplace.id, p.id);
+          if (pendingReplace.folder && !p.folder) patSetFolder(p, pendingReplace.folder);
           pdfs.delete(pendingReplace.id);removeP(pendingReplace);await persistNow();
         }
         last = p;
@@ -2869,17 +3380,18 @@
     }
   }
 
-  async function getPdf(p) {
-    var d = pdfs.get(p.id);
+  async function getPdf(p, docId) {
+    var key = docId ? p.id + '@' + docId : p.id;
+    var d = pdfs.get(key);
     if (d && d.pdf) return d;
-    if (!p.source || !p.source.pdf) return null;
+    if (docId ? !docsOf(p).some(function(x) { return x.id === docId; }) : (!p.source || !p.source.pdf)) return null;
     try {
-      var b = await loadBlob(p.source.pdf);
+      var b = await loadBlob(docId || p.source.pdf);
       if (!b) return null;
       var buf = await b.arrayBuffer();
       var pdf = await pdfOpen(new Uint8Array(buf));
       d = { pdf: pdf };
-      pdfs.set(p.id, d);
+      pdfs.set(key, d);
       return d;
     } catch (e) { return null; }
   }
@@ -2911,13 +3423,13 @@
       var buf = await f.arrayBuffer();
       var pdf = await pdfOpen(new Uint8Array(buf.slice(0)));
       pdfs.set(p.id, { pdf: pdf });
-      p.source = p.source || {};
-      var pdfId = 'pdf_' + p.id;
-      await saveBlob(pdfId, f);
-      p.source.pdf = pdfId;
-      p.source.file = p.source.file || f.name;
-      p.source.pages = pdf.numPages;
-      delete p.thumb;
+      patEnsureSource(p);
+      var pdfId = patmIdFor('pdf_', p.id);
+      await patmSave(pdfId, f);
+      patSetSourcePdf(p, pdfId);
+      patSetSourceFileDefault(p, f.name);
+      patSetSourcePages(p, pdf.numPages);
+      patClearThumb(p);
       await storeThumb(p, pdf);
       persist();
       toast('PDF associé au patron.');
@@ -2926,8 +3438,41 @@
     render();
   }
 
+  /* dreamOS 3.10 : les calculs purs du lecteur PDF (page courante, durées, zoom, position du compteur, surcouches) sont délégués au
+     module PDF Reader quand il est engagé ; sinon code d'origine. Les mesures du DOM sont passées en paramètres. */
+  function pdfHost() { var h = window.DreamOSPdfReaderHost; return h && h.enabled ? h : null; }
+  /* Données du lecteur (Jalon 4.8) : module engagé → écriture et modifications par le module ; sinon code d'origine. */
+  function vrKeep(key, value) { var h = pdfHost(); if (h && h.store) h.store.persist(key, value, keep); else keep(key, value); }
+  function vrCmd() { var h = pdfHost(); return h && h.commands ? h.commands : null; }
+  function vrToggleMark(i, fy, L) {
+    var c = vrCmd(); if (c) return c.toggleMark(V, i, fy, L);
+    var o = V.mark;
+    if (o && o.i === i && Math.abs(o.y - fy) < 0.012) { V.mark = null; return { removed: true, prev: o }; }
+    V.mark = { i: i, y: L ? L.y1 : fy };
+    return { removed: false, prev: o };
+  }
+  function vrToggleSm(i, fy, L) {
+    var c = vrCmd(); if (c) return c.toggleSideMarker(V, i, fy, L);
+    var sa = V.sm[i] = V.sm[i] || [];
+    var sx = L ? Math.max(0.012, L.x0 - 0.03) : 0.02, sy = L ? (L.y0 + L.y1) / 2 : fy;
+    var sk = sa.findIndex(function(m) { return Math.abs(m.y - sy) < 0.008; }), placed;
+    if (sk >= 0) { sa.splice(sk, 1); placed = false; } else { sa.push({ x: sx, y: sy }); placed = true; }
+    if (!sa.length) delete V.sm[i];
+    return placed;
+  }
+  function vrToggleHl(i, fx, fy, L) {
+    var c = vrCmd(); if (c) { c.toggleHighlight(V, i, fx, fy, L); return; }
+    var a = V.hl[i] = V.hl[i] || [];
+    var k = a.findIndex(function(h) { return fy >= h.y0 && fy <= h.y1 && fx >= h.x0 - 0.02 && fx <= h.x1 + 0.02; });
+    if (k >= 0) a.splice(k, 1); else a.push(L || { x0: 0.05, x1: 0.95, y0: Math.max(0, fy - 0.01), y1: fy + 0.012 });
+  }
+  function vrPosValue(k, f) { var c = vrCmd(); if (c) return c.readingPosition(k, f); return { i: k, f: f }; }
+  function vrCounterPos(r, vb) { var c = vrCmd(); if (c) return c.counterPosition(r, vb); return { x: (r.left - vb.left) / vb.width, y: (r.top - vb.top) / vb.height }; }
+  function vrCounterMin(m) { var c = vrCmd(); if (c) return c.counterMin(m); return m ? 1 : 0; }
   function pageLabel() {
     var box = $('#vscroll'), ref = box.scrollTop + box.clientHeight / 3, n = 1;
+    var pdx = pdfHost();
+    if (pdx) { var e0 = pdx.engine; $('#vpage').textContent = e0.pageLabelText(e0.pageIndexAt(V.pages.map(function(pg) { return pg.el.offsetTop; }), ref, 0) + 1, V.pages.length); return; }
     V.pages.forEach(function(pg, i) { if (pg.el.offsetTop <= ref) n = i + 1; });
     $('#vpage').textContent = V.pages.length ? n + ' / ' + V.pages.length : '';
   }
@@ -2989,18 +3534,20 @@
     renderVisible();
   }
 
-  async function openViewer(p, pjId) {
+  async function openViewer(p, pjId, docId) {
     S.busy = 'Ouverture du PDF…';
     render();
-    var d = await getPdf(p);
+    var d = await getPdf(p, docId);
     S.busy = '';
     render();
     if (!d) { toast('PDF introuvable.'); return; }
-    V.id = p.id; V.pjId=pjId || ''; 
+    V.id = docId ? p.id + '@' + docId : p.id; V.pid = p.id; V.docId = docId || ''; V.pjId=pjId || ''; 
     V.pdf = d.pdf;
     V.zoom = 1;
     V.mark = load('carnet.vmark.' + p.id, null); V.hl = load('carnet.vhl.' + p.id, {}); V.sm = load('carnet.vsm.' + p.id, {}); V.dark = 0; V.tool = ''; V.tc = {};
-    $('#vtitle').textContent = p.title;
+    var vd = docId ? docsOf(p).find(function(x) { return x.id === docId; }) : null, vt = $('#vtitle');
+    vt.textContent = p.title + (vd ? ' · ' + vd.name : docsOf(p).length ? ' · patron principal' : '') + (docsOf(p).length ? ' ▾' : '');
+    if (docsOf(p).length) { vt.setAttribute('data-act', 'vdocs'); vt.setAttribute('role', 'button'); vt.setAttribute('tabindex', '0'); } else { vt.removeAttribute('data-act'); vt.removeAttribute('role'); vt.removeAttribute('tabindex'); }
     $('#viewer').hidden = false;
     vTools(); vWake(true);
     toast(navigator.wakeLock ? '☀️ Écran gardé allumé pendant la lecture' : '⚠️ Ce navigateur ne peut pas garder l’écran allumé');
@@ -3026,6 +3573,7 @@
      Les rangs restent TOUS comptés dans pr.rows (statistiques) ; pr.sub n'est qu'un objectif temporaire. */
   function rowStepX() { var v = parseInt(load('carnet.rowStep', 5), 10); return v >= 2 && v <= 999 ? v : 5; }
   function subAdvance(pr, d) {
+    var th = toolsHost(); if (th) return th.counter.advanceGoal(pr, d, toolsCtx());
     var sb = pr && pr.sub;
     if (!sb || !(sb.target > 0) || !d) return false;
     sb.n = Math.max(0, (sb.n || 0) + d);
@@ -3037,6 +3585,7 @@
     return false;
   }
   function rowsApply(pr, n) {
+    var th = toolsHost(); if (th) return th.counter.apply(pr, n, toolsCtx());
     var was = pr.rows || 0;
     pr.rows = n === 0 ? 0 : Math.max(0, was + n);
     if (pr.rows === was) return false;
@@ -3061,11 +3610,12 @@
     return dlgOpen({ title: 'Choisir x', text: 'Nombre de rangs ajoutés par le bouton « +x » (de 2 à 999).', input: true, value: String(rowStepX()), ok: 'Enregistrer', placeholder: 'ex. 5',
       check: function(v) { var n = parseInt(v, 10); return /^\d{1,3}$/.test(v) && n >= 2 ? '' : 'Entrez un nombre entre 2 et 999.'; } }).then(function(v) {
       if (v == null) return false;
-      keep('carnet.rowStep', parseInt(v, 10));
+      toolsSave('carnet.rowStep', parseInt(v, 10));
       return true;
     });
   }
-  function pjSubHtml(pr) {
+  function pjSubHtml(pr) { return dz(pjSubHtmlRaw(pr)); }
+  function pjSubHtmlRaw(pr) {
     var sb = pr && pr.sub;
     if (sb && sb.target > 0) return '<span class="sub">Objectif : <b>' + (sb.n || 0) + ' / ' + sb.target + ' rangs</b></span>' +
       '<span><button type="button" class="pj-lk" data-act="pjGoal">modifier</button> · <button type="button" class="pj-lk" data-act="pjXSet">choisir x (+' + rowStepX() + ')</button> · <button type="button" class="pj-lk" data-act="pjGoalDrop">abandonner</button></span>';
@@ -3084,6 +3634,7 @@
       ? '<button type="button" class="vrc-sl" data-r="goalMenu" aria-label="Objectif de rangs : options">' + (sb.n || 0) + ' / ' + sb.target + '</button><button type="button" data-r="10" aria-label="Ajouter dix rangs">+10</button><button type="button" data-r="x" aria-label="Ajouter ' + x + ' rangs">+' + x + '</button>'
       : '<button type="button" class="vrc-sl" data-r="goal">＋ objectif de rangs</button>';
     box.innerHTML += '<button type="button" data-r="note" aria-label="Écrire une note dans le journal" title="Note au journal">📝</button>';
+    box.querySelectorAll('button').forEach(function(b) { b.classList.add('dos-btn', 'dos-btn--chip'); });
     var xb = $('#vrcXb'); if (xb) xb.textContent = '+' + x + ' rangs';
     var gd = $('#vrcGoalDrop'); if (gd) gd.hidden = !(sb && sb.target > 0);
   }
@@ -3112,17 +3663,18 @@
   /* l'ancien bouton « Recentrer le compteur » de l'en-tête a été supprimé : toucher le petit numéro rouvre la bulle réduite */
   function syncCounterButton() {}
   function restoreCounter() {
-    var p=S.patterns.find(function(x){return x.id===V.id;});
+    var p=S.patterns.find(function(x){return x.id===(V.pid || V.id);});
     var pr=VRC.pr && S.projects.find(function(x){return x.id===VRC.pr.id;});
     if(!pr && p) pr=vrcProject(p,V.pjId);
     if(!pr) {toast('Ouvrez le PDF depuis un projet (en attente ou en cours) pour afficher son compteur.');return;}
     VRC.pr=pr; var el=$('#vrc');el.hidden=false;el.classList.remove('min','custom','scrolling');el.style.left='';el.style.top='';
     $('#vrcMenu').hidden=true;$('#vrcV').textContent=pr.rows||0;$('#vrcPj').textContent='Projet : '+pr.name;
-    keep('carnet.vrcMin',0);keep('carnet.vrcPos',null);vrcStat();vrcSubUi();vrcPlace(null);syncCounterButton();
+    vrKeep('carnet.vrcMin',0);vrKeep('carnet.vrcPos',null);vrcStat();vrcSubUi();vrcPlace(null);syncCounterButton();
   }
   var SHEET = { mode: '', snap: 'half', page: 1 };
   function vCurPage() {
     var box = $('#vscroll'), ref = box.scrollTop + 90, k = 0;
+    var pdx = pdfHost(); if (pdx) return pdx.engine.pageIndexAt(V.pages.map(function(pg) { return pg.el.offsetTop; }), ref, 0) + 1;
     V.pages.forEach(function(pg, i) { if (pg.el.offsetTop <= ref) k = i; });
     return k + 1;
   }
@@ -3133,18 +3685,21 @@
   }
   function sheetHeadHtml() {
     var back = SHEET.mode !== 'note' && S.toolSub ? '<button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour à la liste des outils">‹</button>' : '';
-    return back + '<b class="pdf-tool-title">' + esc(sheetTitle()) + '</b><button class="btn small pdf-tool-close" data-act="pdfToolsReturn" aria-label="Fermer et revenir au PDF">Fermer ✕</button>';
+    return dz(back) + '<h2 class="dos-h3 dos-grow">' + esc(sheetTitle()) + '</h2><button type="button" class="dos-btn" data-act="pdfToolsReturn" aria-label="Fermer et revenir au PDF">Fermer ' + blissIco('close') + '</button>';
+    
   }
   function noteCtx(pr) {
+    var pdx = pdfHost(); if (pdx) return pdx.engine.noteCtxText(!!V.pages.length, SHEET.page, pr && pr.rows);
     var parts = [];
     if (V.pages.length) parts.push('p. ' + (SHEET.page || 1));
     if (pr && pr.rows) parts.push('rang ' + pr.rows);
     return parts.join(' · ');
   }
   function noteSheetHtml(pr) {
-    return '<div class="stack" style="gap:8px"><textarea class="in" id="pdfNoteText" rows="2" style="min-height:64px" placeholder="Une idée, une modification, une remarque…">' + esc(S.pdfNote || '') + '</textarea>' +
-      '<span class="sub">Ajoutée au journal' + (noteCtx(pr) ? ' · ' + esc(noteCtx(pr)) : '') + '</span>' +
-      '<div class="row" style="justify-content:flex-end"><button class="btn small" data-act="pdfNoteClear">Effacer</button><button class="btn primary" data-act="pdfNoteSave">Enregistrer</button></div></div>';
+    return '<div class="dos-col"><textarea class="dos-input" id="pdfNoteText" rows="2" aria-label="Note au journal" placeholder="Une idée, une modification, une remarque…">' + esc(S.pdfNote || '') + '</textarea>' +
+      '<span class="dos-muted">Ajoutée au journal' + (noteCtx(pr) ? ' · ' + esc(noteCtx(pr)) : '') + '</span>' +
+      '<div class="dos-row dos-end"><button type="button" class="dos-btn" data-act="pdfNoteClear">Effacer</button><button type="button" class="dos-btn dos-btn--primary" data-act="pdfNoteSave">Enregistrer</button></div></div>';
+    
   }
   function sheetVsh(panel) {
     var sh = document.getElementById('pdfToolSheet'), kb = sh ? (parseFloat(sh.style.bottom) || 0) : 0;
@@ -3152,12 +3707,14 @@
   }
   function sheetSize(panel, snap) {
     var vh = window.innerHeight;
+    var pdx = pdfHost();
+    if (pdx) { var hs = pdx.engine.sheetHeights(vh, snap); if (snap !== 'compact') SHEET.snap = snap; panel.style.height = hs.height; panel.style.maxHeight = hs.maxHeight; sheetVsh(panel); return; }
     if (snap === 'compact') { panel.style.height = ''; panel.style.maxHeight = Math.round(vh * 0.6) + 'px'; }
     else { SHEET.snap = snap; panel.style.maxHeight = ''; panel.style.height = Math.round(vh * (snap === 'full' ? 0.9 : 0.52)) + 'px'; }
     sheetVsh(panel);
   }
   function sheetDrag(panel) {
-    var top = panel.querySelector('.pdf-tool-top'), st = null;
+    var top = panel.querySelector('.pdf-tool-top, .dos-pdfsheet__top'), st = null;
     top.addEventListener('pointerdown', function(e) {
       if (e.target.closest('button')) return;
       st = { y: e.clientY, h: panel.offsetHeight, moved: false, id: e.pointerId };
@@ -3187,7 +3744,7 @@
     var vv = window.visualViewport, sh = document.getElementById('pdfToolSheet');
     if (!vv || !sh) return;
     sh.style.bottom = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) + 'px';
-    var pn = sh.querySelector('.pdf-tool-panel'); if (pn) sheetVsh(pn);
+    var pn = sh.querySelector('.pdf-tool-panel, .dos-pdfsheet__panel'); if (pn) sheetVsh(pn);
   }
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', sheetKeyboard); window.visualViewport.addEventListener('scroll', sheetKeyboard); }
   function openPdfSheet(mode) {
@@ -3204,11 +3761,11 @@
     vposNow();
     var old = document.getElementById('pdfToolSheet'); if (old) old.remove();
     var sheet = document.createElement('div');
-    sheet.id = 'pdfToolSheet'; sheet.className = 'pdf-tool-sheet';
-    sheet.innerHTML = '<section class="pdf-tool-panel' + (mode === 'note' ? ' compact' : '') + '" role="dialog" aria-label="' + (mode === 'note' ? 'Note au journal' : 'Outils du PDF') + '"><div class="pdf-tool-top"><div class="pdf-tool-grip"></div><div class="pdf-tool-head" id="pdfToolHead">' + sheetHeadHtml() + '</div></div><div id="pdfToolSheetBody">' + (mode === 'note' ? noteSheetHtml(pr) : viewTools() + toolNoteHtml()) + '</div></section>';
+    sheet.id = 'pdfToolSheet'; sheet.className = ('dos-pdfsheet');
+    sheet.innerHTML = '<section class="' + (('dos-pdfsheet__panel')) + (mode === 'note' ? ' compact' : '') + '" role="dialog" aria-label="' + (mode === 'note' ? 'Note au journal' : 'Outils du PDF') + '"><div class="' + (('dos-pdfsheet__top')) + '"><div class="' + (('dos-sheet__handle')) + '"></div><div class="' + (('dos-pdfsheet__head')) + '" id="pdfToolHead">' + sheetHeadHtml() + '</div></div><div id="pdfToolSheetBody">' + (mode === 'note' ? noteSheetHtml(pr) : viewTools() + toolNoteHtml()) + '</div></section>';
     $('#viewer').appendChild(sheet);
     $('#viewer').classList.add('tools-open');
-    var panel = sheet.querySelector('.pdf-tool-panel');
+    var panel = sheet.querySelector('.pdf-tool-panel, .dos-pdfsheet__panel');
     sheetSize(panel, mode === 'note' ? 'compact' : SHEET.snap);
     sheetDrag(panel);
     if (mode === 'note') { var ta = $('#pdfNoteText'); if (ta) setTimeout(function() { ta.focus(); }, 80); }
@@ -3230,6 +3787,7 @@
     return S.projects.find(function(p){return p.id===id && pjStageOf(p)==='wip';});
   }
   function vrcFmt(ms) {
+    var pdx = pdfHost(); if (pdx) return pdx.engine.vrcFmt(ms);
     var s = Math.round(ms / 1000);
     if (s < 60) return s + ' s';
     var m = Math.floor(s / 60);
@@ -3239,6 +3797,7 @@
   function vrcStat() {
     var el = $('#vrcSt'), pr = VRC.pr;
     if (!pr) { el.hidden = true; return; }
+    var pdx = pdfHost(); if (pdx) { var o2 = pdx.engine.vrcStatText(pr); el.textContent = o2; el.hidden = !o2; return; }
     var t = pr.rts || [], iv = [], i;
     for (i = 1; i < t.length; i++) { var d = t[i] - t[i - 1]; if (d > 0 && d < 900000) iv.push(d); }
     var tot = pr.rowsTotal || 0, rows = pr.rows || 0, out = '';
@@ -3254,6 +3813,7 @@
     var el = $('#vrc'), box = $('#viewer');
     if (!pos || typeof pos.x !== 'number') { el.classList.remove('custom'); el.style.left = el.style.top = ''; return; }
     var W = box.clientWidth, H = box.clientHeight, w = el.offsetWidth, h = el.offsetHeight;
+    var pdx = pdfHost(); if (pdx) { var xy = pdx.engine.placeXY(pos, W, H, w, h); el.classList.add('custom'); el.style.left = xy.x + 'px'; el.style.top = xy.y + 'px'; return; }
     var x = Math.max(4, Math.min(W - w - 4, pos.x * W)), y = Math.max(4, Math.min(H - h - 4, pos.y * H));
     el.classList.add('custom'); el.style.left = x + 'px'; el.style.top = y + 'px';
   }
@@ -3271,6 +3831,8 @@
     try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
     clearTimeout(VRC.t); VRC.t = setTimeout(function() { VRC.t = null; saveProjectsQuiet(); }, 600);
   }
+  pjAudBind();
+  blissViewerInit(); /* avant la liaison des événements du compteur */
   (function() {
     var el = $('#vrc'), menu = $('#vrcMenu'), rst = $('#vrcReset'), sd = null;
     function disarm() { VRC.arm = 0; rst.classList.remove('arm'); rst.textContent = 'Remettre à 0'; }
@@ -3287,7 +3849,7 @@
         menu.hidden = true;
         dlgOpen({ title: 'Nombre de rangs au total', text: 'Sert à estimer le temps restant (0 pour effacer).', input: true, value: VRC.pr && VRC.pr.rowsTotal ? String(VRC.pr.rowsTotal) : '', ok: 'Enregistrer', placeholder: 'ex. 180', check: function(v) { return /^\d{1,5}$/.test(v) ? '' : 'Entrez un nombre.'; } }).then(function(v) {
           if (v == null || !VRC.pr) return;
-          VRC.pr.rowsTotal = parseInt(v, 10) || 0; vrcFlush(); saveProjectsQuiet(); vrcStat();
+          pjSetRowsTotal(VRC.pr, v); vrcFlush(); saveProjectsQuiet(); vrcStat();
         });
         return;
       }
@@ -3303,10 +3865,10 @@
       }
       if (r === 'goalDrop') {
         menu.hidden = true;
-        askConfirm('Abandonner l’objectif ?', 'Ce compteur précis sera supprimé. Vos rangs restent comptés.', 'Abandonner').then(function(y) { if (y && VRC.pr) { VRC.pr.sub = null; saveProjectsQuiet(); vrcSubUi(); } });
+        askConfirm('Abandonner l’objectif ?', 'Ce compteur précis sera supprimé. Vos rangs restent comptés.', 'Abandonner').then(function(y) { if (y && VRC.pr) { pjDropGoal(VRC.pr); saveProjectsQuiet(); vrcSubUi(); } });
         return;
       }
-      if (r === 'min') { var m = !el.classList.contains('min'); el.classList.toggle('min', m); keep('carnet.vrcMin', m ? 1 : 0); syncCounterButton(); menu.hidden = true; vrcPlace(load('carnet.vrcPos', null)); return; }
+      if (r === 'min') { var m = !el.classList.contains('min'); el.classList.toggle('min', m); vrKeep('carnet.vrcMin', vrCounterMin(m)); syncCounterButton(); menu.hidden = true; vrcPlace(load('carnet.vrcPos', null)); return; }
       vrcAdd(parseInt(r, 10));
       if (r === '10' || r === '-10') menu.hidden = true;
     });
@@ -3330,7 +3892,7 @@
       var was = sd; sd = null;
       if (was.moved) {
         var vb = $('#viewer').getBoundingClientRect(), r = el.getBoundingClientRect();
-        keep('carnet.vrcPos', { x: (r.left - vb.left) / vb.width, y: (r.top - vb.top) / vb.height });
+        vrKeep('carnet.vrcPos', vrCounterPos(r, vb));
       } else if (e.type === 'pointerup') { disarm(); if(el.classList.contains('min'))restoreCounter();else menu.hidden = !menu.hidden; }
     }
     nb.addEventListener('keydown',function(e){if(e.key==='Enter' || e.key===' '){e.preventDefault();if(el.classList.contains('min'))restoreCounter();else menu.hidden=!menu.hidden;}});
@@ -3349,7 +3911,7 @@
   }
   function setZoom(z, mx, my) {
     if (!V.pdf) return;
-    z = Math.max(0.6, Math.min(4, z));
+    var pdx = pdfHost(); z = pdx ? pdx.engine.clampZoom(z) : Math.max(0.6, Math.min(4, z));
     if (Math.abs(z - V.zoom) < 0.001) return;
     var box = $('#vscroll'), r = box.getBoundingClientRect();
     if (mx == null) { mx = r.left + r.width / 2; my = r.top + r.height / 2; }
@@ -3421,6 +3983,7 @@
   function vOvPage(i) {
     var pg = V.pages[i], o = pg && pg.el.querySelector('.vov');
     if (!o) return;
+    var pdx = pdfHost(); if (pdx) { o.innerHTML = pdx.engine.overlayHtml(V.hl, V.mark, V.sm, i); return; }
     var h = '';
     (V.hl[i] || []).forEach(function(r) { h += '<i class="vhl" style="left:' + r.x0 * 100 + '%;top:' + r.y0 * 100 + '%;width:' + (r.x1 - r.x0) * 100 + '%;height:' + (r.y1 - r.y0) * 100 + '%"></i>'; });
     if (V.mark && V.mark.i === i) h += '<i class="vmk" style="top:' + V.mark.y * 100 + '%"></i>';
@@ -3432,14 +3995,17 @@
     var box = $('#vscroll'), useMark = !!(V.mark && V.pages[V.mark.i]), t = useMark ? V.mark : load('carnet.vpos.' + V.id, null);
     if (!t || !V.pages[t.i]) return;
     var el = V.pages[t.i].el, f = useMark ? V.mark.y : t.f;
+    var pdx = pdfHost(); if (pdx) { box.scrollTop = pdx.engine.restoreTop(el.offsetTop, el.offsetHeight, f, box.clientHeight, useMark); return; }
     box.scrollTop = Math.max(0, el.offsetTop + f * el.offsetHeight - (useMark ? box.clientHeight * 0.3 : 90));
   }
   function vposNow() {
     if (!V.pdf || !V.pages.length) return;
     var box = $('#vscroll'), ref = box.scrollTop + 90, k = 0;
-    V.pages.forEach(function(pg, i) { if (pg.el.offsetTop <= ref) k = i; });
+    var pdx = pdfHost();
+    if (pdx) k = pdx.engine.pageIndexAt(V.pages.map(function(pg) { return pg.el.offsetTop; }), ref, 0); else V.pages.forEach(function(pg, i) { if (pg.el.offsetTop <= ref) k = i; });
     var el = V.pages[k].el;
-    keep('carnet.vpos.' + V.id, { i: k, f: Math.max(0, Math.min(1, (ref - el.offsetTop) / Math.max(1, el.offsetHeight))) });
+    if (pdx) { vrKeep('carnet.vpos.' + V.id, vrPosValue(k, pdx.engine.posFraction(ref, el.offsetTop, el.offsetHeight).f)); return; }
+    vrKeep('carnet.vpos.' + V.id, vrPosValue(k, Math.max(0, Math.min(1, (ref - el.offsetTop) / Math.max(1, el.offsetHeight)))));
   }
   function vposSave() { clearTimeout(V.pt); V.pt = setTimeout(vposNow, 600); }
   async function vLine(i, fx, fy) {
@@ -3474,25 +4040,18 @@
     vLine(i, fx, fy).then(function(L) {
       if (!V.pdf) return;
       if (V.tool === 'mark') {
-        var o = V.mark;
-        if (o && o.i === i && Math.abs(o.y - fy) < 0.012) { V.mark = null; keep('carnet.vmark.' + V.id, null); vOvPage(i); V.tool='';vTools();toast('Repère retiré · mode désactivé'); return; }
-        V.mark = { i: i, y: L ? L.y1 : fy };
+        var mk = vrToggleMark(i, fy, L), o = mk.prev;
+        if (mk.removed) { vrKeep('carnet.vmark.' + V.id, null); vOvPage(i); V.tool='';vTools();toast('Repère retiré · mode désactivé'); return; }
         if (o) vOvPage(o.i);
-        vOvPage(i); keep('carnet.vmark.' + V.id, V.mark);
+        vOvPage(i); vrKeep('carnet.vmark.' + V.id, V.mark);
         V.tool='';vTools();
         toast('Repère posé et enregistré ✓');
       } else if (V.tool === 'sm') {
-        var sa = V.sm[i] = V.sm[i] || [];
-        var sx = L ? Math.max(0.012, L.x0 - 0.03) : 0.02, sy = L ? (L.y0 + L.y1) / 2 : fy;
-        var sk = sa.findIndex(function(m) { return Math.abs(m.y - sy) < 0.008; });
-        if (sk >= 0) { sa.splice(sk, 1); toast('Marqueur retiré.'); } else { sa.push({ x: sx, y: sy }); toast('Marqueur posé dans la marge ✓'); }
-        if (!sa.length) delete V.sm[i];
-        vOvPage(i); keep('carnet.vsm.' + V.id, V.sm);
+        if (vrToggleSm(i, fy, L)) toast('Marqueur posé dans la marge ✓'); else toast('Marqueur retiré.');
+        vOvPage(i); vrKeep('carnet.vsm.' + V.id, V.sm);
       } else {
-        var a = V.hl[i] = V.hl[i] || [];
-        var k = a.findIndex(function(h) { return fy >= h.y0 && fy <= h.y1 && fx >= h.x0 - 0.02 && fx <= h.x1 + 0.02; });
-        if (k >= 0) a.splice(k, 1); else a.push(L || { x0: 0.05, x1: 0.95, y0: Math.max(0, fy - 0.01), y1: fy + 0.012 });
-        vOvPage(i); keep('carnet.vhl.' + V.id, V.hl);
+        vrToggleHl(i, fx, fy, L);
+        vOvPage(i); vrKeep('carnet.vhl.' + V.id, V.hl);
       }
     });
   });
@@ -3654,7 +4213,7 @@
     return new Blob(parts.concat(central,[end]),{type:'application/zip'});
   }
   var BACKUP_PART_BYTES = 200 * 1048576; /* taille max d'une partie du ZIP (200 Mo) */
-  var BACKUP_LABELS = {pdf_:'PDF',img_:'photos',th_:'miniatures',docm_:'médias doc',pjc_:'photos projets',pjp_:'photos projets',wall_:'fonds',idea_:'idées',inspo_:'inspiration'};
+  var BACKUP_LABELS = {pdf_:'PDF',img_:'photos',th_:'miniatures',docm_:'médias doc',pjc_:'photos projets',pjp_:'photos projets',pja_:'notes vocales',wall_:'fonds',idea_:'idées',inspo_:'inspiration'};
   function bkSize(n) {return n>=1073741824 ? (n/1073741824).toFixed(1).replace('.',',')+' Go' : Math.max(1,Math.round(n/1048576))+' Mo';}
   function bkPad(n) {return (n<10?'0':'')+n;}
   function backupPanel(text,ready) {
@@ -3703,7 +4262,7 @@
       var required=new Set();
       function refs(x,key) {
         if(!x)return;
-        if(typeof x==='string') {if(/^(pdf_|img_|th_|docm_|pjc_|pjp_|wall_|idea_|inspo_)/.test(x) && !['raw','text','content','note','name','title','file'].includes(key))required.add(x);return;}
+        if(typeof x==='string') {if(/^(pdf_|img_|th_|docm_|pjc_|pjp_|pja_|wall_|idea_|inspo_)/.test(x) && !['raw','text','content','note','name','title','file'].includes(key))required.add(x);return;}
         if(Array.isArray(x))x.forEach(function(y){refs(y,key);});else if(typeof x==='object')Object.keys(x).forEach(function(k){refs(x[k],k);});
       }
       refs(data,'');
@@ -3740,7 +4299,7 @@
   function backupMarkDone() {
     var A=backupArtifact;if(!A)return;
     A.done[A.idx]=true;
-    if(Object.keys(A.done).length>=A.parts.length)keep('carnet.lastBackup',Date.now());
+    if(Object.keys(A.done).length>=A.parts.length)setKeep('carnet.lastBackup',Date.now());
   }
   function backupDownload() {
     var A=backupArtifact;
@@ -3772,20 +4331,19 @@
   async function restoreFull(zipObj) {
     var data = JSON.parse(await zipObj.file('data.json').async('string'));
     await restoreBlobsFrom(zipObj);
-    S.patterns = mergeById(S.patterns, data.patterns);
-    S.folders = mergeById(S.folders, data.folders);
-    S.projects = mergeById(S.projects, data.projects);
+    patternsReplace(mergeById(S.patterns, data.patterns));
+    foldersReplace(mergeById(S.folders, data.folders));
+    projectsReplace(mergeById(S.projects, data.projects));
     migratePjV32();
     saveProjects();
-    S.grids = mergeById(S.grids, data.grids);
-    saveGrids();
-    S.docs = mergeById(S.docs, data.docs);
-    S.ideas = mergeById(S.ideas, data.ideas);
-    if (data.boards) { S.boards = mergeById(S.boards, data.boards); saveBoards(); }
-    if (data.scratchpad && !S.scratchpad) { S.scratchpad = data.scratchpad; keep('carnet.scratchpad', S.scratchpad); }
-    if (data.ui && data.ui.stats && !S.ui.stats) { S.ui.stats = data.ui.stats; saveUiCfg(); }
-    if (data.ui && data.ui.island && !S.ui.island) { S.ui.island = data.ui.island; saveUiCfg(); }
-    if (data.ui && data.ui.wallpaperId && !S.ui.wallpaperId) { S.ui.wallpaperId = data.ui.wallpaperId; saveUiCfg(); }
+    gridsReplace(mergeById(S.grids, data.grids), true);
+    docsReplace(mergeById(S.docs, data.docs));
+    ideasReplace(mergeById(S.ideas, data.ideas));
+    if (data.boards) { boardsReplace(mergeById(S.boards, data.boards), true); }
+    if (data.scratchpad && !S.scratchpad) { S.scratchpad = data.scratchpad; toolsSave('carnet.scratchpad', S.scratchpad); }
+    if (data.ui && data.ui.stats && !S.ui.stats) { stUiValue('stats', data.ui.stats); saveUiCfg(); }
+    if (data.ui && data.ui.island && !S.ui.island) { stUiValue('island', data.ui.island); saveUiCfg(); }
+    if (data.ui && data.ui.wallpaperId && !S.ui.wallpaperId) { stUiValue('wallpaperId', data.ui.wallpaperId); saveUiCfg(); }
     if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
     saveFolders(); saveDocs(); saveIdeas(); persist();
     thumbTried = {};
@@ -3836,13 +4394,13 @@
         var entry = zipObj.file('patterns.jsonl');
         if (entry) jsonlText = await entry.async('string');
         var docEntry = zipObj.file('documentation.json');
-        if (docEntry) { S.docs = JSON.parse(await docEntry.async('string')); saveDocs(); }
+        if (docEntry) { docsReplace(JSON.parse(await docEntry.async('string')), true); }
         var ideaEntry = zipObj.file('idees.json');
         if (ideaEntry) {
           var idData = JSON.parse(await ideaEntry.async('string'));
-          if (idData.ideas) { S.ideas = idData.ideas; saveIdeas(); }
-          if (idData.boards) { S.boards = idData.boards; saveBoards(); }
-          if (typeof idData.scratchpad === 'string') { S.scratchpad = idData.scratchpad; keep('carnet.scratchpad', S.scratchpad); }
+          if (idData.ideas) { ideasReplace(idData.ideas, true); }
+          if (idData.boards) { boardsReplace(idData.boards, true); }
+          if (typeof idData.scratchpad === 'string') { S.scratchpad = idData.scratchpad; toolsSave('carnet.scratchpad', S.scratchpad); }
         }
       } else {
         jsonlText = await file.text();
@@ -3856,23 +4414,15 @@
           if (Array.isArray(rec.photos)) {
             for (var j = 0; j < rec.photos.length; j++) {
               var ph = rec.photos[j];
-              var phId = ph.id || 'img_' + uid();
+              var phId = ph.id || patmNewId('img_');
               if (zipObj && ph.file && zipObj.file(ph.file)) {
-                await saveBlob(phId, await zipObj.file(ph.file).async('blob'));
+                await patmRestore(phId, await zipObj.file(ph.file).async('blob'));
               }
               photos.push({ id: phId, kind: ph.kind || 'modele' });
             }
           }
-          var pat = {
-            id: rec.id, title: rec.title || 'Patron restauré', created: rec.created || Date.now(),
-            status: rec.status || 'brouillon', stage: rec.stage || undefined, folder: rec.folder || undefined, source: rec.source || {},
-            raw: rec.raw || rec.text || '', f: rec.fields || {},
-            g: { measures: rec.measures || {}, counts: rec.counts || {} },
-            photos: photos, ai: {}, ev: {}, gai: {}, opts: rec.options || []
-          };
-          var idx = S.patterns.findIndex(function(x) { return x.id === pat.id; });
-          if (idx >= 0) S.patterns[idx] = pat;
-          else S.patterns.unshift(pat);
+          var pat = patRestore(rec, photos);
+          patternsUpsert(pat);
         }
         persist();
       }
@@ -4133,10 +4683,6 @@
     var color = S.chart.mode === 'color';
     return '<button type="button" class="ccell" data-act="cell" data-r="' + r + '" data-c="' + x + '" aria-label="Rang ' + (r + 1) + ', maille ' + (x + 1) + '"' + (color ? ' style="background:' + esc(v) + '"' : '') + '>' + (color ? '' : esc(v)) + '</button>';
   }
-  function saveGrids() {
-    keep('carnet.grids', S.grids);
-    IDB.put('meta_grids', JSON.stringify(S.grids)).catch(function() {});
-  }
   function drawGrid(cells, mode, cs) {
     var h = cells.length, w = cells[0].length, c = document.createElement('canvas');
     c.width = w * cs + 1; c.height = h * cs + 1;
@@ -4179,9 +4725,9 @@
     if (!name) { toast('Donnez un nom à la grille.'); return; }
     var data = { name: name, mode: c.mode, w: cells[0].length, h: cells.length, cells: JSON.parse(JSON.stringify(cells)), ts: Date.now(), thumb: gridThumb(cells, c.mode) };
     var ex = !asNew && S.grids.find(function(g) { return g.id === S.curGrid; });
-    if (ex) Object.assign(ex, data);
-    else { data.id = 'g' + uid(); S.grids.unshift(data); S.curGrid = data.id; }
-    saveGrids(); render(); toast(ex ? 'Grille mise à jour.' : 'Grille enregistrée.');
+    if (ex) gridsPatch(ex, data);
+    else { data.id = 'g' + uid(); gridsAdd(data); S.curGrid = data.id; }
+    render(); toast(ex ? 'Grille mise à jour.' : 'Grille enregistrée.');
   }
   function viewToolChart() {
     var c = S.chart, g = chartGrid(), tools = chartTools(c.mode);
@@ -4195,7 +4741,7 @@
         return '<button type="button" class="chip' + (c.tool === i ? ' on' : '') + '" data-act="ctool" data-v="' + i + '">' + (c.mode === 'color' ? '<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:' + t[1] + ';margin-right:6px;vertical-align:-2px"></span>' : '<b style="margin-right:6px">' + esc(t[1]) + '</b>') + esc(t[0]) + '</button>';
       }).join('') + '</div>' +
       (c.mode === 'color' ? '<div class="row" style="gap:14px">' + tools.map(function(t, i) { return '<label class="fl" style="align-items:center"><span class="n">' + esc(t[0]) + '</span><input type="color" class="pcol" data-cc="' + i + '" value="' + esc(t[1]) + '"></label>'; }).join('') + '</div>' : '') +
-      '<div class="scroll-x" style="border:1px solid var(--line);border-radius:12px;padding:8px;max-height:60vh;overflow:auto"><div id="cgrid" style="display:grid;grid-template-columns:repeat(' + g[0].length + ',30px);gap:1px;width:max-content;background:var(--line)">' +
+      '<div class="scroll-x" style="border:1px solid var(--line);border-radius:12px;padding:8px;max-height:60vh;overflow:auto"><div id="cgrid" style="grid-template-columns:repeat(' + g[0].length + ',30px);display:grid;gap:1px;width:max-content;background:var(--line)">' +
       g.map(function(row, r) { return row.map(function(v, x) { return chartCell(r, x, v); }).join(''); }).join('') + '</div></div>' +
       '<div class="row"><button class="btn small" data-act="cclear">Effacer la grille</button></div>' +
       '<p class="sub">Appuyez sur une case pour appliquer l\'outil choisi. Chaque type de grille garde son propre dessin.</p></div>' + savedGridsHtml() + '</div>';
@@ -4217,13 +4763,17 @@
     if (ig.objUrl) { try { URL.revokeObjectURL(ig.objUrl); } catch (e) {} }
     S.ig = { url: keepUrl ? ig.url : '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false };
   }
+  /* dreamOS 3.7 : la logique réseau de l'outil (client Cobalt) est déléguée au module Downloads quand il est engagé ; sinon code d'origine. */
+  function dlHost() { var h = window.DreamOSDownloadsHost; return h && h.enabled ? h : null; }
   function igEndpoint() {
+    var dh = dlHost(); if (dh) return dh.client.endpoint(S.igCfg.endpoint);
     var u=(S.igCfg.endpoint||'').trim();if(!u)return '';
     if(!/^https?:\/\//i.test(u))u=(/^(localhost|127\.|192\.168\.|10\.)/i.test(u)?'http://':'https://')+u;
     try{var x=new URL(u);if(!/^https?:$/.test(x.protocol)||x.username||x.password)return '';return x.href;}catch(e){return '';}
   }
-  function igIsLoopback(host){return /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(host);}
+  function igIsLoopback(host){var dh=dlHost();if(dh)return dh.client.isLoopback(host);return /^(localhost|127(?:\.\d{1,3}){3}|\[::1\])$/i.test(host);}
   function igNetworkCheck(ep){
+    var dh=dlHost();if(dh)return dh.client.networkCheck(ep,location.protocol);
     var u=new URL(ep);
     if(!/^https?:$/.test(u.protocol)||u.username||u.password)throw new Error('Adresse du service invalide.');
     // Localhost is valid when Cobalt runs on the device using this page.
@@ -4231,12 +4781,14 @@
     if(location.protocol==='https:'&&u.protocol==='http:'&&!igIsLoopback(u.hostname))throw new Error('Ce service distant est en HTTP. Depuis cette application HTTPS, utilisez une adresse HTTPS, par exemple celle de Tailscale Serve.');
   }
   function igAbs(u,ep){
+    var dh=dlHost();if(dh)return dh.client.absolute(u,ep,location.protocol);
     var x=new URL(u,ep);
     if(!/^https?:$/.test(x.protocol)||x.username||x.password)throw new Error('Adresse vidéo invalide renvoyée par le service.');
     if(location.protocol==='https:'&&x.protocol==='http:'&&!igIsLoopback(x.hostname))throw new Error('Le fichier vidéo est renvoyé en HTTP par un serveur distant. Vérifiez son adresse HTTPS et API_URL dans Cobalt.');
     return x.href;
   }
   async function igRequest(url,options,mode,timeout){
+    var dh=dlHost();if(dh)return dh.client.request(url,options,mode,timeout);
     var ctl=new AbortController(),timer=setTimeout(function(){ctl.abort();},timeout||30000);
     try{
       var req=Object.assign({},options||{},{signal:ctl.signal});
@@ -4271,7 +4823,7 @@
       throw e;
     }finally{clearTimeout(timer);}
   }
-  function igHeaders(post){var h={Accept:'application/json'};if(post)h['Content-Type']='application/json';if((S.igCfg.key||'').trim())h.Authorization='Api-Key '+S.igCfg.key.trim();return h;}
+  function igHeaders(post){var dh=dlHost();if(dh)return dh.client.headers(post,S.igCfg.key);var h={Accept:'application/json'};if(post)h['Content-Type']='application/json';if((S.igCfg.key||'').trim())h.Authorization='Api-Key '+S.igCfg.key.trim();return h;}
   async function igTest(){
     var ig=S.ig,ep=igEndpoint();ig.err='';ig.diagnostic='';S.igOpen=true;
     if(!ep){ig.err='Collez une adresse valide pour l’API Cobalt.';render();return;}
@@ -4286,6 +4838,7 @@
     ig.busy=false;render();
   }
   function igErrMsg(code){
+    var dh=dlHost();if(dh)return dh.client.errorMessage(code);
     code=String(code||'inconnu');
     if(/auth/.test(code))return 'Clé d’accès absente ou refusée ('+code+').';
     if(/rate|limit/.test(code))return 'Limite du service atteinte. Réessayez plus tard ('+code+').';
@@ -4324,10 +4877,10 @@
     }catch(e){ig.err=e.message;}
     ig.busy=false;render();
   }
-  function igFileName(){return ((S.ig.title||'video').replace(/[\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'video')+'.'+(S.ig.ext||'bin');}
+  function igFileName(){var dh=dlHost();if(dh)return dh.client.fileName(S.ig.title,S.ig.ext);return ((S.ig.title||'video').replace(/[\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'video')+'.'+(S.ig.ext||'bin');}
   async function igToDoc(){
     var ig=S.ig;if(!ig.blob)return;
-    try{var mid='docm_'+uid();await saveBlob(mid,ig.blob);S.docs.unshift({id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});saveDocs();ig.saved=true;render();toast('Vidéo enregistrée dans Documentation.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
+    try{var mid=docmNewId();await docmSave(mid,ig.blob);var dcx=docHost();docsAdd(dcx?dcx.engine.buildVideoPost(ig,mid,uid(),Date.now()):{id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});ig.saved=true;render();toast('Vidéo enregistrée dans Documentation.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
   }
   function viewToolIg(){
     var ig=S.ig,cfgOpen=S.igOpen||!igEndpoint();
@@ -4378,7 +4931,7 @@
       var out = [];
       ids.forEach(function(id) {
         var el = document.getElementById(id);
-        if (el) Array.prototype.forEach.call(el.querySelectorAll('.calc-res'), function(n) { out.push(n.innerText.replace(/\s*\n\s*/g, ' ').trim()); });
+        if (el) Array.prototype.forEach.call(el.querySelectorAll('.calc-res, .dos-result'), function(n) { out.push(n.innerText.replace(/\s*\n\s*/g, ' ').trim()); });
       });
       return out;
     }
@@ -4415,7 +4968,8 @@
     if (!body) return '';
     return '— ' + (tt ? tt[1] : 'Outil') + ' —\n' + body;
   }
-  function toolNoteHtml() {
+  function toolNoteHtml() { return dz(toolNoteRaw()); }
+  function toolNoteRaw() {
     var wips = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; });
     var h = '<div class="card stack" style="margin-top:12px"><h2>Ajouter au journal d’un WIP</h2>';
     if (!wips.length) return h + '<p class="sub">Aucun projet en WIP pour l’instant.</p></div>';
@@ -4580,11 +5134,17 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  function viewTools() {
+  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
+  function viewTools() { return ((!S.toolSub) ? '<div class="dos-pagehead"><h1 class="dos-h1">Ma boîte à outils</h1></div>' : '') + dz(viewToolsRaw()).replace(/<h1 class="dos-grow">/g, '<h1 class="dos-h1 dos-grow">'); }
+  function viewToolsRaw() {
     var lock = S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller l\'application">' + ico('lock') + '</button>' : '';
     if (!S.toolSub) {
-      return '<div class="hub">' +
-        TOOLS.map(function(t) { return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ico('t_' + t[0]) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>';
+      var tq = (gkey(S.toolQ || ''));
+      var tl = TOOLS.filter(function(t) { return !tq || gkey(t[1] + ' ' + t[2]).indexOf(tq) >= 0; });
+      var tRec = ((!tq)) ? S.toolRecent.map(function(id) { return TOOLS.find(function(t) { return t[0] === id; }); }).filter(Boolean) : [];
+      function tTile(t) { return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }
+      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="hub" id="toolRecent">' + tRec.map(tTile).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
+        (tl.length ? tl : [null]).map(function(t) { if (!t) return '<p class="dos-muted">Aucun outil ne correspond.</p>'; return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>';
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + esc(cur[1]) + '</h1>' + lock + '</div>' +
@@ -4592,17 +5152,22 @@
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
-  function viewDocs() {
-    var draft = S.docDraft;
+  /* dreamOS 3.11 : la logique pure de Documentation (brouillon, publication, types de médias, libellés) est déléguée au module
+     Documentation quand il est engagé ; sinon code d'origine. Les données et le rendu restent ici. */
+  function docHost() { var h = window.DreamOSDocumentationHost; return h && h.enabled ? h : null; }
+  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Documentation</h1></div>')) + dzp(viewDocsRaw()); }
+  function viewDocsRaw() {
+    var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');
-    function docHit(post) { return !dq || gkey([post.title, post.content, post.category].join(' ')).indexOf(dq) >= 0; }
+    function docCatOf(post) { return dcx ? dcx.engine.categoryOf(post) : post.category || 'Note'; }
+    function docHit(post) { if ((S.docCat) && docCatOf(post) !== S.docCat) return false; var lh = libHost(); if (lh) return lh.search.docMatches(post, S.docQ || ''); return !dq || gkey([post.title, post.content, post.category].join(' ')).indexOf(dq) >= 0; }
     var nHits = S.docs.filter(docHit).length;
     var editor = S.docEditorOpen ?
       '<div class="card stack" style="border-color:var(--accent)">' +
       '<div class="row"><h2 class="grow">Nouvel article / tutoriel</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
       '<input class="in" id="docTitle" placeholder="Titre de l\'article (ex. : Maîtriser le montage tubulaire)" value="' + esc(draft.title) + '">' +
       '<select class="in" id="docCat">' +
-      ['Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre'].map(function(c) {
+      (dcx ? dcx.engine.CATEGORIES : ['Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre']).map(function(c) {
         return '<option' + (draft.category === c ? ' selected' : '') + '>' + esc(c) + '</option>';
       }).join('') +
       '</select>' +
@@ -4633,8 +5198,8 @@
 
       return '<article class="blog-post">' +
         '<div class="row">' +
-        '<span class="chip">' + esc(post.category || 'Note') + '</span>' +
-        '<span class="sub grow">' + new Date(post.created).toLocaleDateString('fr-FR') + '</span>' +
+        (((function() { var vid = (post.media || []).some(function(m) { return m.type === 'video'; }); return blissIco(vid ? 'video' : 'notebook') + '<span class="chip">' + (vid ? 'Vidéo' : 'Article') + ' · ' + esc(docCatOf(post)) + '</span>'; })())) +
+        '<span class="sub grow">' + (dcx ? dcx.engine.dateLabel(post.created) : new Date(post.created).toLocaleDateString('fr-FR')) + '</span>' +
         '<button class="btn small danger" data-act="docDel" data-i="' + idx + '">Supprimer</button>' +
         '</div>' +
         '<h2>' + esc(post.title) + '</h2>' +
@@ -4647,53 +5212,77 @@
     var searchBar = (S.docSearch || dq) ?
       '<div class="row" style="margin-bottom:12px"><input class="search grow" id="docQ" type="search" placeholder="Rechercher dans ma documentation…" autocomplete="off" value="' + esc(S.docQ) + '" style="margin:0"><span class="sub num" id="docCount">' + (dq ? nHits + ' / ' + S.docs.length : '') + '</span></div>' : '';
     var docPill = (S.docs.length && !S.docSearch && !dq) ? '<button type="button" class="btn" data-act="docSearch" style="width:100%;justify-content:flex-start;gap:8px;margin-bottom:12px;color:var(--muted)">' + ico('find') + ' Rechercher dans ma documentation</button>' : '';
-    return '<div class="stack">' + editor + '<div class="stack" id="docList">' + posts + '</div></div>';
+    var bTools = '';
+    if ((S.docs.length)) {
+      var cats = [], cnt = {};
+      S.docs.forEach(function(x) { var c = docCatOf(x); if (!cnt[c]) { cnt[c] = 0; cats.push(c); } cnt[c]++; });
+      bTools = '<input type="search" class="dos-input dos-search" id="docQ" placeholder="Rechercher un article, un tutoriel…" autocomplete="off" value="' + esc(S.docQ) + '">' +
+        '<div class="dos-row dos-wrap" role="group" aria-label="Catégories">' +
+        [['', 'Toutes', S.docs.length]].concat(cats.map(function(c) { return [c, c, cnt[c]]; })).map(function(c) {
+          return '<button type="button" class="dos-btn dos-btn--chip" data-act="docCat" data-v="' + esc(c[0]) + '" aria-pressed="' + (S.docCat === c[0]) + '">' + esc(c[1]) + ' ' + c[2] + '</button>';
+        }).join('') + '</div>';
+    }
+    return '<div class="stack">' + editor + bTools + '<div class="stack" id="docList">' + posts + '</div></div>';
   }
 
   /* ============ Onglet Idées (Tableau Pinterest + Bloc-note rapide) ============ */
-  function searchBtn() {
-    return '<button class="icon-btn" data-act="tab" data-v="find" aria-label="Rechercher"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></button>';
-  }
+  
   function findHtml(q) {
     var k = gkey(q);
     if (k.length < 2) return '<p class="sub">Tapez au moins 2 lettres pour chercher dans vos patrons, projets et épingles.</p>';
     function grp(t, rows) { return rows.length ? '<div class="card stack"><div class="row"><h3 class="grow">' + t + '</h3><span class="chip mute num">' + rows.length + '</span></div>' + rows.join('') + '</div>' : ''; }
     var st = 'justify-content:flex-start;text-align:left';
-    var pats = S.patterns.filter(function(p) { return gkey(p.title + ' ' + JSON.stringify(p.f || {})).indexOf(k) >= 0; }).slice(0, 20).map(function(p) {
+    var lh = libHost(), sr = lh ? lh.search.run(q, { patterns: S.patterns, projects: S.projects, ideas: S.ideas, boards: S.boards, docs: S.docs }, { yarnNames: pjYarnNames }) : null;
+    var pats = (sr ? sr.patterns : S.patterns.filter(function(p) { return gkey(p.title + ' ' + JSON.stringify(p.f || {})).indexOf(k) >= 0; }).slice(0, 20)).map(function(p) {
       return '<button type="button" class="btn" style="' + st + '" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + (p.f && p.f.designer ? ' <span class="sub">· ' + esc(p.f.designer) + '</span>' : '') + '</button>';
     });
-    var pjs = S.projects.filter(function(x) { return gkey([x.name, (x.log || []).map(function(e) { return e.text || ''; }).join(' '), pjYarnNames(x), x.needles, x.size].join(' ')).indexOf(k) >= 0; }).slice(0, 20).map(function(x) {
+    var pjs = (sr ? sr.projects : S.projects.filter(function(x) { return gkey([x.name, (x.log || []).map(function(e) { return e.text || ''; }).join(' '), pjYarnNames(x), x.needles, x.size].join(' ')).indexOf(k) >= 0; }).slice(0, 20)).map(function(x) {
       return '<button type="button" class="btn" style="' + st + '" data-act="openPj" data-id="' + esc(x.id) + '">' + esc(x.name) + ' <span class="sub">· ' + esc(PJ_ONE[pjStageOf(x)]) + '</span></button>';
     });
-    var pins = S.ideas.filter(function(i) {
+    var pins = (sr ? sr.pins : S.ideas.filter(function(i) {
       var bn = pinBoardIds(i).map(function(id) { return S.boards.filter(function(b) { return b.id === id; })[0].name; }).join(' ');
       return gkey([i.title, i.note, i.tag, bn].join(' ')).indexOf(k) >= 0;
-    }).slice(0, 20).map(function(i) {
+    }).slice(0, 20)).map(function(i) {
       var lab = esc(i.title || i.note || i.tag || 'Épingle') + ' <span class="sub">· ' + esc(i.tag || 'Idée') + '</span>';
       return (i.mediaId && i.mediaType !== 'video') ? '<button type="button" class="btn" style="' + st + '" data-act="lightbox" data-id="' + esc(i.mediaId) + '">' + lab + '</button>' : '<button type="button" class="btn" style="' + st + '" data-act="tab" data-v="idea">' + lab + '</button>';
     });
-    var docsR = S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(k) >= 0; }).slice(0, 20).map(function(x) {
+    var docsR = (sr ? sr.docs : S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(k) >= 0; }).slice(0, 20)).map(function(x) {
       return '<button type="button" class="btn" style="' + st + '" data-act="docFind" data-q="' + esc(q) + '">' + esc(x.title) + ' <span class="sub">· ' + esc(x.category || 'Note') + '</span></button>';
     });
     return (grp('Patrons', pats) + grp('Projets', pjs) + grp('Documentation', docsR) + grp('Épingles', pins)) || '<p class="sub">Aucun résultat.</p>';
   }
-  function viewFav() {
+  function dzp(h) { {} return dz(h).replace(/<h1(?: class="dos-grow")?>/g, function(m) { return m === '<h1>' ? '<h1 class="dos-h1">' : '<h1 class="dos-h1 dos-grow">'; }); }
+  function viewFav() { return dzp(viewFavRaw()); }
+  function viewFavRaw() {
     var ps = S.patterns.filter(function(p) { return p.fav; });
+    {
+      return (ps.length ? '<div class="dos-favlist">' + ps.map(function(p) {
+        var m = [p.f && p.f.garment ? 'Dossier · ' + esc(p.f.garment) : ''].filter(Boolean).join('');
+        return '<div class="dos-favrow"><button type="button" class="dos-favrow__main" data-act="open" data-id="' + esc(p.id) + '"><span class="dos-favrow__thumb">' + coverImgHtml(p, '') + '</span><span class="dos-favrow__txt"><strong>' + esc(p.title) + '</strong>' + (m ? '<span class="dos-muted">' + m + '</span>' : '') + '</span></button>' +
+          '<button type="button" class="dos-btn dos-btn--icon" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button></div>';
+      }).join('') + '<p class="dos-muted dos-favlist__foot">Un clic ouvre la fiche du patron.</p></div>' :
+        '<div class="dos-empty"><p>Aucun favori pour l’instant. Appuyez sur l’étoile d’un patron pour le retrouver ici.</p><button type="button" class="dos-btn" data-act="tab" data-v="lib">Voir mes patrons</button></div>');
+    }
     return '<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1 class="grow">Mes favoris</h1><span class="chip mute num">' + ps.length + '</span></div>' +
       (ps.length ? '<div class="pgrid">' + ps.map(cardHtml).join('') + '</div>' :
         '<div class="empty"><p>Aucun favori pour l’instant. Appuie sur l’étoile d’un patron pour le retrouver ici.</p><button class="btn small" data-act="tab" data-v="lib">Voir mes patrons</button></div>');
   }
-  function viewFind() {
+  function viewFind() { return dzp(viewFindRaw()); }
+  function viewFindRaw() {
     return '<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1 class="grow">Recherche</h1></div>' +
       '<div class="stack"><input class="in" id="gq" type="search" placeholder="Patrons, projets, épingles…" autocomplete="off" value="' + esc(S.fq) + '"><div id="gRes" class="stack">' + findHtml(S.fq) + '</div></div>';
   }
+  /* dreamOS 3.6 : recherche, filtres d'épingles et de documentation délégués aux modules Library / Documentation quand ils sont engagés ; sinon code d'origine. */
+  function libHost() { var h = window.DreamOSLibraryHost; return h && h.enabled ? h : null; }
   function ideaTags() {
+    var lh = libHost(); if (lh) return lh.pins.tags(S.ideas);
     var t = ['Inspiration', 'Point / Motif', 'Association Fils', 'Coupe / Col', 'Projet Futur'];
     S.ideas.forEach(function(i) { if (i.tag && t.indexOf(i.tag) < 0) t.push(i.tag); });
     return t;
   }
-  function pinBoardIds(item) { return (item.boards || []).filter(function(id) { return S.boards.some(function(b) { return b.id === id; }); }); }
-  function pinHtml(item, idx) {
+  function pinBoardIds(item) { var lh = libHost(); if (lh) return lh.pins.boardIds(item, S.boards); return (item.boards || []).filter(function(id) { return S.boards.some(function(b) { return b.id === id; }); }); }
+  function pinHtml(item, idx) { return dz(pinHtmlRaw(item, idx)); }
+  function pinHtmlRaw(item, idx) {
     var u = item.mediaId ? getBlobUrl(item.mediaId) : '', mediaTag = '';
     if (item.mediaId) {
       if (item.mediaType === 'video') mediaTag = u ? '<video controls playsinline src="' + esc(u) + '"></video>' : '<video controls playsinline data-blob-id="' + esc(item.mediaId) + '"></video>';
@@ -4702,18 +5291,19 @@
     if (item.mediaId && item.mediaType !== 'video') mediaTag = '<button type="button" data-act="lightbox" data-id="' + esc(item.mediaId) + '" aria-label="Voir en plein écran" style="display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in">' + mediaTag + '</button>';
     var ids = pinBoardIds(item), open = S.pinOpen === item.id, picked = !!(S.pinSel && S.pinSel[item.id]);
     var names = ids.map(function(id) { return S.boards.filter(function(b) { return b.id === id; })[0].name; });
-    return '<div class="pin' + (picked ? ' picked' : '') + '">' + (S.pinSel ? '<button type="button" class="pin-pick' + (picked ? ' on' : '') + '" data-act="pinPick" data-id="' + esc(item.id) + '" aria-pressed="' + picked + '" aria-label="Sélectionner l\'épingle"></button>' : '') + mediaTag + '<div class="pin-body">' +
-      '<div class="row"><select class="in" data-pintag="' + idx + '" aria-label="Catégorie" style="width:auto;min-height:30px;font-size:12px;padding:0 6px;max-width:75%">' +
-      ideaTags().map(function(t) { return '<option' + ((item.tag || 'Inspiration') === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select><span class="grow"></span>' +
-      '<button class="btn small danger" style="min-height:28px;padding:0 8px;font-size:12px" data-act="ideaDel" data-i="' + idx + '">✕</button></div>' +
-      (item.title ? '<h3>' + esc(item.title) + '</h3>' : '') +
-      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') +
+    var tg2 = item.tag || 'Inspiration', hue = ['--blue', '--pink', '--green', '--yellow', '--lilac'], hi = Math.abs(String(tg2).split('').reduce(function(h, c) { return h + c.charCodeAt(0); }, 0)) % hue.length;
+    var more = '<details class="dos-pin__more"><summary class="dos-btn dos-btn--sm">Options</summary><div class="dos-col"><div class="dos-row"><select class="in" data-pintag="' + idx + '" aria-label="Catégorie">' +
+      ideaTags().map(function(t) { return '<option' + (tg2 === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select><button class="btn small danger" data-act="ideaDel" data-i="' + idx + '" aria-label="Supprimer l\'idée">✕</button></div>' +
       '<div class="chips">' + (names.length ? names.map(function(n) { return '<span class="chip mute">' + esc(n) + '</span>'; }).join('') : '<span class="sub">Sans tableau</span>') + '</div>' + inspoChipsFor(item.id) +
       '<button class="btn small" data-act="pinBoards" data-id="' + esc(item.id) + '">' + (open ? 'Fermer' : 'Classer dans…') + '</button>' +
-      (open ? (S.boards.length ? S.boards.map(function(b) { return '<label class="toggle"><input type="checkbox" data-pinboard="' + idx + '" data-bid="' + esc(b.id) + '"' + (ids.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.name) + '</label>'; }).join('') : '<span class="sub">Créez d\'abord un tableau.</span>') : '') +
-      '</div></div>';
+      (open ? (S.boards.length ? S.boards.map(function(b) { return '<label class="toggle"><input type="checkbox" data-pinboard="' + idx + '" data-bid="' + esc(b.id) + '"' + (ids.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.name) + '</label>'; }).join('') : '<span class="sub">Créez d\'abord un tableau.</span>') : '') + '</div></details>';
+    return '<div class="pin' + (picked ? ' picked' : '') + '"><button type="button" class="pin-pick' + (picked ? ' on' : '') + '" data-act="pinPick" data-id="' + esc(item.id) + '" aria-pressed="' + picked + '" aria-label="Sélectionner l\'idée ' + esc(item.title || '') + '"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="' + (picked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 29s-9-8-9-15a9 9 0 0 1 18 0c0 7-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" fill="var(--surface)"/></svg></button>' +
+      (mediaTag || '<div class="dos-pin__ph" style="background:var(' + hue[hi] + ')"></div>') + '<div class="pin-body">' +
+      (item.title ? '<h3>' + esc(item.title) + '</h3>' : '') + '<span class="chip mute">#' + esc(String(tg2).toLowerCase()) + '</span>' +
+      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') + more + '</div></div>';
   }
   function pinsShown() {
+    var lh = libHost(); if (lh) return lh.pins.shown(S.ideas, S.boards, S.ideaBoard, S.ideaTag);
     var bd = S.ideaBoard, tg = S.ideaTag, out = [];
     S.ideas.forEach(function(item) {
       var ids = pinBoardIds(item);
@@ -4723,18 +5313,20 @@
     });
     return out;
   }
-  function pinSelBar() {
+  function pinSelBar() { return dz(pinSelBarRaw()); }
+  function pinSelBarRaw() {
     var n = Object.keys(S.pinSel).filter(function(id) { return S.ideas.some(function(x) { return x.id === id; }); }).length;
     if (S.inspoTarget) return inspoPickBarHtml(n);
     var dis = n ? '' : ' disabled', cb = S.bulkBoard || (S.boards.some(function(b) { return b.id === S.ideaBoard; }) ? S.ideaBoard : '');
     var bopts = S.boards.map(function(b) { return '<option value="' + esc(b.id) + '"' + (cb === b.id ? ' selected' : '') + '>' + esc(b.name) + '</option>'; }).join('') +
       '<option value="none"' + (cb === 'none' ? ' selected' : '') + '>Sans tableau</option><option value="__new__">+ Nouveau tableau…</option>';
     return '<div class="selbar"><div class="row"><b class="grow">' + n + ' sélectionnée' + (n > 1 ? 's' : '') + '</b>' +
-      '<button class="btn small" data-act="pinPickAll">Tout</button><button class="btn small" data-act="pinPickNone">Aucune</button></div>' +
+      '<button class="btn small" data-act="pinPickAll">Tout</button><button class="btn small" data-act="pinPickNone">Aucune</button><button class="btn small' + (S.pinMore ? ' primary' : '') + '" data-act="pinMore" aria-expanded="' + !!S.pinMore + '">Actions</button></div>' +
+      (S.pinMore ? '<div class="dos-col">' +
       '<div class="row" style="flex-wrap:nowrap"><select class="in grow" id="bulkBoard" aria-label="Tableau">' + bopts + '</select>' +
       '<button class="btn small primary" data-act="pinBulk" data-v="move"' + dis + '>Déplacer</button><button class="btn small" data-act="pinBulk" data-v="add"' + dis + '>Ajouter</button></div>' +
       '<div class="row" style="flex-wrap:nowrap"><select class="in grow" id="bulkTag" aria-label="Catégorie">' + ideaTags().map(function(t) { return '<option' + (S.bulkTag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-      '<button class="btn small" data-act="pinBulk" data-v="tag"' + dis + '>Catégorie</button><button class="btn small danger" data-act="pinBulk" data-v="del"' + dis + '>Supprimer</button></div>' + inspoSendRowHtml(dis) + '</div>';
+      '<button class="btn small" data-act="pinBulk" data-v="tag"' + dis + '>Catégorie</button><button class="btn small danger" data-act="pinBulk" data-v="del"' + dis + '>Supprimer</button></div>' + inspoSendRowHtml(dis) + '</div>' : '') + '</div>';
   }
   async function pinBulk(kind) {
     var ids = Object.keys(S.pinSel || {}), items = S.ideas.filter(function(x) { return ids.indexOf(x.id) >= 0; });
@@ -4745,16 +5337,15 @@
       if (bv === '__new__') {
         var nm = await askName('Nouveau tableau', '', 'Créer', boardNameCheck());
         if (!nm) return;
-        var nb = { id: uid(), name: nm }; S.boards.push(nb); saveBoards(); bv = nb.id;
+        var nb = { id: uid(), name: nm }; boardsAppend(nb); bv = nb.id;
       }
       if (!bv) { toast('Choisissez un tableau.'); return; }
       if (kind === 'add' && bv === 'none') { toast('Choisissez un tableau pour y ajouter les épingles.'); return; }
-      items.forEach(function(it) {
-        if (bv === 'none') it.boards = [];
-        else if (kind === 'move') it.boards = [bv];
-        else { var l = pinBoardIds(it).slice(); if (l.indexOf(bv) < 0) l.push(bv); it.boards = l; }
+      ideasPatch(items, function(it) {
+        if (bv === 'none') return { boards: [] };
+        if (kind === 'move') return { boards: [bv] };
+        var l = pinBoardIds(it).slice(); if (l.indexOf(bv) < 0) l.push(bv); return { boards: l };
       });
-      saveIdeas();
       var bn = bv === 'none' ? '' : (S.boards.find(function(x) { return x.id === bv; }) || {}).name;
       toast(bv === 'none' ? n + ' épingle' + pl + ' retirée' + pl + ' des tableaux.' : n + ' épingle' + pl + (kind === 'move' ? ' déplacée' : ' ajoutée') + pl + ' dans « ' + bn + ' ».');
     } else if (kind === 'toproj') {
@@ -4766,14 +5357,12 @@
     } else if (kind === 'tag') {
       var tv = ($('#bulkTag') || {}).value;
       if (!tv) return;
-      items.forEach(function(it) { it.tag = tv; });
-      saveIdeas();
+      ideasPatch(items, { tag: tv });
       toast('Catégorie « ' + tv + ' » appliquée à ' + n + ' épingle' + pl + '.');
     } else if (kind === 'del') {
       if (!(await askConfirm('Supprimer ' + n + ' épingle' + pl + ' ?', 'Cette action est définitive.', 'Supprimer'))) return;
-      items.forEach(function(it) { if (it.mediaId) IDB.del(it.mediaId); });
-      S.ideas = S.ideas.filter(function(x) { return ids.indexOf(x.id) < 0; });
-      saveIdeas();
+      items.forEach(function(it) { if (it.mediaId) ideamDiscard(it.mediaId); });
+      ideasRemoveByIds(ids);
       toast(n + ' épingle' + pl + ' supprimée' + pl + '.');
     }
     S.pinSel = null; S.bulkBoard = '';
@@ -4811,7 +5400,7 @@
     });
   }
   function lbOpen(btn) {
-    var grp = btn.closest('.masonry, .pjph, .pjcar'), ids = [];
+    var grp = btn.closest('.masonry, .dos-masonry, .pjph, .pjcar'), ids = [];
     (grp ? grp.querySelectorAll('[data-act="lightbox"]') : [btn]).forEach(function(n) { var d = n.dataset.id; if (d && ids.indexOf(d) < 0) ids.push(d); });
     var i = ids.indexOf(btn.dataset.id);
     if (i < 0) { ids = [btn.dataset.id]; i = 0; }
@@ -4907,7 +5496,8 @@
     });
   })();
 
-  function viewIdeas() {
+  function viewIdeas() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div>')) + dz(viewIdeasRaw()); }
+  function viewIdeasRaw() {
     var d = S.ideaDraft, bd = S.ideaBoard, tg = S.ideaTag;
     if (bd !== 'all' && bd !== 'none' && !S.boards.some(function(b) { return b.id === bd; })) bd = S.ideaBoard = 'all';
     var shown = [];
@@ -4927,59 +5517,36 @@
       (bd !== 'all' && bd !== 'none' ? '<button class="btn small" data-act="boardRen">Renommer</button><button class="btn small danger" data-act="boardDel">Supprimer le tableau</button>' : '') +
       '<button class="btn small' + (S.pinSel ? ' primary' : '') + '" data-act="pinSelMode">' + (S.pinSel ? 'Terminer' : 'Sélectionner') + '</button></div>';
 
-    return '' +
-      '<div class="stack">' + inspoBannerHtml() +
-      '<details class="sec" open><summary><h3>Bloc-note rapide</h3></summary><div class="body">' +
-      '<textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea>' +
-      '</div></details>' +
-      '<div class="card stack">' +
-      '<h2>Épingler une inspiration</h2>' +
-      '<div class="row">' +
-      '<input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '">' +
-      '<select class="in" id="ideaTag" style="width:auto">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
-      '</div>' +
-      '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea>' +
-      '<div class="row">' +
-      '<label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label>' +
-      '<input id="ideaMediaIn" type="file" accept="image/*,video/*">' +
-      '<label class="btn small" for="ideaMultiIn">+ Plusieurs photos</label>' +
-      '<input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple>' +
-      '<button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button>' +
-      '</div>' +
-      '</div>' +
-      boardBar + board + (S.pinSel ? pinSelBar() : '') +
-      '</div>';
+    {
+      var cntB = function(id) { return S.ideas.filter(function(it) { var ids = pinBoardIds(it); return id === 'all' ? true : id === 'none' ? !ids.length : ids.indexOf(id) >= 0; }).length; };
+      var sideB = '<nav class="dos-boards" aria-label="Tableaux">' + bchips.map(function(c) { return '<button type="button" class="dos-boards__item' + (bd === c[0] ? ' dos-on' : '') + '" data-act="ideaBoard" data-v="' + esc(c[0]) + '"' + (bd === c[0] ? ' aria-current="true"' : '') + '><span>' + esc(c[1]) + '</span><b>' + cntB(c[0]) + '</b></button>'; }).join('') + '<button type="button" class="dos-boards__new" data-act="boardNew">+ Nouveau tableau</button></nav>';
+      var filtB = '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" data-ideafilter="1" aria-label="Filtrer par catégorie"><option value="all">Toutes les catégories</option>' + ideaTags().map(function(t) { return '<option' + (tg === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+        (bd !== 'all' && bd !== 'none' ? '<button type="button" class="dos-btn" data-act="boardRen">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="boardDel">Supprimer le tableau</button>' : '') +
+        '<button type="button" class="dos-btn' + (S.pinSel ? ' dos-btn--primary' : '') + '" data-act="pinSelMode">' + (S.pinSel ? 'Terminer' : 'Sélectionner') + '</button></div>';
+      var formOpen = (d.title || d.note || d.mediaId) ? ' open' : '';
+      var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
+        '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><label class="btn small" for="ideaMultiIn">+ Plusieurs photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
+      var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
+      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + board + (S.pinSel ? pinSelBar() : '') + filtB + formB + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
+    }
+    
   }
 
   /* ============ Onglet Réglages (Apparence, Police, Fond d'écran, Sécurité, Multi-IA, Export) ============ */
-  function genericColorsHtml(u) {
-    return '<div class="stack" style="gap:6px"><span class="n" style="font-weight:500;font-size:14px">Couleur principale (boutons & accents)</span>' +
-      '<div class="swatches">' +
-      ACCENT_PRESETS.map(function(pr) {
-        return '<button type="button" class="swatch' + (u.accent === pr[0] ? ' active' : '') + '" style="background:' + pr[0] + '" data-act="setAccent" data-v="' + pr[0] + '" title="' + esc(pr[1]) + '"></button>';
-      }).join('') +
-      '<input type="color" data-ui="accent" value="' + esc(u.accent || '#2A47C9') + '" style="width:36px;height:32px;border:0;background:transparent;cursor:pointer" title="Couleur personnalisée">' +
-      '</div></div>' +
-
-      '<div class="row">' +
-      '<label class="fl grow"><span class="n">Couleur de fond</span><div class="row"><input type="color" data-ui="bgColor" value="' + esc(u.bgColor || '#F3F4F7') + '" style="width:42px;height:38px;border:1px solid var(--line);border-radius:8px;cursor:pointer"><button class="btn small" data-act="resetColors">Réinitialiser couleurs</button></div></label>' +
-      '<label class="fl grow"><span class="n">Couleur des cartes</span><input type="color" data-ui="surfaceColor" value="' + esc(u.surfaceColor || '#FFFFFF') + '" style="width:42px;height:38px;border:1px solid var(--line);border-radius:8px;cursor:pointer"></label>' +
-      '</div>';
+  var THEMES = [['bliss', 'Rose Pixel'], ['baroque', 'Baroque'], ['aero', 'Frutiger Aero'], ['pearl', 'Ethereal'], ['ethereal', 'Ethereal nuit'], ['circus', 'Circus']];
+  function themePanel() {
+    return '<section class="dos-panel" aria-labelledby="themeT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="themeT">Thème</h2><div class="dos-themegrid" role="group" aria-label="Thème">' +
+      THEMES.map(function(t) { return '<button type="button" class="dos-themecard" data-theme="' + t[0] + '" data-act="themePick" data-v="' + t[0] + '" aria-pressed="' + (S.themeId === t[0]) + '"><span>' + t[1] + '</span><span class="dos-themecard__dots" aria-hidden="true"><i></i><i></i><i></i></span></button>'; }).join('') + '</div></div></section>';
   }
-  function dreamColorsHtml(u) {
-    var d = Object.assign({}, DREAM_PALETTES[0][1], u.dream || {});
-    function same(p) { return p.main === d.main && p.desk === d.desk && p.paper === d.paper && p.pop === d.pop; }
-    var pals = DREAM_PALETTES.map(function(pl, i) {
-      var c = pl[1];
-      return '<button type="button" class="dpal' + (same(c) ? ' active' : '') + '" data-act="dreamPal" data-v="' + i + '" aria-label="Palette ' + esc(pl[0]) + '">' +
-        '<i><b style="background:' + c.main + '"></b><b style="background:' + c.desk + '"></b><b style="background:' + c.paper + '"></b><b style="background:' + c.pop + '"></b></i>' + esc(pl[0]) + '</button>';
-    }).join('');
-    function pick(k, lab) { return '<label class="fl"><span class="n">' + lab + '</span><input type="color" data-dream="' + k + '" value="' + esc(d[k]) + '"></label>'; }
-    return '<div class="stack" style="gap:8px"><span class="n" style="font-weight:500;font-size:14px">Palette dreamOS</span><div class="dpals">' + pals + '</div>' +
-      '<div class="dcols">' + pick('main', 'Barres et boutons') + pick('desk', 'Bureau (fond)') + pick('paper', 'Fenêtres et cartes') + pick('pop', 'Détails (progression)') + '</div>' +
-      '<span class="sub">Les changements s\'appliquent tout de suite. Le texte s\'adapte automatiquement pour rester lisible.</span></div>';
+  function a11yPanel() {
+    var u = S.a11y;
+    function tg(k, label, on) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="a11yTog" data-v="' + k + '" aria-pressed="' + on + '">' + label + ' : ' + (on ? 'oui' : 'non') + '</button>'; }
+    return '<section class="dos-panel" aria-labelledby="a11yT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="a11yT">Accessibilité</h2>' +
+      '<div class="dos-seg" role="group" aria-label="Taille du texte">' + [['s', 'S'], ['m', 'M'], ['l', 'L']].map(function(x) { return '<button type="button" data-act="a11ySize" data-v="' + x[0] + '" aria-pressed="' + (u.size === x[0]) + '" aria-label="Taille du texte ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
-  function viewSettings() {
+  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + a11yPanel())) + dz(viewSettingsRaw()); }
+  function viewSettingsRaw() {
     var u = S.ui;
     var configuredText = PROVIDER_IDS.filter(provReady);
     var configuredVision = configuredText.filter(provVision);
@@ -5017,35 +5584,8 @@
     return '' +
       '<div class="stack">' +
 
-      /* 1. Apparence, Police, Couleurs & Fond d'écran */
-      '<details class="sec" open><summary><h3>Apparence, police et fond d\'écran</h3></summary><div class="body">' +
-      '<label class="fl"><span class="n">Mode d\'affichage</span><select class="in" data-ui="theme">' +
-      '<option value="dreamos"' + (u.theme === 'dreamos' ? ' selected' : '') + '>♡ dreamOS (Windows rétro)</option>' +
-      '<option value="light"' + (u.theme === 'light' ? ' selected' : '') + '>Clair</option>' +
-      '<option value="dark"' + (u.theme === 'dark' ? ' selected' : '') + '>Sombre</option>' +
-      '<option value="auto"' + (u.theme === 'auto' ? ' selected' : '') + '>Automatique (selon l\'appareil)</option>' +
-      '</select></label>' +
-
-      (u.theme === 'dreamos' ? '' :
-      '<label class="fl"><span class="n">Police d\'écriture de l\'application</span><select class="in" data-ui="font">' +
-      Object.keys(FONTS).map(function(fk) {
-        return '<option value="' + fk + '"' + (u.font === fk ? ' selected' : '') + '>' + esc(FONTS[fk].name) + '</option>';
-      }).join('') +
-      '</select></label>') +
-
-      (u.theme === 'dreamos' ? dreamColorsHtml(u) : genericColorsHtml(u)) +
-
-      (u.theme === 'dreamos' ? '' :
-      '<div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:12px">' +
-      '<span class="n" style="font-weight:500;font-size:14px">Image de fond d\'écran personnalisée</span>' +
-      '<div class="row">' +
-      '<label class="btn small" for="wallpaperIn">Choisir une photo de fond</label>' +
-      '<input id="wallpaperIn" type="file" accept="image/*">' +
-      (u.wallpaperId ? '<button class="btn small danger" data-act="clearWallpaper">Retirer le fond</button>' : '') +
-      '</div>' +
-      (u.wallpaperId ? '<label class="fl"><span class="n">Voile de lisibilité sur le fond (' + Math.round((u.overlayOpacity || 0.72) * 100) + ' %)</span><input type="range" min="0.2" max="0.95" step="0.05" data-ui="overlayOpacity" value="' + (u.overlayOpacity || 0.72) + '"></label>' : '') +
-      '</div>') +
-      '</div></details>' +
+      /* 1. Apparence, Police, Couleurs & Fond d'écran (aperçu Bliss : retiré, données conservées ; thèmes, polices et fond reviennent aux jalons 6-7) */
+      (('')) +
 
       /* 1b. Statistiques des projets */
       '<details class="sec"><summary><h3>Statistiques des projets</h3></summary><div class="body">' +
@@ -5136,21 +5676,67 @@
     return '<span class="chip ' + (s === 'validé' ? 'ok' : s === 'à vérifier' ? 'warn' : 'mute') + '">' + esc(s) + '</span>';
   }
 
+  /* Aperçu Bliss : fenêtre des maquettes PC (barre de titre colorée). Sur téléphone la barre est masquée. */
+  function blissWindow(h) {
+    var t = S.tab, title = '', kind = '';
+    if (t === 'det') { var cp = cur(); title = 'Fiche patron' + (cp ? ' · ' + cp.title : ''); }
+    else if (t === 'add') title = 'Téléchargements · Ajouter un patron';
+    else if (t === 'doc') { title = 'Documentation'; kind = 'wip'; }
+    else if (t === 'fav') { title = 'Mes patrons favoris · ' + S.patterns.filter(function(p) { return p.fav; }).length; kind = 'done'; }
+    else if (t === 'pjd') { var pj = S.projects.find(function(x) { return x.id === S.curProj; }); if (!pj) return h; var st = pjStageOf(pj); title = (st === 'wip' ? 'Projet WIP' : st === 'termine' ? 'Projet terminé' : 'Projet en attente') + ' · ' + (pj.name || 'Sans nom'); kind = st === 'wip' ? 'wip' : st === 'termine' ? 'done' : 'wait'; }
+    else if (t === 'calc') { var ct = S.toolSub && TOOLS.find(function(x) { return x[0] === S.toolSub; }); title = ct ? 'Outils · ' + ct[1] : 'Ma boîte à outils'; }
+    else if (t === 'set') title = 'Réglages';
+    else return h;
+    return '<section class="dos-window' + (kind ? ' dos-window--' + kind : '') + (t === 'fav' ? ' dos-window--narrow' : '') + '" aria-label="' + esc(title) + '"><div class="dos-window__title" aria-hidden="true">' + esc(title) + '</div><div class="dos-window__body">' + h + '</div></section>';
+  }
+  function blissIco(n) { var t = S.themeId; var f = t && t !== 'bliss' ? 'icones/themes/sprite-' + t + '.svg' : 'icones/icones-sprite.svg'; return '<svg class="dos-icon" aria-hidden="true" focusable="false"><use href="' + f + '#ic-' + n + '"/></svg>'; }
+  
+  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
+  function blissTopbar() {
+    function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
+    function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
+    var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="lib" aria-label="Accueil : bibliothèque">dreamOS</button>' +
+      '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
+      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="doc" aria-label="Documentation"' + (S.tab === 'doc' ? ' aria-current="page"' : '') + '>' + blissIco('doc') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="tab" data-v="add" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
+      tb('calc', 'Outils', 'calc') + tb('doc', 'Documentation', 'doc') + tb('set', 'Paramètres', 'sun') +
+      '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées']].map(function(t) {
+      return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
+    return bar + tabs;
+  }
+  function blissBottomNav() {
+    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['calc', 'Outils', 'calc'], ['set', 'Réglages', 'sun']];
+    return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
+      return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+  }
+  /* Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêmes id, data-act, data-r) ; seules les classes changent. */
+  function blissViewerInit() {
+    var v = document.getElementById('viewer'); if (!v || v.getAttribute('data-bliss')) return;
+    v.setAttribute('data-bliss', '1');
+    var hd = v.querySelector('.vhead');
+    if (hd) hd.outerHTML = '<div class="dos-vhead"><button type="button" class="dos-btn dos-btn--icon" data-act="vclose" aria-label="Fermer le lecteur">' + blissIco('close') + '</button><span class="dos-vtitle" id="vtitle"></span><span class="dos-muted" id="vpage"></span>' +
+      '<button type="button" class="dos-btn" data-act="pdfToolsOpen">Mes outils</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" id="vmark" data-act="vmark" aria-label="Poser un repère de rang" title="Repère du rang">' + blissIco('pin') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" id="vhl" data-act="vhl" aria-label="Surligner une ligne" title="Surligner">' + blissIco('pencil') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" id="vsm" data-act="vsm" aria-label="Ajouter un marqueur de rang (stitch marker)" title="Marqueur de rang">' + blissIco('ring') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="vzoomout" aria-label="Réduire">' + blissIco('minus') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="vzoomin" aria-label="Agrandir">' + blissIco('plus') + '</button></div>';
+    var rc = document.getElementById('vrc');
+    if (rc) {
+      rc.classList.add('dos-vrc');
+      rc.innerHTML = '<div class="dos-vrc__menu" id="vrcMenu" hidden><span class="dos-vrc__pj dos-muted" id="vrcPj"></span>' +
+        '<button type="button" class="dos-vrc__item" data-r="10">+10 rangs</button><button type="button" class="dos-vrc__item" data-r="-10">−10 rangs</button><button type="button" class="dos-vrc__item" data-r="x" id="vrcXb">+5 rangs</button>' +
+        '<button type="button" class="dos-vrc__item" data-r="step">Choisir x…</button><button type="button" class="dos-vrc__item" data-r="goal">Objectif de rangs…</button><button type="button" class="dos-vrc__item" data-r="note">Note au journal…</button>' +
+        '<button type="button" class="dos-vrc__item" data-r="goalDrop" id="vrcGoalDrop" hidden>Abandonner l’objectif</button><button type="button" class="dos-vrc__item" data-r="total">Rangs au total…</button>' +
+        '<button type="button" class="dos-vrc__item" data-r="reset" id="vrcReset">Remettre à 0</button><button type="button" class="dos-vrc__item" data-r="min">Réduire le compteur</button></div>' +
+        '<div class="dos-vrc__st" id="vrcSt" hidden></div>' +
+        '<div class="dos-rangcounter"><button type="button" data-r="-1" aria-label="Moins un rang">−</button><button type="button" class="dos-rangcounter__value" id="vrcN" aria-label="Rang actuel. Toucher pour les options, glisser pour déplacer."><small>rang</small><b id="vrcV">0</b></button><button type="button" data-r="1" aria-label="Plus un rang">+1</button></div>' +
+        '<div class="dos-vrc__sub" id="vrcSub" hidden></div>';
+    }
+  }
   function tabbar() {
-    var T = [
-      ['lib', 'Patrons', 'lib'],
-      ['pj', 'Projets', 'pj'],
-      ['calc', 'Outils', 'calc'],
-      ['doc', 'Doc', 'doc'],
-      ['idea', 'Idées', 'idea'],
-      ['set', 'Réglages', 'settings']
-    ];
-    var configured = hasAnyAiKey();
-    return '<div class="tabbar"><nav>' + T.map(function(t) {
-      var on = S.tab === t[0] || ((S.tab === 'det' || S.tab === 'add' || S.tab === 'fav') && t[0] === 'lib') || (S.tab === 'pjd' && t[0] === 'pj');
-      var dot = (t[0] === 'set' && configured) ? '<span class="dot"></span>' : '';
-      return '<button data-act="tab" data-v="' + t[0] + '" class="' + (on ? 'on' : '') + '">' + ico(t[2]) + dot + '<span>' + t[1] + '</span></button>';
-    }).join('') + '</nav></div>';
+    return blissBottomNav();
   }
 
   function coverImgHtml(p, alt) {
@@ -5164,6 +5750,17 @@
   function cardHtml(p) {
     var c = Math.round(completeness(p) * 100);
     var meta = [p.f.designer, p.f.garment].filter(Boolean).map(esc).join(' · ');
+    {
+      var np = projectsOf(p.id).length;
+      return '<article class="dos-panel dos-pcard"><button type="button" class="dos-pcard__cover" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Voir le PDF">' + coverImgHtml(p, 'Première page') + '</button>' +
+        '<div class="dos-pcard__info"><button type="button" class="dos-pcard__title" data-act="viewPdf" data-id="' + esc(p.id) + '" title="Ouvrir le PDF">' + esc(p.title) + '</button>' +
+        (meta ? '<span class="dos-muted">' + meta + '</span>' : '') +
+        '<span class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--chip" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button>' +
+        (np ? '<span class="dos-tag">' + np + ' projet' + (np > 1 ? 's' : '') + '</span>' : '') + '<span class="dos-tag">' + esc(p.status) + '</span></span>' +
+        '<span class="dos-row"><span class="dos-meter" role="img" aria-label="Fiche complète à ' + c + ' %"><i style="width:' + c + '%"></i></span><span class="dos-muted">' + c + ' %</span></span>' +
+        '<span class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="newProjFor" data-id="' + esc(p.id) + '">+ Nouveau projet</button>' +
+        '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Ouvrir la fiche</button></span></div></article>';
+    }
     return '<div class="pcard">' +
       '<button class="cover" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Voir le PDF">' + coverImgHtml(p, 'Première page') + '</button>' +
       '<div class="pinfo">' +
@@ -5248,6 +5845,16 @@
     };
     var iconKey = S.group === 'folder' ? (garmentIcons[gkey(g.label)] || 'folder_pixel') : S.group === 'author' ? 'pj' :
       S.group === 'garment' ? (garmentIcons[gkey(g.label)] || 'cat_other') : 'lib';
+    {
+      var bh = '<div class="dos-group__head"><button type="button" class="dos-group__toggle" data-act="toggleGrp" data-gid="' + esc(cid) + '" aria-expanded="' + (!col) + '"><span aria-hidden="true">' + (col ? '▸' : '▾') + '</span>' +
+        (S.group === 'author' ? '' : blissIco('folder')) + '<h2 class="dos-group__name">' + esc(g.label) + '</h2><span class="dos-tag">' + g.ps.length + (S.group === 'author' ? ' patron' + (g.ps.length > 1 ? 's' : '') : '') + '</span></button>' +
+        (S.group === 'author' && g.key !== '_none' ? '<button type="button" class="dos-btn dos-btn--chip" data-act="favAuth" data-a="' + esc(g.key) + '" aria-pressed="' + !!g.fav + '" title="Auteur favori">' + (g.fav ? '★ Favori' : '☆ Favori') + '</button>' : '');
+      if (S.group === 'folder' && g.fid) {
+        if (S.renameId === g.fid) bh += '<div class="dos-row dos-wrap" data-stop="1"><input class="dos-input" id="renameIn" aria-label="Nouveau nom du dossier" value="' + esc(g.label) + '"><button type="button" class="dos-btn dos-btn--primary" data-act="renSave" data-id="' + esc(g.fid) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="renCancel">Annuler</button></div>';
+        else bh += '<button type="button" class="dos-btn" data-act="renF" data-id="' + esc(g.fid) + '">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="delF" data-id="' + esc(g.fid) + '">Supprimer</button>';
+      }
+      return bh + '</div>';
+    }
     var groupIcon = S.group === 'author' ? '<span class="folder-count">' + g.ps.length + '</span>' : ico(iconKey);
     var h = '<div class="gh" data-act="toggleGrp" data-gid="' + esc(cid) + '" role="button" tabindex="0" aria-expanded="' + (!col) + '">' +
       '<span class="chev" aria-hidden="true">' + (col ? '▸' : '▾') + '</span>' +
@@ -5279,6 +5886,9 @@
 
   function listHtml() {
     var ps = filteredPatterns();
+    if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
+    if ((S.patterns.length) && !ps.length) return '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun patron ne correspond à vos filtres.</p><button type="button" class="dos-btn" data-act="resetFilters">Réinitialiser</button></div>';
+    if ((S.group === 'all')) return '<div class="dos-pgrid">' + favFirst(ps).map(cardHtml).join('') + '</div>';
     if (!S.patterns.length) {
       return '<div class="empty"><h2>Aucun patron pour l\'instant</h2><p>Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     }
@@ -5287,22 +5897,33 @@
     }
     if (S.group === 'all') return '<div class="pgrid">' + favFirst(ps).map(cardHtml).join('') + '</div>';
     var gs = groupsOf(ps, S.group), nFav = gs.filter(function(g) { return g.fav; }).length, seen = 0, other = false;
-    return '<div class="library-groups' + ((S.group === 'folder' || S.group === 'garment' || S.group === 'author') ? ' folder-gallery' : '') + '">' + gs.map(function(g) {
-      var col = isGroupCollapsed(g);
-      var body = col ? '' : (g.ps.length ? '<div class="pgrid">' + favFirst(g.ps).map(cardHtml).join('') + '</div>' : '<p class="sub" style="padding:4px 8px">Aucun patron.</p>');
-      var lab = '';
-      if (nFav && g.fav && !seen) lab = '<p class="favhead">★ Auteurs favoris</p>';
-      else if (nFav && !g.fav && !other) { lab = '<p class="favhead">Autres auteurs</p>'; other = true; }
+    if (S.group === 'folder' || S.group === 'garment' || S.group === 'author') {
+      var fg = null;
+      gs.forEach(function(g) { if (S.fOpen && groupCollapseId(g) === S.fOpen) fg = g; });
+      if (!fg) return '<div class="dos-foldergrid">' + gs.map(function(g) {
+        return '<button type="button" class="dos-panel dos-foldertile" data-act="folderOpen" data-gid="' + esc(groupCollapseId(g)) + '">' + blissIco('folder') + '<span class="dos-foldertile__txt"><b>' + esc(g.label) + '</b><small class="dos-muted">' + g.ps.length + ' patron' + (g.ps.length > 1 ? 's' : '') + '</small></span></button>';
+      }).join('') + '</div>';
+      var fh = '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="folderBack">← Retour</button><h2 class="dos-h2 dos-grow">' + esc(fg.label) + '</h2><span class="dos-tag">' + fg.ps.length + ' patron' + (fg.ps.length > 1 ? 's' : '') + '</span></div>';
+      if (fg.fid) {
+        if (S.renameId === fg.fid) fh += '<div class="dos-row dos-wrap"><input class="dos-input" id="renameIn" aria-label="Nouveau nom du dossier" value="' + esc(fg.label) + '"><button type="button" class="dos-btn dos-btn--primary" data-act="renSave" data-id="' + esc(fg.fid) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="renCancel">Annuler</button></div>';
+        else fh += '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="renF" data-id="' + esc(fg.fid) + '">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="delF" data-id="' + esc(fg.fid) + '">Supprimer</button></div>';
+      }
+      return '<div class="dos-folderpage">' + fh + (fg.ps.length ? '<div class="dos-pgrid">' + favFirst(fg.ps).map(cardHtml).join('') + '</div>' : '<p class="dos-muted">Aucun patron dans ce dossier.</p>') + '</div>';
+    }
+    return '<div class="dos-groups">' + gs.map(function(g) {
+      var col = isGroupCollapsed(g), lab = '';
+      if (nFav && g.fav && !seen) lab = '<h2 class="dos-h2">★ Auteurs favoris</h2>';
+      else if (nFav && !g.fav && !other) { lab = '<h2 class="dos-h2">Autres auteurs</h2>'; other = true; }
       if (g.fav) seen++;
-      return lab + '<section class="library-group' + ((S.group === 'folder' || S.group === 'garment' || S.group === 'author') ? ' is-folder' : '') + (!col && (S.group === 'folder' || S.group === 'garment' || S.group === 'author') ? ' is-open' : '') + '">' + groupHead(g) + body + '</section>';
+      return lab + '<section class="dos-panel dos-group">' + groupHead(g) + (col ? '' : (g.ps.length ? '<div class="dos-pgrid">' + favFirst(g.ps).map(cardHtml).join('') + '</div>' : '<p class="dos-muted">Aucun patron.</p>')) + '</section>';
     }).join('') + '</div>';
+    
   }
 
-  function folderTools() {
-    return '<div class="card stack" style="margin-bottom:12px">' +
-      '<div class="row"><input class="in grow" id="newFolder" placeholder="Nom du dossier (ex. Whimsical, Classic…)"><button class="btn small primary" data-act="addF">Créer</button></div>' +
-      '</div>';
+  function folderToolsBliss() {
+    return '<div class="dos-panel"><div class="dos-panel__body"><div class="dos-row"><input class="dos-input" id="newFolder" aria-label="Nom du dossier" placeholder="Nom du dossier (ex. Whimsical, Classic…)"><button type="button" class="dos-btn dos-btn--primary" data-act="addF">Créer</button></div></div></div>';
   }
+
 
   function backupBanner() {
     if (!S.patterns.length || S.bkHide) return '';
@@ -5316,6 +5937,21 @@
     return '<div class="note warn" style="margin-bottom:10px"><div class="grow">' + esc(msg) +
       '<div class="row" style="margin-top:8px"><button class="btn small primary" data-act="fullBackup">Sauvegarder maintenant</button><button class="btn small" data-act="bkHide">Plus tard</button></div></div></div>';
   }
+  function foldersSectionHtml() {
+    if (!S.folders.length || S.group !== 'all') return '';
+    return '<section class="dos-col" aria-labelledby="mesDoss"><h2 class="dos-h2" id="mesDoss">Mes dossiers</h2><div class="dos-foldergrid">' + S.folders.map(function(f) {
+      var n = S.patterns.filter(function(x) { return x.folder === f.id; }).length;
+      return '<button type="button" class="dos-panel dos-foldertile" data-act="folderOpen" data-gid="folder:' + esc(f.id) + '">' + blissIco('folder') + '<span class="dos-foldertile__txt"><b>' + esc(f.name) + '</b><small class="dos-muted">' + n + ' patron' + (n > 1 ? 's' : '') + '</small></span></button>';
+    }).join('') + '</div></section>';
+  }
+  function resumeCardHtml() {
+    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; });
+    if (!w.length) return '';
+    w.sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); });
+    var pr = w[0];
+    return '<div class="dos-panel dos-resume">' + blissIco('wip') + '<div class="dos-resume__txt"><small class="dos-muted">REPRENDRE</small><b>' + esc(pr.name || 'Projet') + '</b>' + (pr.rows ? '<span class="dos-muted">rang ' + esc(pr.rows) + '</span>' : '') + '</div>' +
+      '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
+  }
   function viewLib() {
     var ph = 0, avg = 0;
     S.patterns.forEach(function(p) {
@@ -5326,31 +5962,25 @@
     var modes = [['garment', 'Pièces'], ['author', 'Auteurs'], ['all', 'Tous'], ['folder', 'Dossiers']];
     var statuses = [['all', 'Tous statuts'], ['brouillon', 'Brouillon'], ['à vérifier', 'À vérifier'], ['validé', 'Validé']];
 
-    var collapseBar = (S.group !== 'all' && (S.patterns.length || S.folders.length)) ?
-      '<div class="row" style="justify-content:flex-end;margin-bottom:8px">' +
-      '<button class="btn small" data-act="collapseAll">Tout plier</button>' +
-      '<button class="btn small" data-act="expandAll">Tout déplier</button>' +
-      '</div>' : '';
-
-    return '<div class="stats">' +
-      '<div class="stat"><b>' + S.patterns.length + '</b><span>patrons</span></div>' +
-      '<div class="stat"><b>' + ph + '</b><span>photos</span></div>' +
-      '<div class="stat"><b>' + avg + ' %</b><span>complets</span></div>' +
-      '</div>' +
-      '<div class="stages">' + STAGES.map(function(st) {
-        var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length;
-        return '<button type="button" class="stage" data-act="goPj" data-v="' + st[0] + '"><b>' + n + '</b><span>' + esc(st[1]) + '</span></button>';
-      }).join('') + '</div>' +
-      backupBanner() +
-      (S.patterns.length || S.folders.length ?
-        '<input class="search" id="q" type="search" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
-        '<div class="filter-bar">' +
-        statuses.map(function(st) { return '<button type="button" class="chip' + (S.fStatus === st[0] ? ' on' : '') + '" data-act="fStatus" data-v="' + esc(st[0]) + '">' + esc(st[1]) + '</button>'; }).join('') +
-        '</div>' +
-        '<div class="seg" style="margin-bottom:10px">' + modes.map(function(m) { return '<button data-act="grp" data-v="' + m[0] + '" class="' + (S.group === m[0] ? 'on' : '') + '">' + m[1] + '</button>'; }).join('') + '</div>' : '') +
-      (S.group === 'folder' ? folderTools() : '') +
-      collapseBar +
-      '<div id="list">' + listHtml() + '</div>';
+    {
+      var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
+      return '<header class="dos-pagehead"><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></header>' +
+        '<div class="dos-stats"><span class="dos-chip"><b>' + S.patterns.length + '</b><small>patrons</small></span><span class="dos-chip"><b>' + ph + '</b><small>photos</small></span><span class="dos-chip"><b>' + avg + ' %</b><small>complets</small></span></div>' +
+        '<h2 class="dos-h2">Mes projets</h2><div class="dos-counters">' + STAGES.map(function(st) {
+          var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'En cours (WIP)', termine: 'Terminé' }[st[0]] || st[1];
+          return '<button type="button" class="dos-panel dos-counters__item" data-status="' + (st[0] === 'attente' ? 'waiting' : st[0] === 'wip' ? 'wip' : 'done') + '" data-act="goPj" data-v="' + st[0] + '"><span class="dos-counters__ico">' + blissIco({ attente: 'chrono', wip: 'wip', termine: 'star' }[st[0]] || 'folder') + '</span><span class="dos-counters__txt"><b>' + n + '</b><span>' + esc(lab) + '</span></span></button>'; }).join('') + '</div>' +
+        resumeCardHtml() +
+        foldersSectionHtml() +
+        backupBanner() +
+        (S.patterns.length || S.folders.length ?
+          '<input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
+          '<div class="dos-filters"><div class="dos-seg dos-seg--wrap" role="group" aria-label="Statut du patron">' + statuses.map(function(st) { return '<button type="button" data-act="fStatus" data-v="' + esc(st[0]) + '"' + bs(S.fStatus === st[0]) + '>' + esc(st[1]) + '</button>'; }).join('') + '</div>' +
+          '<div class="dos-seg" role="group" aria-label="Regrouper par">' + modes.map(function(m) { return '<button type="button" data-act="grp" data-v="' + m[0] + '"' + bs(S.group === m[0]) + '>' + m[1] + '</button>'; }).join('') + '</div></div>' : '') +
+        (S.group === 'folder' ? folderToolsBliss() : '') +
+        
+        '<div id="list">' + listHtml() + '</div>';
+    }
+    
   }
 
   function importProgressHtml() {
@@ -5361,11 +5991,12 @@
   function safetyControlsHtml() {
     return '<section class="card stack"><h2>Sauvegarde et récupération</h2><button class="btn" data-act="recoverLocal">Rechercher des patrons perdus sur cet appareil</button><button class="btn primary" data-act="fullBackup">Sauvegarde ZIP complète</button><p class="sub">Les instantanés restent sur cet appareil. Conservez aussi un ZIP ailleurs. La recherche peut retrouver des patrons supprimés volontairement.</p></section>';
   }
-  function viewAdd() {
+  function viewAdd() { return dzp(viewAddRaw()); }
+  function viewAddRaw() {
     var ready = hasAnyAiKey();
     return '<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1>Ajouter un patron</h1></div><div class="stack">' +
       (!ready ? '<div class="note warn"><div><b>Analyse IA non configurée :</b> vous pouvez importer vos PDF dès maintenant, ou <a href="#" data-act="tab" data-v="set">ajouter une clé API dans Réglages</a> pour le remplissage automatique.</div></div>' : '') +
-      safetyControlsHtml() + importProgressHtml() + '<div class="card stack"><h2>Importer des PDF</h2>' +
+      (('')) + importProgressHtml() + '<div class="card stack"><h2>Importer des PDF</h2>' +
       '<div class="dropzone" id="pdfDrop">' +
       ico('upload') +
       '<p><b>Glissez-déposez vos fichiers PDF ici</b></p>' +
@@ -5381,6 +6012,7 @@
       '<button class="btn" data-act="paste">Ajouter ce texte</button>' +
       '</div>' +
       (S.log.length ? '<div class="stack">' + S.log.slice(0, 6).map(function(l) { return '<div class="note ' + (l.ok ? 'ok' : 'bad') + '">' + esc(l.m) + '</div>'; }).join('') + '</div>' : '') +
+      ((safetyControlsHtml())) +
       '</div>';
   }
 
@@ -5476,9 +6108,9 @@
       }
     });
     if (!items.length && !grids.length) return '';
-    var isDefaultOpen = (s.id === 'ident' || s.id === 'shape' || s.id === 'gauge' || s.id === 'sizes');
+    var isDefaultOpen = false;
     var openAttr = (S.open[s.id] !== undefined ? S.open[s.id] : isDefaultOpen) ? ' open' : '';
-    return '<details class="sec" data-sec="' + s.id + '"' + openAttr + '><summary><h3>' + esc(s.t) + '</h3><span class="sub num">' + items.length + '</span></summary><div class="body">' +
+    return '<details class="sec" data-sec="' + s.id + '"' + openAttr + '><summary><h3>' + esc(s.t) + '</h3><span class="sub num">' + items.length + ((' info' + (items.length > 1 ? 's' : ''))) + '</span></summary><div class="body">' +
       (items.length ? '<div class="summary-grid">' + items.join('') + '</div>' : '') +
       grids.join('') +
       '</div></details>';
@@ -5499,7 +6131,15 @@
         (ready ? '<button class="btn primary small" data-act="aiFill">Remplir avec l\'IA</button>' : '') +
         '<button class="btn small" data-act="toggleEdit">Remplir manuellement</button></div></div>' : '';
 
-      return '<div class="stack">' + emptyBanner + readSecs.join('') + optsSummary + '</div>';
+      var essential = '';
+      if ((readSecs.length)) {
+        var g = p.f || {}, es = [];
+        function ek(l, v) { if (filled(v)) es.push('<div class="summary-item"><span>' + esc(l) + '</span><b>' + esc(Array.isArray(v) ? v.join(', ') : v) + '</b></div>'); }
+        ek('Niveau', g.difficulty); ek('Aiguilles', g.needle_mm ? g.needle_mm + ' mm' : ''); ek('Échantillon', filled(g.gauge_sts) ? g.gauge_sts + ' m.' + (filled(g.gauge_rows) ? ' × ' + g.gauge_rows + ' r.' : '') + ' / 10 cm' : ''); ek('Fil', g.yarn_name); ek('Tailles', g.sizes);
+        essential = (es.length ? '<section class="pn pb stack"><h2>L’essentiel</h2><div class="summary-grid">' + es.join('') + '</div></section>' : '') +
+          '<div class="row"><button type="button" class="btn small" data-act="secAll" data-v="open">Tout déplier</button><button type="button" class="btn small" data-act="secAll" data-v="close">Tout replier</button></div>';
+      }
+      return '<div class="stack">' + emptyBanner + essential + readSecs.join('') + optsSummary + '</div>';
     }
 
     var ai = '<div class="card stack"><div><h3>Extraction automatique IA</h3><p class="sub">' +
@@ -5578,6 +6218,16 @@
       '</div></div>';
   }
 
+  function docsBlockHtml(p) {
+    var l = docsOf(p), pid = esc(p.id);
+    return '<div class="card stack"><h3>Autres documents</h3>' +
+      (l.length ? l.map(function(d) {
+        var k = 'data-id="' + pid + '" data-doc="' + esc(d.id) + '"';
+        return '<div class="row"><b class="grow">' + esc(d.name) + '</b><button type="button" class="btn small primary" data-act="viewDoc" ' + k + '>Ouvrir</button><button type="button" class="btn small" data-act="docRen" ' + k + '>Renommer</button><button type="button" class="btn small danger" data-act="docDel" ' + k + '>Retirer</button></div>';
+      }).join('') : '<p class="sub">Schéma, errata… Ajoutez des PDF en plus du patron principal.</p>') +
+      '<label class="btn small" for="docIn">Ajouter un document PDF</label><input id="docIn" type="file" accept="application/pdf,.pdf"></div>';
+  }
+
   function tabPdf(p) {
     var has = !!(pdfs.has(p.id) || (p.source && p.source.pdf));
     return '<div class="stack"><div class="card row" style="gap:12px;align-items:flex-start;flex-wrap:nowrap">' +
@@ -5585,16 +6235,12 @@
       '<div class="stack grow"><span class="sub">' + esc((p.source && p.source.file) || 'Aucun PDF') + '</span>' +
       (has ? '<button class="btn primary" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir la visionneuse PDF</button>' : '<div class="note warn">Aucun PDF enregistré.</div>') +
       '<label class="btn small" for="attachIn">' + (has ? 'Remplacer le PDF' : 'Associer un PDF') + '</label><input id="attachIn" type="file" accept="application/pdf,.pdf">' +
-      '</div></div></div>';
+      '</div></div>' + docsBlockHtml(p) + '</div>';
   }
 
-  function suggestFolder(p) {
-    var a = normAuthor(p.f.designer);
-    if (!a || p.folder) return '';
-    var ex = S.folders.find(function(f) { return gkey(f.name) === gkey(a); });
-    return '<div class="row" style="margin:-4px 0 12px"><button type="button" class="btn small" data-act="fileAuthor" data-id="' + esc(p.id) + '">' + (ex ? 'Ranger dans « ' + esc(ex.name) + ' »' : 'Créer le dossier « ' + esc(a) + ' » et ranger') + '</button></div>';
-  }
-  function viewDet() {
+  
+  function viewDet() { return dzp(viewDetRaw()); }
+  function viewDetRaw() {
     var p = cur();
     if (!p) { S.tab = 'lib'; return viewLib(); }
     var hasPdf = !!(pdfs.has(p.id) || (p.source && p.source.pdf));
@@ -5615,6 +6261,20 @@
       '</div>' :
       (projectsOf(p.id).length ? '<div style="margin-bottom:12px">' + projectsBlock(p) + '</div>' : '');
 
+    {
+      var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
+      var bEdit = S.editMode ? '<div class="dos-panel dos-col">' + projectsBlock(p, true) + '</div>' : (projectsOf(p.id).length ? projectsBlock(p, true) : '');
+      return '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + '</div>' +
+        '<div class="dos-row dos-wrap dos-detmeta">' + metaChips.join('') + '</div>' +
+        '<button type="button" class="dos-btn dos-btn--primary dos-detnew" data-act="newProjFor" data-id="' + esc(p.id) + '">Nouveau projet depuis ce patron</button>' +
+        '<div class="dos-row dos-wrap dos-detacts">' +
+        (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
+        '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
+        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button></div>' +
+        bEdit +
+        '<div class="dos-seg dos-seg--wrap">' + subs.map(function(s) { return '<button type="button" data-act="sub" data-v="' + s[0] + '"' + bs(S.sub === s[0]) + '>' + s[1] + '</button>'; }).join('') + '</div>' +
+        '' + (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
+    }
     return '<div class="top"><button class="icon-btn" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + titleEl + '</div>' +
       '<div class="row" style="margin-bottom:12px">' +
       (hasPdf ? '<button class="btn primary small" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
@@ -5630,7 +6290,6 @@
       (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
   }
 
-  var dreamMinimized = false, dreamMaximized = false;
   var lastView = '';
   var lastTabs = '';
   function render() {
@@ -5639,7 +6298,7 @@
       return;
     }
     var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + S.toolSub, sy = vk === lastView ? window.scrollY : 0;
-    var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
+    var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
     var h = '';
     if (S.tab === 'lib') h = viewLib();
     else if (S.tab === 'add') h = viewAdd();
@@ -5659,32 +6318,14 @@
       h += '<div class="note info" style="position:fixed;left:16px;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:25;max-width:748px;margin:0 auto;box-shadow:0 4px 16px rgba(0,0,0,0.2)">' +
         '<span class="spin"></span><span class="grow">' + esc(S.busy) + '</span><button class="btn small" data-act="cancel">Annuler</button></div>';
     }
-    if (S.ui && S.ui.theme === 'dreamos') {
-      var dreamTitles = {
-        lib: 'knittingOS', add: 'Importer un patron', det: 'Fiche du patron',
-        pj: 'Mes projets', pjd: 'Espace projet', find: 'Recherche',
-        calc: 'Boîte à outils', doc: 'Documentation',
-        idea: 'Carnet d’idées', set: 'Paramètres système', fav: 'Mes favoris'
-      };
-      var dreamTitle = dreamTitles[S.tab] || 'Atelier Tricot';
-      dreamDecode(); var dreamIcon = DREAM_ICONS.computer;
-      h = '<section class="dream-window' + (dreamMaximized ? ' dream-maximized' : '') + (dreamMinimized ? ' dream-minimized' : '') + '" aria-label="' + esc(dreamTitle) + '">' +
-        '<header class="dream-titlebar"><img src="' + dreamIcon + '" alt="" aria-hidden="true"><span class="dream-window-title">' + esc(dreamTitle) + '</span>' +
-        '<div class="dream-window-controls dream-quick-actions"><button type="button" ' + 'data-act="tab" data-v="find" aria-label="Rechercher" title="Rechercher"' + '>' + ico('find') + '</button><button type="button" data-act="tab" data-v="add" aria-label="Ajouter un patron" title="Ajouter un patron"><span class="dream-pixel-plus">+</span></button><button type="button" data-act="tab" data-v="fav" aria-label="Mes favoris" title="Mes favoris">' + ico('fav') + '</button></div></header>' +
-        '<div class="dream-window-content">' + (dreamMinimized ? '<div class="dream-minimized-note">Fenêtre réduite — choisissez une rubrique pour continuer.</div>' : h) + '</div>' +
-        '<footer class="dream-statusbar"><span>♡ DREAM OS</span><span>READY</span><span>' + esc(dreamTitle) + '</span></footer></section>';
-    } else if (S.tab === 'calc' || S.tab === 'doc' || S.tab === 'idea' || S.tab === 'set') {
-      /* thèmes sans barre de fenêtre : petit en-tête avec titre et loupe */
-      var plainT = { calc: 'Outils tricot', doc: 'Documentation', idea: 'Tableau d\'idées', set: 'Réglages' };
-      if (!(S.tab === 'calc' && S.toolSub)) h = '<div class="top"><h1 class="grow">' + esc(plainT[S.tab]) + '</h1>' +
-        searchBtn() +
-        (S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller">' + ico('lock') + '</button>' : '') + '</div>' + h;
-    }
+    h = blissWindow(h);
+    document.body.setAttribute('data-tab', S.tab);
     $('#view').innerHTML = h + tmBar();
     var pdfSheetBody = document.getElementById('pdfToolSheetBody');
     if (pdfSheetBody && S.pdfToolReturn && SHEET.mode !== 'note') { pdfSheetBody.innerHTML = viewTools() + toolNoteHtml(); var phd = document.getElementById('pdfToolHead'); if (phd) phd.innerHTML = sheetHeadHtml(); }
     document.body.classList.toggle('has-sel', !!(S.tab === 'idea' && S.pinSel));
     document.body.classList.toggle('inspo-pick', !!(S.tab === 'idea' && S.inspoTarget));
+    { var tpb = $('#topbar'), tpHtml = blissTopbar(); if (tpb.innerHTML !== tpHtml) tpb.innerHTML = tpHtml; tpb.hidden = false; }
     var tbHtml = tabbar();
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
@@ -5712,22 +6353,24 @@
   document.addEventListener('input', function(e) {
     var t = e.target, p = cur();
     if (t.dataset.cc !== undefined) return;
+    if (t.id === 'pjSearch') { S.pjQ = t.value; pjFilter(); return; }
     if (t.id === 'gq') { S.fq = t.value; patchFrom(viewFind(), 'gRes'); return; }
     if (t.id === 'gridName') { S.gridName = t.value; return; }
     if (t.id === 'pjDraft') { S.pjDraft = t.value; return; }
+    if (t.dataset.gg) { var pg0 = curPj(); if (pg0) { var kk = t.dataset.gg.split('.'); pg0.gauge = pg0.gauge || {}; pg0.gauge[kk[0]] = pg0.gauge[kk[0]] || {}; pg0.gauge[kk[0]][kk[1]] = t.value; saveSoonPj(); var gs = $('#ggsum'); if (gs) gs.textContent = pjGaugeSum(pg0, patternOf(pg0)); } return; }
     if (t.id === 'pdfNoteText') { S.pdfNote = t.value; return; }
     if (t.id === 'toolJournalDescription') { S.toolJournalDescription = t.value; return; }
     if (t.id === 'patPickQ') { patPickFilter(t.value); return; }
     if (t.dataset.pcplan) {
       var pq = curPj(), pc1 = pq && (pq.plannedColors || []).find(function(x) { return x.id === t.dataset.pcplan; });
-      if (pc1) { pc1.planned = Math.max(0, parseInt(t.value, 10) || 0); var ptt = document.querySelector('[data-pjplantotal]'); if (ptt) ptt.textContent = pjPlannedTotal(pq); saveSoonPj(); }
+      if (pc1) { pjSetPlannedCount(pc1, t.value); var ptt = document.querySelector('[data-pjplantotal]'); if (ptt) ptt.textContent = pjPlannedTotal(pq); saveSoonPj(); }
       return;
     }
-    if (t.dataset.pjplan) { var pq2 = curPj(); if (pq2) { pq2.plannedSkeins = Math.max(0, parseInt(t.value, 10) || 0); saveSoonPj(); } return; }
+    if (t.dataset.pjplan) { var pq2 = curPj(); if (pq2) { pjSetPlannedSkeins(pq2, t.value); saveSoonPj(); } return; }
     if (t.dataset.yf) {
       var yq = curPj(), yy1 = yq && pjYarns(yq).find(function(x) { return x.id === t.dataset.id; });
       if (yy1) {
-        yy1[t.dataset.yf] = t.dataset.yf === 'planned' ? Math.max(0, parseInt(t.value, 10) || 0) : t.value;
+        pjSetYarnField(yy1, t.dataset.yf, t.value);
         if (t.dataset.yf === 'planned') {
           document.querySelectorAll('[data-yused="' + yy1.id + '"]').forEach(function(el) { el.textContent = yarnCountTxt(yy1); });
           var sk1 = document.querySelector('[data-skeins]'); if (sk1) sk1.textContent = pjSkeinsTxt(yq);
@@ -5740,26 +6383,22 @@
     if (t.dataset.yn) {
       var ypr = curPj(), yy0 = ypr && pjYarns(ypr).find(function(x) { return x.id === t.dataset.yn; });
       if (yy0) {
-        yy0.name = t.value; saveSoonPj();
+        pjSetYarnName(yy0, t.value); saveSoonPj();
         var ysk = t.closest('.yrow') && t.closest('.yrow').querySelector('.yskein');
         if (ysk) ysk.hidden = !t.value.trim() && !(yy0.planned > 0);
       }
       return;
     }
     if (t.dataset.island) {
-      var io = Object.assign({ on: false, months: 3, animal: ISLAND_ANIMALS[0].id }, S.ui.island || {});
-      if (t.dataset.island === 'on') io.on = t.checked; else if (t.dataset.island === 'animal') io.animal = t.value; else io.months = Math.max(1, parseInt(t.value, 10) || 3);
-      S.ui.island = io; keep('carnet.ui', S.ui); if (t.dataset.island === 'animal') render();
+      stIsland(t.dataset.island, t.value, t.checked); setKeep('carnet.ui', S.ui); if (t.dataset.island === 'animal') render();
       return;
     }
-    if (t.dataset.again) { var agp = curPj(); if (agp) { agp.again = t.checked; saveSoonPj(); } return; }
+    if (t.dataset.again) { var agp = curPj(); if (agp) { pjSetAgain(agp, t.checked); saveSoonPj(); } return; }
     if (t.dataset.colorpick) { colorSet(t.dataset.colorpick, t.value, colorNameFromHex(t.value)); return; }
     if (t.dataset.islandReason) {
       var irp = curPj();
       if (irp) {
-        if (!Array.isArray(irp.islandReasons)) irp.islandReasons = [];
-        if (t.checked && irp.islandReasons.indexOf(t.dataset.islandReason) < 0) irp.islandReasons.push(t.dataset.islandReason);
-        if (!t.checked) irp.islandReasons = irp.islandReasons.filter(function(x) { return x !== t.dataset.islandReason; });
+        pjToggleIslandReason(irp, t.dataset.islandReason, t.checked);
         saveProjectsQuiet();
         var itg = t.closest('.itag'); if (itg) itg.classList.toggle('on', t.checked);
         var ich = document.getElementById('islandChosen'); if (ich) ich.innerHTML = islandChosenHtml(irp);
@@ -5767,18 +6406,18 @@
       return;
     }
     if (t.dataset.stat) {
-      var sObj = Object.assign({}, S.ui.stats || {}); sObj[t.dataset.stat] = t.checked; S.ui.stats = sObj;
-      keep('carnet.ui', S.ui);
+      stStat(t.dataset.stat, t.checked);
+      setKeep('carnet.ui', S.ui);
       return;
     }
-    if (t.dataset.pj && t.tagName !== 'SELECT') { var pj0 = curPj(); if (pj0) { pj0[t.dataset.pj] = t.value; saveSoonPj(); } return; }
+    if (t.dataset.pj && t.tagName !== 'SELECT') { var pj0 = curPj(); if (pj0) { pjSetField(pj0, t.dataset.pj, t.value); saveSoonPj(); } return; }
     if (t.id === 'dupOld') { if (D) D.oldName = t.value; return; }
     if (t.id === 'dupNew') { if (D) D.newName = t.value; return; }
     if (t.id === 'q') { S.q = t.value; $('#list').innerHTML = listHtml(); resolveLazyMedia(); return; }
-    if (t.id === 'scratchpad') { S.scratchpad = t.value; keep('carnet.scratchpad', S.scratchpad); return; }
+    if (t.id === 'scratchpad') { S.scratchpad = t.value; toolsSave('carnet.scratchpad', S.scratchpad); return; }
     if (t.id === 'igUrl') { S.ig.url = t.value; return; }
     if (t.id === 'igTitle') { S.ig.title = t.value; return; }
-    if (t.dataset.ig) { S.igCfg[t.dataset.ig] = t.value; keep('carnet.igApi', S.igCfg); return; }
+    if (t.dataset.ig) { igCfgSet(t.dataset.ig, t.value); return; }
     if (t.id === 'docQ') {
       S.docQ = t.value; patchFrom(viewDocs(), 'docList');
       var dcn = $('#docCount'), dqk = gkey(S.docQ);
@@ -5786,6 +6425,7 @@
       resolveLazyMedia(); return;
     }
     if (t.id === 'docTitle') { S.docDraft.title = t.value; return; }
+    if (t.id === 'toolQ') { S.toolQ = t.value; patchFrom(viewTools(), 'toolHub'); return; }
     if (t.id === 'docCat') { S.docDraft.category = t.value; return; }
     if (t.id === 'docBody') { S.docDraft.content = t.value; return; }
     if (t.id === 'ideaTitle') { S.ideaDraft.title = t.value; return; }
@@ -5806,7 +6446,7 @@
 
     /* Règle de 3 */
     if (t.dataset.r3 !== undefined) {
-      S.r3[t.dataset.r3] = t.value; keep('carnet.r3', S.r3);
+      S.r3[t.dataset.r3] = t.value; toolsSave('carnet.r3', S.r3);
       var r3v = viewToolR3(); patchFrom(r3v, 'r3A'); patchFrom(r3v, 'r3B');
       return;
     }
@@ -5821,13 +6461,12 @@
     /* Apparence & Personnalisation */
     if (t.dataset.ui) {
       var uk = t.dataset.ui;
-      S.ui[uk] = uk === 'overlayOpacity' ? parseFloat(t.value) : t.value;
+      stUiField(uk, t.value);
       if (uk === 'theme' || uk === 'font') { saveUiCfg(); render(); } else saveUiSoon();
       return;
     }
     if (t.dataset.dream) {
-      S.ui.dream = Object.assign({}, DREAM_PALETTES[0][1], S.ui.dream || {});
-      S.ui.dream[t.dataset.dream] = t.value;
+      stDreamColor(t.dataset.dream, t.value);
       saveUiSoon();
       return;
     }
@@ -5835,54 +6474,48 @@
     /* Réglages Multi-IA */
     if (t.dataset.aikey || t.dataset.aiurl) {
       var pid = t.dataset.aikey || t.dataset.aiurl;
-      if (t.dataset.aiurl) S.ai.urls[pid] = t.value.trim();
-      else S.ai.keys[pid] = t.value;
+      if (t.dataset.aiurl) stAiUrl(pid, t.value);
+      else stAiKey(pid, t.value);
       delete S.aiTestStatus[pid];
       if (provReady(pid)) {
-        if (!S.ai.prefText || !provReady(S.ai.prefText)) S.ai.prefText = pid;
-        if (provVision(pid) && (!S.ai.prefVision || !provReady(S.ai.prefVision))) S.ai.prefVision = pid;
+        stAiDefaults(pid, provVision(pid));
       }
       saveAiCfg();
       return;
     }
-    if (t.dataset.aiomnivision) { S.ai.omniVision = t.checked; saveAiCfg(); render(); return; }
-    if (t.dataset.aimodel) { S.ai.models[t.dataset.aimodel] = t.value; saveAiCfg(); return; }
-    if (t.dataset.aipref) { S.ai[t.dataset.aipref] = t.value; saveAiCfg(); return; }
-    if (t.dataset.aifailover) { S.ai.autoFailover = t.checked; saveAiCfg(); return; }
+    if (t.dataset.aiomnivision) { stAiOmni(t.checked); saveAiCfg(); render(); return; }
+    if (t.dataset.aimodel) { stAiModel(t.dataset.aimodel, t.value); saveAiCfg(); return; }
+    if (t.dataset.aipref) { stAiPref(t.dataset.aipref, t.value); saveAiCfg(); return; }
+    if (t.dataset.aifailover) { stAiFailover(t.checked); saveAiCfg(); return; }
 
     if (t.dataset.opt) {
       var k = t.dataset.opt;
-      S.opts[k] = t.type === 'checkbox' ? t.checked : Math.max(1, parseInt(t.value, 10) || S.opts[k]);
-      keep('carnet.opts', S.opts);
+      stOpt(k, t.type === 'checkbox', t.checked, t.value);
+      setKeep('carnet.opts', S.opts);
       if (t.type === 'checkbox') render();
       return;
     }
     if (t.dataset.exp) { S.exp[t.dataset.exp] = t.checked; render(); return; }
     if (!p) return;
 
-    if (t.id === 'title') { p.title = t.value; saveSoon(p); return; }
-    if (t.id === 'rawText') { p.raw = t.value.slice(0, 90000); p._v = (p._v || 0) + 1; saveSoon(p); return; }
-    if (t.dataset.status) { p.status = t.value; persist(); render(); return; }
-    if (t.dataset.folder) { if (t.value) p.folder = t.value; else delete p.folder; persist(); return; }
-    if (t.dataset.pk !== undefined) { p.photos[+t.dataset.pk].kind = t.value; persist(); return; }
+    if (t.id === 'title') { patSetField(p, 'title', t.value); saveSoon(p); return; }
+    if (t.id === 'rawText') { patSetRaw(p, t.value); saveSoon(p); return; }
+    if (t.dataset.status) { patSetField(p, 'status', t.value); persist(); render(); return; }
+    if (t.dataset.folder) { patSetFolderField(p, t.value); persist(); return; }
+    if (t.dataset.pk !== undefined) { patSetPhotoKind(p, t.dataset.pk, t.value); persist(); return; }
 
     if (t.dataset.oi !== undefined) {
       var o = (p.opts || [])[+t.dataset.oi];
       if (!o) return;
       if (t.dataset.og) {
-        var gg = o[t.dataset.og] = o[t.dataset.og] || {}, rr = t.dataset.r, ss = t.dataset.s;
-        gg[rr] = gg[rr] || {};
-        if (t.value === '') delete gg[rr][ss];
-        else gg[rr][ss] = parseFloat(t.value);
+        patSetOptionGrid(o, t.dataset.og, t.dataset.r, t.dataset.s, t.value);
       } else {
         var key = t.dataset.of;
         if (key.indexOf('f:') === 0) {
           var fk = key.slice(2), ff = fieldDef(fk), vv = t.value;
           if (ff && ff.t === 'number') vv = vv === '' ? '' : parseFloat(vv);
-          if (vv === '' || vv === undefined) delete o.f[fk];
-          else o.f[fk] = vv;
-        } else o[key] = t.value;
-        o.ai = 0;
+          patSetOptionFact(o, fk, vv);
+        } else patSetOptionProp(o, key, t.value);
         if (key === 'group') { persist(); render(); return; }
       }
       saveSoon(p);
@@ -5893,9 +6526,7 @@
       var f = ALLF.find(function(x) { return x.k === t.dataset.k; });
       var v = t.value;
       if (f && f.t === 'number') v = v === '' ? '' : parseFloat(v);
-      if (v === '' || v === undefined) delete p.f[t.dataset.k];
-      else p.f[t.dataset.k] = v;
-      delete p.ai[t.dataset.k];
+      patSetFact(p, t.dataset.k, v);
       saveSoon(p);
       refreshMeta(p);
       return;
@@ -5917,14 +6548,14 @@
       var ci = +t.dataset.cc, pl = S.chart.palette, oldC = String(pl[ci]).toLowerCase(), newC = t.value;
       if (oldC !== newC) {
         (S.chart.cells.color || []).forEach(function(r) { r.forEach(function(v, x) { if (v && String(v).toLowerCase() === oldC) r[x] = newC; }); });
-        pl[ci] = newC; keep('carnet.chart', S.chart);
+        pl[ci] = newC; toolsSave('carnet.chart', S.chart);
       }
       render(); return;
     }
-    if (t.dataset.pintag !== undefined) { var it = S.ideas[+t.dataset.pintag]; if (it) { it.tag = t.value; saveIdeas(); render(); } return; }
+    if (t.dataset.pintag !== undefined) { var it = S.ideas[+t.dataset.pintag]; if (it) { ideasPatch([it], { tag: t.value }); render(); } return; }
     if (t.dataset.pinboard !== undefined) {
       var ib = S.ideas[+t.dataset.pinboard];
-      if (ib) { var bl = (ib.boards || []).filter(function(x) { return x !== t.dataset.bid; }); if (t.checked) bl.push(t.dataset.bid); ib.boards = bl; saveIdeas(); render(); }
+      if (ib) { var bl = (ib.boards || []).filter(function(x) { return x !== t.dataset.bid; }); if (t.checked) bl.push(t.dataset.bid); ideasPatch([ib], { boards: bl }); render(); }
       return;
     }
     if (t.id === 'bulkBoard') { S.bulkBoard = t.value; return; }
@@ -5934,12 +6565,15 @@
     if (t.id === 'pdfIn' && t.files && t.files.length) {
       var fs = Array.from(t.files); t.value = ''; handleFiles(fs); return;
     }
+    if (t.id === 'docIn' && t.files && t.files.length) {
+      var df = t.files[0], dp0 = cur(); t.value = ''; if (dp0) addExtraDoc(dp0, df); return;
+    }
     if (t.id === 'attachIn' && t.files && t.files.length) {
       var af = t.files[0], ap = cur(); t.value = ''; if (ap) attachPdf(ap, af); return;
     }
     if (t.dataset.pj && t.tagName === 'SELECT') {
       var pj1 = curPj();
-      if (pj1) { pj1[t.dataset.pj] = t.value; if (t.dataset.pj === 'patternId' && t.value && isAutoPjName(pj1.name)) { var lp = S.patterns.find(function(x) { return x.id === t.value; }); if (lp) pj1.name = lp.title; } saveProjects(); render(); }
+      if (pj1) { pjSetField(pj1, t.dataset.pj, t.value); if (t.dataset.pj === 'patternId' && t.value && isAutoPjName(pj1.name)) { var lp = S.patterns.find(function(x) { return x.id === t.value; }); if (lp) pjSetField(pj1, 'name', lp.title); } saveProjects(); render(); }
       return;
     }
     if (t.id === 'pjCover' && t.files && t.files[0]) {
@@ -5947,11 +6581,9 @@
       if (pj2) {
         S.busy = 'Enregistrement de la photo…'; render();
         try {
-          var cb = await shrink(cf, 1200), cid2 = 'pjc_' + uid();
-          await saveBlob(cid2, cb);
-          if (!pj2.photos) pj2.photos = [];
-          pj2.photos.push(cid2);
-          pj2.cover = cid2; pj2.coverPdf = false; saveProjects();
+          var cb = await shrink(cf, 1200), cid2 = pjmNewId('pjc_');
+          await pjmSave(cid2, cb);
+          pjAddCoverPhoto(pj2, cid2); saveProjects();
         } catch (er) { toast('Photo impossible à enregistrer.'); }
         S.busy = ''; render();
       }
@@ -5961,10 +6593,10 @@
       var inspoP = curPj(), inspoF = Array.from(t.files); t.value = '';
       if (inspoP) {
         S.busy = 'Enregistrement des photos…'; render();
-        if (!Array.isArray(inspoP.inspo)) inspoP.inspo = [];
+        pjEnsureInspo(inspoP);
         var inspoN = 0;
         for (var inspoK = 0; inspoK < inspoF.length; inspoK++) {
-          try { var inspoB = await shrink(inspoF[inspoK], 1400), inspoI = 'pji_' + uid(); await saveBlob(inspoI, inspoB); inspoP.inspo.push({ id: 'i' + uid(), mediaId: inspoI, mediaType: 'image' }); inspoN++; } catch (eI) {}
+          try { var inspoB = await shrink(inspoF[inspoK], 1400), inspoI = pjmNewId('pji_'); await pjmSave(inspoI, inspoB); pjAddInspoPhoto(inspoP, inspoI); inspoN++; } catch (eI) {}
         }
         if (inspoN) { saveProjects(); toast(inspoN + ' photo(s) ajoutée(s) à l’inspiration.'); } else toast('Photo impossible à enregistrer.');
         S.busy = ''; render();
@@ -5976,9 +6608,9 @@
       if (pj4) {
         S.busy = 'Enregistrement des photos…'; render();
         var nid = 0;
-        if (!pj4.photos) pj4.photos = [];
+        pjEnsurePhotos(pj4);
         for (var q4 = 0; q4 < pf4.length; q4++) {
-          try { var b4 = await shrink(pf4[q4], 1400), i4 = 'pjc_' + uid(); await saveBlob(i4, b4); pj4.photos.push(i4); nid++; } catch (e4) {}
+          try { var b4 = await shrink(pf4[q4], 1400), i4 = pjmNewId('pjc_'); await pjmSave(i4, b4); pjAddPhoto(pj4, i4); nid++; } catch (e4) {}
         }
         if (nid) { saveProjects(); toast(nid + ' photo(s) ajoutée(s).'); } else toast('Photo impossible à enregistrer.');
         S.busy = ''; render();
@@ -5991,10 +6623,10 @@
         S.busy = 'Enregistrement des photos…'; render();
         var ids = [];
         for (var pi = 0; pi < pfs.length; pi++) {
-          try { var pb = await shrink(pfs[pi], 1600), pid = 'pjp_' + uid(); await saveBlob(pid, pb); ids.push(pid); } catch (er2) {}
+          try { var pb = await shrink(pfs[pi], 1600), pid = pjmNewId('pjp_'); await pjmSave(pid, pb); ids.push(pid); } catch (er2) {}
         }
         if (ids.length) {
-          pj3.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: S.pjDraft.trim(), photos: ids });
+          await pjAudAttach(pjAddEntry(pj3, S.pjDraft.trim(), ids));
           S.pjDraft = ''; saveProjects();
           toast(ids.length + ' photo(s) ajoutée(s).');
         } else toast('Photos impossibles à enregistrer.');
@@ -6010,7 +6642,7 @@
       var cc = t.dataset.chartcfg;
       if (cc === 'mode') { S.chart.mode = t.value; S.chart.tool = 0; }
       else S.chart[cc] = Math.max(5, Math.min(40, parseInt(t.value, 10) || 15));
-      keep('carnet.chart', S.chart); render(); return;
+      toolsSave('carnet.chart', S.chart); render(); return;
     }
     if (t.dataset.authsel) {
       var ap2 = cur();
@@ -6042,10 +6674,10 @@
       var wf = t.files[0]; t.value = '';
       S.busy = 'Chargement du fond d\'écran…'; render();
       var wb = await shrink(wf, 1920);
-      var wid = 'wp_' + uid();
-      if (S.ui.wallpaperId) IDB.del(S.ui.wallpaperId);
-      await saveBlob(wid, wb);
-      S.ui.wallpaperId = wid;
+      var wid = setWpNewId();
+      if (S.ui.wallpaperId) setWpDiscard(S.ui.wallpaperId);
+      await setWpPut(wid, wb);
+      stUiValue('wallpaperId', wid);
       saveUiCfg();
       S.busy = ''; render();
       toast('Fond d\'écran appliqué !');
@@ -6058,11 +6690,12 @@
       S.busy = 'Ajout des médias…'; render();
       for (var i = 0; i < mfiles.length; i++) {
         var mf = mfiles[i];
-        var isVid = mf.type.indexOf('video/') === 0;
-        var mid = 'docm_' + uid();
+        var dcx = docHost();
+        var isVid = dcx ? dcx.engine.isVideoFile(mf) : mf.type.indexOf('video/') === 0;
+        var mid = docmNewId();
         var blobToStore = isVid ? mf : await shrink(mf, 1600);
-        await saveBlob(mid, blobToStore);
-        S.docDraft.media.push({ id: mid, type: isVid ? 'video' : 'image' });
+        await docmSave(mid, blobToStore);
+        S.docDraft.media.push(dcx ? dcx.engine.mediaEntry(mid, isVid) : { id: mid, type: isVid ? 'video' : 'image' });
       }
       S.busy = ''; render();
       return;
@@ -6071,20 +6704,21 @@
     /* Plusieurs photos d'un coup */
     if (t.id === 'ideaMultiIn' && t.files && t.files.length) {
       var mfs = Array.from(t.files); t.value = '';
-      var made = [], tagM = (S.ideaTag !== 'all' ? S.ideaTag : (S.ideaDraft.tag || 'Inspiration')), brd = (S.ideaBoard !== 'all' && S.ideaBoard !== 'none') ? [S.ideaBoard] : [];
+      var started = false, made = [], tagM = (S.ideaTag !== 'all' ? S.ideaTag : (S.ideaDraft.tag || 'Inspiration')), brd = (S.ideaBoard !== 'all' && S.ideaBoard !== 'none') ? [S.ideaBoard] : [];
       try {
         for (var mi = 0; mi < mfs.length; mi++) {
-          if (mi && !S.busy) break;
           var mf = mfs[mi];
           if (!/^(image|video)\//.test(mf.type)) continue;
+          if (started && !S.busy) break;
+          started = true;
           S.busy = 'Import ' + (mi + 1) + ' / ' + mfs.length + '…'; render();
-          var mVid = mf.type.indexOf('video/') === 0, mid2 = 'ideam_' + uid();
-          await saveBlob(mid2, mVid ? mf : await shrink(mf, 1400));
+          var mVid = mf.type.indexOf('video/') === 0, mid2 = ideamNewId();
+          await ideamSave(mid2, mVid ? mf : await shrink(mf, 1400));
           made.push({ id: uid(), title: '', tag: tagM, note: '', mediaId: mid2, mediaType: mVid ? 'video' : 'image', boards: brd.slice(), created: Date.now() });
         }
       } catch (e2) { toast('Import interrompu après ' + made.length + ' fichier(s).'); }
       if (made.length) {
-        S.ideas = made.concat(S.ideas); saveIdeas();
+        ideasAddMany(made);
         S.pinSel = {}; made.forEach(function(x) { S.pinSel[x.id] = 1; });
       }
       S.busy = ''; render();
@@ -6097,10 +6731,10 @@
       var imf = t.files[0]; t.value = '';
       S.busy = 'Préparation du média…'; render();
       var isVid2 = imf.type.indexOf('video/') === 0;
-      var imid = 'ideam_' + uid();
+      var imid = ideamNewId();
       var b2 = isVid2 ? imf : await shrink(imf, 1400);
-      await saveBlob(imid, b2);
-      if (S.ideaDraft.mediaId) IDB.del(S.ideaDraft.mediaId);
+      await ideamSave(imid, b2);
+      if (S.ideaDraft.mediaId) ideamDiscard(S.ideaDraft.mediaId);
       S.ideaDraft.mediaId = imid;
       S.ideaDraft.mediaType = isVid2 ? 'video' : 'image';
       S.busy = ''; render();
@@ -6111,7 +6745,7 @@
 
   document.addEventListener('toggle', function(e) {
     var d = e.target;
-    if (d.classList && d.classList.contains('sec') && d.dataset.sec) S.open[d.dataset.sec] = d.open ? 1 : 0;
+    if (d.classList && (d.classList.contains('sec') || d.classList.contains('dos-disclosure')) && d.dataset.sec) S.open[d.dataset.sec] = d.open ? 1 : 0;
   }, true);
 
   document.addEventListener('click', async function(e) {
@@ -6142,18 +6776,15 @@
     }
     if(a==='recoverLocal'){recoverLocalPatterns();return;}
     if(a==='importStop'){S.importStop=true;toast('Arrêt demandé après le fichier actuel.');return;}
-    if(a==='sendIsland'){var ip=S.projects.find(function(p){return p.id===b.dataset.id;});if(ip){S.ui.island=Object.assign({},S.ui.island||{},{on:true});saveUiCfg();ip.islandPin=true;delete ip.leftIsland;ip.islandSeen=true;saveProjectsQuiet();render();}return;}
+    if(a==='sendIsland'){var ip=S.projects.find(function(p){return p.id===b.dataset.id;});if(ip){stEnableIsland();saveUiCfg();pjPinToIsland(ip);saveProjectsQuiet();render();}return;}
     if (a === 'dlgYes') { dlgSubmit(); return; }
     if (a === 'dlgNo') { dlgClose(null); return; }
-    if (a === 'dreamMin') { dreamMinimized = !dreamMinimized; render(); return; }
-    if (a === 'dreamMax') { dreamMaximized = !dreamMaximized; render(); return; }
-    if (a === 'dreamClose') { dreamMinimized = false; dreamMaximized = false; S.tab = 'lib'; S.sub = ''; render(); window.scrollTo(0, 0); return; }
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; render(); window.scrollTo(0, 0);
     }
-    else if (a === 'toolSub') { S.toolSub = v; render(); }
+    else if (a === 'toolSub') { S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
     else if (a === 'kcKey') kcKey(v);
     else if (a === 'igGo') igGo();
     else if (a === 'igNew') { igReset(false); render(); }
@@ -6170,29 +6801,29 @@
     else if (a === 'igPick') { var ipu = S.ig.picker && S.ig.picker[+v]; if (ipu) { S.ig.busy = true; S.ig.picker = null; render(); igUseFile(ipu, S.ig.url).then(function() { S.ig.busy = false; render(); }); } }
     else if (a === 'gridSave') gridSave(false);
     else if (a === 'gridSaveNew') gridSave(true);
-    else if (a === 'gridNew') { S.chart.cells[S.chart.mode] = []; S.curGrid = null; S.gridName = ''; keep('carnet.chart', S.chart); render(); }
+    else if (a === 'gridNew') { S.chart.cells[S.chart.mode] = []; S.curGrid = null; S.gridName = ''; toolsSave('carnet.chart', S.chart); render(); }
     else if (a === 'gridOpen') {
       var og = S.grids.find(function(x) { return x.id === b.dataset.id; });
-      if (og) { S.chart.mode = og.mode; S.chart.w = og.w; S.chart.h = og.h; S.chart.tool = 0; S.chart.cells[og.mode] = JSON.parse(JSON.stringify(og.cells)); S.curGrid = og.id; S.gridName = og.name; keep('carnet.chart', S.chart); render(); window.scrollTo(0, 0); }
+      if (og) { S.chart.mode = og.mode; S.chart.w = og.w; S.chart.h = og.h; S.chart.tool = 0; S.chart.cells[og.mode] = JSON.parse(JSON.stringify(og.cells)); S.curGrid = og.id; S.gridName = og.name; toolsSave('carnet.chart', S.chart); render(); window.scrollTo(0, 0); }
     }
     else if (a === 'gridDel') { removeGridSoft(b.dataset.id); }
     else if (a === 'gridPng') {
       var gc = S.chart.cells[S.chart.mode];
       if (gc && gc.length) drawGrid(gc, S.chart.mode, 32).toBlob(function(bl) { shareOrDownload(((S.gridName || 'grille').replace(/[^\w\- ]+/g, '_')) + '.png', bl, 'image/png'); }, 'image/png');
     }
-    else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; keep('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
-    else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; keep('carnet.pjStage', v); render(); }
+    else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
+    else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); render(); }
     else if (a === 'tmToggle') { var tmp = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (tmp) tmToggle(tmp); }
-    else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { tmr.timer = { acc: 0, start: 0 }; saveProjects(); render(); } }
+    else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { pjResetTimer(tmr); saveProjects(); render(); } }
     else if (a === 'tmLog') {
       var tml = curPj();
-      if (tml) { var tms2 = tmMs(tml); if (tms2 < 1000) toast('Le chronomètre est à zéro.'); else { tml.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: 'Temps tricoté : ' + tmFmt(tms2), ms: tms2, photos: [] }); tml.workAt=Date.now(); tml.timer = { acc: 0, start: 0 }; saveProjects(); render(); toast('Temps ajouté au journal.'); } }
+      if (tml) { var tms2 = tmMs(tml); if (tms2 < 1000) toast('Le chronomètre est à zéro.'); else { pjAddTimeEntry(tml, tms2, 'Temps tricoté : ' + tmFmt(tms2)); saveProjects(); render(); toast('Temps ajouté au journal.'); } }
     }
     else if (a === 'islandBack') {
       var ibk = S.projects.find(function(x) { return x.id === b.dataset.id; });
       if (ibk) {
         if (!islandCfg().on) toast('Activez d’abord WIP island dans les réglages.');
-        else { ibk.islandPin = true; delete ibk.leftIsland; ibk.islandSeen = true; saveProjectsQuiet(); $('#toast').style.display = 'none'; render(); toast('Remis sur WIP island 🏝️'); }
+        else { pjPinToIsland(ibk); saveProjectsQuiet(); $('#toast').style.display = 'none'; render(); toast('Remis sur WIP island 🏝️'); }
       }
     }
     else if (a === 'rate') {
@@ -6210,7 +6841,7 @@
       var cpk = b.dataset.key, cpr = curPj(), ctg = cpr && colorTarget(cpr, cpk);
       if (ctg) {
         var cWas = false;
-        document.querySelectorAll('.cpal').forEach(function(el) { if (el.dataset.cpal === cpk && !el.hidden) cWas = true; });
+        document.querySelectorAll('.cpal, .dos-cpal').forEach(function(el) { if (el.dataset.cpal === cpk && !el.hidden) cWas = true; });
         colorPalClose();
         if (!cWas) { var cpe = document.querySelector('[data-cpal="' + cpk + '"]'); if (cpe) { cpe.innerHTML = colorPalHtml(cpk, ctg.hex || ''); cpe.hidden = false; } }
       }
@@ -6231,15 +6862,16 @@
     else if (a === 'inspoDel') {
       var idp = curPj(), ide = idp && (idp.inspo || []).find(function(x) { return x.id === b.dataset.id; });
       if (ide) {
-        if (ide.mediaId && !ide.ideaId) { if (!(await askConfirm('Supprimer cette photo ?', 'Elle sera retirée de l’inspiration de ce projet.', 'Supprimer'))) return; IDB.del(ide.mediaId); if (idp.cover === ide.mediaId) idp.cover = ''; }
-        idp.inspo = idp.inspo.filter(function(x) { return x.id !== ide.id; });
+        if (ide.mediaId && !ide.ideaId) { if (!(await askConfirm('Supprimer cette photo ?', 'Elle sera retirée de l’inspiration de ce projet.', 'Supprimer'))) return; pjmDiscard(ide.mediaId); pjClearCoverIf(idp, ide.mediaId); }
+        pjRemoveInspo(idp, ide.id);
         saveProjects(); render();
         if (ide.ideaId) toast('Retirée du projet (elle reste dans vos idées).');
       }
     }
     else if (a === 'ideaBoard') { S.ideaBoard = v; render(); }
-    else if (a === 'pinSelMode') { S.pinSel = S.pinSel ? null : {}; S.bulkBoard = ''; render(); }
-    else if (a === 'pinPick') { if (S.pinSel) { var pk = b.dataset.id; if (S.pinSel[pk]) delete S.pinSel[pk]; else S.pinSel[pk] = 1; render(); } }
+    else if (a === 'pinMore') { S.pinMore = !S.pinMore; render(); }
+    else if (a === 'pinSelMode') { S.pinImplicit = false; S.pinSel = S.pinSel ? null : {}; S.bulkBoard = ''; render(); }
+    else if (a === 'pinPick') { var pk = b.dataset.id; if (!S.pinSel) { S.pinSel = {}; S.pinImplicit = true; } if (S.pinSel[pk]) delete S.pinSel[pk]; else S.pinSel[pk] = 1; if (S.pinImplicit && !Object.keys(S.pinSel).length) { S.pinSel = null; S.pinImplicit = false; } render(); }
     else if (a === 'pinPickAll') { if (S.pinSel) { pinsShown().forEach(function(x) { S.pinSel[x.id] = 1; }); render(); } }
     else if (a === 'pinPickNone') { if (S.pinSel) { S.pinSel = {}; render(); } }
     else if (a === 'pinBulk') { pinBulk(v); }
@@ -6247,19 +6879,19 @@
     else if (a === 'pinBoards') { S.pinOpen = S.pinOpen === b.dataset.id ? null : b.dataset.id; render(); }
     else if (a === 'boardNew') {
       var bn = await askName('Nouveau tableau', '', 'Créer', boardNameCheck());
-      if (bn) { var nb = { id: uid(), name: bn }; S.boards.push(nb); saveBoards(); S.ideaBoard = nb.id; render(); }
+      if (bn) { var nb = { id: uid(), name: bn }; boardsAppend(nb); S.ideaBoard = nb.id; render(); }
     }
     else if (a === 'boardRen') {
       var rb = S.boards.find(function(x) { return x.id === S.ideaBoard; });
-      if (rb) { var rn = await askName('Renommer le tableau', rb.name, 'Renommer', boardNameCheck(rb.id)); if (rn) { rb.name = rn; saveBoards(); render(); } }
+      if (rb) { var rn = await askName('Renommer le tableau', rb.name, 'Renommer', boardNameCheck(rb.id)); if (rn) { boardsRename(rb, rn); render(); } }
     }
     else if (a === 'boardDel') {
       var db = S.boards.find(function(x) { return x.id === S.ideaBoard; });
       var dbn = db ? S.ideas.filter(function(i) { return (i.boards || []).indexOf(db.id) >= 0; }).length : 0;
       if (db && await askConfirm('Supprimer le tableau « ' + db.name + ' » ?', dbn ? (dbn + ' épingle' + (dbn > 1 ? 's sont rangées' : ' est rangée') + ' dans ce tableau. Elles sont conservées, mais ne seront plus classées dans aucun tableau.') : 'Ce tableau est vide. Les épingles ne sont pas concernées.', 'Supprimer')) {
-        S.boards = S.boards.filter(function(x) { return x.id !== db.id; });
-        S.ideas.forEach(function(i) { if (i.boards) i.boards = i.boards.filter(function(x) { return x !== db.id; }); });
-        S.ideaBoard = 'all'; saveBoards(); saveIdeas(); render();
+        boardsRemove(db.id);
+        ideasPatch(S.ideas, function(i) { return i.boards ? { boards: i.boards.filter(function(x) { return x !== db.id; }) } : null; });
+        S.ideaBoard = 'all'; render();
       }
     }
     else if (a === 'newPj') {
@@ -6271,7 +6903,23 @@
       var sp = S.patterns.find(function(x) { return x.id === b.dataset.id; });
       if (sp) { var np2 = newProject({ name: sp.title, patternId: sp.id, stage: 'attente' }); S.curProj = np2.id; S.tab = 'pjd'; S.pjDel = false; render(); window.scrollTo(0, 0); toast('Projet créé, il est « En attente ».'); }
     }
-    else if (a === 'openPj') { S.curProj = b.dataset.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
+    else if (a === 'openPj') { S.pjTab = 'suivi'; S.pjCoverOpen = false; S.curProj = b.dataset.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
+    else if (a === 'pjCInc') { var pc = curPj(), cc = pc && (pc.counters || []).find(function(x) { return x.id === b.dataset.id; }); if (cc) { cc.v = Math.max(0, (cc.v || 0) + parseInt(v, 10)); saveProjects(); render(); } }
+    else if (a === 'pjCDel') { var pd = curPj(); if (pd && pd.counters) { pd.counters = pd.counters.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); render(); } }
+    else if (a === 'pjCAdd') { var pa = curPj(), nm = ($('#pjCn') || {}).value || '', ev = parseInt(($('#pjCe') || {}).value, 10); nm = nm.trim(); if (pa && nm) { pa.counters = pa.counters || []; pa.counters.push({ id: 'c' + uid(), n: nm, v: 0, ev: ev > 1 ? ev : 0 }); saveProjects(); render(); } }
+    else if (a === 'pjExtra') { var pe = curPj(); if (pe && pjStageOf(pe) !== 'termine') { pe.extras = pe.extras || {}; pe.extras[v] = !pe.extras[v]; saveProjects(); render(); } }
+    else if (a === 'pjFinTog') { S.pjFinOpen = !S.pjFinOpen; render(); }
+    else if (a === 'pjFin') { var pf = curPj(); if (pf) { pf.fin = pf.fin || {}; pf.fin[v] = b.dataset.n === '1'; saveProjects(); render(); } }
+    else if (a === 'pjRateTog') { S.pjRateOpen = !S.pjRateOpen; render(); }
+    else if (a === 'pjTag') { var pt = curPj(); if (pt) { pt.rtags = pt.rtags || {}; pt.rtags[v] = !pt.rtags[v]; saveProjects(); render(); } }
+    else if (a === 'pjCoverTog') { S.pjCoverOpen = !S.pjCoverOpen; S.pjTab = 'suivi'; render(); }
+    else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
+    else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
+    else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
+    else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
+    else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
+    else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
+    else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApply(pq, 1); saveSoonPj(); render(); } }
     else if (a === 'pjStep') { var ps = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (ps) setPjStage(ps, v); }
     else if (a === 'undoPj') { var up = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (up) { setPjStage(up, up.stagePrev || 'attente', true); $('#toast').style.display = 'none'; } }
     else if (a === 'pjRows') {
@@ -6279,31 +6927,31 @@
       if (pr9) {
         rowsApply(pr9, v === '0' ? 0 : (v === 'x' ? rowStepX() : parseInt(v, 10)));
         saveSoonPj();
-        document.querySelectorAll('.counter .big').forEach(function(el) { el.textContent = pr9.rows; });
+        document.querySelectorAll('.counter .big, [data-rowcount]').forEach(function(el) { el.textContent = pr9.rows; });
         pjSubRefresh(pr9);
       }
     }
     else if (a === 'pjGoal') { var pg = curPj(); if (pg) askGoal(pg).then(function(ok) { if (ok) { saveSoonPj(); pjSubRefresh(pg); toast('Objectif de ' + pg.sub.target + ' rangs enregistré.'); } }); }
     else if (a === 'pjXSet') { var pg2 = curPj(); askStepX().then(function(ok) { if (ok && pg2) pjSubRefresh(pg2); }); }
-    else if (a === 'pjGoalDrop') { var pg3 = curPj(); if (pg3) askConfirm('Abandonner l’objectif ?', 'Ce compteur précis sera supprimé. Vos rangs restent comptés.', 'Abandonner').then(function(y) { if (y) { pg3.sub = null; saveSoonPj(); pjSubRefresh(pg3); } }); }
+    else if (a === 'pjGoalDrop') { var pg3 = curPj(); if (pg3) askConfirm('Abandonner l’objectif ?', 'Ce compteur précis sera supprimé. Vos rangs restent comptés.', 'Abandonner').then(function(y) { if (y) { pjDropGoal(pg3); saveSoonPj(); pjSubRefresh(pg3); } }); }
     else if (a === 'devAge' || a === 'devReset') {
       var dsel = document.querySelector('[data-dev="pj"]'), dmo = document.querySelector('[data-dev="months"]');
       var dpr = dsel && S.projects.find(function(x) { return x.id === dsel.value; });
       if (!dpr) toast('Choisissez un WIP.');
-      else if (a === 'devReset') { delete dpr.devAge; delete dpr.islandSince; saveProjects(); toast('Simulation annulée pour « ' + dpr.name + ' ».'); }
+      else if (a === 'devReset') { pjDevReset(dpr); saveProjects(); toast('Simulation annulée pour « ' + dpr.name + ' ».'); }
       else {
         var dm = Math.max(1, parseInt(dmo && dmo.value, 10) || 1);
-        dpr.devAge = Date.now() - dm * 30.44 * 86400000 - 86400000; delete dpr.islandSince; delete dpr.islandSeen;
+        pjDevPause(dpr, dm);
         saveProjects();
         toast('« ' + dpr.name + ' » : pause simulée depuis ' + dm + ' mois.' + (islandCfg().on ? '' : ' Activez WIP island pour le voir.'));
       }
     }
     else if (a === 'islandOpen') {
-      S.projects.forEach(function(x) { if (isIsland(x)) x.islandSeen = true; });
+      pjAckIsland();
       saveProjects(); S.pjIsland = true; render(); window.scrollTo(0, 0);
     }
     else if (a === 'islandClose') { S.pjIsland = false; render(); window.scrollTo(0, 0); }
-    else if (a === 'islandAck') { S.projects.forEach(function(x) { if (isIsland(x)) x.islandSeen = true; }); saveProjects(); render(); }
+    else if (a === 'islandAck') { pjAckIsland(); saveProjects(); render(); }
     else if (a === 'pjEditEntry') { S.pjEdit = b.dataset.id; S.pjDelEntry = null; render(); }
     else if (a === 'pjEditCancel') { S.pjEdit = null; render(); }
     else if (a === 'pjEditSave') {
@@ -6332,8 +6980,7 @@
     else if (a === 'yarnAdd') {
       var ypa = curPj();
       if (ypa) {
-        var nyy = { id: 'y' + uid(), name: '', used: 0 };
-        pjYarns(ypa).push(nyy); saveProjects();
+        var nyy = pjAddYarn(ypa); saveProjects();
         var yla = document.getElementById('yarnList');
         if (yla) { yla.insertAdjacentHTML('beforeend', yarnRowHtml(nyy)); var nin = yla.querySelector('[data-yn="' + nyy.id + '"]'); if (nin) nin.focus(); }
       }
@@ -6344,7 +6991,7 @@
         var yok = true;
         if (yfd.name || yfd.used || yfd.brand || yfd.color) yok = await askConfirm('Retirer ce fil ?', '« ' + (yfd.name || 'Fil sans nom') + ' »' + (yfd.used ? ' et son compteur (' + yfd.used + ' pelote' + (yfd.used > 1 ? 's' : '') + ')' : '') + ' seront supprimés du projet.', 'Retirer');
         if (yok) {
-          ypd.yarns = pjYarns(ypd).filter(function(x) { return x.id !== yfd.id; });
+          pjRemoveYarn(ypd, yfd.id);
           var yrw = document.querySelector('[data-yrow="' + yfd.id + '"]'); if (yrw) yrw.remove();
           var skd = document.querySelector('[data-skeins]'); if (skd) skd.textContent = pjSkeinsTxt(ypd);
           saveProjects();
@@ -6353,21 +7000,22 @@
     }
     else if (a === 'plannedColorAdd') {
       var pca = curPj();
-      if (pca) { if (!Array.isArray(pca.plannedColors)) pca.plannedColors = []; var npc = { id: 'pc' + uid(), hex: '', name: '', yarn: 'À définir' }; if (!pca.plannedColors.length && pca.plannedSkeins > 0) { npc.planned = pca.plannedSkeins; pca.plannedSkeins = 0; } pca.plannedColors.push(npc); S.colorOpen = 'p:' + npc.id; saveProjects(); render(); }
+      if (pca) { var npc = pjAddPlannedColor(pca); S.colorOpen = 'p:' + npc.id; saveProjects(); render(); }
     }
     else if (a === 'plannedColorDel') {
       var pcd = curPj();
-      if (pcd) { var pcOld = (pcd.plannedColors || []).find(function(x) { return x.id === b.dataset.id; }); pcd.plannedColors = (pcd.plannedColors || []).filter(function(x) { return x.id !== b.dataset.id; }); if (!pcd.plannedColors.length && pcOld && pcOld.planned > 0) pcd.plannedSkeins = pcOld.planned; saveProjects(); render(); }
+      if (pcd) { pjRemovePlannedColor(pcd, b.dataset.id); saveProjects(); render(); }
     }
     else if (a === 'pjAddNote') {
       var pr8 = curPj();
-      if (pr8) { if (!S.pjDraft.trim()) toast('Écrivez une entrée d\'abord.'); else { pr8.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: S.pjDraft.trim(), photos: [] }); S.pjDraft = ''; saveProjects(); render(); } }
+      if (pr8) pjAudCommit(pr8);
     }
+    else if (a === 'pjAudRedo' || a === 'pjAudDel') { pjAudClear(); render(); }
     else if (a === 'pjDelEntry') { S.pjDelEntry = b.dataset.id; render(); }
     else if (a === 'pjDelEntryNo') { S.pjDelEntry = null; render(); }
     else if (a === 'pjDelEntryYes') {
       var pr7 = curPj();
-      if (pr7) { var en = pr7.log.find(function(x) { return x.id === b.dataset.id; }); if (en) { (en.photos || []).forEach(function(id) { IDB.del(id); }); if (pr7.cover && (en.photos || []).indexOf(pr7.cover) >= 0) pr7.cover = ''; } pr7.log = pr7.log.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); }
+      if (pr7) { var en = pr7.log.find(function(x) { return x.id === b.dataset.id; }); pjRemoveEntry(pr7, b.dataset.id).forEach(function(id) { pjmDiscard(id); }); saveProjects(); }
       S.pjDelEntry = null; render();
     }
     else if (a === 'pjCar') {
@@ -6377,16 +7025,15 @@
     else if (a === 'pjPhotoDel') {
       var pr9 = curPj(), pid9 = b.dataset.id;
       if (pr9 && confirm('Supprimer cette photo ?')) {
-        if (pr9.cover === pid9) pr9.cover = '';
-        pr9.photos = (pr9.photos || []).filter(function(x) { return x !== pid9; });
-        IDB.del(pid9); saveProjects(); render();
+        pjRemovePhoto(pr9, pid9);
+        pjmDiscard(pid9); saveProjects(); render();
       }
     }
-    else if (a === 'pjCoverDel') { var pr6 = curPj(); if (pr6 && pr6.cover) { pr6.cover = ''; saveProjects(); render(); } }
+    else if (a === 'pjCoverDel') { var pr6 = curPj(); if (pr6 && pr6.cover) { pjClearCover(pr6); saveProjects(); render(); } }
     else if (a === 'patPickOpen') {
       var ppRoot = document.getElementById('patPick');
       if (ppRoot) {
-        var ppPop = ppRoot.querySelector('.patpick-pop'), ppOpen = ppPop.hidden;
+        var ppPop = ppRoot.querySelector('.patpick-pop, .dos-patpick__pop'), ppOpen = ppPop.hidden;
         ppPop.hidden = !ppOpen; b.setAttribute('aria-expanded', ppOpen ? 'true' : 'false');
         if (ppOpen) { var ppq = document.getElementById('patPickQ'); ppq.value = ''; patPickFilter(''); ppq.focus(); }
       }
@@ -6395,9 +7042,7 @@
     else if (a === 'coverPick') {
       var cpj = curPj(), cpk = b.dataset.id;
       if (cpj) {
-        if (cpk === '__auto') { cpj.cover = ''; cpj.coverPdf = false; }
-        else if (cpk === '__pdf') { cpj.coverPdf = true; }
-        else { cpj.cover = cpk; cpj.coverPdf = false; }
+        pjPickCover(cpj, cpk);
         saveProjects(); render();
       }
     }
@@ -6407,13 +7052,13 @@
       var pr5 = curPj();
       if (pr5) {
         var pi5 = S.projects.indexOf(pr5);
-        S.projects.splice(pi5, 1);
-        saveProjects(); S.curProj = null; S.pjDel = false; S.tab = 'pj'; render();
-        deferDelete('Projet supprimé.', function() { S.projects.splice(Math.min(pi5, S.projects.length), 0, pr5); saveProjects(); }, function() {
-          if (pr5.cover && String(pr5.cover).indexOf('pjc_') === 0) IDB.del(pr5.cover);
-          (pr5.photos || []).forEach(function(id) { IDB.del(id); });
-          (pr5.inspo || []).forEach(function(e) { if (e.mediaId && !e.ideaId) IDB.del(e.mediaId); });
-          (pr5.log || []).forEach(function(en2) { (en2.photos || []).forEach(function(id) { IDB.del(id); }); });
+        projectsRemoveAt(pi5);
+        S.curProj = null; S.pjDel = false; S.tab = 'pj'; render();
+        deferDelete('Projet supprimé.', function() { projectsInsertAt(Math.min(pi5, S.projects.length), pr5); }, function() {
+          if (pr5.cover && String(pr5.cover).indexOf('pjc_') === 0) pjmDiscard(pr5.cover);
+          (pr5.photos || []).forEach(function(id) { pjmDiscard(id); });
+          (pr5.inspo || []).forEach(function(e) { if (e.mediaId && !e.ideaId) pjmDiscard(e.mediaId); });
+          (pr5.log || []).forEach(function(en2) { (en2.photos || []).forEach(function(id) { pjmDiscard(id); }); });
         });
       }
     }
@@ -6426,63 +7071,52 @@
       g0.res = { sts: st, rws: rw, width: wd, height: ht, cast: even(wd * st / 10), rows: Math.round(ht * rw / 10), garment: g0.garment };
       render();
     }
-    else if (a === 'ctool') { S.chart.tool = parseInt(v, 10) || 0; keep('carnet.chart', S.chart); render(); }
+    else if (a === 'ctool') { S.chart.tool = parseInt(v, 10) || 0; toolsSave('carnet.chart', S.chart); render(); }
     else if (a === 'cell') {
       var cr = +b.dataset.r, cx = +b.dataset.c, tl = chartTools(S.chart.mode)[S.chart.tool], val = tl[1];
       S.chart.cells[S.chart.mode][cr][cx] = val;
       if (S.chart.mode === 'color') b.style.background = val; else b.textContent = val;
-      keep('carnet.chart', S.chart);
+      toolsSave('carnet.chart', S.chart);
     }
-    else if (a === 'cclear') { S.chart.cells[S.chart.mode] = []; keep('carnet.chart', S.chart); render(); }
+    else if (a === 'cclear') { S.chart.cells[S.chart.mode] = []; toolsSave('carnet.chart', S.chart); render(); }
     else if (a === 'toggleGrp') {
       var gid = b.dataset.gid;
       if (gid) {
         // Les groupes sont repliés par défaut : undefined signifie donc
         // « replié ». Il faut enregistrer explicitement 0 pour les ouvrir.
-        var currentlyCollapsed = S.collapsedGroups[gid] !== undefined
-          ? !!S.collapsedGroups[gid]
-          : true;
-        S.collapsedGroups[gid] = currentlyCollapsed ? 0 : 1;
-        saveCollapsed();
+        patToggleGroup(gid);
         render();
       }
     }
     else if (a === 'collapseAll') {
-      groupsOf(filteredPatterns(), S.group).forEach(function(g) {
-        S.collapsedGroups[groupCollapseId(g)] = 1;
-      });
-      saveCollapsed();
+      patCollapseGroups(groupsOf(filteredPatterns(), S.group).map(groupCollapseId));
       render();
     }
     else if (a === 'expandAll') {
-      groupsOf(filteredPatterns(), S.group).forEach(function(g) {
-        delete S.collapsedGroups[groupCollapseId(g)];
-      });
-      saveCollapsed();
+      patExpandGroups(groupsOf(filteredPatterns(), S.group).map(groupCollapseId));
       render();
     }
     else if (a === 'testAi') testProviderKey(v);
-    else if (a === 'dreamPal') { var dpl = DREAM_PALETTES[+v]; if (dpl) { S.ui.dream = Object.assign({}, dpl[1]); saveUiCfg(); render(); } }
-    else if (a === 'setAccent') { S.ui.accent = v; saveUiCfg(); render(); }
-    else if (a === 'resetColors') { S.ui.bgColor = ''; S.ui.surfaceColor = ''; S.ui.accent = '#2A47C9'; saveUiCfg(); render(); toast('Couleurs réinitialisées.'); }
+    else if (a === 'dreamPal') { var dpl = DREAM_PALETTES[+v]; if (dpl) { stDreamPalette(dpl[1]); saveUiCfg(); render(); } }
+    else if (a === 'setAccent') { stAccent(v); saveUiCfg(); render(); }
+    else if (a === 'resetColors') { stResetColors(); saveUiCfg(); render(); toast('Couleurs réinitialisées.'); }
     else if (a === 'clearWallpaper') {
-      if (S.ui.wallpaperId) IDB.del(S.ui.wallpaperId);
-      S.ui.wallpaperId = ''; saveUiCfg(); render(); toast('Fond d\'écran retiré.');
+      if (S.ui.wallpaperId) setWpDiscard(S.ui.wallpaperId);
+      stUiValue('wallpaperId', ''); saveUiCfg(); render(); toast('Fond d\'écran retiré.');
     }
     else if (a === 'setPw') {
       var pw = ($('#newPwIn').value || '').trim();
       if (!pw) { toast('Saisissez un mot de passe.'); return; }
       if (pw.length < PW_MIN) { toast('Le mot de passe doit faire au moins ' + PW_MIN + ' caractères.'); return; }
       if (!pwSupported()) { toast('Le verrou nécessite une connexion HTTPS : ce navigateur ne le permet pas ici.'); return; }
-      S.pwHash = await hashPw(pw);
-      keep('carnet.pwHash', S.pwHash);
+      stPwHash(await hashPw(pw));
       pwFailSet(null);
       S.unlocked = true;
       render();
       toast('Mot de passe enregistré !');
     }
     else if (a === 'removePw') {
-      S.pwHash = ''; keep('carnet.pwHash', ''); pwFailSet(null); S.unlocked = true; render(); toast('Verrou désactivé.');
+      stPwHash(''); pwFailSet(null); S.unlocked = true; render(); toast('Verrou désactivé.');
     }
     else if (a === 'lockNow') {
       S.unlocked = false; syncLockScreen();
@@ -6513,6 +7147,13 @@
       }
     }
     else if (a === 'docFind') { S.docQ = b.dataset.q || ''; S.docSearch = true; S.tab = 'doc'; render(); window.scrollTo(0, 0); }
+    else if (a === 'folderOpen') { S.fOpen = b.dataset.gid || ''; if (S.group === 'all') patSetGroup('folder'); render(); window.scrollTo(0, 0); }
+    else if (a === 'folderBack') { S.fOpen = ''; render(); }
+    else if (a === 'themePick' && THEMES.some(function(t) { return t[0] === v; })) { S.themeId = v; setKeep('carnet.themeId', v); applyAppearance(); render(); }
+    else if (a === 'a11ySize' && (v === 's' || v === 'm' || v === 'l')) { S.a11y.size = v; setKeep('carnet.a11y', S.a11y); applyA11y(); render(); }
+    else if (a === 'a11yTog' && (v === 'motion' || v === 'contrast' || v === 'shadows')) { S.a11y[v] = !S.a11y[v]; setKeep('carnet.a11y', S.a11y); applyA11y(); render(); }
+    else if (a === 'secAll' && (v === 'open' || v === 'close')) { SCHEMA.map(function(x) { return x.id; }).concat(['opts']).forEach(function(id) { S.open[id] = v === 'open' ? 1 : 0; }); render(); }
+    else if (a === 'docCat') { S.docCat = v || ''; render(); }
     else if (a === 'docSearch') {
       S.docSearch = !S.docSearch; if (!S.docSearch) S.docQ = '';
       render();
@@ -6520,33 +7161,31 @@
     }
     else if (a === 'docToggleEditor') { S.docEditorOpen = !S.docEditorOpen; render(); }
     else if (a === 'docSave') {
-      var d = S.docDraft;
-      if (!d.title.trim() && !d.content.trim() && !d.media.length) { toast('Ajoutez un titre, du texte ou une vidéo.'); return; }
-      S.docs.unshift({ id: uid(), title: d.title.trim() || 'Article sans titre', category: d.category, content: d.content, media: d.media, created: Date.now() });
-      saveDocs();
-      S.docDraft = { title: '', category: 'Technique', content: '', media: [] };
+      var d = S.docDraft, dcx = docHost();
+      if (dcx ? dcx.engine.draftIsEmpty(d) : (!d.title.trim() && !d.content.trim() && !d.media.length)) { toast('Ajoutez un titre, du texte ou une vidéo.'); return; }
+      docsAdd(dcx ? dcx.engine.buildPost(d, uid(), Date.now()) : { id: uid(), title: d.title.trim() || 'Article sans titre', category: d.category, content: d.content, media: d.media, created: Date.now() });
+      S.docDraft = dcx ? dcx.engine.emptyDraft() : { title: '', category: 'Technique', content: '', media: [] };
       S.docEditorOpen = false;
       render();
       toast('Article publié !');
     }
     else if (a === 'docDel') {
-      var rdd = +b.dataset.i, remDoc = S.docs.splice(rdd, 1)[0];
-      saveDocs(); render();
-      if (remDoc) deferDelete('Article supprimé.', function() { S.docs.splice(Math.min(rdd, S.docs.length), 0, remDoc); saveDocs(); }, function() { if (remDoc.media) remDoc.media.forEach(function(m) { IDB.del(m.id); }); });
+      var rdd = +b.dataset.i, remDoc = docsRemoveAt(rdd), dcx = docHost();
+      render();
+      if (remDoc) deferDelete('Article supprimé.', function() { docsInsertAt(dcx ? dcx.engine.reinsertIndex(rdd, S.docs.length) : Math.min(rdd, S.docs.length), remDoc); }, function() { docmDiscard(remDoc.media); });
     }
     else if (a === 'ideaAdd') {
       var idr = S.ideaDraft;
       if (!idr.title.trim() && !idr.note.trim() && !idr.mediaId) { toast('Ajoutez une photo, un titre ou une note.'); return; }
-      S.ideas.unshift({ id: uid(), title: idr.title.trim(), tag: idr.tag, note: idr.note.trim(), mediaId: idr.mediaId, mediaType: idr.mediaType, boards: (S.ideaBoard !== 'all' && S.ideaBoard !== 'none') ? [S.ideaBoard] : [], created: Date.now() });
-      saveIdeas();
+      ideasAdd({ id: uid(), title: idr.title.trim(), tag: idr.tag, note: idr.note.trim(), mediaId: idr.mediaId, mediaType: idr.mediaType, boards: (S.ideaBoard !== 'all' && S.ideaBoard !== 'none') ? [S.ideaBoard] : [], created: Date.now() });
       S.ideaDraft = { title: '', note: '', tag: 'Inspiration', mediaId: '', mediaType: '' };
       render();
       toast('Idée épinglée !');
     }
     else if (a === 'ideaDel') {
-      var rdi = +b.dataset.i, remIdea = S.ideas.splice(rdi, 1)[0];
-      saveIdeas(); render();
-      if (remIdea) deferDelete('Épingle supprimée.', function() { S.ideas.splice(Math.min(rdi, S.ideas.length), 0, remIdea); saveIdeas(); }, function() { if (remIdea.mediaId) IDB.del(remIdea.mediaId); });
+      var rdi = +b.dataset.i, remIdea = ideasRemoveAt(rdi);
+      render();
+      if (remIdea) deferDelete('Épingle supprimée.', function() { ideasInsertAt(Math.min(rdi, S.ideas.length), remIdea); }, function() { if (remIdea.mediaId) ideamDiscard(remIdea.mediaId); });
     }
     else if (a === 'fStatus') { S.fStatus = v; render(); }
     else if (a === 'fStage') { S.fStage = (S.fStage === v ? 'all' : v); render(); }
@@ -6593,8 +7232,7 @@
       if (i >= 0) arr.splice(i, 1);
       else arr.push(v);
       if (f.k === 'sizes') arr.sort(function(x, y) { return SIZES.indexOf(x) - SIZES.indexOf(y); });
-      if (arr.length) p.f[f.k] = arr;
-      else delete p.f[f.k];
+      patSetChipFact(p, f.k, arr);
       persist();
       if (f.k === 'sizes') render();
       else { b.classList.toggle('on'); refreshMeta(p); }
@@ -6603,14 +7241,12 @@
       var tx = ($('#pasteText').value || '').trim();
       if (!tx) { toast('Collez d\'abord du texte.'); return; }
       var np = newPattern(($('#pasteTitle').value || '').trim() || 'Patron collé', tx.slice(0, 90000), { pasted: 1 });
-      S.patterns.unshift(np);
+      patternsPrepend(np);
       persist();
       openP(np.id);
     }
     else if (a === 'favAuth') {
-      var fk2 = b.dataset.a, fi = S.favAuthors.indexOf(fk2);
-      if (fi >= 0) S.favAuthors.splice(fi, 1); else S.favAuthors.push(fk2);
-      keep('carnet.favAuthors', S.favAuthors); render();
+      patToggleFavAuthor(b.dataset.a); render();
     }
     else if (a === 'tnSave') {
       var tnPr = journalToolProject(), tnTxt = toolNoteText();
@@ -6619,7 +7255,7 @@
       else {
         if (!Array.isArray(tnPr.log)) tnPr.log = [];
         var tnDesc=(S.toolJournalDescription||'').trim();
-        tnPr.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: tnTxt+(tnDesc?'\n\nNotes : '+tnDesc:''), photos: [] });
+        pjAddEntry(tnPr, tnTxt+(tnDesc?'\n\nNotes : '+tnDesc:''), []);
         S.toolJournalDescription='';
         saveProjectsQuiet();
         toast('Ajouté au journal de « ' + tnPr.name + ' » ✓');
@@ -6634,16 +7270,16 @@
         toast(fpp.fav ? 'Ajouté aux favoris ★' : 'Retiré des favoris');
       }
     }
-    else if (a === 'grp') { S.group = v; keep('carnet.group', v); render(); }
+    else if (a === 'grp') { patSetGroup(v); S.fOpen = ''; render(); }
     else if (a === 'addF') {
       var nm = ($('#newFolder').value || '').trim();
-      if (nm) { S.folders.push({ id: 'd' + uid(), name: nm, created: Date.now() }); saveFolders(); render(); }
+      if (nm) { foldersAppend(patNewFolder(nm)); saveFolders(); render(); }
     }
     else if (a === 'renF') { S.renameId = b.dataset.id; S.delF = null; render(); }
     else if (a === 'renCancel') { S.renameId = null; render(); }
     else if (a === 'renSave') {
       var rn = ($('#renameIn').value || '').trim(), rf = S.folders.find(function(f) { return f.id === b.dataset.id; });
-      if (rf && rn) { rf.name = rn; saveFolders(); }
+      if (rf && rn) { patRenameFolder(rf, rn); saveFolders(); }
       S.renameId = null; render();
     }
     else if (a === 'delF') { removeFolderSoft(b.dataset.id); }
@@ -6655,6 +7291,34 @@
         if (pdfs.has(vp.id) || (vp.source && vp.source.pdf)) openViewer(vp, b.dataset.pj);
         else { openP(vp.id); S.sub = 'texte'; render(); }
       }
+    }
+    else if (a === 'viewDoc') {
+      var dp = S.patterns.find(function(x) { return x.id === b.dataset.id; });
+      if (dp && docsOf(dp).some(function(d) { return d.id === b.dataset.doc; })) openViewer(dp, b.dataset.pj || '', b.dataset.doc);
+    }
+    else if (a === 'docRen') {
+      var rp = S.patterns.find(function(x) { return x.id === b.dataset.id; }), rd = rp && docsOf(rp).find(function(d) { return d.id === b.dataset.doc; });
+      if (rd) askName('Renommer le document', rd.name, 'Renommer').then(function(n) { n = (n || '').trim(); if (n) { patRenameDoc(rp, rd.id, n.slice(0, 80)); persist(); render(); } });
+    }
+    else if (a === 'docDel') {
+      var xp = S.patterns.find(function(x) { return x.id === b.dataset.id; }), xd = xp && docsOf(xp).find(function(d) { return d.id === b.dataset.doc; });
+      if (xd) askConfirm('Retirer ce document ?', '« ' + xd.name + ' » sera supprimé de ce patron. Le patron principal et vos notes ne sont pas touchés.', 'Retirer').then(function(ok) { if (ok) { patRemoveDoc(xp, xd.id); patmDiscard(xd.id); pdfs.delete(xp.id + '@' + xd.id); persist(); render(); } });
+    }
+    else if (a === 'vdocs') {
+      var cp = S.patterns.find(function(x) { return x.id === (V.pid || V.id); });
+      if (cp && docsOf(cp).length) {
+        var old = document.getElementById('docPick'); if (old) old.remove();
+        var pk = document.createElement('div'); pk.id = 'docPick'; pk.className = ('dos-pdfsheet');
+        function pkb(id, label) { return '<button type="button" class="' + (('dos-btn')) + '" data-act="vdoc" data-doc="' + esc(id) + '"' + ((V.docId || '') === id ? ' aria-current="true"' : '') + '>' + esc(label) + '</button>'; }
+        pk.innerHTML = '<section class="' + (('dos-pdfsheet__panel')) + '" role="dialog" aria-label="Quel document ouvrir"><h2 class="' + (('dos-h2')) + '">Quel document ouvrir ?</h2><div class="' + (('dos-col')) + '">' + pkb('', 'Patron principal') + docsOf(cp).map(function(d) { return pkb(d.id, d.name); }).join('') + '<button type="button" class="' + (('dos-btn')) + '" data-act="vdocClose">Fermer</button></div></section>';
+        $('#viewer').appendChild(pk);
+      }
+    }
+    else if (a === 'vdocClose') { var pk0 = document.getElementById('docPick'); if (pk0) pk0.remove(); }
+    else if (a === 'vdoc') {
+      var pk1 = document.getElementById('docPick'); if (pk1) pk1.remove();
+      var np = S.patterns.find(function(x) { return x.id === (V.pid || V.id); }), nd = b.dataset.doc || '', npj = V.pjId;
+      if (np && nd !== (V.docId || '')) { closeViewer(); openViewer(np, npj, nd); }
     }
     else if (a === 'vclose') closeViewer();
     else if (a === 'vzoomin') setZoom(V.zoom * 1.25);
@@ -6668,10 +7332,10 @@
       if (!npr) toast('Ouvrez le PDF depuis un projet en cours pour écrire dans son journal.');
       else if (!ntx) toast('Écrivez une note d’abord.');
       else {
-        if (!Array.isArray(npr.log)) npr.log = [];
+        pjEnsureLog(npr);
         var nctx = noteCtx(npr);
-        npr.log.unshift({ id: 'e' + uid(), ts: Date.now(), text: (nctx ? nctx + ' — ' : '') + ntx, photos: [] });
-        npr.workAt = Date.now(); S.pdfNote = ''; saveProjectsQuiet();
+        pjAddEntry(npr, (nctx ? nctx + ' — ' : '') + ntx, []);
+        pjTouch(npr); S.pdfNote = ''; saveProjectsQuiet();
         toast('Note ajoutée au journal de « ' + (npr.name || 'ce projet') + ' » ✓');
         returnToPdf();
       }
@@ -6681,16 +7345,15 @@
     else if (a === 'aiRe' && p) analyze(p, { over: true });
     else if (a === 'aiVisual' && p) aiVisual(p);
     else if (a === 'addOpt' && p) {
-      p.opts = p.opts || [];
-      p.opts.push({ id: uid(), group: 'Manches', name: '', desc: '', f: {}, measures: {}, counts: {}, ai: 0 });
+      patAddOption(p);
       S.open.opts = 1; persist(); render();
     }
-    else if (a === 'delOpt' && p) { p.opts.splice(+b.dataset.i, 1); persist(); render(); }
+    else if (a === 'delOpt' && p) { patRemoveOption(p, b.dataset.i); persist(); render(); }
     else if (a === 'aiPhoto' && p) aiPhoto(p);
     else if (a === 'aiRead' && p) readAndAnalyze(p);
     else if (a === 'delPhoto' && p) {
       var rem = p.photos.splice(+b.dataset.i, 1)[0];
-      if (rem && rem.id) IDB.del(rem.id);
+      if (rem && rem.id) patmDiscard(rem.id);
       persist(); render();
     }
     else if (a === 'delAsk') { S.delAsk = true; render(); }
@@ -6760,32 +7423,84 @@
 
   async function restoreAuxiliary() {
     for(var k of ['projects','folders','docs','ideas','boards','grids','scratchpad','ui']) {
-      try { var raw=await IDB.get('meta_kv_carnet.'+k); if(raw) S[k]=JSON.parse(raw); } catch(e) {console.warn(e);}
+      try { var raw=await IDB.get('meta_kv_carnet.'+k); if(raw) { if(k==='docs') docsReplace(JSON.parse(raw)); else if(k==='ideas') ideasReplace(JSON.parse(raw)); else if(k==='boards') boardsReplace(JSON.parse(raw)); else if(k==='grids') gridsReplace(JSON.parse(raw)); else if(k==='projects') projectsReplace(JSON.parse(raw)); else S[k]=JSON.parse(raw); } } catch(e) {console.warn(e);}
     }
   }
   setInterval(function() {if(booted && !S.importRunning && S.patterns.length && document.visibilityState==='visible') safetySnapshot().catch(storageFailure);},300000);
   var booted = false;
+  var legacyStatus = 'loading';
+  var resolveLegacyReady;
+  var legacyReady = new Promise(function(resolve) { resolveLegacyReady = resolve; });
+
+  function legacyClone(value) {
+    return JSON.parse(JSON.stringify(value));
+  }
+  function getLegacyStateSnapshot() {
+    if (!booted) throw new Error('Le moteur historique n’a pas encore terminé sa restauration.');
+    return legacyClone({
+      patterns: S.patterns,
+      projects: S.projects,
+      folders: S.folders,
+      docs: S.docs,
+      ideas: S.ideas,
+      boards: S.boards,
+      grids: S.grids,
+      scratchpad: S.scratchpad,
+      ui: S.ui,
+      view: { tab: S.tab, sub: S.sub, toolSub: S.toolSub },
+      readyAt: Date.now()
+    });
+  }
+  var legacyBridge = Object.freeze({
+    ready: legacyReady,
+    get status() { return legacyStatus; },
+    getStateSnapshot: getLegacyStateSnapshot,
+    refresh: function() {
+      if (!booted) throw new Error('Le moteur historique n’est pas encore prêt.');
+      render();
+      return true;
+    },
+    notify: function(message) {
+      toast(String(message == null ? '' : message));
+      return true;
+    },
+    /* dreamOS 3.4 : demande de ré-appliquer l'apparence (utilisé quand le Theme Manager prend ou rend la main). */
+    reapplyAppearance: function() {
+      applyAppearance();
+      return true;
+    }
+  });
+  Object.defineProperty(window, 'DreamOSLegacy', {
+    configurable: false,
+    enumerable: true,
+    writable: false,
+    value: legacyBridge
+  });
+  document.dispatchEvent(new CustomEvent('dreamos:legacy-script-loaded', {
+    detail: { status: legacyStatus }
+  }));
+
   function restoreFromMirror() {
     return restoreAuxiliary().then(function() { return IDB.get('meta_patterns').then(function(m) {
       if (!m) return;
       var o = JSON.parse(m);
       var lsTs = load('carnet.ts', 0);
       if (o && Array.isArray(o.list) && o.list.length && (!S.patterns.length || (o.ts || 0) > lsTs)) {
-        S.patterns = o.list;
-        keep('carnet.patterns', o.list);
-        keep('carnet.ts', o.ts || Date.now());
+        patternsReplace(o.list);
+        patKeep('carnet.patterns', o.list);
+        patKeep('carnet.ts', o.ts || Date.now());
       }
     }).catch(function() {}).then(function() {
       return IDB.get('meta_projects').then(function(m) {
-        if (m && !S.projects.length) { var l = JSON.parse(m); if (Array.isArray(l)) { S.projects = l; keep('carnet.projects', l); } }
+        if (m && !S.projects.length) { var l = JSON.parse(m); if (Array.isArray(l)) { projectsReplace(l, true); } }
       }).catch(function() {});
     }).then(function() {
       return IDB.get('meta_grids').then(function(m) {
-        if (m && !S.grids.length) { var l = JSON.parse(m); if (Array.isArray(l)) { S.grids = l; keep('carnet.grids', l); } }
+        if (m && !S.grids.length) { var l = JSON.parse(m); if (Array.isArray(l)) { gridsReplace(l, true); } }
       }).catch(function() {});
     }).then(function() {
       return IDB.get('meta_folders').then(function(m) {
-        if (m && !S.folders.length) { var f = JSON.parse(m); if (Array.isArray(f)) { S.folders = f; keep('carnet.folders', f); } }
+        if (m && !S.folders.length) { var f = JSON.parse(m); if (Array.isArray(f)) { foldersReplace(f); patKeep('carnet.folders', f); } }
       }).catch(function() {});
     }); });
   }
@@ -6794,11 +7509,19 @@
     migratePjV32();
     if (S.patterns.length) persist();
     checkStorage();
+  }).catch(function(error) {
+    legacyStatus = 'degraded';
+    console.warn('[dreamOS] Restauration legacy partiellement dégradée', error);
   }).finally(function() {
     booted = true;
+    if (legacyStatus !== 'degraded') legacyStatus = 'ready';
     applyAppearance();
     syncLockScreen();
     render();
+    resolveLegacyReady(Object.freeze({ status: legacyStatus }));
+    document.dispatchEvent(new CustomEvent('dreamos:legacy-ready', {
+      detail: { status: legacyStatus }
+    }));
   });
   setTimeout(function() {
     if (booted) return;

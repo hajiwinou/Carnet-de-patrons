@@ -1,0 +1,5 @@
+# Jalon 5.11 — fidélité aux maquettes (1re passe)
+- Cause trouvée : en aperçu, l'ancien thème « dreamos » (variables posées en ligne, accent bleu, polices VT323/Courier, fond bleu pixel, cadre de fenêtre) l'emportait sur les tokens Bliss. Corrigé en aperçu seulement : applyAppearance() ne fait qu'attribuer data-theme="bliss" et retirer ces variables ; tokens.css et fonts.css sont rechargés après l'ancien CSS.
+- Les PC des maquettes ont bien une fenêtre (barre de titre vert/bleu, boutons – □ ×, colonne centrée ~890 px) : à recréer en style Bliss à la passe suivante (le cadre « dream » bleu retiré ne la remplace pas).
+- Écarts restants (planches de comparaison) : barre du haut (champ de recherche, pastille « Synchronisé »), onglets pleine largeur, tuiles de stats avec icônes, carte REPRENDRE, grille de dossiers, hub d'outils (icônes colorées, étoiles, filtres), espace projet PC (Compteurs / Journal côte à côte, onglets), colonne centrée.
+- Rendu par défaut inchangé. Retour arrière : fichiers du PATCH-27, cache v55.
