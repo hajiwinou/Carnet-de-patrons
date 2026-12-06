@@ -2602,11 +2602,11 @@
   }
   function pjFinCount(pr) { var it = pjFinItems(pr); return [it.filter(function(x) { return x[1]; }).length, it.length]; }
   function pjSkeinSum(pr) { var t = 0, u = 0; pjYarns(pr).forEach(function(y) { t += y.planned > 0 ? y.planned : 0; u += y.used || 0; }); return t || u ? u + ' / ' + t + ' pelotes' : 'aucun fil'; }
-  function pjMatItems(pr, p) {
+  function pjMatItems(pr, p, steps) {
     var e = pjExtras(pr), a = [];
     pjYarns(pr).forEach(function(y) {
       var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '';
-      a.push('<li><i class="dos-dot"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span><b>Fil</b> ' + esc([y.name || 'Sans nom', y.brand, y.color].filter(Boolean).join(', ')) + (y.planned > 0 ? ' · ' + y.planned + ' pelote' + (y.planned > 1 ? 's' : '') + ' prévue' + (y.planned > 1 ? 's' : '') : '') + '</span></li>');
+      a.push('<li><i class="dos-dot"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span><b>Fil</b> ' + esc([y.name || 'Sans nom', y.brand, y.color].filter(Boolean).join(', ')) + (y.planned > 0 ? ' · ' + y.planned + ' pelote' + (y.planned > 1 ? 's' : '') + ' prévue' + (y.planned > 1 ? 's' : '') : '') + '</span>' + (steps && statOn('skeins') ? '<span class="yskein dos-matstep"><button type="button" class="icon-btn" data-act="yarnInc" data-id="' + esc(y.id) + '" data-v="-1" aria-label="Retirer une pelote">−</button><button type="button" class="btn small yinc" data-act="yarnInc" data-id="' + esc(y.id) + '" data-v="1" aria-label="Une pelote de plus">🧶 <b class="num" data-yused="' + esc(y.id) + '">' + yarnCountTxt(y) + '</b></button></span>' : '') + '</li>');
     });
     if (e.zip) a.push('<li><i class="dos-dot"></i><span><b>Zip</b> prévu</span></li>');
     if (e.btn) a.push('<li><i class="dos-dot"></i><span><b>Boutons</b> prévus</span></li>');
@@ -2616,8 +2616,13 @@
   }
   function pjMatCardHtml(pr, p, st) {
     var e = pjExtras(pr), ro = st === 'termine';
-    return '<div class="dos-pjmat"><div class="dos-row dos-between"><b>Matériel</b><span class="dos-muted">' + pjSkeinSum(pr) + '</span></div><ul class="dos-matlist">' + pjMatItems(pr, p) + '</ul>' +
-      (ro ? '' : '<span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>') + '</div>';
+    return '<div class="dos-pjmat"><div class="dos-row dos-between"><b>Matériel</b><span class="dos-muted">' + pjSkeinSum(pr) + '</span></div><ul class="dos-matlist">' + pjMatItems(pr, p, st === 'wip') + '</ul>' +
+      (ro || st === 'wip' ? '' : '<span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>') + '</div>';
+  }
+  /* WIP : bloc repliable (fermé par défaut) = zip, boutons, fils (ajout / modification) */
+  function pjMatEditHtml(pr) {
+    var e = pjExtras(pr);
+    return '<div class="dos-pjmat dos-matedit"><div class="dos-row dos-between"><b>Modifier le matériel</b></div><span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>' + yarnsHtmlRaw(pr) + '</div>';
   }
   function pjFinTileHtml(pr, open) {
     var c = pjFinCount(pr), it = pjFinItems(pr);
@@ -2727,10 +2732,10 @@
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
-      pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true) +
-      (st === 'attente' ? plannedColorsHtml(pr) : dz(pjStatsHtml(pr, st))) +
+      (st === 'wip' ? dz(pjMatCardHtml(pr, p, st)) + pjFold('matedit', dz(pjMatEditHtml(pr)), '<b>Modifier le matériel</b>', false) : pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true)) +
+      (st === 'attente' ? plannedColorsHtml(pr) : '') +
       (isIsland(pr) ? islandReasonsHtml(pr) : '') +
-      (st === 'attente' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
+      (st === 'attente' || st === 'wip' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
       dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
     if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
     if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);
@@ -6575,10 +6580,19 @@
       '<div class="dos-row"><input class="dos-input dos-grow" id="setName" list="setNames" type="text" autocomplete="off" aria-label="Nom du set" placeholder="Nom du set" value="' + esc(KX.setName || '') + '"><datalist id="setNames">' + names.map(function(nm) { return '<option value="' + esc(nm) + '">'; }).join('') + '</datalist>' +
       '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSetCreate">Créer</button><button type="button" class="dos-btn" data-act="kxSetMode">Annuler</button></div></section>';
   }
+  var SETCOL = (function() { try { return JSON.parse(localStorage.getItem('knitos.setcol') || '{}') || {}; } catch (e) { return {}; } })();
+  function setThumbHtml(x) {
+    var cv = pjCoverId(x);
+    return '<button type="button" class="dos-setthumb" data-act="openPj" data-id="' + esc(x.id) + '" aria-label="Ouvrir ' + esc(x.name || 'le WIP') + '" title="' + esc(x.name || '') + '">' + (cv ? blobImg(cv, x.name || 'WIP') : '<span class="dos-muted">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</span>') + '</button>';
+  }
   function setSectionsHtml(groups, ix) {
     return groups.map(function(g) {
-      return '<section class="dos-set" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
-        '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button></div><div class="dos-pgrid">' +
+      var col = !!SETCOL[gkey(g.name)];
+      var head = '<section class="dos-set' + (col ? ' dos-set--col' : '') + '" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
+        '<span class="dos-row"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '">' + (col ? 'Déplier' : 'Réduire') + '</button>' +
+        (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button>') + '</span></div>';
+      if (col) { g.items.forEach(function() { ix.n++; }); return head + '<div class="dos-setthumbs">' + g.items.map(setThumbHtml).join('') + '</div></section>'; }
+      return head + '<div class="dos-pgrid">' +
         g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardHtml(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
     }).join('');
   }
@@ -6596,6 +6610,7 @@
       sel.forEach(function(i) { var x = S.projects.find(function(y) { return y.id === i; }); if (x) x.wipSet = old || name; });
       saveProjects(); KX.setMode = false; KX.setSel = []; KX.setName = ''; toast('Set « ' + (old || name) + ' » enregistré.');
     } else if (a === 'kxSetOut') { if (pj) { delete pj.wipSet; saveProjects(); toast('WIP sorti du set.'); } }
+    else if (a === 'kxSetFold') { var fk = gkey(v); if (SETCOL[fk]) delete SETCOL[fk]; else SETCOL[fk] = 1; try { localStorage.setItem('knitos.setcol', JSON.stringify(SETCOL)); } catch (e) {} }
     else if (a === 'kxSetDissolve') {
       S.projects.forEach(function(x) { if (x.wipSet && gkey(x.wipSet) === gkey(v)) delete x.wipSet; });
       saveProjects(); toast('Set délié : les WIP sont conservés.');

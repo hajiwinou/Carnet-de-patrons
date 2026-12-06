@@ -1348,3 +1348,13 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-pj-sprint .dos-tool { width: 100%; }
 .dos-sprhist { text-align: left; font-size: var(--fs-sm, 13px); }
 .dos-sprhist ul { margin: var(--sp-2) 0 0; padding-left: 1.2em; }
+
+/* Patch 109 : sets de WIP réductibles (vignettes cliquables) */
+.dos-setthumbs { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.dos-setthumb { width: 64px; height: 64px; min-width: 44px; min-height: 44px; padding: 0; overflow: hidden; display: grid; place-items: center; border: var(--border); border-radius: var(--radius-sm, 8px); background: var(--surface-alt); cursor: pointer; }
+.dos-setthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Patch 111 : pelotes à côté des fils du matériel (WIP) */
+.dos-matlist li { align-items: center; flex-wrap: wrap; }
+.dos-matlist li > span:not(.dos-matstep) { flex: 1 1 8em; min-width: 0; }
+.dos-matstep { display: inline-flex; gap: var(--sp-2); align-items: center; margin-left: auto; }

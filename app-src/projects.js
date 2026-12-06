@@ -530,11 +530,11 @@
   }
   function pjFinCount(pr) { var it = pjFinItems(pr); return [it.filter(function(x) { return x[1]; }).length, it.length]; }
   function pjSkeinSum(pr) { var t = 0, u = 0; pjYarns(pr).forEach(function(y) { t += y.planned > 0 ? y.planned : 0; u += y.used || 0; }); return t || u ? u + ' / ' + t + ' pelotes' : 'aucun fil'; }
-  function pjMatItems(pr, p) {
+  function pjMatItems(pr, p, steps) {
     var e = pjExtras(pr), a = [];
     pjYarns(pr).forEach(function(y) {
       var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '';
-      a.push('<li><i class="dos-dot"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span><b>Fil</b> ' + esc([y.name || 'Sans nom', y.brand, y.color].filter(Boolean).join(', ')) + (y.planned > 0 ? ' · ' + y.planned + ' pelote' + (y.planned > 1 ? 's' : '') + ' prévue' + (y.planned > 1 ? 's' : '') : '') + '</span></li>');
+      a.push('<li><i class="dos-dot"' + (hex ? ' style="background:' + hex + '"' : '') + '></i><span><b>Fil</b> ' + esc([y.name || 'Sans nom', y.brand, y.color].filter(Boolean).join(', ')) + (y.planned > 0 ? ' · ' + y.planned + ' pelote' + (y.planned > 1 ? 's' : '') + ' prévue' + (y.planned > 1 ? 's' : '') : '') + '</span>' + (steps && statOn('skeins') ? '<span class="yskein dos-matstep"><button type="button" class="icon-btn" data-act="yarnInc" data-id="' + esc(y.id) + '" data-v="-1" aria-label="Retirer une pelote">−</button><button type="button" class="btn small yinc" data-act="yarnInc" data-id="' + esc(y.id) + '" data-v="1" aria-label="Une pelote de plus">🧶 <b class="num" data-yused="' + esc(y.id) + '">' + yarnCountTxt(y) + '</b></button></span>' : '') + '</li>');
     });
     if (e.zip) a.push('<li><i class="dos-dot"></i><span><b>Zip</b> prévu</span></li>');
     if (e.btn) a.push('<li><i class="dos-dot"></i><span><b>Boutons</b> prévus</span></li>');
@@ -544,8 +544,13 @@
   }
   function pjMatCardHtml(pr, p, st) {
     var e = pjExtras(pr), ro = st === 'termine';
-    return '<div class="dos-pjmat"><div class="dos-row dos-between"><b>Matériel</b><span class="dos-muted">' + pjSkeinSum(pr) + '</span></div><ul class="dos-matlist">' + pjMatItems(pr, p) + '</ul>' +
-      (ro ? '' : '<span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>') + '</div>';
+    return '<div class="dos-pjmat"><div class="dos-row dos-between"><b>Matériel</b><span class="dos-muted">' + pjSkeinSum(pr) + '</span></div><ul class="dos-matlist">' + pjMatItems(pr, p, st === 'wip') + '</ul>' +
+      (ro || st === 'wip' ? '' : '<span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>') + '</div>';
+  }
+  /* WIP : bloc repliable (fermé par défaut) = zip, boutons, fils (ajout / modification) */
+  function pjMatEditHtml(pr) {
+    var e = pjExtras(pr);
+    return '<div class="dos-pjmat dos-matedit"><div class="dos-row dos-between"><b>Modifier le matériel</b></div><span class="dos-label">Zip et boutons</span><div class="dos-szs dos-szs--2"><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="zip" aria-pressed="' + !!e.zip + '">Zip</button><button type="button" class="dos-btn dos-szbtn" data-act="pjExtra" data-v="btn" aria-pressed="' + !!e.btn + '">Boutons</button></div><span class="dos-muted">Si vous en prévoyez, la case correspondante apparaît dans les finitions du projet terminé.</span>' + yarnsHtmlRaw(pr) + '</div>';
   }
   function pjFinTileHtml(pr, open) {
     var c = pjFinCount(pr), it = pjFinItems(pr);
@@ -655,10 +660,10 @@
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
-      pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true) +
-      (st === 'attente' ? plannedColorsHtml(pr) : dz(pjStatsHtml(pr, st))) +
+      (st === 'wip' ? dz(pjMatCardHtml(pr, p, st)) + pjFold('matedit', dz(pjMatEditHtml(pr)), '<b>Modifier le matériel</b>', false) : pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true)) +
+      (st === 'attente' ? plannedColorsHtml(pr) : '') +
       (isIsland(pr) ? islandReasonsHtml(pr) : '') +
-      (st === 'attente' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
+      (st === 'attente' || st === 'wip' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
       dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
     if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
     if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);

@@ -123,6 +123,7 @@ export const ACTION_MAP = Object.freeze({
   kxPjPopClose: 'projects',
   kxSetCreate: 'projects',
   kxSetDissolve: 'projects',
+  kxSetFold: 'projects',
   kxSetMode: 'projects',
   kxSetOut: 'projects',
   kxSetTog: 'projects',
