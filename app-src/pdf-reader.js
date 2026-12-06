@@ -156,8 +156,8 @@
     var first = await V.pdf.getPage(1), v = first.getViewport({ scale: 1 }), ar = v.width + ' / ' + v.height;
     for (var n = 1; n <= V.pdf.numPages; n++) {
       var d = document.createElement('div');
-      d.className = 'vpage';
-      d.innerHTML = '<div class="vov"></div>';
+      d.className = 'vpage dos-vpage';
+      d.innerHTML = '<div class="vov dos-vov"></div>';
       d.style.aspectRatio = ar;
       box.appendChild(d);
       V.pages.push({ el: d, done: false, ar: ar });
@@ -378,7 +378,7 @@
     $('#vsm').setAttribute('aria-pressed', V.tool === 'sm' ? 'true' : 'false');
     $('#vmark').title = V.tool === 'mark' ? 'Repère actif — toucher le PDF pour poser, toucher ici pour annuler' : 'Poser un repère de rang';
     V.dark=0;
-    $('#vscroll').className = 'vscroll d' + (V.dark || 0) + (V.tool ? ' tool' : '');
+    $('#vscroll').className = 'vscroll dos-vscroll d' + (V.dark || 0) + (V.tool ? ' tool' : '');
   }
   function vToolSet(t) {
     V.tool = V.tool === t ? '' : t; vTools();

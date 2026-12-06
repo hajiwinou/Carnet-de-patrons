@@ -611,6 +611,16 @@
       '<p class="sub">Astuce : « 200 + 10 % » donne 220. Le résultat peut être ajouté au journal d’un WIP, plus bas.</p></div>';
   }
 /* @segment 12 */
+  /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
+     Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
+  function toolSteppers(h) {
+    return String(h).replace(/<input class="in"([^>]*?)(type="(?:number|text)")([^>]*?inputmode="(?:numeric|decimal)"[^>]*)>/g, function(m) {
+      if (m.indexOf('type="color"') >= 0 || m.indexOf('type="file"') >= 0) return m;
+      var lab = (/data-(sr|gc|rg|r3|chartcfg)=/.test(m)) ? m : null;
+      if (!lab) return m;
+      return '<span class="dos-stepper"><button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="-1" aria-label="Diminuer">−</button>' + m + '<button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="1" aria-label="Augmenter">+</button></span>';
+    });
+  }
   function viewTools() { return ((!S.toolSub) ? '<div class="dos-pagehead"><h1 class="dos-h1">Ma boîte à outils</h1></div>' : '') + dz(viewToolsRaw()).replace(/<h1 class="dos-grow">/g, '<h1 class="dos-h1 dos-grow">'); }
   function viewToolsRaw() {
     var lock = S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller l\'application">' + ico('lock') + '</button>' : '';
@@ -618,13 +628,14 @@
       var tq = (gkey(S.toolQ || ''));
       var tl = TOOLS.filter(function(t) { return !tq || gkey(t[1] + ' ' + t[2]).indexOf(tq) >= 0; });
       var tRec = ((!tq)) ? S.toolRecent.map(function(id) { return TOOLS.find(function(t) { return t[0] === id; }); }).filter(Boolean) : [];
+      function tChip(t) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="toolSub" data-v="' + t[0] + '">' + blissIco(TOOL_ICO[t[0]] || 'flask') + esc(t[1]) + '</button>'; }
       function tTile(t) { return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }
-      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="hub" id="toolRecent">' + tRec.map(tTile).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
+      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="dos-chiprow" id="toolRecent">' + tRec.map(tChip).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
         (tl.length ? tl : [null]).map(function(t) { if (!t) return '<p class="dos-muted">Aucun outil ne correspond.</p>'; return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>';
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
-    return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      (S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+    return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
+      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
   }
 /* @segment 13 */
 

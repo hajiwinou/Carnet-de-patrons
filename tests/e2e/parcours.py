@@ -57,8 +57,8 @@ try:
         for th in ['bliss', 'baroque', 'aero', 'pearl', 'ethereal', 'circus']:
             for w in (390, 1280):
                 pg, errs = new_page(b, w, 800, th)
-                for v in ['lib', 'pj', 'idea', 'calc', 'set']:
-                    if pg.locator('.dos-bottomnav').is_visible(): nav(pg, v)
+                for v in ['lib', 'pj', 'idea', 'doc', 'calc', 'set']:
+                    if pg.locator('.dos-bottomnav').is_visible() and v != 'set': nav(pg, v)
                     else: pg.locator('[data-act="tab"][data-v="%s"]' % v).first.evaluate('e=>e.click()')
                     pg.wait_for_timeout(150)
                     ov = pg.evaluate('document.documentElement.scrollWidth - document.documentElement.clientWidth')

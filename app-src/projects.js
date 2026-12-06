@@ -659,9 +659,9 @@
     if (st !== 'termine') h += pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true);
     /* compteur : il vit maintenant dans le PDF (visionneuse). Ici : repli seulement si le projet n'a pas de PDF */
     if (st === 'wip') {
-      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-row dos-wrap">' +
-        '<button type="button" class="dos-btn" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><button type="button" class="dos-btn dos-btn--primary" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button>' +
-        '<button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
+      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-counterbar">' +
+        '<button type="button" class="dos-btn dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-counterbar__mid"><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><small class="dos-muted">' + (pr.rowsTotal > 0 ? 'rang sur ' + pr.rowsTotal : 'rangs') + '</small></span><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></div>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
         '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div>' + pjExtraHtml(pr) + '</div></section>';
     }
     /* journal */

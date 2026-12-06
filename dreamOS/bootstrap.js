@@ -29,7 +29,7 @@ import { installThemeHost } from './theme/theme-host.js';
 import { installSettingsHost } from './settings/settings-host.js';
 import { createActionRouter } from './modules/action-router.js';
 
-const DREAMOS_VERSION = '5.69.0';
+const DREAMOS_VERSION = '5.70.0';
 
 function domReady() {
   if (document.readyState !== 'loading') return Promise.resolve();

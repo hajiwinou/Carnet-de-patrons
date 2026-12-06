@@ -1,9 +1,9 @@
 {
  "generatedFrom": "app.js",
- "sha256": "a3c8cf901df754b6d3ff80a67941b28ae3b9932f1b2d3a5939a6dea22632cc8b",
- "lineCount": 7536,
- "functionDeclarations": 701,
- "topLevelFunctions": 658,
+ "sha256": "d458ee2f9a940ee8331ef64521f71a4a53bab159f4cc05bb59191785f43b7546",
+ "lineCount": 7562,
+ "functionDeclarations": 703,
+ "topLevelFunctions": 659,
  "summary": {
   "core:loader": {
    "functions": 5,
@@ -87,7 +87,7 @@
   },
   "service:backup": {
    "functions": 36,
-   "lines": 394,
+   "lines": 397,
    "crossModuleCalls": 43
   },
   "tools": {
@@ -111,19 +111,19 @@
    "crossModuleCalls": 19
   },
   "settings": {
-   "functions": 10,
-   "lines": 185,
+   "functions": 11,
+   "lines": 196,
    "crossModuleCalls": 27
   },
   "patterns:views": {
-   "functions": 40,
-   "lines": 553,
-   "crossModuleCalls": 44
+   "functions": 39,
+   "lines": 521,
+   "crossModuleCalls": 42
   },
   "engine:event-handlers": {
-   "functions": 32,
-   "lines": 1641,
-   "crossModuleCalls": 322
+   "functions": 33,
+   "lines": 1685,
+   "crossModuleCalls": 329
   },
   "legacy:bridge": {
    "functions": 4,
@@ -7708,8 +7708,8 @@
     "depth": 2,
     "async": false,
     "module": "service:backup",
-    "end": 3952,
-    "size": 29,
+    "end": 3955,
+    "size": 32,
     "state": [],
     "storageKeys": [],
     "writesIdb": false,
@@ -7721,11 +7721,11 @@
   "tools": [
    {
     "name": "vWake",
-    "line": 3953,
+    "line": 3956,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 3962,
+    "end": 3965,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -7734,11 +7734,11 @@
    },
    {
     "name": "vTools",
-    "line": 3963,
+    "line": 3966,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 3973,
+    "end": 3976,
     "size": 11,
     "state": [],
     "storageKeys": [],
@@ -7747,11 +7747,11 @@
    },
    {
     "name": "vToolSet",
-    "line": 3974,
+    "line": 3977,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 3982,
+    "end": 3985,
     "size": 9,
     "state": [],
     "storageKeys": [],
@@ -7762,11 +7762,11 @@
    },
    {
     "name": "vOvPage",
-    "line": 3983,
+    "line": 3986,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 3992,
+    "end": 3995,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -7777,11 +7777,11 @@
    },
    {
     "name": "vOv",
-    "line": 3993,
+    "line": 3996,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 3993,
+    "end": 3996,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -7790,11 +7790,11 @@
    },
    {
     "name": "vRestore",
-    "line": 3994,
+    "line": 3997,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4000,
+    "end": 4003,
     "size": 7,
     "state": [],
     "storageKeys": [
@@ -7808,11 +7808,11 @@
    },
    {
     "name": "vposNow",
-    "line": 4001,
+    "line": 4004,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4009,
+    "end": 4012,
     "size": 9,
     "state": [],
     "storageKeys": [
@@ -7827,11 +7827,11 @@
    },
    {
     "name": "vposSave",
-    "line": 4010,
+    "line": 4013,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4010,
+    "end": 4013,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -7840,11 +7840,11 @@
    },
    {
     "name": "vLine",
-    "line": 4011,
+    "line": 4014,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4058,
+    "end": 4061,
     "size": 48,
     "state": [],
     "storageKeys": [
@@ -7863,11 +7863,11 @@
    },
    {
     "name": "openP",
-    "line": 4059,
+    "line": 4062,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4071,
+    "end": 4074,
     "size": 13,
     "state": [
      "activeSize",
@@ -7886,11 +7886,11 @@
    },
    {
     "name": "brief",
-    "line": 4072,
+    "line": 4075,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4083,
+    "end": 4086,
     "size": 12,
     "state": [],
     "storageKeys": [],
@@ -7901,11 +7901,11 @@
    },
    {
     "name": "photoFile",
-    "line": 4084,
+    "line": 4087,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4084,
+    "end": 4087,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -7914,11 +7914,11 @@
    },
    {
     "name": "selected",
-    "line": 4085,
+    "line": 4088,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4086,
+    "end": 4089,
     "size": 2,
     "state": [
      "exp",
@@ -7930,11 +7930,11 @@
    },
    {
     "name": "buildFiles",
-    "line": 4087,
+    "line": 4090,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4121,
+    "end": 4124,
     "size": 35,
     "state": [
      "boards",
@@ -7951,11 +7951,11 @@
    },
    {
     "name": "downloadBlob",
-    "line": 4122,
+    "line": 4125,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4135,
+    "end": 4138,
     "size": 14,
     "state": [],
     "storageKeys": [],
@@ -7966,11 +7966,11 @@
    },
    {
     "name": "exportZip",
-    "line": 4136,
+    "line": 4139,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4162,
+    "end": 4165,
     "size": 27,
     "state": [
      "busy",
@@ -7987,11 +7987,11 @@
    },
    {
     "name": "mergeById",
-    "line": 4163,
+    "line": 4166,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4170,
+    "end": 4173,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -8000,11 +8000,11 @@
    },
    {
     "name": "shareOrDownload",
-    "line": 4171,
+    "line": 4174,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4184,
+    "end": 4187,
     "size": 14,
     "state": [],
     "storageKeys": [],
@@ -8013,11 +8013,11 @@
    },
    {
     "name": "zipCrc",
-    "line": 4185,
+    "line": 4188,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4192,
+    "end": 4195,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -8026,11 +8026,11 @@
    },
    {
     "name": "buildStoredZip",
-    "line": 4193,
+    "line": 4196,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4216,
+    "end": 4219,
     "size": 24,
     "state": [],
     "storageKeys": [],
@@ -8039,11 +8039,11 @@
    },
    {
     "name": "bkSize",
-    "line": 4217,
+    "line": 4220,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4217,
+    "end": 4220,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8052,11 +8052,11 @@
    },
    {
     "name": "bkPad",
-    "line": 4218,
+    "line": 4221,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4218,
+    "end": 4221,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8065,11 +8065,11 @@
    },
    {
     "name": "backupPanel",
-    "line": 4219,
+    "line": 4222,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4229,
+    "end": 4232,
     "size": 11,
     "state": [],
     "storageKeys": [],
@@ -8080,11 +8080,11 @@
    },
    {
     "name": "backupProgress",
-    "line": 4230,
+    "line": 4233,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4230,
+    "end": 4233,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8093,11 +8093,11 @@
    },
    {
     "name": "backupBuildPart",
-    "line": 4231,
+    "line": 4234,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4242,
+    "end": 4245,
     "size": 12,
     "state": [],
     "storageKeys": [],
@@ -8106,11 +8106,11 @@
    },
    {
     "name": "backupNext",
-    "line": 4243,
+    "line": 4246,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4250,
+    "end": 4253,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -8119,11 +8119,11 @@
    },
    {
     "name": "fullBackup",
-    "line": 4251,
+    "line": 4254,
     "depth": 2,
     "async": true,
     "module": "tools",
-    "end": 4298,
+    "end": 4301,
     "size": 48,
     "state": [
      "boards",
@@ -8147,11 +8147,11 @@
    },
    {
     "name": "computeShortRows",
-    "line": 4440,
+    "line": 4443,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4501,
+    "end": 4504,
     "size": 62,
     "state": [
      "sr"
@@ -8162,11 +8162,11 @@
    },
    {
     "name": "viewToolShortRows",
-    "line": 4502,
+    "line": 4505,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4541,
+    "end": 4544,
     "size": 40,
     "state": [
      "sr"
@@ -8179,11 +8179,11 @@
    },
    {
     "name": "patchFrom",
-    "line": 4542,
+    "line": 4545,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4547,
+    "end": 4550,
     "size": 6,
     "state": [],
     "storageKeys": [],
@@ -8192,11 +8192,11 @@
    },
    {
     "name": "viewToolGauge",
-    "line": 4548,
+    "line": 4551,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4630,
+    "end": 4633,
     "size": 83,
     "state": [
      "gaugeCalc"
@@ -8207,11 +8207,11 @@
    },
    {
     "name": "even",
-    "line": 4631,
+    "line": 4634,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4631,
+    "end": 4634,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8220,11 +8220,11 @@
    },
    {
     "name": "viewToolRag",
-    "line": 4632,
+    "line": 4635,
     "depth": 2,
     "async": false,
     "module": "tools",
-    "end": 4666,
+    "end": 4669,
     "size": 35,
     "state": [
      "patterns",
@@ -8240,11 +8240,11 @@
   "downloads": [
    {
     "name": "backupMarkDone",
-    "line": 4299,
+    "line": 4302,
     "depth": 2,
     "async": false,
     "module": "downloads",
-    "end": 4303,
+    "end": 4306,
     "size": 5,
     "state": [],
     "storageKeys": [
@@ -8257,11 +8257,11 @@
    },
    {
     "name": "backupDownload",
-    "line": 4304,
+    "line": 4307,
     "depth": 2,
     "async": false,
     "module": "downloads",
-    "end": 4308,
+    "end": 4311,
     "size": 5,
     "state": [],
     "storageKeys": [],
@@ -8273,11 +8273,11 @@
    },
    {
     "name": "backupShare",
-    "line": 4309,
+    "line": 4312,
     "depth": 2,
     "async": true,
     "module": "downloads",
-    "end": 4318,
+    "end": 4321,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -8288,11 +8288,11 @@
    },
    {
     "name": "restoreBlobsFrom",
-    "line": 4319,
+    "line": 4322,
     "depth": 2,
     "async": true,
     "module": "downloads",
-    "end": 4330,
+    "end": 4333,
     "size": 12,
     "state": [],
     "storageKeys": [],
@@ -8303,11 +8303,11 @@
    },
    {
     "name": "restoreFull",
-    "line": 4331,
+    "line": 4334,
     "depth": 2,
     "async": true,
     "module": "downloads",
-    "end": 4350,
+    "end": 4353,
     "size": 20,
     "state": [
      "boards",
@@ -8348,11 +8348,11 @@
    },
    {
     "name": "restoreParts",
-    "line": 4351,
+    "line": 4354,
     "depth": 2,
     "async": true,
     "module": "downloads",
-    "end": 4376,
+    "end": 4379,
     "size": 26,
     "state": [
      "busy"
@@ -8367,11 +8367,11 @@
    },
    {
     "name": "restoreBackup",
-    "line": 4377,
+    "line": 4380,
     "depth": 2,
     "async": true,
     "module": "downloads",
-    "end": 4439,
+    "end": 4442,
     "size": 63,
     "state": [
      "busy",
@@ -8400,11 +8400,11 @@
   "documentation": [
    {
     "name": "chartTools",
-    "line": 4667,
+    "line": 4670,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4670,
+    "end": 4673,
     "size": 4,
     "state": [
      "chart"
@@ -8415,11 +8415,11 @@
    },
    {
     "name": "chartGrid",
-    "line": 4671,
+    "line": 4674,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4681,
+    "end": 4684,
     "size": 11,
     "state": [
      "chart"
@@ -8430,11 +8430,11 @@
    },
    {
     "name": "chartCell",
-    "line": 4682,
+    "line": 4685,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4685,
+    "end": 4688,
     "size": 4,
     "state": [
      "chart"
@@ -8447,11 +8447,11 @@
    },
    {
     "name": "drawGrid",
-    "line": 4686,
+    "line": 4689,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4700,
+    "end": 4703,
     "size": 15,
     "state": [],
     "storageKeys": [],
@@ -8460,11 +8460,11 @@
    },
    {
     "name": "gridThumb",
-    "line": 4701,
+    "line": 4704,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4707,
+    "end": 4710,
     "size": 7,
     "state": [],
     "storageKeys": [],
@@ -8473,11 +8473,11 @@
    },
    {
     "name": "savedGridsHtml",
-    "line": 4708,
+    "line": 4711,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4721,
+    "end": 4724,
     "size": 14,
     "state": [
      "chart",
@@ -8493,11 +8493,11 @@
    },
    {
     "name": "gridSave",
-    "line": 4722,
+    "line": 4725,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4731,
+    "end": 4734,
     "size": 10,
     "state": [
      "chart",
@@ -8517,11 +8517,11 @@
    },
    {
     "name": "viewToolChart",
-    "line": 4732,
+    "line": 4735,
     "depth": 2,
     "async": false,
     "module": "documentation",
-    "end": 4760,
+    "end": 4763,
     "size": 29,
     "state": [
      "chart"
@@ -8536,11 +8536,11 @@
   "library": [
    {
     "name": "igReset",
-    "line": 4761,
+    "line": 4764,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4766,
+    "end": 4769,
     "size": 6,
     "state": [
      "ig"
@@ -8551,11 +8551,11 @@
    },
    {
     "name": "dlHost",
-    "line": 4767,
+    "line": 4770,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4767,
+    "end": 4770,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8564,11 +8564,11 @@
    },
    {
     "name": "igEndpoint",
-    "line": 4768,
+    "line": 4771,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4773,
+    "end": 4776,
     "size": 6,
     "state": [
      "igCfg"
@@ -8579,11 +8579,11 @@
    },
    {
     "name": "igIsLoopback",
-    "line": 4774,
+    "line": 4777,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4774,
+    "end": 4777,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8592,11 +8592,11 @@
    },
    {
     "name": "igNetworkCheck",
-    "line": 4775,
+    "line": 4778,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4782,
+    "end": 4785,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -8605,11 +8605,11 @@
    },
    {
     "name": "igAbs",
-    "line": 4783,
+    "line": 4786,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4789,
+    "end": 4792,
     "size": 7,
     "state": [],
     "storageKeys": [],
@@ -8618,11 +8618,11 @@
    },
    {
     "name": "igRequest",
-    "line": 4790,
+    "line": 4793,
     "depth": 2,
     "async": true,
     "module": "library",
-    "end": 4825,
+    "end": 4828,
     "size": 36,
     "state": [],
     "storageKeys": [],
@@ -8631,11 +8631,11 @@
    },
    {
     "name": "igHeaders",
-    "line": 4826,
+    "line": 4829,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4826,
+    "end": 4829,
     "size": 1,
     "state": [
      "igCfg"
@@ -8646,11 +8646,11 @@
    },
    {
     "name": "igTest",
-    "line": 4827,
+    "line": 4830,
     "depth": 2,
     "async": true,
     "module": "library",
-    "end": 4839,
+    "end": 4842,
     "size": 13,
     "state": [
      "ig",
@@ -8664,11 +8664,11 @@
    },
    {
     "name": "igErrMsg",
-    "line": 4840,
+    "line": 4843,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4849,
+    "end": 4852,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -8677,11 +8677,11 @@
    },
    {
     "name": "igUseFile",
-    "line": 4850,
+    "line": 4853,
     "depth": 2,
     "async": true,
     "module": "library",
-    "end": 4862,
+    "end": 4865,
     "size": 13,
     "state": [
      "ig"
@@ -8692,11 +8692,11 @@
    },
    {
     "name": "igGo",
-    "line": 4863,
+    "line": 4866,
     "depth": 2,
     "async": true,
     "module": "library",
-    "end": 4879,
+    "end": 4882,
     "size": 17,
     "state": [
      "ig",
@@ -8710,11 +8710,11 @@
    },
    {
     "name": "igFileName",
-    "line": 4880,
+    "line": 4883,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4880,
+    "end": 4883,
     "size": 1,
     "state": [
      "ig"
@@ -8725,11 +8725,11 @@
    },
    {
     "name": "igToDoc",
-    "line": 4881,
+    "line": 4884,
     "depth": 2,
     "async": true,
     "module": "library",
-    "end": 4884,
+    "end": 4887,
     "size": 4,
     "state": [
      "ig"
@@ -8748,11 +8748,11 @@
    },
    {
     "name": "viewToolIg",
-    "line": 4885,
+    "line": 4888,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4892,
+    "end": 4895,
     "size": 8,
     "state": [
      "ig",
@@ -8767,11 +8767,11 @@
    },
    {
     "name": "r3Num",
-    "line": 4893,
+    "line": 4896,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4893,
+    "end": 4896,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8780,11 +8780,11 @@
    },
    {
     "name": "r3Fmt",
-    "line": 4894,
+    "line": 4897,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4894,
+    "end": 4897,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8793,11 +8793,11 @@
    },
    {
     "name": "viewToolR3",
-    "line": 4895,
+    "line": 4898,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4927,
+    "end": 4930,
     "size": 33,
     "state": [
      "r3"
@@ -8810,11 +8810,11 @@
    },
    {
     "name": "toolNoteText",
-    "line": 4928,
+    "line": 4931,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4970,
+    "end": 4973,
     "size": 43,
     "state": [
      "chart",
@@ -8836,11 +8836,11 @@
    },
    {
     "name": "toolNoteHtml",
-    "line": 4971,
+    "line": 4974,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4971,
+    "end": 4974,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -8851,11 +8851,11 @@
    },
    {
     "name": "toolNoteRaw",
-    "line": 4972,
+    "line": 4975,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4986,
+    "end": 4989,
     "size": 15,
     "state": [
      "pdfToolReturn",
@@ -8873,11 +8873,11 @@
    },
    {
     "name": "kcState",
-    "line": 4987,
+    "line": 4990,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4987,
+    "end": 4990,
     "size": 1,
     "state": [
      "kc"
@@ -8888,11 +8888,11 @@
    },
    {
     "name": "kcFmtNum",
-    "line": 4988,
+    "line": 4991,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 4993,
+    "end": 4996,
     "size": 6,
     "state": [],
     "storageKeys": [],
@@ -8901,11 +8901,11 @@
    },
    {
     "name": "kcShow",
-    "line": 4994,
+    "line": 4997,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 5003,
+    "end": 5006,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -8914,11 +8914,11 @@
    },
    {
     "name": "kcEval",
-    "line": 5004,
+    "line": 5007,
     "depth": 2,
     "async": false,
     "module": "library",
-    "end": 5044,
+    "end": 5047,
     "size": 41,
     "state": [],
     "storageKeys": [],
@@ -8929,11 +8929,11 @@
   "settings": [
    {
     "name": "kcCalc",
-    "line": 5045,
+    "line": 5048,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5055,
+    "end": 5058,
     "size": 11,
     "state": [],
     "storageKeys": [],
@@ -8944,11 +8944,11 @@
    },
    {
     "name": "kcDisplay",
-    "line": 5056,
+    "line": 5059,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5063,
+    "end": 5066,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -8961,11 +8961,11 @@
    },
    {
     "name": "kcRefresh",
-    "line": 5064,
+    "line": 5067,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5069,
+    "end": 5072,
     "size": 6,
     "state": [],
     "storageKeys": [],
@@ -8974,11 +8974,11 @@
    },
    {
     "name": "kcKey",
-    "line": 5070,
+    "line": 5073,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5113,
+    "end": 5116,
     "size": 44,
     "state": [],
     "storageKeys": [],
@@ -8991,12 +8991,12 @@
    },
    {
     "name": "viewToolCalc",
-    "line": 5114,
+    "line": 5117,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5137,
-    "size": 24,
+    "end": 5142,
+    "size": 26,
     "state": [
      "toolSub"
     ],
@@ -9007,12 +9007,25 @@
     ]
    },
    {
-    "name": "viewTools",
-    "line": 5138,
+    "name": "toolSteppers",
+    "line": 5143,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5138,
+    "end": 5150,
+    "size": 8,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": []
+   },
+   {
+    "name": "viewTools",
+    "line": 5151,
+    "depth": 2,
+    "async": false,
+    "module": "settings",
+    "end": 5151,
     "size": 1,
     "state": [
      "toolSub"
@@ -9025,12 +9038,12 @@
    },
    {
     "name": "viewToolsRaw",
-    "line": 5139,
+    "line": 5152,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5156,
-    "size": 18,
+    "end": 5170,
+    "size": 19,
     "state": [
      "pwHash",
      "toolQ",
@@ -9055,11 +9068,11 @@
    },
    {
     "name": "docHost",
-    "line": 5157,
+    "line": 5171,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5157,
+    "end": 5171,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9068,11 +9081,11 @@
    },
    {
     "name": "viewDocs",
-    "line": 5158,
+    "line": 5172,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5158,
+    "end": 5172,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9083,11 +9096,11 @@
    },
    {
     "name": "viewDocsRaw",
-    "line": 5159,
+    "line": 5173,
     "depth": 2,
     "async": false,
     "module": "settings",
-    "end": 5229,
+    "end": 5243,
     "size": 71,
     "state": [
      "docCat",
@@ -9112,11 +9125,11 @@
   "patterns:views": [
    {
     "name": "findHtml",
-    "line": 5230,
+    "line": 5244,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5253,
+    "end": 5267,
     "size": 24,
     "state": [
      "boards",
@@ -9135,11 +9148,11 @@
    },
    {
     "name": "dzp",
-    "line": 5254,
+    "line": 5268,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5254,
+    "end": 5268,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9150,11 +9163,11 @@
    },
    {
     "name": "viewFav",
-    "line": 5255,
+    "line": 5269,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5255,
+    "end": 5269,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9163,11 +9176,11 @@
    },
    {
     "name": "viewFavRaw",
-    "line": 5256,
+    "line": 5270,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5269,
+    "end": 5283,
     "size": 14,
     "state": [
      "patterns"
@@ -9181,11 +9194,11 @@
    },
    {
     "name": "viewFind",
-    "line": 5270,
+    "line": 5284,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5270,
+    "end": 5284,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9194,11 +9207,11 @@
    },
    {
     "name": "viewFindRaw",
-    "line": 5271,
+    "line": 5285,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5275,
+    "end": 5289,
     "size": 5,
     "state": [
      "fq"
@@ -9212,11 +9225,11 @@
    },
    {
     "name": "libHost",
-    "line": 5276,
+    "line": 5290,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5276,
+    "end": 5290,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9225,11 +9238,11 @@
    },
    {
     "name": "ideaTags",
-    "line": 5277,
+    "line": 5291,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5282,
+    "end": 5296,
     "size": 6,
     "state": [
      "ideas"
@@ -9240,11 +9253,11 @@
    },
    {
     "name": "pinBoardIds",
-    "line": 5283,
+    "line": 5297,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5283,
+    "end": 5297,
     "size": 1,
     "state": [
      "boards"
@@ -9255,11 +9268,11 @@
    },
    {
     "name": "pinHtml",
-    "line": 5284,
+    "line": 5298,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5284,
+    "end": 5298,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9270,11 +9283,11 @@
    },
    {
     "name": "pinHtmlRaw",
-    "line": 5285,
+    "line": 5299,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5304,
+    "end": 5318,
     "size": 20,
     "state": [
      "boards",
@@ -9290,11 +9303,11 @@
    },
    {
     "name": "pinsShown",
-    "line": 5305,
+    "line": 5319,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5315,
+    "end": 5329,
     "size": 11,
     "state": [
      "boards",
@@ -9308,11 +9321,11 @@
    },
    {
     "name": "pinSelBar",
-    "line": 5316,
+    "line": 5330,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5316,
+    "end": 5330,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9323,11 +9336,11 @@
    },
    {
     "name": "pinSelBarRaw",
-    "line": 5317,
+    "line": 5331,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5330,
+    "end": 5344,
     "size": 14,
     "state": [
      "boards",
@@ -9347,11 +9360,11 @@
    },
    {
     "name": "pinBulk",
-    "line": 5331,
+    "line": 5345,
     "depth": 2,
     "async": true,
     "module": "patterns:views",
-    "end": 5373,
+    "end": 5387,
     "size": 43,
     "state": [
      "boards",
@@ -9376,11 +9389,11 @@
    },
    {
     "name": "lbApply",
-    "line": 5374,
+    "line": 5388,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5378,
+    "end": 5392,
     "size": 5,
     "state": [],
     "storageKeys": [],
@@ -9389,11 +9402,11 @@
    },
    {
     "name": "lbClamp",
-    "line": 5379,
+    "line": 5393,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5384,
+    "end": 5398,
     "size": 6,
     "state": [],
     "storageKeys": [],
@@ -9402,11 +9415,11 @@
    },
    {
     "name": "lbReset",
-    "line": 5385,
+    "line": 5399,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5385,
+    "end": 5399,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9415,11 +9428,11 @@
    },
    {
     "name": "lbShow",
-    "line": 5386,
+    "line": 5400,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5401,
+    "end": 5415,
     "size": 16,
     "state": [],
     "storageKeys": [],
@@ -9431,11 +9444,11 @@
    },
    {
     "name": "lbOpen",
-    "line": 5402,
+    "line": 5416,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5409,
+    "end": 5423,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -9444,11 +9457,11 @@
    },
    {
     "name": "lbStep",
-    "line": 5410,
+    "line": 5424,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5410,
+    "end": 5424,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9457,11 +9470,11 @@
    },
    {
     "name": "lbClose",
-    "line": 5411,
+    "line": 5425,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5498,
+    "end": 5512,
     "size": 88,
     "state": [],
     "storageKeys": [],
@@ -9470,11 +9483,11 @@
    },
    {
     "name": "viewIdeas",
-    "line": 5499,
+    "line": 5513,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5499,
+    "end": 5513,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9485,11 +9498,11 @@
    },
    {
     "name": "viewIdeasRaw",
-    "line": 5500,
+    "line": 5514,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5536,
+    "end": 5550,
     "size": 37,
     "state": [
      "boards",
@@ -9509,11 +9522,11 @@
    },
    {
     "name": "themePanel",
-    "line": 5537,
+    "line": 5551,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5540,
+    "end": 5554,
     "size": 4,
     "state": [
      "themeId"
@@ -9524,11 +9537,11 @@
    },
    {
     "name": "a11yPanel",
-    "line": 5541,
+    "line": 5555,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5547,
+    "end": 5561,
     "size": 7,
     "state": [
      "a11y"
@@ -9539,11 +9552,11 @@
    },
    {
     "name": "viewSettings",
-    "line": 5548,
+    "line": 5562,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5548,
+    "end": 5562,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -9554,11 +9567,11 @@
    },
    {
     "name": "viewSettingsRaw",
-    "line": 5549,
+    "line": 5563,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5660,
+    "end": 5674,
     "size": 112,
     "state": [
      "ai",
@@ -9584,11 +9597,11 @@
    },
    {
     "name": "storText",
-    "line": 5661,
+    "line": 5675,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5667,
+    "end": 5681,
     "size": 7,
     "state": [
      "stor"
@@ -9599,11 +9612,11 @@
    },
    {
     "name": "checkStorage",
-    "line": 5668,
+    "line": 5682,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5674,
+    "end": 5688,
     "size": 7,
     "state": [
      "stor",
@@ -9617,11 +9630,11 @@
    },
    {
     "name": "statusChip",
-    "line": 5675,
+    "line": 5689,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5679,
+    "end": 5693,
     "size": 5,
     "state": [],
     "storageKeys": [],
@@ -9632,11 +9645,11 @@
    },
    {
     "name": "blissWindow",
-    "line": 5680,
+    "line": 5694,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5691,
+    "end": 5705,
     "size": 12,
     "state": [
      "curProj",
@@ -9655,11 +9668,11 @@
    },
    {
     "name": "blissIco",
-    "line": 5692,
+    "line": 5706,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5693,
+    "end": 5707,
     "size": 2,
     "state": [
      "themeId"
@@ -9670,11 +9683,11 @@
    },
    {
     "name": "blissOn",
-    "line": 5694,
+    "line": 5708,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5694,
+    "end": 5708,
     "size": 1,
     "state": [
      "tab"
@@ -9685,12 +9698,12 @@
    },
    {
     "name": "blissTopbar",
-    "line": 5695,
+    "line": 5709,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5707,
-    "size": 13,
+    "end": 5722,
+    "size": 14,
     "state": [
      "fq",
      "tab"
@@ -9703,11 +9716,11 @@
    },
    {
     "name": "blissBottomNav",
-    "line": 5708,
+    "line": 5723,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5713,
+    "end": 5728,
     "size": 6,
     "state": [],
     "storageKeys": [],
@@ -9716,11 +9729,11 @@
    },
    {
     "name": "blissViewerInit",
-    "line": 5714,
+    "line": 5729,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5737,
+    "end": 5752,
     "size": 24,
     "state": [],
     "storageKeys": [],
@@ -9729,11 +9742,11 @@
    },
    {
     "name": "tabbar",
-    "line": 5738,
+    "line": 5753,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5741,
+    "end": 5756,
     "size": 4,
     "state": [],
     "storageKeys": [],
@@ -9742,11 +9755,11 @@
    },
    {
     "name": "coverImgHtml",
-    "line": 5742,
+    "line": 5757,
     "depth": 2,
     "async": false,
     "module": "patterns:views",
-    "end": 5749,
+    "end": 5764,
     "size": 8,
     "state": [],
     "storageKeys": [],
@@ -9755,32 +9768,37 @@
      "getBlobUrl",
      "esc"
     ]
-   },
+   }
+  ],
+  "engine:event-handlers": [
    {
     "name": "cardHtml",
-    "line": 5750,
+    "line": 5765,
     "depth": 2,
     "async": false,
-    "module": "patterns:views",
-    "end": 5782,
+    "module": "engine:event-handlers",
+    "end": 5797,
     "size": 33,
     "state": [],
     "storageKeys": [],
     "writesIdb": false,
     "crossModuleCalls": [
+     "completeness",
      "projectsOf",
-     "esc"
+     "esc",
+     "coverImgHtml",
+     "gkey",
+     "normAuthor",
+     "statusChip"
     ]
-   }
-  ],
-  "engine:event-handlers": [
+   },
    {
     "name": "isFavA",
-    "line": 5783,
+    "line": 5798,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5783,
+    "end": 5798,
     "size": 1,
     "state": [
      "favAuthors"
@@ -9791,11 +9809,11 @@
    },
    {
     "name": "favFirst",
-    "line": 5784,
+    "line": 5799,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5789,
+    "end": 5804,
     "size": 6,
     "state": [
      "favAuthors"
@@ -9809,11 +9827,11 @@
    },
    {
     "name": "groupsOf",
-    "line": 5790,
+    "line": 5805,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5826,
+    "end": 5841,
     "size": 37,
     "state": [
      "fDiff",
@@ -9831,11 +9849,11 @@
    },
    {
     "name": "groupCollapseId",
-    "line": 5827,
+    "line": 5842,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5830,
+    "end": 5845,
     "size": 4,
     "state": [
      "group"
@@ -9846,11 +9864,11 @@
    },
    {
     "name": "isGroupCollapsed",
-    "line": 5831,
+    "line": 5846,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5835,
+    "end": 5850,
     "size": 5,
     "state": [
      "collapsedGroups"
@@ -9861,11 +9879,11 @@
    },
    {
     "name": "groupHead",
-    "line": 5836,
+    "line": 5851,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5875,
+    "end": 5890,
     "size": 40,
     "state": [
      "group",
@@ -9882,11 +9900,11 @@
    },
    {
     "name": "filteredPatterns",
-    "line": 5876,
+    "line": 5891,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5886,
+    "end": 5901,
     "size": 11,
     "state": [
      "fDiff",
@@ -9903,11 +9921,11 @@
    },
    {
     "name": "listHtml",
-    "line": 5887,
+    "line": 5902,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5922,
+    "end": 5937,
     "size": 36,
     "state": [
      "fOpen",
@@ -9924,11 +9942,11 @@
    },
    {
     "name": "folderToolsBliss",
-    "line": 5923,
+    "line": 5938,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5927,
+    "end": 5942,
     "size": 5,
     "state": [],
     "storageKeys": [],
@@ -9937,11 +9955,11 @@
    },
    {
     "name": "backupBanner",
-    "line": 5928,
+    "line": 5943,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5939,
+    "end": 5954,
     "size": 12,
     "state": [
      "bkHide",
@@ -9959,11 +9977,11 @@
    },
    {
     "name": "foldersSectionHtml",
-    "line": 5940,
+    "line": 5955,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5946,
+    "end": 5961,
     "size": 7,
     "state": [
      "folders",
@@ -9979,11 +9997,11 @@
    },
    {
     "name": "resumeCardHtml",
-    "line": 5947,
+    "line": 5962,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5954,
+    "end": 5969,
     "size": 8,
     "state": [
      "projects"
@@ -9999,11 +10017,11 @@
    },
    {
     "name": "viewLib",
-    "line": 5955,
+    "line": 5970,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5985,
+    "end": 6000,
     "size": 31,
     "state": [
      "fStatus",
@@ -10024,11 +10042,11 @@
    },
    {
     "name": "importProgressHtml",
-    "line": 5986,
+    "line": 6001,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5990,
+    "end": 6005,
     "size": 5,
     "state": [
      "importRows",
@@ -10042,11 +10060,11 @@
    },
    {
     "name": "safetyControlsHtml",
-    "line": 5991,
+    "line": 6006,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5993,
+    "end": 6008,
     "size": 3,
     "state": [],
     "storageKeys": [],
@@ -10055,11 +10073,11 @@
    },
    {
     "name": "viewAdd",
-    "line": 5994,
+    "line": 6009,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 5994,
+    "end": 6009,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -10070,11 +10088,11 @@
    },
    {
     "name": "viewAddRaw",
-    "line": 5995,
+    "line": 6010,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6018,
+    "end": 6033,
     "size": 24,
     "state": [
      "log",
@@ -10090,11 +10108,11 @@
    },
    {
     "name": "fieldHtml",
-    "line": 6019,
+    "line": 6034,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6035,
+    "end": 6050,
     "size": 17,
     "state": [],
     "storageKeys": [],
@@ -10106,11 +10124,11 @@
    },
    {
     "name": "gridHtml",
-    "line": 6036,
+    "line": 6051,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6060,
+    "end": 6075,
     "size": 25,
     "state": [
      "activeSize",
@@ -10124,11 +10142,11 @@
    },
    {
     "name": "optGridHtml",
-    "line": 6061,
+    "line": 6076,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6072,
+    "end": 6087,
     "size": 12,
     "state": [],
     "storageKeys": [],
@@ -10139,11 +10157,11 @@
    },
    {
     "name": "optsHtml",
-    "line": 6073,
+    "line": 6088,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6094,
+    "end": 6109,
     "size": 22,
     "state": [
      "open"
@@ -10157,11 +10175,11 @@
    },
    {
     "name": "renderReadSection",
-    "line": 6095,
+    "line": 6110,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6118,
+    "end": 6133,
     "size": 24,
     "state": [
      "open"
@@ -10175,11 +10193,11 @@
    },
    {
     "name": "tabFiche",
-    "line": 6119,
+    "line": 6134,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6169,
+    "end": 6184,
     "size": 51,
     "state": [
      "editMode",
@@ -10195,11 +10213,11 @@
    },
    {
     "name": "tabTexte",
-    "line": 6170,
+    "line": 6185,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6186,
+    "end": 6201,
     "size": 17,
     "state": [
      "opts",
@@ -10214,11 +10232,11 @@
    },
    {
     "name": "tabPhotos",
-    "line": 6187,
+    "line": 6202,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6206,
+    "end": 6221,
     "size": 20,
     "state": [],
     "storageKeys": [],
@@ -10230,11 +10248,11 @@
    },
    {
     "name": "tabChecks",
-    "line": 6207,
+    "line": 6222,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6220,
+    "end": 6235,
     "size": 14,
     "state": [
      "delAsk"
@@ -10249,11 +10267,11 @@
    },
    {
     "name": "docsBlockHtml",
-    "line": 6221,
+    "line": 6236,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6230,
+    "end": 6245,
     "size": 10,
     "state": [],
     "storageKeys": [],
@@ -10265,11 +10283,11 @@
    },
    {
     "name": "tabPdf",
-    "line": 6231,
+    "line": 6246,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6241,
+    "end": 6256,
     "size": 11,
     "state": [],
     "storageKeys": [],
@@ -10281,11 +10299,11 @@
    },
    {
     "name": "viewDet",
-    "line": 6242,
+    "line": 6257,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6242,
+    "end": 6257,
     "size": 1,
     "state": [],
     "storageKeys": [],
@@ -10296,11 +10314,11 @@
    },
    {
     "name": "viewDetRaw",
-    "line": 6243,
+    "line": 6258,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6294,
+    "end": 6309,
     "size": 52,
     "state": [
      "editMode",
@@ -10321,11 +10339,11 @@
    },
    {
     "name": "render",
-    "line": 6295,
+    "line": 6310,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 6342,
+    "end": 6357,
     "size": 48,
     "state": [
      "busy",
@@ -10367,12 +10385,12 @@
    },
    {
     "name": "refreshMeta",
-    "line": 6343,
+    "line": 6358,
     "depth": 2,
     "async": false,
     "module": "engine:event-handlers",
-    "end": 7423,
-    "size": 1081,
+    "end": 7449,
+    "size": 1092,
     "state": [
      "a11y",
      "activeSize",
@@ -10724,11 +10742,11 @@
   "legacy:bridge": [
    {
     "name": "restoreAuxiliary",
-    "line": 7424,
+    "line": 7450,
     "depth": 2,
     "async": true,
     "module": "legacy:bridge",
-    "end": 7434,
+    "end": 7460,
     "size": 11,
     "state": [
      "importRunning",
@@ -10747,11 +10765,11 @@
    },
    {
     "name": "legacyClone",
-    "line": 7435,
+    "line": 7461,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 7437,
+    "end": 7463,
     "size": 3,
     "state": [],
     "storageKeys": [],
@@ -10760,11 +10778,11 @@
    },
    {
     "name": "getLegacyStateSnapshot",
-    "line": 7438,
+    "line": 7464,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 7482,
+    "end": 7508,
     "size": 45,
     "state": [
      "boards",
@@ -10790,11 +10808,11 @@
    },
    {
     "name": "restoreFromMirror",
-    "line": 7483,
+    "line": 7509,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 7536,
+    "end": 7562,
     "size": 54,
     "state": [
      "folders",
@@ -10829,1400 +10847,1407 @@
  "clickActions": [
   {
    "action": "dlgYes",
-   "line": 6780,
+   "line": 6795,
    "via": "dlgSubmit",
    "module": "dialogs",
    "by": "nom"
   },
   {
    "action": "dlgNo",
-   "line": 6781,
+   "line": 6796,
    "via": "dlgClose",
    "module": "dialogs",
    "by": "nom"
   },
   {
    "action": "tab",
-   "line": 6782,
+   "line": 6797,
    "via": null,
    "module": "navigation/engine",
    "by": "nom"
   },
   {
+   "action": "stepNum",
+   "line": 6802,
+   "via": null,
+   "module": "tools",
+   "by": "nom"
+  },
+  {
    "action": "toolSub",
-   "line": 6787,
+   "line": 6813,
    "via": "setKeep",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "kcKey",
-   "line": 6788,
+   "line": 6814,
    "via": "kcKey",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "igGo",
-   "line": 6789,
+   "line": 6815,
    "via": "igGo",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igNew",
-   "line": 6790,
+   "line": 6816,
    "via": "igReset",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igDevice",
-   "line": 6791,
+   "line": 6817,
    "via": null,
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igDoc",
-   "line": 6800,
+   "line": 6826,
    "via": "igToDoc",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igPick",
-   "line": 6801,
+   "line": 6827,
    "via": "render",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "gridSave",
-   "line": 6802,
+   "line": 6828,
    "via": "gridSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridSaveNew",
-   "line": 6803,
+   "line": 6829,
    "via": "gridSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridNew",
-   "line": 6804,
+   "line": 6830,
    "via": "toolsSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridOpen",
-   "line": 6805,
+   "line": 6831,
    "via": null,
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridDel",
-   "line": 6809,
+   "line": 6835,
    "via": "removeGridSoft",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridPng",
-   "line": 6810,
+   "line": 6836,
    "via": null,
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "goPj",
-   "line": 6814,
+   "line": 6840,
    "via": "pjSettingSave",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjStage",
-   "line": 6815,
+   "line": 6841,
    "via": "pjSettingSave",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmToggle",
-   "line": 6816,
+   "line": 6842,
    "via": "tmToggle",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmReset",
-   "line": 6817,
+   "line": 6843,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmLog",
-   "line": 6818,
+   "line": 6844,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandBack",
-   "line": 6822,
+   "line": 6848,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "rate",
-   "line": 6829,
+   "line": 6855,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandReasonsToggle",
-   "line": 6839,
+   "line": 6865,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "colorOpen",
-   "line": 6840,
+   "line": 6866,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "colorSet",
-   "line": 6849,
+   "line": 6875,
    "via": "colorSet",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoFromIdeas",
-   "line": 6850,
+   "line": 6876,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoPickDone",
-   "line": 6854,
+   "line": 6880,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoPickCancel",
-   "line": 6854,
+   "line": 6880,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoPickDone",
-   "line": 6856,
+   "line": 6882,
    "via": "inspoAddIdeas",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoPickDone",
-   "line": 6860,
+   "line": 6886,
    "via": "toast",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoDel",
-   "line": 6862,
+   "line": 6888,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "ideaBoard",
-   "line": 6871,
+   "line": 6897,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinMore",
-   "line": 6872,
+   "line": 6898,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinSelMode",
-   "line": 6873,
+   "line": 6899,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinPick",
-   "line": 6874,
+   "line": 6900,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinPickAll",
-   "line": 6875,
+   "line": 6901,
    "via": "pinsShown",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinPickNone",
-   "line": 6876,
+   "line": 6902,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "pinBulk",
-   "line": 6877,
+   "line": 6903,
    "via": "pinBulk",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "igTest",
-   "line": 6878,
+   "line": 6904,
    "via": "igTest",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "pinBoards",
-   "line": 6879,
+   "line": 6905,
    "via": "render",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "boardNew",
-   "line": 6880,
+   "line": 6906,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "boardRen",
-   "line": 6884,
+   "line": 6910,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "boardDel",
-   "line": 6888,
+   "line": 6914,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "newPj",
-   "line": 6897,
+   "line": 6923,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "newProjFor",
-   "line": 6902,
+   "line": 6928,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "openPj",
-   "line": 6906,
+   "line": 6932,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCInc",
-   "line": 6907,
+   "line": 6933,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCDel",
-   "line": 6908,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjCAdd",
-   "line": 6909,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjExtra",
-   "line": 6910,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjFinTog",
-   "line": 6911,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjFin",
-   "line": 6912,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRateTog",
-   "line": 6913,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjTag",
-   "line": 6914,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjCoverTog",
-   "line": 6915,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjFold",
-   "line": 6916,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjTabSet",
-   "line": 6917,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjSize",
-   "line": 6918,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRedo",
-   "line": 6919,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRank",
-   "line": 6920,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjMove",
-   "line": 6921,
-   "via": "pjMove",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjQuick",
-   "line": 6922,
-   "via": "rowsApply",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjStep",
-   "line": 6923,
-   "via": "setPjStage",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "undoPj",
-   "line": 6924,
-   "via": "setPjStage",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRows",
-   "line": 6925,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjGoal",
    "line": 6934,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "pjXSet",
+   "action": "pjCAdd",
    "line": 6935,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "pjGoalDrop",
+   "action": "pjExtra",
    "line": 6936,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "devAge",
+   "action": "pjFinTog",
    "line": 6937,
-   "via": null,
+   "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "devReset",
-   "line": 6937,
-   "via": null,
+   "action": "pjFin",
+   "line": 6938,
+   "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "devReset",
+   "action": "pjRateTog",
+   "line": 6939,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjTag",
+   "line": 6940,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjCoverTog",
    "line": 6941,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjFold",
+   "line": 6942,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjTabSet",
+   "line": 6943,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjSize",
+   "line": 6944,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRedo",
+   "line": 6945,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRank",
+   "line": 6946,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjMove",
+   "line": 6947,
+   "via": "pjMove",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjQuick",
+   "line": 6948,
+   "via": "rowsApply",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjStep",
+   "line": 6949,
+   "via": "setPjStage",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "undoPj",
+   "line": 6950,
+   "via": "setPjStage",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRows",
+   "line": 6951,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjGoal",
+   "line": 6960,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjXSet",
+   "line": 6961,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjGoalDrop",
+   "line": 6962,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "devAge",
+   "line": 6963,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "devReset",
+   "line": 6963,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "devReset",
+   "line": 6967,
    "via": "pjDevReset",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandOpen",
-   "line": 6949,
+   "line": 6975,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandClose",
-   "line": 6953,
+   "line": 6979,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandAck",
-   "line": 6954,
+   "line": 6980,
    "via": "pjAckIsland",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjEditEntry",
-   "line": 6955,
+   "line": 6981,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjEditCancel",
-   "line": 6956,
+   "line": 6982,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjEditSave",
-   "line": 6957,
+   "line": 6983,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "yarnInc",
-   "line": 6970,
+   "line": 6996,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "yarnAdd",
-   "line": 6980,
+   "line": 7006,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "yarnDel",
-   "line": 6988,
+   "line": 7014,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "plannedColorAdd",
-   "line": 7001,
+   "line": 7027,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "plannedColorDel",
-   "line": 7005,
+   "line": 7031,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "pjAddNote",
-   "line": 7009,
+   "line": 7035,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjAudRedo",
-   "line": 7013,
+   "line": 7039,
    "via": "pjAudClear",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjAudDel",
-   "line": 7013,
+   "line": 7039,
    "via": "pjAudClear",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntry",
-   "line": 7014,
+   "line": 7040,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntryNo",
-   "line": 7015,
+   "line": 7041,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntryYes",
-   "line": 7016,
+   "line": 7042,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCar",
-   "line": 7021,
+   "line": 7047,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjPhotoDel",
-   "line": 7025,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjCoverDel",
-   "line": 7032,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "patPickOpen",
-   "line": 7033,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "patPickSet",
-   "line": 7041,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "coverPick",
-   "line": 7042,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "pjDel",
-   "line": 7049,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjDelNo",
-   "line": 7050,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjDelYes",
    "line": 7051,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
+   "action": "pjCoverDel",
+   "line": 7058,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "patPickOpen",
+   "line": 7059,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "patPickSet",
+   "line": 7067,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "coverPick",
+   "line": 7068,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "pjDel",
+   "line": 7075,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjDelNo",
+   "line": 7076,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjDelYes",
+   "line": 7077,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
    "action": "lightbox",
-   "line": 7065,
+   "line": 7091,
    "via": "lbOpen",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbClose",
-   "line": 7066,
+   "line": 7092,
    "via": "lbClose",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbPrev",
-   "line": 7067,
+   "line": 7093,
    "via": "lbStep",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbNext",
-   "line": 7068,
+   "line": 7094,
    "via": "lbStep",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "rgRun",
-   "line": 7069,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "ctool",
-   "line": 7074,
-   "via": "toolsSave",
-   "module": "tools",
-   "by": "nom"
-  },
-  {
-   "action": "cell",
-   "line": 7075,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "cclear",
-   "line": 7081,
-   "via": "toolsSave",
-   "module": "tools",
-   "by": "nom"
-  },
-  {
-   "action": "toggleGrp",
-   "line": 7082,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "collapseAll",
-   "line": 7091,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "expandAll",
    "line": 7095,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
+   "action": "ctool",
+   "line": 7100,
+   "via": "toolsSave",
+   "module": "tools",
+   "by": "nom"
+  },
+  {
+   "action": "cell",
+   "line": 7101,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "cclear",
+   "line": 7107,
+   "via": "toolsSave",
+   "module": "tools",
+   "by": "nom"
+  },
+  {
+   "action": "toggleGrp",
+   "line": 7108,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "collapseAll",
+   "line": 7117,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "expandAll",
+   "line": 7121,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
    "action": "testAi",
-   "line": 7099,
+   "line": 7125,
    "via": "testProviderKey",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "dreamPal",
-   "line": 7100,
+   "line": 7126,
    "via": "stDreamPalette",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "setAccent",
-   "line": 7101,
+   "line": 7127,
    "via": "stAccent",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "resetColors",
-   "line": 7102,
+   "line": 7128,
    "via": "stResetColors",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "clearWallpaper",
-   "line": 7103,
+   "line": 7129,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "setPw",
-   "line": 7107,
+   "line": 7133,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "removePw",
-   "line": 7118,
+   "line": 7144,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "lockNow",
-   "line": 7121,
+   "line": 7147,
    "via": null,
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "copySr",
-   "line": 7124,
+   "line": 7150,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "docFind",
-   "line": 7149,
+   "line": 7175,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "folderOpen",
-   "line": 7150,
+   "line": 7176,
    "via": "patSetGroup",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "folderBack",
-   "line": 7151,
+   "line": 7177,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "themePick",
-   "line": 7152,
+   "line": 7178,
    "via": "setKeep",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "a11ySize",
-   "line": 7153,
+   "line": 7179,
    "via": "setKeep",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "a11yTog",
-   "line": 7154,
+   "line": 7180,
    "via": "setKeep",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "secAll",
-   "line": 7155,
+   "line": 7181,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "docCat",
-   "line": 7156,
+   "line": 7182,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docSearch",
-   "line": 7157,
+   "line": 7183,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docToggleEditor",
-   "line": 7162,
+   "line": 7188,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docSave",
-   "line": 7163,
+   "line": 7189,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docDel",
-   "line": 7172,
+   "line": 7198,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "ideaAdd",
-   "line": 7177,
+   "line": 7203,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "ideaDel",
-   "line": 7185,
+   "line": 7211,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "fStatus",
-   "line": 7190,
+   "line": 7216,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "fStage",
-   "line": 7191,
+   "line": 7217,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "stage",
-   "line": 7192,
+   "line": 7218,
    "via": "setStage",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "undoDel",
-   "line": 7193,
+   "line": 7219,
    "via": "undoPend",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "undoStage",
-   "line": 7194,
+   "line": 7220,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "resultPhoto",
-   "line": 7198,
+   "line": 7224,
    "via": "openP",
    "module": "tools",
    "by": "appel"
   },
   {
    "action": "fileAuthor",
-   "line": 7199,
+   "line": 7225,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "bkHide",
-   "line": 7203,
-   "via": "render",
-   "module": "engine",
-   "by": "appel"
-  },
-  {
-   "action": "fullBackup",
-   "line": 7204,
-   "via": "fullBackup",
-   "module": "settings",
-   "by": "nom"
-  },
-  {
-   "action": "dupBoth",
-   "line": 7205,
-   "via": "renderDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupNo",
-   "line": 7206,
-   "via": "renderDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupBack",
-   "line": 7207,
-   "via": "renderDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupAllBoth",
-   "line": 7208,
-   "via": "closeDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupAllNew",
-   "line": 7209,
-   "via": "closeDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupAllOld",
-   "line": 7210,
-   "via": "closeDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupKeepOld",
-   "line": 7211,
-   "via": "closeDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupKeepNew",
-   "line": 7212,
-   "via": "closeDupe",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "dupOk",
-   "line": 7213,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "fDiff",
-   "line": 7222,
-   "via": "render",
-   "module": "engine",
-   "by": "appel"
-  },
-  {
-   "action": "resetFilters",
-   "line": 7223,
-   "via": "render",
-   "module": "engine",
-   "by": "appel"
-  },
-  {
-   "action": "open",
-   "line": 7224,
-   "via": "openP",
-   "module": "navigation/engine",
-   "by": "nom"
-  },
-  {
-   "action": "back",
-   "line": 7225,
-   "via": "persist",
-   "module": "navigation/engine",
-   "by": "nom"
-  },
-  {
-   "action": "sub",
-   "line": 7226,
-   "via": "render",
-   "module": "pdf-reader",
-   "by": "nom"
-  },
-  {
-   "action": "toggleEdit",
-   "line": 7227,
-   "via": "render",
-   "module": "engine",
-   "by": "appel"
-  },
-  {
-   "action": "setActiveSize",
-   "line": 7228,
-   "via": "render",
-   "module": "engine",
-   "by": "appel"
-  },
-  {
-   "action": "tv",
    "line": 7229,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
-   "action": "chip",
+   "action": "fullBackup",
    "line": 7230,
+   "via": "fullBackup",
+   "module": "settings",
+   "by": "nom"
+  },
+  {
+   "action": "dupBoth",
+   "line": 7231,
+   "via": "renderDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupNo",
+   "line": 7232,
+   "via": "renderDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupBack",
+   "line": 7233,
+   "via": "renderDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupAllBoth",
+   "line": 7234,
+   "via": "closeDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupAllNew",
+   "line": 7235,
+   "via": "closeDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupAllOld",
+   "line": 7236,
+   "via": "closeDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupKeepOld",
+   "line": 7237,
+   "via": "closeDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupKeepNew",
+   "line": 7238,
+   "via": "closeDupe",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "dupOk",
+   "line": 7239,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "fDiff",
+   "line": 7248,
+   "via": "render",
+   "module": "engine",
+   "by": "appel"
+  },
+  {
+   "action": "resetFilters",
+   "line": 7249,
+   "via": "render",
+   "module": "engine",
+   "by": "appel"
+  },
+  {
+   "action": "open",
+   "line": 7250,
+   "via": "openP",
+   "module": "navigation/engine",
+   "by": "nom"
+  },
+  {
+   "action": "back",
+   "line": 7251,
+   "via": "persist",
+   "module": "navigation/engine",
+   "by": "nom"
+  },
+  {
+   "action": "sub",
+   "line": 7252,
+   "via": "render",
+   "module": "pdf-reader",
+   "by": "nom"
+  },
+  {
+   "action": "toggleEdit",
+   "line": 7253,
+   "via": "render",
+   "module": "engine",
+   "by": "appel"
+  },
+  {
+   "action": "setActiveSize",
+   "line": 7254,
+   "via": "render",
+   "module": "engine",
+   "by": "appel"
+  },
+  {
+   "action": "tv",
+   "line": 7255,
+   "via": "render",
+   "module": "engine",
+   "by": "appel"
+  },
+  {
+   "action": "chip",
+   "line": 7256,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "paste",
-   "line": 7240,
+   "line": 7266,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "favAuth",
-   "line": 7248,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "tnSave",
-   "line": 7251,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "favPat",
-   "line": 7265,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "grp",
-   "line": 7273,
-   "via": "patSetGroup",
-   "module": "navigation/engine",
-   "by": "nom"
-  },
-  {
-   "action": "addF",
    "line": 7274,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
+   "action": "tnSave",
+   "line": 7277,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "favPat",
+   "line": 7291,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "grp",
+   "line": 7299,
+   "via": "patSetGroup",
+   "module": "navigation/engine",
+   "by": "nom"
+  },
+  {
+   "action": "addF",
+   "line": 7300,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
    "action": "renF",
-   "line": 7278,
+   "line": 7304,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "renCancel",
-   "line": 7279,
+   "line": 7305,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "renSave",
-   "line": 7280,
+   "line": 7306,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "delF",
-   "line": 7285,
+   "line": 7311,
    "via": "removeFolderSoft",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "autoAuthor",
-   "line": 7286,
+   "line": 7312,
    "via": "autoFileAll",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "autoGarment",
-   "line": 7287,
+   "line": 7313,
    "via": "autoFileAll",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "viewPdf",
-   "line": 7288,
+   "line": 7314,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "viewDoc",
-   "line": 7295,
+   "line": 7321,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "docRen",
-   "line": 7299,
+   "line": 7325,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docDel",
-   "line": 7303,
+   "line": 7329,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "vdocs",
-   "line": 7307,
+   "line": 7333,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "vdocClose",
-   "line": 7317,
+   "line": 7343,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "vdoc",
-   "line": 7318,
+   "line": 7344,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "vclose",
-   "line": 7323,
+   "line": 7349,
    "via": "closeViewer",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vzoomin",
-   "line": 7324,
+   "line": 7350,
    "via": "setZoom",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vzoomout",
-   "line": 7325,
+   "line": 7351,
    "via": "setZoom",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vmark",
-   "line": 7326,
+   "line": 7352,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vhl",
-   "line": 7327,
+   "line": 7353,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vsm",
-   "line": 7328,
+   "line": 7354,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "pdfNoteClear",
-   "line": 7329,
+   "line": 7355,
    "via": null,
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "pdfNoteSave",
-   "line": 7330,
+   "line": 7356,
    "via": null,
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "cancel",
-   "line": 7343,
+   "line": 7369,
    "via": "toast",
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "aiFill",
-   "line": 7344,
+   "line": 7370,
    "via": "analyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiRe",
-   "line": 7345,
+   "line": 7371,
    "via": "analyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiVisual",
-   "line": 7346,
+   "line": 7372,
    "via": "aiVisual",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "addOpt",
-   "line": 7347,
+   "line": 7373,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "delOpt",
-   "line": 7351,
+   "line": 7377,
    "via": "patRemoveOption",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "aiPhoto",
-   "line": 7352,
+   "line": 7378,
    "via": "aiPhoto",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiRead",
-   "line": 7353,
+   "line": 7379,
    "via": "readAndAnalyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "delPhoto",
-   "line": 7354,
+   "line": 7380,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "delAsk",
-   "line": 7359,
+   "line": 7385,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "delNo",
-   "line": 7360,
+   "line": 7386,
    "via": "render",
    "module": "engine",
    "by": "appel"
   },
   {
    "action": "delYes",
-   "line": 7361,
+   "line": 7387,
    "via": "removePSoft",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "zip",
-   "line": 7362,
+   "line": 7388,
    "via": "exportZip",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "file",
-   "line": 7363,
+   "line": 7389,
    "via": null,
    "module": "indéterminé",
    "by": "-"
@@ -12280,67 +12305,67 @@
    "target": "#vscroll"
   },
   {
-   "line": 3960,
+   "line": 3963,
    "event": "visibilitychange",
    "target": "document"
   },
   {
-   "line": 4035,
+   "line": 4038,
    "event": "click",
    "target": "#vscroll"
   },
   {
-   "line": 5128,
+   "line": 5131,
    "event": "keydown",
    "target": "document"
   },
   {
-   "line": 5491,
+   "line": 5505,
    "event": "keydown",
    "target": "document"
   },
   {
-   "line": 6349,
+   "line": 6364,
    "event": "click",
    "target": "document"
   },
   {
-   "line": 6353,
+   "line": 6368,
    "event": "input",
    "target": "document"
   },
   {
-   "line": 6545,
+   "line": 6560,
    "event": "change",
    "target": "document"
   },
   {
-   "line": 6746,
+   "line": 6761,
    "event": "toggle",
    "target": "document"
   },
   {
-   "line": 6751,
+   "line": 6766,
    "event": "click",
    "target": "document"
   },
   {
-   "line": 7370,
+   "line": 7396,
    "event": "keydown",
    "target": "document"
   },
   {
-   "line": 7379,
+   "line": 7405,
    "event": "dragover",
    "target": "document"
   },
   {
-   "line": 7383,
+   "line": 7409,
    "event": "dragleave",
    "target": "document"
   },
   {
-   "line": 7387,
+   "line": 7413,
    "event": "drop",
    "target": "document"
   }

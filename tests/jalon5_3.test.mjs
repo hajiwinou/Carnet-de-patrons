@@ -9,7 +9,7 @@ const acts0=s=>new Set([...s.matchAll(/data-act="([A-Za-z]+)"/g)].map(m=>m[1]));
 const noOld=(b,n,re)=>assert.equal(re.test(b),false,n+' : ancienne classe / style');
 { const f=fn('cardHtml'); for(const a of ['open','favPat','viewPdf']) assert.ok(acts0(f).has(a),'cardHtml : '+a);  }
 { const f=fn('viewLib'); for(const a of ['goPj','fStatus','grp','addF']) assert.ok(acts0(f+fn('folderToolsBliss')).has(a),'viewLib : '+a);
-  assert.match(f,/id="q"/); assert.ok(f.includes('En cours (WIP)')); assert.equal(/Synchronisé/.test(f),false); }
+  assert.match(f,/id="q"/); assert.ok(f.includes("wip: 'WIP'")); assert.equal(/Synchronisé/.test(f),false); }
 { const f=fn('listHtml'); assert.equal((f.match(/for="restoreIn2"/g)||[]).length>=1,true); assert.ok(f.includes('resetFilters')); }
 { const f=fn('groupHead'); assert.deepEqual([...acts(f)].length>0,true); assert.match(f,/aria-expanded/); assert.match(f,/id="renameIn"/); assert.match(f,/data-stop="1"/); }
 { const f=fn('listHtml'); assert.match(f,/groupHead\(g\)/); assert.match(f,/isGroupCollapsed\(g\)/); assert.match(f,/Auteurs favoris/); assert.match(f,/Autres auteurs/); }

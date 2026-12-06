@@ -1,0 +1,20 @@
+/* Page de test interne (theme-test.html) : mise en page de la page seulement, jamais de couleur en dur.
+   Les composants fixes (barre du bas, volet, barre de sélection, voile) sont posés dans un cadre pour être montrés. */
+.t-page { max-width: var(--page-max); margin: 0 auto; padding: var(--sp-6) var(--sp-4) var(--sp-10); }
+.t-section { margin-top: var(--sp-8); }
+.t-section > h2 { margin-bottom: var(--sp-3); }
+.t-states { display: flex; flex-wrap: wrap; gap: var(--sp-3); align-items: flex-start; }
+.t-cell { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 160px; }
+.t-cell > small { color: var(--muted); font-size: var(--fs-xs); }
+.t-cell--wide { flex: 1 1 100%; }
+.t-frame { position: relative; min-height: 160px; border: var(--border-dashed); border-radius: var(--radius-lg); overflow: hidden; background: var(--bg); }
+.t-frame .dos-bottomnav, .t-frame .dos-sheet, .t-frame .dos-selectionbar, .t-frame .dos-scrim { position: absolute; }
+.t-frame .dos-selectionbar { bottom: var(--sp-3); }
+.t-frame--tall { min-height: 260px; }
+.t-themebar { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-3) var(--sp-4); background: var(--surface); border: var(--border); border-radius: var(--radius-lg); }
+.t-themebar select { width: auto; }
+.t-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: var(--sp-2); }
+.t-icons > div { display: flex; flex-direction: column; align-items: center; gap: var(--sp-1); padding: var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface-alt); font-size: var(--fs-xs); }
+.t-icons .dos-icon { stroke: var(--ic-stroke); fill: var(--ic-fill); }
+.t-meter-demo { width: 220px; }
+.t-cell > .dos-window { min-width: min(320px, 100%); }

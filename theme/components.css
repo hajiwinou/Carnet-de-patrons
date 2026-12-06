@@ -134,7 +134,7 @@ label { display: block; font-weight: 600; font-size: 14px; margin-bottom: var(--
   background: var(--pink-soft); border-bottom: var(--border); font-family: var(--font-title); }
 .dos-panel__body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
 a.dos-panel, button.dos-panel { color: inherit; text-decoration: none; text-align: left; cursor: pointer; }
-a.dos-panel:hover, button.dos-panel:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--shadow); }
+@media (hover: hover) { a.dos-panel:hover, button.dos-panel:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--shadow); } }
 a.dos-panel:active, button.dos-panel:active { transform: translate(2px, 2px); box-shadow: none; }
 .dos-panel--dashed { border-style: dashed; background: var(--pink-soft); box-shadow: none; }
 
@@ -501,14 +501,15 @@ body.bliss-preview { background: var(--bg); background-image: var(--bg-image); b
 .dos-pjbar .dos-input { flex: 1; min-width: 0; background: transparent; border: 0; font-family: var(--font-title); font-weight: 700; }
 @media (max-width: 900px) {
   .dos-pjstack { display: flex; flex-direction: column; }
-  .dos-pjstack > * { order: 6; }
+  .dos-pjstack > * { order: 7; }
   .dos-pjstack > .dos-pjsum { order: 0; }
   .dos-pjstack > .dos-pjhead { order: 1; }
   .dos-pjstack > .dos-tabs { order: 2; }
-  .dos-pjstack > .dos-pj-infos { order: 3; }
   .dos-pjstack > .dos-pj-counter { order: 3; }
+  .dos-pjstack > .dos-foldable[data-fold="timer"] { order: 4; }
   .dos-pjstack > .dos-pj-journal { order: 4; }
-  .dos-pjstack > .dos-pj-photos { order: 5; }
+  .dos-pjstack > .dos-pj-infos { order: 5; }
+  .dos-pjstack > .dos-pj-photos { order: 6; }
 }
 @media (max-width: 900px) {
   .bliss-preview[data-tab="pjd"] #topbar { display: none; }
@@ -946,3 +947,41 @@ button.dos-minitile { cursor: pointer; }
 .dos-pjbar > .dos-btn { order: 1; }
 .dos-pjbar > .dos-pill { order: 2; margin-left: auto; }
 .dos-pagehead.dos-pjbar > .dos-input { order: 3; flex: 1 1 100%; min-width: 0; }
+
+/* Boîte à outils (patch 89) : puces « Récemment utilisés », tuiles compactes sur téléphone, champs avec − / + */
+.dos-chiprow { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-chiprow .dos-icon { width: 20px; height: 20px; }
+.dos-stepper { display: flex; align-items: center; gap: var(--sp-2); width: 100%; }
+.dos-stepper > input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; }
+.dos-stepper > .dos-btn { flex: none; width: var(--tap); min-height: var(--tap); padding: 0; font-size: var(--fs-lg); }
+.dos-h1 .dos-icon { vertical-align: middle; margin-right: var(--sp-2); }
+@media (max-width: 600px) {
+  .dos-stepper > .dos-btn { width: var(--tap-comfort); min-height: var(--tap-comfort); }
+  .dos-toolhub .dos-tooltile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico t" "ico d"; column-gap: var(--sp-3); row-gap: 0; align-items: center; justify-items: start; text-align: left; }
+  .dos-toolhub .dos-tooltile .dos-icon { grid-area: ico; margin: 0; }
+  .dos-toolhub .dos-tooltile b { grid-area: t; font-size: var(--fs-md); }
+  .dos-toolhub .dos-tooltile span { grid-area: d; }
+}
+
+/* Fiche projet : compteur de rangs en grand, à portée du pouce (patch 89) */
+.dos-counterbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.dos-counterbar__mid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.dos-counterbar__mid .dos-bigcount { font-size: var(--fs-display); line-height: 1; }
+.dos-counterbar__side { flex: none; width: 64px; min-height: 64px; border-radius: 50%; font-size: var(--fs-xl); }
+
+/* Lecteur PDF : zone de défilement, pages zoomables, repères (règles qui manquaient : le zoom ne faisait plus rien) */
+.dos-vscroll { flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--paper); padding: var(--sp-2) 0; }
+.dos-vpage { position: relative; width: calc(var(--z, 1) * 100%); margin: 0 0 var(--sp-2) max(0px, calc((100% - var(--z, 1) * 100%) / 2)); background: var(--surface-alt); border: var(--border); box-shadow: var(--shadow-card); }
+.dos-vpage canvas { display: block; width: 100%; height: 100%; }
+.dos-vov { position: absolute; inset: 0; pointer-events: none; }
+.dos-vov .vhl { position: absolute; display: block; background: var(--yellow); mix-blend-mode: multiply; opacity: 0.6; }
+.dos-vov .vmk { position: absolute; display: block; left: 0; right: 0; height: 0; border-top: 3px solid var(--accent); }
+.dos-vov .vsm { position: absolute; display: block; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--danger); border-radius: 50%; background: transparent; }
+
+/* iPhone : page figée (pas d'effet élastique, pas de zoom au toucher d'un champ, fond fixe qui ne saute pas) */
+html { overflow-x: hidden; overscroll-behavior: none; touch-action: manipulation; scroll-behavior: auto; }
+body.bliss-preview { overflow-x: hidden; overscroll-behavior: none; background: transparent; }
+body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1; background-color: var(--bg); background-image: var(--bg-image); background-size: cover; background-position: center; pointer-events: none; }
+@supports (min-height: 100dvh) { html, body.bliss-preview { min-height: 100dvh; } }
+.bliss-preview input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), .bliss-preview select, .bliss-preview textarea { font-size: var(--fs-md); }
+.dos-vscroll.tool { cursor: crosshair; }

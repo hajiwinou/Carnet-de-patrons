@@ -1,22 +1,22 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `a3c8cf901df754b6…` · 7536 lignes · 701 déclarations de fonctions (658 de premier niveau)
+- sha256 : `d458ee2f9a940ee8…` · 7562 lignes · 703 déclarations de fonctions (659 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
-| engine:event-handlers | 32 | 1641 | 322 |
+| engine:event-handlers | 33 | 1685 | 329 |
 | projects | 138 | 768 | 65 |
 | pdf-reader | 40 | 578 | 104 |
 | tools | 33 | 573 | 27 |
-| patterns:views | 40 | 553 | 44 |
+| patterns:views | 39 | 521 | 42 |
 | patterns:fiche-ai | 62 | 502 | 98 |
-| service:backup | 36 | 394 | 43 |
+| service:backup | 36 | 397 | 43 |
 | library | 25 | 284 | 19 |
 | service:media | 5 | 237 | 1 |
 | service:storage | 8 | 223 | 0 |
 | service:ai | 51 | 203 | 19 |
-| settings | 10 | 185 | 27 |
+| settings | 11 | 196 | 27 |
 | core:loader | 5 | 183 | 0 |
 | patterns:import-text | 37 | 157 | 25 |
 | patterns:import-pdf | 18 | 154 | 9 |
@@ -42,24 +42,24 @@
 - l.1853 `document` · keydown
 - l.1854 `document` · keyup
 - l.3901 `#vscroll` · pointerdown
-- l.3960 `document` · visibilitychange
-- l.4035 `#vscroll` · click
-- l.5128 `document` · keydown
-- l.5491 `document` · keydown
-- l.6349 `document` · click
-- l.6353 `document` · input
-- l.6545 `document` · change
-- l.6746 `document` · toggle
-- l.6751 `document` · click
-- l.7370 `document` · keydown
-- l.7379 `document` · dragover
-- l.7383 `document` · dragleave
-- l.7387 `document` · drop
+- l.3963 `document` · visibilitychange
+- l.4038 `#vscroll` · click
+- l.5131 `document` · keydown
+- l.5505 `document` · keydown
+- l.6364 `document` · click
+- l.6368 `document` · input
+- l.6560 `document` · change
+- l.6761 `document` · toggle
+- l.6766 `document` · click
+- l.7396 `document` · keydown
+- l.7405 `document` · dragover
+- l.7409 `document` · dragleave
+- l.7413 `document` · drop
 
-## Actions du gestionnaire de clic (196 distinctes ; classement heuristique par nom puis par appel, à valider)
+## Actions du gestionnaire de clic (197 distinctes ; classement heuristique par nom puis par appel, à valider)
 - **dialogs** (2) : dlgYes, dlgNo
 - **navigation/engine** (5) : tab, open, back, grp, cancel
-- **tools** (11) : toolSub, kcKey, gridSave, gridSaveNew, gridNew, gridOpen, gridDel, gridPng, ctool, cclear, resultPhoto
+- **tools** (12) : stepNum, toolSub, kcKey, gridSave, gridSaveNew, gridNew, gridOpen, gridDel, gridPng, ctool, cclear, resultPhoto
 - **downloads** (6) : igGo, igNew, igDevice, igDoc, igPick, igTest
 - **projects** (65) : goPj, pjStage, tmToggle, tmReset, tmLog, islandBack, rate, islandReasonsToggle, colorOpen, colorSet, inspoFromIdeas, inspoPickDone, inspoPickCancel, inspoDel, newPj, newProjFor, openPj, pjCInc, pjCDel, pjCAdd, pjExtra, pjFinTog, pjFin, pjRateTog, pjTag, pjCoverTog, pjFold, pjTabSet, pjSize, pjRedo, pjRank, pjMove, pjQuick, pjStep, undoPj, pjRows, pjGoal, pjXSet, pjGoalDrop, devAge, devReset, islandOpen, islandClose, islandAck, pjEditEntry, pjEditCancel, pjEditSave, yarnInc, yarnAdd, yarnDel, pjAddNote, pjAudRedo, pjAudDel, pjDelEntry, pjDelEntryNo, pjDelEntryYes, pjCar, pjPhotoDel, pjCoverDel, patPickOpen, patPickSet, pjDel, pjDelNo, pjDelYes, stage
 - **library** (17) : ideaBoard, pinMore, pinSelMode, pinPick, pinPickAll, pinPickNone, pinBulk, pinBoards, boardNew, boardRen, boardDel, lightbox, lbClose, lbPrev, lbNext, ideaAdd, ideaDel
@@ -114,21 +114,21 @@
 - `carnet.vsm.` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `refreshMeta` l.6343 · 1081 lignes · engine:event-handlers
+- `refreshMeta` l.6358 · 1092 lignes · engine:event-handlers
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 146 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader
-- `viewSettingsRaw` l.5549 · 112 lignes · patterns:views
+- `viewSettingsRaw` l.5563 · 112 lignes · patterns:views
 - `callSingleProvider` l.1557 · 101 lignes · projects
 - `handleFiles` l.3286 · 97 lignes · pdf-reader
-- `lbClose` l.5411 · 88 lignes · patterns:views
+- `lbClose` l.5425 · 88 lignes · patterns:views
 - `applyAppearance` l.746 · 83 lignes · settings:lock
 - `vrcAdd` l.3824 · 83 lignes · service:backup
-- `viewToolGauge` l.4548 · 83 lignes · tools
-- `viewDocsRaw` l.5159 · 71 lignes · settings
+- `viewToolGauge` l.4551 · 83 lignes · tools
+- `viewDocsRaw` l.5173 · 71 lignes · settings
 - `viewPjd` l.2691 · 66 lignes · patterns:fiche-ai
-- `restoreBackup` l.4377 · 63 lignes · downloads
-- `computeShortRows` l.4440 · 62 lignes · tools
+- `restoreBackup` l.4380 · 63 lignes · downloads
+- `computeShortRows` l.4443 · 62 lignes · tools
 
 ## Fonctions de premier niveau avec le plus d'appels inter-modules
 - `refreshMeta` (engine:event-handlers) → completeness, patPickClose, cur, pjFilter, patchFrom, viewFind, curPj, saveSoonPj

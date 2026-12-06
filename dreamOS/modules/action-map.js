@@ -179,6 +179,7 @@ export const ACTION_MAP = Object.freeze({
   setActiveSize: 'patterns',
   setPw: 'settings',
   stage: 'projects',
+  stepNum: 'tools',
   stitchAdd: 'projects',
   stitchDel: 'projects',
   sub: 'pdf-reader',

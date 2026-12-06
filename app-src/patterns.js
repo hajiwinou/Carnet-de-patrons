@@ -935,10 +935,10 @@
 
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
-      return '<header class="dos-pagehead"><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></header>' +
+      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Ajouter un patron</button></span></header>' +
         '<div class="dos-stats"><span class="dos-chip"><b>' + S.patterns.length + '</b><small>patrons</small></span><span class="dos-chip"><b>' + ph + '</b><small>photos</small></span><span class="dos-chip"><b>' + avg + ' %</b><small>complets</small></span></div>' +
         '<h2 class="dos-h2">Mes projets</h2><div class="dos-counters">' + STAGES.map(function(st) {
-          var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'En cours (WIP)', termine: 'Terminé' }[st[0]] || st[1];
+          var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' }[st[0]] || st[1];
           return '<button type="button" class="dos-panel dos-counters__item" data-status="' + (st[0] === 'attente' ? 'waiting' : st[0] === 'wip' ? 'wip' : 'done') + '" data-act="goPj" data-v="' + st[0] + '"><span class="dos-counters__ico">' + blissIco({ attente: 'chrono', wip: 'wip', termine: 'star' }[st[0]] || 'folder') + '</span><span class="dos-counters__txt"><b>' + n + '</b><span>' + esc(lab) + '</span></span></button>'; }).join('') + '</div>' +
         resumeCardHtml() +
         foldersSectionHtml() +

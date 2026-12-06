@@ -4,7 +4,7 @@ export const ACTION_RULES = [
   [/^(v(close|zoom|mark|hl|sm|line|tool)|vrc|pdf|rows?|sub)/i, 'pdf-reader'],
   [/^dlg/, 'dialogs'],
   [/^ig[A-Z]/, 'downloads'],
-  [/^(grid|chart|kc|r3|short|rag|gauge|ctool|cclear|toolSub|note|calc)/i, 'tools'],
+  [/^(grid|chart|kc|r3|short|rag|gauge|ctool|cclear|toolSub|stepNum|note|calc)/i, 'tools'],
   [/^(pin|lb|lightbox|idea|board|tag)/i, 'library'],
   [/^(doc|post|art)/i, 'documentation'],
   [/^(dream|setAccent|resetColors|testAi|fullBackup|restore|theme|font|lock|pw|backup|zip|storage)/i, 'settings'],

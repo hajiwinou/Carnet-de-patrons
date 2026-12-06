@@ -891,7 +891,7 @@
   ];/* @include app-src/theme.js#4 *//* @include app-src/ideas.js#4 *//* @include app-src/projects.js#16 *//* @include app-src/patterns.js#9 *//* @include app-src/projects.js#17 *//* @include app-src/storage.js#23 */
 
   var STAGES = [['attente', 'En attente'], ['wip', 'WIP'], ['termine', 'Terminés']];
-  var STAGE_ONE = { attente: 'En attente', wip: 'En cours (WIP)', termine: 'Terminé' };/* @include app-src/projects.js#18 *//* @include app-src/ai.js#3 *//* @include app-src/projects.js#19 *//* @include app-src/patterns.js#10 */
+  var STAGE_ONE = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' };/* @include app-src/projects.js#18 *//* @include app-src/ai.js#3 *//* @include app-src/projects.js#19 *//* @include app-src/patterns.js#10 */
 
   /* ============ Doublons ============ */
   var D = null;/* @include app-src/patterns.js#11 */
@@ -1007,6 +1007,9 @@
       e.preventDefault(); setZoom(V.zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1), e.clientX, e.clientY);
     }, { passive: false });
   })();
+
+  /* Page figée sur iPhone : pas de zoom de la page par pincement (Safari ignore user-scalable=no). Le zoom du lecteur PDF passe par ses propres événements « touch » et par − / +. */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n) { document.addEventListener(n, function(e) { e.preventDefault(); }, { passive: false }); });
 
   /* ===== Écran allumé pendant la lecture ===== */
   var WL = null;/* @include app-src/pdf-reader.js#15 */
@@ -1664,6 +1667,17 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; render(); window.scrollTo(0, 0);
+    }
+    else if (a === 'stepNum') {
+      var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
+      if (si) {
+        var sd = parseFloat(b.dataset.d) || 0, sc = parseFloat(String(si.value).replace(',', '.')); if (!isFinite(sc)) sc = 0;
+        var ss = parseFloat(si.getAttribute('step')); if (!isFinite(ss) || ss <= 0) ss = 1;
+        var smin = parseFloat(si.getAttribute('min')), smax = parseFloat(si.getAttribute('max'));
+        var sn = Math.round((sc + sd * ss) * 1000) / 1000; sn = Math.max(isFinite(smin) ? smin : 0, sn); if (isFinite(smax)) sn = Math.min(smax, sn);
+        si.value = si.type === 'number' ? String(sn) : String(sn).replace('.', ',');
+        si.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
     else if (a === 'toolSub') { S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
     else if (a === 'kcKey') kcKey(v);

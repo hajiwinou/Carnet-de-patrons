@@ -2726,9 +2726,9 @@
     if (st !== 'termine') h += pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true);
     /* compteur : il vit maintenant dans le PDF (visionneuse). Ici : repli seulement si le projet n'a pas de PDF */
     if (st === 'wip') {
-      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-row dos-wrap">' +
-        '<button type="button" class="dos-btn" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><button type="button" class="dos-btn dos-btn--primary" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button>' +
-        '<button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
+      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-counterbar">' +
+        '<button type="button" class="dos-btn dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-counterbar__mid"><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><small class="dos-muted">' + (pr.rowsTotal > 0 ? 'rang sur ' + pr.rowsTotal : 'rangs') + '</small></span><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></div>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
         '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div>' + pjExtraHtml(pr) + '</div></section>';
     }
     /* journal */
@@ -2773,7 +2773,7 @@
   }
 
   var STAGES = [['attente', 'En attente'], ['wip', 'WIP'], ['termine', 'Terminés']];
-  var STAGE_ONE = { attente: 'En attente', wip: 'En cours (WIP)', termine: 'Terminé' };
+  var STAGE_ONE = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' };
   function stageOf(p) { return p.stage === 'wip' || p.stage === 'termine' ? p.stage : 'attente'; }
   function hasResultPhoto(p) { return (p.photos || []).some(function(x) { return x.kind === 'fini'; }); }
   function setStage(p, st, quiet) {
@@ -3521,8 +3521,8 @@
     var first = await V.pdf.getPage(1), v = first.getViewport({ scale: 1 }), ar = v.width + ' / ' + v.height;
     for (var n = 1; n <= V.pdf.numPages; n++) {
       var d = document.createElement('div');
-      d.className = 'vpage';
-      d.innerHTML = '<div class="vov"></div>';
+      d.className = 'vpage dos-vpage';
+      d.innerHTML = '<div class="vov dos-vov"></div>';
       d.style.aspectRatio = ar;
       box.appendChild(d);
       V.pages.push({ el: d, done: false, ar: ar });
@@ -3948,6 +3948,9 @@
     }, { passive: false });
   })();
 
+  /* Page figée sur iPhone : pas de zoom de la page par pincement (Safari ignore user-scalable=no). Le zoom du lecteur PDF passe par ses propres événements « touch » et par − / +. */
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function(n) { document.addEventListener(n, function(e) { e.preventDefault(); }, { passive: false }); });
+
   /* ===== Écran allumé pendant la lecture ===== */
   var WL = null;
   async function vWake(on) {
@@ -3969,7 +3972,7 @@
     $('#vsm').setAttribute('aria-pressed', V.tool === 'sm' ? 'true' : 'false');
     $('#vmark').title = V.tool === 'mark' ? 'Repère actif — toucher le PDF pour poser, toucher ici pour annuler' : 'Poser un repère de rang';
     V.dark=0;
-    $('#vscroll').className = 'vscroll d' + (V.dark || 0) + (V.tool ? ' tool' : '');
+    $('#vscroll').className = 'vscroll dos-vscroll d' + (V.dark || 0) + (V.tool ? ' tool' : '');
   }
   function vToolSet(t) {
     V.tool = V.tool === t ? '' : t; vTools();
@@ -5135,6 +5138,16 @@
   });
 
   var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
+  /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
+     Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
+  function toolSteppers(h) {
+    return String(h).replace(/<input class="in"([^>]*?)(type="(?:number|text)")([^>]*?inputmode="(?:numeric|decimal)"[^>]*)>/g, function(m) {
+      if (m.indexOf('type="color"') >= 0 || m.indexOf('type="file"') >= 0) return m;
+      var lab = (/data-(sr|gc|rg|r3|chartcfg)=/.test(m)) ? m : null;
+      if (!lab) return m;
+      return '<span class="dos-stepper"><button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="-1" aria-label="Diminuer">−</button>' + m + '<button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="1" aria-label="Augmenter">+</button></span>';
+    });
+  }
   function viewTools() { return ((!S.toolSub) ? '<div class="dos-pagehead"><h1 class="dos-h1">Ma boîte à outils</h1></div>' : '') + dz(viewToolsRaw()).replace(/<h1 class="dos-grow">/g, '<h1 class="dos-h1 dos-grow">'); }
   function viewToolsRaw() {
     var lock = S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller l\'application">' + ico('lock') + '</button>' : '';
@@ -5142,13 +5155,14 @@
       var tq = (gkey(S.toolQ || ''));
       var tl = TOOLS.filter(function(t) { return !tq || gkey(t[1] + ' ' + t[2]).indexOf(tq) >= 0; });
       var tRec = ((!tq)) ? S.toolRecent.map(function(id) { return TOOLS.find(function(t) { return t[0] === id; }); }).filter(Boolean) : [];
+      function tChip(t) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="toolSub" data-v="' + t[0] + '">' + blissIco(TOOL_ICO[t[0]] || 'flask') + esc(t[1]) + '</button>'; }
       function tTile(t) { return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }
-      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="hub" id="toolRecent">' + tRec.map(tTile).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
+      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="dos-chiprow" id="toolRecent">' + tRec.map(tChip).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
         (tl.length ? tl : [null]).map(function(t) { if (!t) return '<p class="dos-muted">Aucun outil ne correspond.</p>'; return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>';
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
-    return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      (S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+    return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
+      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
@@ -5697,16 +5711,17 @@
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="lib" aria-label="Accueil : bibliothèque">dreamOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
-      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="doc" aria-label="Documentation"' + (S.tab === 'doc' ? ' aria-current="page"' : '') + '>' + blissIco('doc') + '</button>' +
+      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="set" aria-label="Réglages"' + (S.tab === 'set' ? ' aria-current="page"' : '') + '>' + blissIco('sun') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="add" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="tab" data-v="add" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
-      tb('calc', 'Outils', 'calc') + tb('doc', 'Documentation', 'doc') + tb('set', 'Paramètres', 'sun') +
+      tb('calc', 'Outils', 'calc') + tb('set', 'Paramètres', 'sun') +
       '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
-    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées']].map(function(t) {
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Documentation']].map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     return bar + tabs;
   }
   function blissBottomNav() {
-    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['calc', 'Outils', 'calc'], ['set', 'Réglages', 'sun']];
+    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['doc', 'Documentation', 'doc'], ['calc', 'Outils', 'calc']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
   }
@@ -5964,10 +5979,10 @@
 
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
-      return '<header class="dos-pagehead"><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></header>' +
+      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Ajouter un patron</button></span></header>' +
         '<div class="dos-stats"><span class="dos-chip"><b>' + S.patterns.length + '</b><small>patrons</small></span><span class="dos-chip"><b>' + ph + '</b><small>photos</small></span><span class="dos-chip"><b>' + avg + ' %</b><small>complets</small></span></div>' +
         '<h2 class="dos-h2">Mes projets</h2><div class="dos-counters">' + STAGES.map(function(st) {
-          var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'En cours (WIP)', termine: 'Terminé' }[st[0]] || st[1];
+          var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' }[st[0]] || st[1];
           return '<button type="button" class="dos-panel dos-counters__item" data-status="' + (st[0] === 'attente' ? 'waiting' : st[0] === 'wip' ? 'wip' : 'done') + '" data-act="goPj" data-v="' + st[0] + '"><span class="dos-counters__ico">' + blissIco({ attente: 'chrono', wip: 'wip', termine: 'star' }[st[0]] || 'folder') + '</span><span class="dos-counters__txt"><b>' + n + '</b><span>' + esc(lab) + '</span></span></button>'; }).join('') + '</div>' +
         resumeCardHtml() +
         foldersSectionHtml() +
@@ -6783,6 +6798,17 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; render(); window.scrollTo(0, 0);
+    }
+    else if (a === 'stepNum') {
+      var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
+      if (si) {
+        var sd = parseFloat(b.dataset.d) || 0, sc = parseFloat(String(si.value).replace(',', '.')); if (!isFinite(sc)) sc = 0;
+        var ss = parseFloat(si.getAttribute('step')); if (!isFinite(ss) || ss <= 0) ss = 1;
+        var smin = parseFloat(si.getAttribute('min')), smax = parseFloat(si.getAttribute('max'));
+        var sn = Math.round((sc + sd * ss) * 1000) / 1000; sn = Math.max(isFinite(smin) ? smin : 0, sn); if (isFinite(smax)) sn = Math.min(smax, sn);
+        si.value = si.type === 'number' ? String(sn) : String(sn).replace('.', ',');
+        si.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
     else if (a === 'toolSub') { S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
     else if (a === 'kcKey') kcKey(v);

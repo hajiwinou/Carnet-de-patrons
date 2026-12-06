@@ -77,3 +77,32 @@
 - Vérifié : 45/45 tests, code de sortie 0.
 
 ## PATCH-80 — documentation : PROJECT-STATUS mis à jour (aucun changement de code)
+
+## PATCH-89 — Boîte à outils : tuiles compactes, « Récemment » en puces, − / + (v5.70.0, cache v116)
+- Source : maquette iPhone (outils.html + outils/*). Structure et classes seulement, aucun calcul modifié.
+- Hub : « Récemment utilisés » en puces (icône + nom) ; tuiles en ligne sur téléphone (icône à gauche, nom + description) au lieu de ~150 px de haut.
+- Chaque outil : icône à côté du titre ; champs numériques de Rangs raccourcis, Convertisseur, Depuis une photo, Règle de 3 et Grilles de points entourés de boutons − / + (≥ 44 px, 48 px sur téléphone). Nouvelle action `stepNum` (core.js) : change seulement la valeur du champ puis déclenche son événement « input » habituel ; jamais sous 0.
+- Vocabulaire : « En cours (WIP) » → « WIP » (liste des projets, fiche, regroupements de la bibliothèque).
+- Pas fait volontairement : catégories d'outils (décision patch 77), étoile favori par outil (nécessiterait un nouveau champ), tuiles « À venir », refonte de la logique de la Règle de 3 (3 modes, historique, « Voir le calcul ») — voir les questions dans le message de livraison.
+- Tests : 51/51 (parcours navigateur, ZIP, notes vocales/micro inclus) ; instantanés régénérés (12 outils + libellé WIP, rien d'autre). Non essayé sur téléphone.
+
+## PATCH-90 — Bibliothèque : bouton « Ajouter un patron » + fiche projet réordonnée (v5.70.0, cache v116)
+- **Bug** : « + Ajouter un patron » n'existait que dans la barre du haut, masquée sous 901 px → introuvable sur téléphone/tablette. Ajouté (même action `tab` → `add`) : bouton dans l'en-tête de la bibliothèque (tous écrans) + bouton rond « + » fixe au-dessus de la barre du bas (≤ 900 px, 48 px).
+- Fiche projet (téléphone), ordre de la maquette : statut, chiffres, patron, onglets, **Compteurs, Chronomètre**, puis Infos/Matériel, Photos, Gauge, Stitch markers (avant : Infos en premier, compteur noyé plus bas). Réordonné en CSS seulement.
+- Compteur de rangs : grand chiffre + « rang sur N » (si total connu), boutons −/+1 ronds de 64 px ; +10, +x, Remettre à 0 en dessous. Mêmes `data-act`, aucune logique modifiée.
+- Constat non corrigé : dans la fiche, « depuis le début » affiche 20791 j quand le projet n'a ni date de démarrage ni de création (cas des données de test ; à vérifier sur tes vrais projets).
+- Tests : 51/51, instantanés régénérés (fiche + bibliothèque seulement). Non essayé sur téléphone.
+
+## PATCH-91 — Navigation : Documentation à côté de Bibliothèque/Projets/Idées, « + » ajout de patron dans la barre du haut (v5.70.0, cache v116)
+- Barre du bas (téléphone/tablette) : Bibliothèque · Projets · Idées · **Documentation** · Outils (aucun débordement testé à 360, 390, 834). **Réglages** passe dans la barre du haut (icône soleil) pour garder 5 entrées.
+- Barre du haut (téléphone/tablette) : Rechercher · Favoris · Réglages · **« + » Ajouter un patron** (visible sur tous les écrans ; avant, masqué sous 901 px). Grand écran : onglets Bibliothèque · Projets · Idées · **Documentation**, bouton « + Ajouter un patron » inchangé.
+- Retiré : le bouton rond flottant du patch 90 (doublon, masquait la bannière de sauvegarde). Le bouton « + Ajouter un patron » de l'en-tête de la bibliothèque reste.
+- Tests mis à jour (Réglages n'est plus dans la barre du bas). 51/51, instantanés régénérés. Non essayé sur téléphone.
+
+## PATCH-92 — Lecteur PDF : zoom rétabli · iPhone : page figée, sans zoom (cache v117)
+- **Lecteur PDF** : les règles CSS de la zone de défilement (`.vscroll`), des pages (`.vpage`) et des repères (`.vov`, `.vhl`, `.vmk`, `.vsm`) n'existaient plus (supprimées avec l'ancien CSS) ; les pages gardaient donc toujours la largeur de l'écran et ni − / + ni le pincement n'avaient d'effet visible. Ajoutées dans `components.css` (`.dos-vscroll`, `.dos-vpage`, `.dos-vov`, tokens seulement) ; classes ajoutées dans `index.html` et `pdf-reader.js` (la ligne qui réécrit la classe de `#vscroll` à l'ouverture la conserve). Variable `--z` déclarée dans `tokens.css`.
+- Vérifié dans un navigateur avec un pdf.js factice : pages 390 → 488 → 609 px avec « + », retour avec « − », pincement jusqu'à 4× ; défilement horizontal actif.
+- **iPhone, page qui « bouge »** : champs à 15 px (iOS zoome au toucher d'un champ sous 16 px) → 17 px ; fond en `background-attachment: fixed` (non géré par iOS) → fond fixe par pseudo-élément ; hauteur `100vh` → `100dvh` ; effet élastique et défilement horizontal coupés (`overscroll-behavior`, `overflow-x`) ; décalage des tuiles au survol limité aux appareils à souris (`@media (hover: hover)`), car le survol reste « collé » après un toucher sur iPhone.
+- **Zoom de la page bloqué** : `maximum-scale=1, user-scalable=no`, `touch-action: manipulation` et blocage des événements `gesture*` (Safari ignore `user-scalable=no`). Le zoom du lecteur PDF est indépendant (événements `touch` + boutons − / +).
+- Contrepartie assumée : plus de zoom d'accessibilité du système dans l'app ; le tirer-pour-actualiser de Safari est désactivé.
+- Tests : 51/51. Non essayé sur un vrai iPhone.

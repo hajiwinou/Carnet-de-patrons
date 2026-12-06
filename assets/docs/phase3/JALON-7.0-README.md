@@ -1,0 +1,20 @@
+# Jalon 7.0 — Thèmes (PATCH-53+54, 5.37.0, cache v83)
+Thèmes : Rose Pixel (id interne `bliss`, ancien nom « Bliss »), Baroque, Frutiger Aero, Ethereal.
+- Nouvelle clé `carnet.themeId` (valeurs : bliss|baroque|aero|ethereal ; défaut bliss). Hors sauvegarde ZIP.
+- Sélecteur dans Réglages (`themePanel`, action `themePick`).
+- Tokens optionnels : `--bg-image`, `--gloss`, `--gloss-bar` (défaut `none`).
+- Polices Google ajoutées (Cinzel, Cormorant Garamond, Nunito) ; repli système hors ligne.
+- Thèmes = blocs de variables uniquement. Non validés visuellement par l'utilisatrice.
+Rollback : restaurer les fichiers du patch 52.
+- Thème **Circus** (id `circus`, inspiration chapiteau/cirque numérique, aucun personnage ni logo repris) : rayures, confettis, contours 3px, ombres franches, police Fredoka.
+- Jetons de caractère optionnels : `--bar-image`, `--tile-image`, `--title-shadow` (défaut `none`).
+- Frutiger Aero : bulles, ciel→herbe, verre brillant. Ethereal : reflets nacrés.
+- Ethereal v2 : rideaux lilas, parchemin, lune/étoiles, cadre double (d'après les inspirations).
+- **Icônes par thème** (PATCH-54) : `icones/themes/sprite-<thème>.svg` (59 symboles chacun, générés par `tools/gen-theme-sprites.py` : trait propre au thème + icônes clés redessinées : dossier, projet, épingle, outils, réglages, recherche, favori, doc, chrono). `blissIco` choisit le sprite selon `S.themeId`. Rose Pixel garde `icones/icones-sprite.svg`. Les icônes non redessinées gardent la forme d'origine avec le trait du thème.
+- **Décor & icônes enrichis** (PATCH-55, 5.38.0, cache v84) : jetons `--deco-img/pos/size/rep/pad` (calque fixe `body.bliss-preview::before` : coins dorés Baroque ; bulles, feuille, colline Aero ; rideaux, lune, ferronnerie Ethereal ; fanions et ballons Circus), `--win-ctrl` (boutons factices de fenêtre Aero). Icônes : superpositions automatiques par thème (reflet verre Aero, filet doré Baroque, nacre + étincelle Ethereal, pois Circus). Générateurs : `tools/gen-theme-deco.py`, `tools/gen-theme-sprites.py`.
+- **Baroque refait** (PATCH-56, 5.39.0, cache v85) : tapisserie beige, ferronnerie noire (coins), guirlande drapée rouge/or, étoiles à 8 branches, barres en velours capitonné rouge (jetons `--bar-ink`, `--bar-shadow`, `--bar-shadow-top`), cadre double doré sur les cartes, icône Idées = cœur rayonnant.
+- **Baroque+** (PATCH-57, 5.40.0, cache v86) : dentelle bordeaux au-dessus de la barre du bas ; cygnes en cœur dans les écrans vides (jetons `--empty-img`, `--empty-h`, appliqués à `.dos-empty::before`).
+- **Thèmes « mondes »** (PATCH-58, 5.41.0, cache v87) : Ethereal = théâtre céleste (nuit étoilée, étoiles dorées suspendues, nuages rose, lune, draperie) ; Baroque = loge dorée sombre (damas, velours, chandeliers, cadre or). Jetons `--page-ink`, `--page-muted` (texte posé sur la scène), `--deco-bg`. Cartes restent claires.
+- **Circus refait, Ethereal clair, chats** (PATCH-59, 5.42.0, cache v88) : Circus = cirque ancien (arlequin rouge/bleu étoilé, auvent à festons, chapiteaux, damier). Nouveau thème `pearl` « Ethereal clair » (blanc cassé, rideaux lilas, fontaine, chats, papillons) — l'ancien Ethereal reste « Ethereal » (nuit). Vignette illustrée en haut à droite des pages (jetons `--head-img/w/h`) : chats couronnés (Baroque), chat sur la lune (Ethereal), chats+fontaine (Ethereal clair), chapiteau+chat (Circus). Illustrations : tools/theme_art.py. Valeur stockée carnet.themeId : + 'pearl'.
+- **PATCH-60** (5.43.0, cache v89) : chats retirés (vignettes : cygnes, fontaine, lune, chapiteaux) ; thème `pearl` renommé « Ethereal » et rendu blanc cassé/ivoire/gris perle (sans violet) ; l'ancien devient « Ethereal nuit » (id `ethereal`) ; Circus éclairci (arlequin vif, texte de page blanc cerné de bleu nuit, jeton `--page-shadow`).
+- **PATCH-61** (5.44.0, cache v90) : Frutiger Aero = ciel, nuages, vague, colline, globe, pousse, poissons, bulles ; Rose Pixel = monde pixel-art (nuages, cœur, étincelles, fleurs, fond tramé, boutons de fenêtre _ □ ×). Sprites pixel-art : tools/theme_art.py (pix). Le bloc :root/bliss reçoit maintenant aussi des jetons --deco-* (les autres thèmes les redéfinissent tous).

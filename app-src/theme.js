@@ -299,16 +299,17 @@
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="lib" aria-label="Accueil : bibliothèque">dreamOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
-      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="doc" aria-label="Documentation"' + (S.tab === 'doc' ? ' aria-current="page"' : '') + '>' + blissIco('doc') + '</button>' +
+      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="set" aria-label="Réglages"' + (S.tab === 'set' ? ' aria-current="page"' : '') + '>' + blissIco('sun') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="add" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="tab" data-v="add" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
-      tb('calc', 'Outils', 'calc') + tb('doc', 'Documentation', 'doc') + tb('set', 'Paramètres', 'sun') +
+      tb('calc', 'Outils', 'calc') + tb('set', 'Paramètres', 'sun') +
       '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
-    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées']].map(function(t) {
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Documentation']].map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     return bar + tabs;
   }
   function blissBottomNav() {
-    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['calc', 'Outils', 'calc'], ['set', 'Réglages', 'sun']];
+    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['doc', 'Documentation', 'doc'], ['calc', 'Outils', 'calc']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
   }

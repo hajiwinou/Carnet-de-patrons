@@ -1,0 +1,400 @@
+{
+ "data": {
+  "v": 1,
+  "at": 1792573200000,
+  "folders": [
+   {
+    "id": "d_classiques",
+    "name": "Classiques",
+    "created": 1790845200000
+   },
+   {
+    "id": "d_ete",
+    "name": "Été",
+    "created": 1790845200000
+   }
+  ],
+  "patterns": [
+   {
+    "id": "p_lune",
+    "title": "Cardigan Lune",
+    "created": 1790845200011,
+    "status": "validé",
+    "folder": "d_classiques",
+    "source": {
+     "pdf": "pdf_lune",
+     "name": "Cardigan Lune.pdf"
+    },
+    "raw": "Patron fictif « Cardigan Lune ». Monter 120 mailles. Tricoter 10 cm en côtes 2/2.",
+    "f": {
+     "garment": "Cardigan",
+     "designer": "Studio Fictif",
+     "gauge_sts": 22,
+     "gauge_rows": 30,
+     "sizes": [
+      "S",
+      "M",
+      "L"
+     ]
+    },
+    "g": {
+     "measures": {
+      "bust": 96
+     },
+     "counts": {
+      "caston": 120
+     }
+    },
+    "photos": [
+     {
+      "id": "img_lune",
+      "kind": "modele"
+     }
+    ],
+    "ai": {},
+    "ev": {},
+    "gai": {},
+    "opts": []
+   },
+   {
+    "id": "p_brume",
+    "title": "Bonnet Brume",
+    "created": 1790845200011,
+    "status": "validé",
+    "folder": "d_classiques",
+    "source": {
+     "pdf": "pdf_brume",
+     "name": "Bonnet Brume.pdf"
+    },
+    "raw": "Patron fictif « Bonnet Brume ». Monter 120 mailles. Tricoter 10 cm en côtes 2/2.",
+    "f": {
+     "garment": "Bonnet",
+     "designer": "Studio Fictif"
+    },
+    "g": {
+     "measures": {
+      "bust": 96
+     },
+     "counts": {
+      "caston": 120
+     }
+    },
+    "photos": [],
+    "ai": {},
+    "ev": {},
+    "gai": {},
+    "opts": []
+   },
+   {
+    "id": "p_ete",
+    "title": "Top Été",
+    "created": 1790845200011,
+    "status": "validé",
+    "folder": "d_ete",
+    "source": {
+     "pdf": "pdf_ete",
+     "name": "Top Été.pdf"
+    },
+    "raw": "Patron fictif « Top Été ». Monter 120 mailles. Tricoter 10 cm en côtes 2/2.",
+    "f": {
+     "garment": "Top",
+     "designer": "Atelier Imaginaire"
+    },
+    "g": {
+     "measures": {
+      "bust": 96
+     },
+     "counts": {
+      "caston": 120
+     }
+    },
+    "photos": [],
+    "ai": {},
+    "ev": {},
+    "gai": {},
+    "opts": []
+   },
+   {
+    "id": "p_pieds",
+    "title": "Chaussettes Pieds-Nus",
+    "created": 1790845200011,
+    "status": "brouillon",
+    "folder": "",
+    "source": {
+     "pdf": "pdf_pieds",
+     "name": "Chaussettes Pieds-Nus.pdf"
+    },
+    "raw": "Patron fictif « Chaussettes Pieds-Nus ». Monter 120 mailles. Tricoter 10 cm en côtes 2/2.",
+    "f": {
+     "garment": "Chaussettes",
+     "designer": "Atelier Imaginaire"
+    },
+    "g": {
+     "measures": {
+      "bust": 96
+     },
+     "counts": {
+      "caston": 120
+     }
+    },
+    "photos": [],
+    "ai": {},
+    "ev": {},
+    "gai": {},
+    "opts": []
+   }
+  ],
+  "projects": [
+   {
+    "id": "j_lune",
+    "seq": 1,
+    "name": "Cardigan Lune (laine fictive)",
+    "stage": "wip",
+    "patternId": "p_lune",
+    "cover": "pjp_lune1",
+    "size": "M",
+    "yarns": [
+     {
+      "id": "y1",
+      "name": "Laine fictive grise",
+      "used": 3
+     }
+    ],
+    "needles": "4 mm",
+    "rows": 128,
+    "photos": [
+     "pjp_lune1",
+     "pjp_lune2"
+    ],
+    "timer": {
+     "acc": 5400000,
+     "start": 0
+    },
+    "created": 1790931600000,
+    "stageAt": {
+     "wip": 1791018000000
+    },
+    "workAt": 1791018000000,
+    "log": [
+     {
+      "id": "e2",
+      "ts": 1791622800000,
+      "text": "Devant droit terminé.",
+      "photos": [
+       "pjp_lune2"
+      ]
+     },
+     {
+      "id": "e1",
+      "ts": 1791104400000,
+      "text": "Montage et côtes.",
+      "photos": []
+     }
+    ]
+   },
+   {
+    "id": "j_brume",
+    "seq": 2,
+    "name": "Bonnet Brume",
+    "stage": "attente",
+    "patternId": "p_brume",
+    "cover": "",
+    "size": "",
+    "yarns": [],
+    "needles": "",
+    "rows": 0,
+    "log": [],
+    "timer": {
+     "acc": 0,
+     "start": 0
+    },
+    "created": 1791190800000,
+    "stageAt": {
+     "attente": 1791190800000
+    }
+   },
+   {
+    "id": "j_top",
+    "seq": 3,
+    "name": "Top Été fini",
+    "stage": "termine",
+    "patternId": "p_ete",
+    "cover": "pjc_top1",
+    "photos": [
+     "pjc_top1"
+    ],
+    "size": "S",
+    "yarns": [
+     {
+      "id": "y2",
+      "name": "Coton imaginaire",
+      "used": 5
+     }
+    ],
+    "needles": "3,5 mm",
+    "rows": 240,
+    "rating": {
+     "result": 5,
+     "fit": 4
+    },
+    "timer": {
+     "acc": 36000000,
+     "start": 0
+    },
+    "created": 1790845200000,
+    "stageAt": {
+     "termine": 1792141200000
+    },
+    "log": [
+     {
+      "id": "e3",
+      "ts": 1792141200000,
+      "text": "Terminé !",
+      "photos": []
+     }
+    ]
+   }
+  ],
+  "grids": [
+   {
+    "id": "g_test",
+    "name": "Grille test",
+    "mode": "stitch",
+    "w": 3,
+    "h": 3,
+    "cells": [
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ],
+     [
+      0,
+      1,
+      0
+     ]
+    ],
+    "ts": 1790845200000
+   }
+  ],
+  "docs": [
+   {
+    "id": "doc_1",
+    "title": "Article fictif : monter les mailles",
+    "category": "Tutoriel",
+    "content": "Contenu de test.",
+    "media": [
+     {
+      "id": "docm_1",
+      "type": "image"
+     }
+    ],
+    "created": 1790845200000
+   }
+  ],
+  "ideas": [
+   {
+    "id": "i_1",
+    "title": "Idée de test",
+    "tag": "été",
+    "note": "",
+    "mediaId": "idea_1",
+    "mediaType": "image",
+    "boards": [
+     "b_1"
+    ],
+    "created": 1790845200000
+   }
+  ],
+  "boards": [
+   {
+    "id": "b_1",
+    "name": "Inspirations été"
+   }
+  ],
+  "scratchpad": "Note rapide fictive",
+  "ui": {
+   "wallpaperId": "",
+   "stats": {
+    "totalRows": 368
+   },
+   "island": null
+  },
+  "viewer": {
+   "carnet.vmark.p_lune": {
+    "i": 2,
+    "y": 0.4
+   },
+   "carnet.vpos.p_lune": {
+    "i": 3,
+    "f": 0.25
+   },
+   "carnet.vhl.p_lune": {
+    "1": [
+     {
+      "y": 0.3
+     }
+    ]
+   },
+   "carnet.vsm.p_lune": {
+    "2": [
+     {
+      "x": 0.5,
+      "y": 0.5
+     }
+    ]
+   }
+  }
+ },
+ "blobs": {
+  "pdf_lune": {
+   "size": 213,
+   "type": "application/pdf"
+  },
+  "pdf_brume": {
+   "size": 214,
+   "type": "application/pdf"
+  },
+  "pdf_ete": {
+   "size": 218,
+   "type": "application/pdf"
+  },
+  "pdf_pieds": {
+   "size": 220,
+   "type": "application/pdf"
+  },
+  "img_lune": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "th_lune": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "pjp_lune1": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "pjp_lune2": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "pjc_top1": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "docm_1": {
+   "size": 70,
+   "type": "image/png"
+  },
+  "idea_1": {
+   "size": 70,
+   "type": "image/png"
+  }
+ }
+}

@@ -1,0 +1,3 @@
+# Jalon 6.8 — Tablette : barre et onglets (aperçu `?bliss=1`)
+De 601 à 900 px (tablette) : barre du haut comme la maquette (recherche, favoris, « + Patron », Outils, Documentation, Réglages en icônes), onglets Bibliothèque / Projets / Idées sous la barre sur toute la largeur, barre du bas masquée. Mobile (≤ 600 px) et PC (> 900 px) inchangés. Aucune donnée. Rendu par défaut inchangé. 5.28.0, cache v74.
+Écarts tablette restants (comparés au dossier 07) : tuiles d'outils sans description et avec icône colorée, grille de dossiers toujours visible dans la Bibliothèque, mosaïque de statuts 2×2 avec REPRENDRE ; modules « À venir » ; espace projet (Compteurs/Chrono/Marqueurs/Matériel/Calcul : structure à décider avec les compteurs).

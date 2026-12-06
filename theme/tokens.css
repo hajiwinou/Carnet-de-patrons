@@ -69,6 +69,8 @@
   --dur: .1s; /* durée des transitions ; 0s si l'utilisateur réduit les animations */
 
   /* ---- Icônes (voir icones/*.svg et icones-sprite.svg) ---- */
+  /* ---- Lecteur PDF : zoom courant, écrit par le lecteur sur #vscroll (1 = pleine largeur) ---- */
+  --z: 1;
   /* ---- Effets de thème (aucun par défaut) ---- */
   --bg-image: none;     /* dégradé de fond de page */
   --gloss: none;        /* reflet des boutons principaux */

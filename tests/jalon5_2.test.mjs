@@ -21,9 +21,9 @@ for(const t of tabs){
   assert.match(top,/Données locales/);
 }
 // page courante
-const exp={lib:'lib',det:'lib',add:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',calc:'calc',set:'set'};
+const exp={lib:'lib',det:'lib',add:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',doc:'doc',calc:'calc'};
 for(const [t,e] of Object.entries(exp)){ const {nav}=make(t); assert.deepEqual(cur(nav),[e],'nav courante '+t); }
-assert.deepEqual(cur(make('doc').nav),[]);
+assert.deepEqual(cur(make('set').nav),[]); /* Réglages : bouton de la barre du haut sur téléphone, onglet Paramètres sur grand écran */
 // aperçu opt-in : rien en mode normal
 assert.match(app,/function tabbar\(\) \{\n    return blissBottomNav\(\);/);
 assert.match(app,/\{ var tpb/);
