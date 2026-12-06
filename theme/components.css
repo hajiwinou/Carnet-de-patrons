@@ -1162,3 +1162,16 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 @media(prefers-reduced-motion:no-preference){.dos-themecard{animation:theme-card-in .42s both}.dos-themecard:nth-child(2){animation-delay:.035s}.dos-themecard:nth-child(3){animation-delay:.07s}.dos-themecard:nth-child(4){animation-delay:.105s}.dos-themecard:nth-child(5){animation-delay:.14s}.dos-themecard:nth-child(6){animation-delay:.175s}@keyframes theme-card-in{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
 @media(prefers-reduced-motion:reduce){.dos-themecard,.dos-themecard *{animation:none!important;transition:none!important}}
 @media(max-width:420px){.dos-themecard{min-height:102px;padding:12px;font-size:clamp(15px,4vw,18px)}.dos-themecard__motif{width:32px;height:32px;flex-basis:32px}}
+
+
+/* Cartes des deux nouveaux univers */
+.dos-themecard--backrooms{background-color:#b7a85d;background-image:repeating-linear-gradient(90deg,rgba(75,65,25,.12) 0 2px,transparent 2px 24px),linear-gradient(145deg,#d0c27b,#9d8d43);color:#38351f;border-color:#82763d;box-shadow:3px 3px 0 #756b36}
+.dos-themecard--backrooms .dos-themecard__motif{color:#665b27;filter:drop-shadow(0 1px 0 rgba(255,255,200,.5))}
+.dos-themecard--backrooms .dos-themecard__dots i:nth-child(1){background:#f0d44e}.dos-themecard--backrooms .dos-themecard__dots i:nth-child(2){background:#eee3a8}.dos-themecard--backrooms .dos-themecard__dots i:nth-child(3){background:#625a31}
+.dos-themecard--gothic{background-color:#28192d;background-image:radial-gradient(ellipse at 85% 20%,rgba(183,139,177,.24),transparent 42%),linear-gradient(145deg,#4a304d,#1d1322);color:#f1e7ef;border-color:#a88ba9;box-shadow:0 5px 16px #100b13a6,inset 0 0 0 2px rgba(185,154,187,.24)}
+.dos-themecard--gothic .dos-themecard__motif{color:#d0b3d2;filter:drop-shadow(0 0 5px rgba(218,180,220,.3))}
+.dos-themecard--gothic .dos-themecard__dots i:nth-child(1){background:#694365}.dos-themecard--gothic .dos-themecard__dots i:nth-child(2){background:#d9b8db}.dos-themecard--gothic .dos-themecard__dots i:nth-child(3){background:#c9ad77}
+[data-theme="backrooms"] .dos-themecard[aria-pressed="true"], [data-theme="gothic"] .dos-themecard[aria-pressed="true"]{outline-color:var(--yellow)}
+@media(prefers-reduced-motion:no-preference){.dos-themecard--backrooms .dos-themecard__motif{animation:backrooms-flicker 5.5s ease-in-out infinite}.dos-themecard--gothic .dos-themecard__motif{animation:gothic-glow 4.5s ease-in-out infinite}}
+@keyframes backrooms-flicker{0%,94%,100%{opacity:.82}95%{opacity:.48}96%{opacity:.9}97%{opacity:.62}}
+@keyframes gothic-glow{0%,100%{filter:drop-shadow(0 0 3px rgba(218,180,220,.18))}50%{filter:drop-shadow(0 0 7px rgba(218,180,220,.5))}}

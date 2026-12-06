@@ -339,3 +339,36 @@
 @media (prefers-reduced-motion: reduce) {
   :root { --dur: 0s; }
 }
+
+
+/* Backrooms : couloirs liminaux, papier peint jauni et lumière fluorescente. */
+[data-theme="backrooms"] {
+  --bg: #b7a85d; --bg-solid: #b7a85d; --surface: #eee3a8; --surface-alt: #f8efc9;
+  --ink: #38351f; --muted: #625a31; --accent: #8b7627; --accent-hover: #75621d; --accent-press: #5e4f17; --on-accent: #fff9dc;
+  --pink: #d7c58b; --pink-soft: #e8dba9; --blue: #c9c18c; --green: #b9b77a; --yellow: #f0d44e; --lilac: #d8d0a4;
+  --line: #9c8b43; --shadow: #756b36; --paper: #e9dfb6; --scrim: #665c31;
+  --border-w: 1px; --border: 1px solid #82763d; --border-dashed: 1px dashed #82763d;
+  --radius-sm: 3px; --radius: 5px; --radius-lg: 7px; --radius-xl: 10px; --radius-pill: 10px;
+  --shadow-card: 3px 3px 0 #796d39; --shadow-window: 5px 5px 0 #62582d;
+  --font-title: 'Courier New', monospace; --font-body: 'DM Sans', system-ui, sans-serif;
+  --bg-image: repeating-linear-gradient(90deg, rgba(89,78,31,.08) 0 2px, transparent 2px 38px), linear-gradient(180deg,#c7bb78 0%,#b4a45b 100%);
+  --bar-image: linear-gradient(180deg,#d9ce91,#b8aa68); --bar-ink: #38351f; --bar-shadow: 0 2px 0 #82763d;
+  --tile-image: linear-gradient(135deg,rgba(255,255,220,.45),transparent 55%); --ic-fill: #e9d45d;
+  --page-ink: #38351f; --page-muted: #625a31;
+}
+
+/* Gothic : velours prune, dentelle, argent vieilli et lumière de bougie. */
+[data-theme="gothic"] {
+  --bg: #211522; --bg-solid: #211522; --surface: #342238; --surface-alt: #49304a;
+  --ink: #f1e7ef; --muted: #cbb8cc; --accent: #a45b91; --accent-hover: #914b7f; --accent-press: #783b69; --on-accent: #fff8ff;
+  --pink: #694365; --pink-soft: #4a304d; --blue: #77718d; --green: #65766b; --yellow: #c9ad77; --lilac: #b99abb;
+  --line: #806582; --shadow: #100b13; --paper: #eee6e8; --scrim: #160e1b;
+  --border-w: 1px; --border: 1px solid #a88ba9; --border-dashed: 1px dashed #a88ba9;
+  --radius-sm: 5px; --radius: 8px; --radius-lg: 12px; --radius-xl: 18px; --radius-pill: 999px;
+  --shadow-card: 0 5px 18px #09060d99, inset 0 0 0 1px #745477; --shadow-window: 0 12px 32px #09060d;
+  --font-title: 'Cormorant Garamond', Georgia, serif; --font-body: 'Nunito', system-ui, sans-serif;
+  --bg-image: radial-gradient(ellipse at 50% 0%,rgba(139,85,133,.25),transparent 60%), linear-gradient(180deg,#1b111f,#302036 58%,#211522);
+  --bar-image: linear-gradient(180deg,#49304a,#27182e); --bar-ink: #f1e7ef; --bar-shadow: 0 2px 0 #9c7aa0;
+  --tile-image: linear-gradient(145deg,rgba(255,255,255,.09),transparent 55%); --ic-fill: #b99abb;
+  --page-ink: #f1e7ef; --page-muted: #cbb8cc;
+}
