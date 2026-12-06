@@ -1175,3 +1175,80 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 @media(prefers-reduced-motion:no-preference){.dos-themecard--backrooms .dos-themecard__motif{animation:backrooms-flicker 5.5s ease-in-out infinite}.dos-themecard--gothic .dos-themecard__motif{animation:gothic-glow 4.5s ease-in-out infinite}}
 @keyframes backrooms-flicker{0%,94%,100%{opacity:.82}95%{opacity:.48}96%{opacity:.9}97%{opacity:.62}}
 @keyframes gothic-glow{0%,100%{filter:drop-shadow(0 0 3px rgba(218,180,220,.18))}50%{filter:drop-shadow(0 0 7px rgba(218,180,220,.5))}}
+
+
+/* PATCH 103 — Navigation illustrée + guichets d'archives */
+.dos-topbar__homeicon{
+  width:42px; min-width:42px; height:42px; padding:0!important;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:14px!important; background:var(--surface-alt)!important;
+  border:var(--border)!important; color:var(--ink);
+}
+.dos-topbar__homeicon .dos-icon{width:25px;height:25px}
+.dos-bottomnav > button .dos-icon{
+  width:27px;height:27px;stroke-width:1.9;
+  transition:transform .18s ease,filter .18s ease;
+}
+.dos-bottomnav > button:hover .dos-icon,
+.dos-bottomnav > button[aria-current="page"] .dos-icon{transform:translateY(-2px)}
+.dos-ideas-head{align-items:center;gap:14px}
+.dos-ideas-archive{white-space:nowrap;flex:none}
+.dos-ideas-archive .dos-icon{width:19px;height:19px}
+.dos-sort{
+  max-width:min(100%,760px);
+  padding:clamp(12px,2vw,22px);
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  border-radius:24px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 96%,var(--pink-soft)),var(--surface));
+  box-shadow:0 14px 36px color-mix(in srgb,var(--ink) 9%,transparent);
+}
+.dos-sort__bulletin{
+  border-radius:20px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--yellow) 70%,var(--surface)),var(--surface));
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 8%,transparent);
+  padding:clamp(16px,2.4vw,24px);
+}
+.dos-sort__hud{
+  border-radius:999px;
+  background:color-mix(in srgb,var(--surface-alt) 86%,var(--blue));
+  border:1px solid var(--line);
+  padding:8px 14px;
+  gap:8px 16px;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--ink) 6%,transparent);
+}
+.dos-swipe__card{
+  border-radius:22px;
+  box-shadow:0 18px 34px color-mix(in srgb,var(--ink) 13%,transparent);
+}
+.dos-sort__actions .dos-btn,.dos-pinpapers__actions .dos-btn{
+  min-height:48px;border-radius:14px;
+}
+.dos-pinpapers__layout{gap:clamp(14px,2vw,24px)}
+.dos-pinpapers__file,.dos-pinpapers__controls{
+  padding:clamp(12px,2vw,18px);
+  border:1px solid var(--line);border-radius:20px;
+  background:color-mix(in srgb,var(--surface) 94%,var(--pink-soft));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 7%,transparent);
+}
+.dos-pinpapers__media{
+  border:1px solid var(--line);border-radius:16px;
+  background:color-mix(in srgb,var(--surface-alt) 85%,var(--blue));
+}
+.dos-pinpapers__tag{border-radius:999px}
+.dos-pinpapers__launch{
+  border-radius:18px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--surface) 94%,var(--blue)),color-mix(in srgb,var(--surface) 94%,var(--pink-soft)));
+  border:1px solid var(--line);
+  padding:clamp(14px,2vw,20px);
+}
+@media(max-width:720px){
+  .dos-ideas-head{align-items:stretch;flex-direction:column}
+  .dos-ideas-archive{width:100%;min-height:48px}
+  .dos-sort{padding:10px;border-radius:18px}
+  .dos-pinpapers__file,.dos-pinpapers__controls{padding:12px}
+  .dos-topbar__homeicon{width:38px;min-width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .dos-bottomnav > button .dos-icon{transition:none}
+}

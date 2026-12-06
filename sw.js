@@ -1,5 +1,5 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
-var CACHE = 'atelier-tricot-v126';
+var CACHE = 'atelier-tricot-v128';
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -12,6 +12,7 @@ var LOCAL = [
   'styles.css',
   'styles-late.css',
   'app.js',
+  'nouveautes.json',
   'app-late.js',
   'dreamOS/bootstrap.js',
   'dreamOS/event-bus.js',
@@ -82,6 +83,8 @@ var LOCAL = [
   'icones/themes/sprite-ethereal.svg',
   'icones/themes/sprite-circus.svg',
   'icones/themes/sprite-pearl.svg',
+  'icones/themes/sprite-backrooms.svg',
+  'icones/themes/sprite-gothic.svg',
   'assets/wish/c01.jpg',
   'assets/wish/c02.jpg',
   'assets/wish/c03.jpg',

@@ -146,7 +146,9 @@
     var pins = (S.ideas || []).slice(0, 8);
     var toFile = S.patterns.filter(function(p) { return !p.folder; }).length;
     var wip = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; }).length;
-    var news = (KX.news || []).slice(0, 12);
+    var newsAll = KX.news || [];
+    var newsFav = S.favAuthors && S.favAuthors.length ? newsAll.filter(function(n) { return isFavA(gkey(normAuthor(n.designer || ''))); }) : newsAll;
+    var news = newsFav.slice(0, 12);
     var chip = function(n, l) { return '<span class="dos-chip">' + n + ' ' + l + '</span>'; };
     var pc = pats.map(function(p) {
       var meta = [p.f.designer ? normAuthor(p.f.designer) : '', p.f.garment || ''].filter(Boolean).join(' · ');
@@ -162,7 +164,9 @@
     }).join('');
     var newsBody = KX.newsBusy && !KX.news ? '<p class="dos-muted">Chargement…</p>'
       : nc ? '<div class="dos-home__row">' + nc + '</div>'
-      : '<p class="dos-muted">Aucune nouveauté pour l’instant. Lancez <code>node tools/veille.mjs</code> (voir tools/veille-sources.json) pour remplir cette liste.</p>';
+      : KX.newsErr ? '<p class="dos-muted">La veille est momentanément indisponible. Réessayez avec « Actualiser » après le prochain déploiement.</p>'
+      : S.favAuthors && S.favAuthors.length && newsAll.length ? '<p class="dos-muted">Aucune nouveauté récente pour vos créatrices favorites. Les autres créatrices suivies ont des nouveautés, mais elles sont masquées ici.</p>'
+      : '<p class="dos-muted">Aucune nouveauté détectée pour le moment. La veille se met à jour automatiquement chaque jour.</p>'; 
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons') + chip(wip, 'WIP') + chip(toFile, 'à ranger') + '</div></div>' +
       '<div class="dos-row dos-wrap">' +
