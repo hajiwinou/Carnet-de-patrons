@@ -1007,7 +1007,8 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 /* ===== knittingOS (patch 94) : accueil, éditeur de patron, bureau de rangement ===== */
 .dos-bottomnav > button { min-width: 0; padding: 0 var(--sp-1); }
 .dos-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--sp-3); border: var(--border); border-radius: var(--radius-pill); background: var(--pink-soft); font-size: var(--fs-sm); font-weight: 600; }
-.dos-home { display: grid; gap: var(--sp-6); }
+.dos-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+.dos-home > * { min-width: 0; max-width: 100%; }
 .dos-home__hello { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; justify-content: space-between; }
 .dos-home__stats { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .dos-home__sec h2 { margin: 0 0 var(--sp-3); font: 400 var(--fs-lg) var(--font-title); }
