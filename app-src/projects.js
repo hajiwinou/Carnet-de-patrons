@@ -679,7 +679,7 @@
       h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Compléter</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>';
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + sprHtml(pr);
     }
     /* journal */
     {

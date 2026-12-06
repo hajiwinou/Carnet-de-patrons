@@ -2751,7 +2751,7 @@
       h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Compléter</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>';
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + sprHtml(pr);
     }
     /* journal */
     {
@@ -7080,6 +7080,8 @@
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
+    else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); render(); } }
+    else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
@@ -7088,6 +7090,47 @@
     else if (a.indexOf('kxWish') === 0) kxWishAct(a, b, v);
     else if (a.indexOf('kxSet') === 0) kxSetAct(a, b, v);
   }
+
+  /* Patch 108 : Sprint tricot (WIP). Durée choisie → compte à rebours ; rangs = différence du compteur, sinon fenêtre « combien de rangs ? ». Historique dans pr.sprints (champ optionnel). */
+  var SPR = (function() { try { return JSON.parse(localStorage.getItem('knitos.sprint') || 'null'); } catch (e) { return null; } })();
+  function sprSet(v) { SPR = v; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
+  function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+  function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
+  function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
+  function sprHtml(pr) {
+    var h = '<section class="dos-panel dos-pj-sprint" aria-label="Sprint tricot">';
+    if (SPR && SPR.id === pr.id) {
+      return h + '<div class="dos-tool"><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
+    }
+    var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
+    h += '<div class="dos-tool"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+      (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
+  }
+  function sprSave(pr, n, ms) {
+    if (!(n > 0) || ms < 1000) return;
+    (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n }); if (pr.sprints.length > 50) pr.sprints.length = 50;
+    pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
+  }
+  function sprEnd(early) {
+    var s = SPR; if (!s) return; sprSet(null);
+    var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) return;
+    var ms = early ? Date.now() - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
+    render();
+    if (ms < 30000) return;
+    if (d > 0) { sprSave(pr, d, ms); return; }
+    dlgOpen({ title: early ? 'Sprint arrêté' : 'Sprint terminé ⏱', text: 'Combien de rangs as-tu tricotés ? (ils seront ajoutés au compteur)', input: true, value: '', ok: 'Ranger', placeholder: 'ex. 12', check: function(v) { return /^\d{1,4}$/.test(v) && parseInt(v, 10) > 0 ? '' : 'Entre un nombre de rangs (1 ou plus).'; } }).then(function(v) {
+      if (v == null) return;
+      var n = parseInt(v, 10); rowsApply(pr, n); sprSave(pr, n, ms);
+    });
+  }
+  setInterval(function() {
+    if (!SPR) return;
+    var left = SPR.end - Date.now();
+    if (left <= 0) { sprEnd(false); return; }
+    var a = document.querySelector('[data-sprleft]'); if (a) a.textContent = sprFmt(left);
+    var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
+    if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
+  }, 1000);
 
   document.addEventListener('click', function(e) {
     var root = document.getElementById('patPick');

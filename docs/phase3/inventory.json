@@ -1,9 +1,9 @@
 {
  "generatedFrom": "app.js",
- "sha256": "29c7c372867b914b167b8028ebf7ead32665efe4b963cd5d503165497b288efd",
- "lineCount": 8292,
- "functionDeclarations": 776,
- "topLevelFunctions": 729,
+ "sha256": "a113e1dc2bee62d3e3d4daabfd8d86dc00e28e712d48d5d2b46818e2675eceef",
+ "lineCount": 8335,
+ "functionDeclarations": 783,
+ "topLevelFunctions": 736,
  "summary": {
   "core:loader": {
    "functions": 5,
@@ -73,7 +73,7 @@
   "patterns:fiche-ai": {
    "functions": 62,
    "lines": 502,
-   "crossModuleCalls": 105
+   "crossModuleCalls": 106
   },
   "patterns:import-pdf": {
    "functions": 23,
@@ -126,9 +126,9 @@
    "crossModuleCalls": 134
   },
   "legacy:bridge": {
-   "functions": 24,
-   "lines": 1440,
-   "crossModuleCalls": 330
+   "functions": 31,
+   "lines": 1483,
+   "crossModuleCalls": 335
   }
  },
  "modules": {
@@ -6087,6 +6087,7 @@
      "pjLegacyCover",
      "tmMs",
      "tmFmt",
+     "sprHtml",
      "pjAudHtml",
      "localInput",
      "fmtEntryDate",
@@ -11528,8 +11529,118 @@
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 8179,
-    "size": 1107,
+    "end": 7095,
+    "size": 23,
+    "state": [
+     "fOpen",
+     "filtOpen",
+     "pjPop",
+     "tab"
+    ],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": [
+     "unfiledPatterns",
+     "kxSortStart",
+     "curPj",
+     "fixFakeAuthors",
+     "kxSortAct",
+     "kxPinSortAct",
+     "kxWishAct",
+     "kxSetAct"
+    ]
+   },
+   {
+    "name": "sprSet",
+    "line": 7096,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7096,
+    "size": 1,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": []
+   },
+   {
+    "name": "sprFmt",
+    "line": 7097,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7097,
+    "size": 1,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": []
+   },
+   {
+    "name": "sprNum",
+    "line": 7098,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7098,
+    "size": 1,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": []
+   },
+   {
+    "name": "sprPhrase",
+    "line": 7099,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7099,
+    "size": 1,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": []
+   },
+   {
+    "name": "sprHtml",
+    "line": 7100,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7108,
+    "size": 9,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": [
+     "esc"
+    ]
+   },
+   {
+    "name": "sprSave",
+    "line": 7109,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 7113,
+    "size": 5,
+    "state": [],
+    "storageKeys": [],
+    "writesIdb": false,
+    "crossModuleCalls": [
+     "saveProjects",
+     "toast"
+    ]
+   },
+   {
+    "name": "sprEnd",
+    "line": 7114,
+    "depth": 2,
+    "async": false,
+    "module": "legacy:bridge",
+    "end": 8222,
+    "size": 1109,
     "state": [
      "a11y",
      "activeSize",
@@ -11559,7 +11670,6 @@
      "fOpen",
      "fStage",
      "fStatus",
-     "filtOpen",
      "folders",
      "fq",
      "gaugeCalc",
@@ -11634,13 +11744,8 @@
     ],
     "writesIdb": false,
     "crossModuleCalls": [
-     "unfiledPatterns",
-     "kxSortStart",
-     "fixFakeAuthors",
-     "kxSortAct",
-     "kxPinSortAct",
-     "kxWishAct",
-     "kxSetAct",
+     "dlgOpen",
+     "rowsApply",
      "patPickClose",
      "cur",
      "pjFilter",
@@ -11787,7 +11892,6 @@
      "boardsRemove",
      "newProject",
      "pjMove",
-     "rowsApply",
      "setPjStage",
      "rowStepX",
      "pjSubRefresh",
@@ -11894,11 +11998,11 @@
    },
    {
     "name": "restoreAuxiliary",
-    "line": 8180,
+    "line": 8223,
     "depth": 2,
     "async": true,
     "module": "legacy:bridge",
-    "end": 8190,
+    "end": 8233,
     "size": 11,
     "state": [
      "importRunning",
@@ -11917,11 +12021,11 @@
    },
    {
     "name": "legacyClone",
-    "line": 8191,
+    "line": 8234,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 8193,
+    "end": 8236,
     "size": 3,
     "state": [],
     "storageKeys": [],
@@ -11930,11 +12034,11 @@
    },
    {
     "name": "getLegacyStateSnapshot",
-    "line": 8194,
+    "line": 8237,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 8238,
+    "end": 8281,
     "size": 45,
     "state": [
      "boards",
@@ -11959,11 +12063,11 @@
    },
    {
     "name": "restoreFromMirror",
-    "line": 8239,
+    "line": 8282,
     "depth": 2,
     "async": false,
     "module": "legacy:bridge",
-    "end": 8292,
+    "end": 8335,
     "size": 54,
     "state": [
      "folders",
@@ -12416,1429 +12520,1443 @@
    "by": "nom"
   },
   {
-   "action": "kxFixFake",
+   "action": "kxSprGo",
    "line": 7083,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "kxSprStop",
+   "line": 7084,
+   "via": "sprEnd",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "kxFixFake",
+   "line": 7085,
    "via": "fixFakeAuthors",
    "module": "patterns",
    "by": "nom"
   },
   {
    "action": "kxArchiveHistoryBack",
-   "line": 7087,
+   "line": 7089,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "dlgYes",
-   "line": 7523,
+   "line": 7566,
    "via": "dlgSubmit",
    "module": "dialogs",
    "by": "nom"
   },
   {
    "action": "dlgNo",
-   "line": 7524,
+   "line": 7567,
    "via": "dlgClose",
    "module": "dialogs",
    "by": "nom"
   },
   {
    "action": "tab",
-   "line": 7526,
+   "line": 7569,
    "via": null,
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "stepNum",
-   "line": 7531,
+   "line": 7574,
    "via": null,
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "toolSub",
-   "line": 7542,
+   "line": 7585,
    "via": "setKeep",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "kcKey",
-   "line": 7543,
+   "line": 7586,
    "via": "kcKey",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "igGo",
-   "line": 7544,
+   "line": 7587,
    "via": "igGo",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igNew",
-   "line": 7545,
+   "line": 7588,
    "via": "igReset",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igDevice",
-   "line": 7546,
+   "line": 7589,
    "via": null,
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igDoc",
-   "line": 7555,
+   "line": 7598,
    "via": "igToDoc",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "igPick",
-   "line": 7556,
+   "line": 7599,
    "via": "render",
    "module": "downloads",
    "by": "nom"
   },
   {
    "action": "gridSave",
-   "line": 7557,
+   "line": 7600,
    "via": "gridSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridSaveNew",
-   "line": 7558,
+   "line": 7601,
    "via": "gridSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridNew",
-   "line": 7559,
+   "line": 7602,
    "via": "toolsSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridOpen",
-   "line": 7560,
+   "line": 7603,
    "via": null,
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridDel",
-   "line": 7564,
+   "line": 7607,
    "via": "removeGridSoft",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "gridPng",
-   "line": 7565,
+   "line": 7608,
    "via": null,
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "goPj",
-   "line": 7569,
+   "line": 7612,
    "via": "pjSettingSave",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjStage",
-   "line": 7570,
+   "line": 7613,
    "via": "pjSettingSave",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmToggle",
-   "line": 7571,
+   "line": 7614,
    "via": "tmToggle",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmReset",
-   "line": 7572,
+   "line": 7615,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "tmLog",
-   "line": 7573,
+   "line": 7616,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandBack",
-   "line": 7577,
+   "line": 7620,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "rate",
-   "line": 7584,
+   "line": 7627,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "islandReasonsToggle",
-   "line": 7594,
+   "line": 7637,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "colorOpen",
-   "line": 7595,
+   "line": 7638,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "colorSet",
-   "line": 7604,
+   "line": 7647,
    "via": "colorSet",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoFromIdeas",
-   "line": 7605,
+   "line": 7648,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "inspoPickDone",
-   "line": 7609,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "inspoPickCancel",
-   "line": 7609,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "inspoPickDone",
-   "line": 7611,
-   "via": "inspoAddIdeas",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "inspoPickDone",
-   "line": 7615,
-   "via": "toast",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "inspoDel",
-   "line": 7617,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "ideaBoard",
-   "line": 7626,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinMore",
-   "line": 7627,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinSelMode",
-   "line": 7628,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinPick",
-   "line": 7629,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinPickAll",
-   "line": 7630,
-   "via": "pinsShown",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinPickNone",
-   "line": 7631,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "pinBulk",
-   "line": 7632,
-   "via": "pinBulk",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "igTest",
-   "line": 7633,
-   "via": "igTest",
-   "module": "downloads",
-   "by": "nom"
-  },
-  {
-   "action": "pinBoards",
-   "line": 7634,
-   "via": "render",
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "boardNew",
-   "line": 7635,
-   "via": null,
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "boardRen",
-   "line": 7639,
-   "via": null,
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "boardDel",
-   "line": 7643,
-   "via": null,
-   "module": "library",
-   "by": "nom"
-  },
-  {
-   "action": "newPj",
    "line": 7652,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
+   "action": "inspoPickCancel",
+   "line": 7652,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "inspoPickDone",
+   "line": 7654,
+   "via": "inspoAddIdeas",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "inspoPickDone",
+   "line": 7658,
+   "via": "toast",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "inspoDel",
+   "line": 7660,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "ideaBoard",
+   "line": 7669,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinMore",
+   "line": 7670,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinSelMode",
+   "line": 7671,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinPick",
+   "line": 7672,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinPickAll",
+   "line": 7673,
+   "via": "pinsShown",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinPickNone",
+   "line": 7674,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "pinBulk",
+   "line": 7675,
+   "via": "pinBulk",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "igTest",
+   "line": 7676,
+   "via": "igTest",
+   "module": "downloads",
+   "by": "nom"
+  },
+  {
+   "action": "pinBoards",
+   "line": 7677,
+   "via": "render",
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "boardNew",
+   "line": 7678,
+   "via": null,
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "boardRen",
+   "line": 7682,
+   "via": null,
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "boardDel",
+   "line": 7686,
+   "via": null,
+   "module": "library",
+   "by": "nom"
+  },
+  {
+   "action": "newPj",
+   "line": 7695,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
    "action": "newProjFor",
-   "line": 7657,
+   "line": 7700,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "openPj",
-   "line": 7661,
+   "line": 7704,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCInc",
-   "line": 7662,
+   "line": 7705,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCDel",
-   "line": 7663,
+   "line": 7706,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCAdd",
-   "line": 7664,
+   "line": 7707,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjExtra",
-   "line": 7665,
+   "line": 7708,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjFinTog",
-   "line": 7666,
+   "line": 7709,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjFin",
-   "line": 7667,
+   "line": 7710,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjRateTog",
-   "line": 7668,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjTag",
-   "line": 7669,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjCoverTog",
-   "line": 7670,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjFold",
-   "line": 7671,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjTabSet",
-   "line": 7672,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjSize",
-   "line": 7673,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRedo",
-   "line": 7674,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRank",
-   "line": 7675,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjMove",
-   "line": 7676,
-   "via": "pjMove",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjQuick",
-   "line": 7677,
-   "via": "rowsApply",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjStep",
-   "line": 7678,
-   "via": "setPjStage",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "undoPj",
-   "line": 7679,
-   "via": "setPjStage",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjRows",
-   "line": 7680,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjGoal",
-   "line": 7689,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjXSet",
-   "line": 7690,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjGoalDrop",
-   "line": 7691,
-   "via": "curPj",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "devAge",
-   "line": 7692,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "devReset",
-   "line": 7692,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "devReset",
-   "line": 7696,
-   "via": "pjDevReset",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "islandOpen",
-   "line": 7704,
-   "via": null,
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "islandClose",
-   "line": 7708,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "islandAck",
-   "line": 7709,
-   "via": "pjAckIsland",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjEditEntry",
-   "line": 7710,
-   "via": "render",
-   "module": "projects",
-   "by": "nom"
-  },
-  {
-   "action": "pjEditCancel",
    "line": 7711,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "pjEditSave",
+   "action": "pjTag",
    "line": 7712,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjCoverTog",
+   "line": 7713,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjFold",
+   "line": 7714,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjTabSet",
+   "line": 7715,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjSize",
+   "line": 7716,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRedo",
+   "line": 7717,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRank",
+   "line": 7718,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjMove",
+   "line": 7719,
+   "via": "pjMove",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjQuick",
+   "line": 7720,
+   "via": "rowsApply",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjStep",
+   "line": 7721,
+   "via": "setPjStage",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "undoPj",
+   "line": 7722,
+   "via": "setPjStage",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjRows",
+   "line": 7723,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "yarnInc",
-   "line": 7725,
-   "via": null,
+   "action": "pjGoal",
+   "line": 7732,
+   "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
-   "action": "yarnAdd",
+   "action": "pjXSet",
+   "line": 7733,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjGoalDrop",
+   "line": 7734,
+   "via": "curPj",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "devAge",
    "line": 7735,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
+   "action": "devReset",
+   "line": 7735,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "devReset",
+   "line": 7739,
+   "via": "pjDevReset",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "islandOpen",
+   "line": 7747,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "islandClose",
+   "line": 7751,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "islandAck",
+   "line": 7752,
+   "via": "pjAckIsland",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjEditEntry",
+   "line": 7753,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjEditCancel",
+   "line": 7754,
+   "via": "render",
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "pjEditSave",
+   "line": 7755,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "yarnInc",
+   "line": 7768,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
+   "action": "yarnAdd",
+   "line": 7778,
+   "via": null,
+   "module": "projects",
+   "by": "nom"
+  },
+  {
    "action": "yarnDel",
-   "line": 7743,
+   "line": 7786,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "plannedColorAdd",
-   "line": 7756,
+   "line": 7799,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "plannedColorDel",
-   "line": 7760,
+   "line": 7803,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "pjAddNote",
-   "line": 7764,
+   "line": 7807,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjAudRedo",
-   "line": 7768,
+   "line": 7811,
    "via": "pjAudClear",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjAudDel",
-   "line": 7768,
+   "line": 7811,
    "via": "pjAudClear",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntry",
-   "line": 7769,
+   "line": 7812,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntryNo",
-   "line": 7770,
+   "line": 7813,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelEntryYes",
-   "line": 7771,
+   "line": 7814,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCar",
-   "line": 7776,
+   "line": 7819,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjPhotoDel",
-   "line": 7780,
+   "line": 7823,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjCoverDel",
-   "line": 7787,
+   "line": 7830,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "patPickOpen",
-   "line": 7788,
+   "line": 7831,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "patPickSet",
-   "line": 7796,
+   "line": 7839,
    "via": "curPj",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "coverPick",
-   "line": 7797,
+   "line": 7840,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "pjDel",
-   "line": 7804,
+   "line": 7847,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelNo",
-   "line": 7805,
+   "line": 7848,
    "via": "render",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "pjDelYes",
-   "line": 7806,
+   "line": 7849,
    "via": null,
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "lightbox",
-   "line": 7820,
+   "line": 7863,
    "via": "lbOpen",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbClose",
-   "line": 7821,
+   "line": 7864,
    "via": "lbClose",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbPrev",
-   "line": 7822,
+   "line": 7865,
    "via": "lbStep",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "lbNext",
-   "line": 7823,
+   "line": 7866,
    "via": "lbStep",
    "module": "library",
    "by": "nom"
   },
   {
    "action": "rgRun",
-   "line": 7824,
+   "line": 7867,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "ctool",
-   "line": 7829,
+   "line": 7872,
    "via": "toolsSave",
    "module": "tools",
    "by": "nom"
   },
   {
    "action": "cell",
-   "line": 7830,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "cclear",
-   "line": 7836,
-   "via": "toolsSave",
-   "module": "tools",
-   "by": "nom"
-  },
-  {
-   "action": "toggleGrp",
-   "line": 7837,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "collapseAll",
-   "line": 7846,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "expandAll",
-   "line": 7850,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "testAi",
-   "line": 7854,
-   "via": "testProviderKey",
-   "module": "settings",
-   "by": "nom"
-  },
-  {
-   "action": "dreamPal",
-   "line": 7855,
-   "via": "stDreamPalette",
-   "module": "settings",
-   "by": "nom"
-  },
-  {
-   "action": "setAccent",
-   "line": 7856,
-   "via": "stAccent",
-   "module": "settings",
-   "by": "nom"
-  },
-  {
-   "action": "resetColors",
-   "line": 7857,
-   "via": "stResetColors",
-   "module": "settings",
-   "by": "nom"
-  },
-  {
-   "action": "clearWallpaper",
-   "line": 7858,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "setPw",
-   "line": 7862,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "removePw",
    "line": 7873,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
+   "action": "cclear",
+   "line": 7879,
+   "via": "toolsSave",
+   "module": "tools",
+   "by": "nom"
+  },
+  {
+   "action": "toggleGrp",
+   "line": 7880,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "collapseAll",
+   "line": 7889,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "expandAll",
+   "line": 7893,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "testAi",
+   "line": 7897,
+   "via": "testProviderKey",
+   "module": "settings",
+   "by": "nom"
+  },
+  {
+   "action": "dreamPal",
+   "line": 7898,
+   "via": "stDreamPalette",
+   "module": "settings",
+   "by": "nom"
+  },
+  {
+   "action": "setAccent",
+   "line": 7899,
+   "via": "stAccent",
+   "module": "settings",
+   "by": "nom"
+  },
+  {
+   "action": "resetColors",
+   "line": 7900,
+   "via": "stResetColors",
+   "module": "settings",
+   "by": "nom"
+  },
+  {
+   "action": "clearWallpaper",
+   "line": 7901,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "setPw",
+   "line": 7905,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "removePw",
+   "line": 7916,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
    "action": "lockNow",
-   "line": 7876,
+   "line": 7919,
    "via": null,
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "copySr",
-   "line": 7879,
+   "line": 7922,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "docFind",
-   "line": 7904,
+   "line": 7947,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "folderOpen",
-   "line": 7905,
+   "line": 7948,
    "via": "patSetGroup",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "folderBack",
-   "line": 7906,
+   "line": 7949,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "themePick",
-   "line": 7907,
+   "line": 7950,
    "via": "setKeep",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "a11ySize",
-   "line": 7908,
+   "line": 7951,
    "via": "setKeep",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "a11yTog",
-   "line": 7909,
+   "line": 7952,
    "via": "setKeep",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "secAll",
-   "line": 7910,
+   "line": 7953,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "docCat",
-   "line": 7911,
+   "line": 7954,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docSearch",
-   "line": 7912,
+   "line": 7955,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docToggleEditor",
-   "line": 7917,
+   "line": 7960,
    "via": "render",
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docSave",
-   "line": 7918,
+   "line": 7961,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "docDel",
-   "line": 7927,
+   "line": 7970,
    "via": null,
    "module": "documentation",
    "by": "nom"
   },
   {
    "action": "ideaAdd",
-   "line": 7932,
+   "line": 7975,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "ideaDel",
-   "line": 7940,
+   "line": 7983,
    "via": null,
    "module": "library",
    "by": "nom"
   },
   {
    "action": "fStatus",
-   "line": 7945,
+   "line": 7988,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "fStage",
-   "line": 7946,
+   "line": 7989,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "stage",
-   "line": 7947,
+   "line": 7990,
    "via": "setStage",
    "module": "projects",
    "by": "nom"
   },
   {
    "action": "undoDel",
-   "line": 7948,
+   "line": 7991,
    "via": "undoPend",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "undoStage",
-   "line": 7949,
+   "line": 7992,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "resultPhoto",
-   "line": 7953,
+   "line": 7996,
    "via": "openP",
    "module": "tools",
    "by": "appel"
   },
   {
    "action": "fileAuthor",
-   "line": 7954,
+   "line": 7997,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "bkHide",
-   "line": 7958,
+   "line": 8001,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "fullBackup",
-   "line": 7959,
+   "line": 8002,
    "via": "fullBackup",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "dupBoth",
-   "line": 7960,
+   "line": 8003,
    "via": "renderDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupNo",
-   "line": 7961,
+   "line": 8004,
    "via": "renderDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupBack",
-   "line": 7962,
+   "line": 8005,
    "via": "renderDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupAllBoth",
-   "line": 7963,
+   "line": 8006,
    "via": "closeDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupAllNew",
-   "line": 7964,
+   "line": 8007,
    "via": "closeDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupAllOld",
-   "line": 7965,
+   "line": 8008,
    "via": "closeDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupKeepOld",
-   "line": 7966,
+   "line": 8009,
    "via": "closeDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupKeepNew",
-   "line": 7967,
+   "line": 8010,
    "via": "closeDupe",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "dupOk",
-   "line": 7968,
+   "line": 8011,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "fDiff",
-   "line": 7977,
+   "line": 8020,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "resetFilters",
-   "line": 7978,
+   "line": 8021,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "open",
-   "line": 7979,
+   "line": 8022,
    "via": "openP",
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "back",
-   "line": 7980,
+   "line": 8023,
    "via": "persist",
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "sub",
-   "line": 7981,
+   "line": 8024,
    "via": "render",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "toggleEdit",
-   "line": 7982,
+   "line": 8025,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "setActiveSize",
-   "line": 7983,
+   "line": 8026,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "tv",
-   "line": 7984,
+   "line": 8027,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "chip",
-   "line": 7985,
+   "line": 8028,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "paste",
-   "line": 7995,
+   "line": 8038,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "favAuth",
-   "line": 8003,
+   "line": 8046,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "tnSave",
-   "line": 8006,
+   "line": 8049,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "favPat",
-   "line": 8020,
+   "line": 8063,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "grp",
-   "line": 8028,
+   "line": 8071,
    "via": "patSetGroup",
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "addF",
-   "line": 8029,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "renF",
-   "line": 8033,
-   "via": "render",
-   "module": "legacy",
-   "by": "appel"
-  },
-  {
-   "action": "renCancel",
-   "line": 8034,
-   "via": "render",
-   "module": "legacy",
-   "by": "appel"
-  },
-  {
-   "action": "renSave",
-   "line": 8035,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "delF",
-   "line": 8040,
-   "via": "removeFolderSoft",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "autoAuthor",
-   "line": 8041,
-   "via": "autoFileAll",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "autoGarment",
-   "line": 8042,
-   "via": "autoFileAll",
-   "module": "patterns",
-   "by": "appel"
-  },
-  {
-   "action": "viewPdf",
-   "line": 8043,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "viewDoc",
-   "line": 8050,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "docRen",
-   "line": 8054,
-   "via": null,
-   "module": "documentation",
-   "by": "nom"
-  },
-  {
-   "action": "docDel",
-   "line": 8058,
-   "via": null,
-   "module": "documentation",
-   "by": "nom"
-  },
-  {
-   "action": "vdocs",
-   "line": 8062,
-   "via": null,
-   "module": "indéterminé",
-   "by": "-"
-  },
-  {
-   "action": "vdocClose",
    "line": 8072,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
+   "action": "renF",
+   "line": 8076,
+   "via": "render",
+   "module": "legacy",
+   "by": "appel"
+  },
+  {
+   "action": "renCancel",
+   "line": 8077,
+   "via": "render",
+   "module": "legacy",
+   "by": "appel"
+  },
+  {
+   "action": "renSave",
+   "line": 8078,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "delF",
+   "line": 8083,
+   "via": "removeFolderSoft",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "autoAuthor",
+   "line": 8084,
+   "via": "autoFileAll",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "autoGarment",
+   "line": 8085,
+   "via": "autoFileAll",
+   "module": "patterns",
+   "by": "appel"
+  },
+  {
+   "action": "viewPdf",
+   "line": 8086,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "viewDoc",
+   "line": 8093,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "docRen",
+   "line": 8097,
+   "via": null,
+   "module": "documentation",
+   "by": "nom"
+  },
+  {
+   "action": "docDel",
+   "line": 8101,
+   "via": null,
+   "module": "documentation",
+   "by": "nom"
+  },
+  {
+   "action": "vdocs",
+   "line": 8105,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
+   "action": "vdocClose",
+   "line": 8115,
+   "via": null,
+   "module": "indéterminé",
+   "by": "-"
+  },
+  {
    "action": "vdoc",
-   "line": 8073,
+   "line": 8116,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "vclose",
-   "line": 8078,
+   "line": 8121,
    "via": "closeViewer",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vdownload",
-   "line": 8079,
+   "line": 8122,
    "via": "downloadCurrentPdf",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "vzoomin",
-   "line": 8080,
+   "line": 8123,
    "via": "setZoom",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vzoomout",
-   "line": 8081,
+   "line": 8124,
    "via": "setZoom",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vmark",
-   "line": 8082,
+   "line": 8125,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vhl",
-   "line": 8083,
+   "line": 8126,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "vsm",
-   "line": 8084,
+   "line": 8127,
    "via": "vToolSet",
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "pdfNoteClear",
-   "line": 8085,
+   "line": 8128,
    "via": null,
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "pdfNoteSave",
-   "line": 8086,
+   "line": 8129,
    "via": null,
    "module": "pdf-reader",
    "by": "nom"
   },
   {
    "action": "cancel",
-   "line": 8099,
+   "line": 8142,
    "via": "toast",
    "module": "navigation/engine",
    "by": "nom"
   },
   {
    "action": "aiFill",
-   "line": 8100,
+   "line": 8143,
    "via": "analyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiRe",
-   "line": 8101,
+   "line": 8144,
    "via": "analyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiVisual",
-   "line": 8102,
+   "line": 8145,
    "via": "aiVisual",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "addOpt",
-   "line": 8103,
+   "line": 8146,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "delOpt",
-   "line": 8107,
+   "line": 8150,
    "via": "patRemoveOption",
    "module": "service",
    "by": "appel"
   },
   {
    "action": "aiPhoto",
-   "line": 8108,
+   "line": 8151,
    "via": "aiPhoto",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "aiRead",
-   "line": 8109,
+   "line": 8152,
    "via": "readAndAnalyze",
    "module": "pdf-reader",
    "by": "appel"
   },
   {
    "action": "delPhoto",
-   "line": 8110,
+   "line": 8153,
    "via": null,
    "module": "indéterminé",
    "by": "-"
   },
   {
    "action": "delAsk",
-   "line": 8115,
+   "line": 8158,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "delNo",
-   "line": 8116,
+   "line": 8159,
    "via": "render",
    "module": "legacy",
    "by": "appel"
   },
   {
    "action": "delYes",
-   "line": 8117,
+   "line": 8160,
    "via": "removePSoft",
    "module": "patterns",
    "by": "appel"
   },
   {
    "action": "zip",
-   "line": 8118,
+   "line": 8161,
    "via": "exportZip",
    "module": "settings",
    "by": "nom"
   },
   {
    "action": "file",
-   "line": 8119,
+   "line": 8162,
    "via": null,
    "module": "indéterminé",
    "by": "-"
@@ -13961,47 +14079,47 @@
    "target": "document"
   },
   {
-   "line": 7092,
+   "line": 7135,
    "event": "click",
    "target": "document"
   },
   {
-   "line": 7096,
+   "line": 7139,
    "event": "input",
    "target": "document"
   },
   {
-   "line": 7288,
+   "line": 7331,
    "event": "change",
    "target": "document"
   },
   {
-   "line": 7489,
+   "line": 7532,
    "event": "toggle",
    "target": "document"
   },
   {
-   "line": 7494,
+   "line": 7537,
    "event": "click",
    "target": "document"
   },
   {
-   "line": 8126,
+   "line": 8169,
    "event": "keydown",
    "target": "document"
   },
   {
-   "line": 8135,
+   "line": 8178,
    "event": "dragover",
    "target": "document"
   },
   {
-   "line": 8139,
+   "line": 8182,
    "event": "dragleave",
    "target": "document"
   },
   {
-   "line": 8143,
+   "line": 8186,
    "event": "drop",
    "target": "document"
   }

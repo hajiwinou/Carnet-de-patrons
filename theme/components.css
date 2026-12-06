@@ -506,7 +506,8 @@ body.bliss-preview { background: var(--bg); background-image: var(--bg-image); b
   .dos-pjstack > .dos-pjhead { order: 1; }
   .dos-pjstack > .dos-tabs { order: 2; }
   .dos-pjstack > .dos-pj-counter,
-  .dos-pjstack > .dos-pj-tools { order: 3; }
+  .dos-pjstack > .dos-pj-tools,
+  .dos-pjstack > .dos-pj-sprint { order: 3; }
   .dos-pjstack > .dos-foldable[data-fold="timer"] { order: 4; }
   .dos-pjstack > .dos-pj-journal { order: 4; }
   .dos-pjstack > .dos-pj-infos { order: 5; }
@@ -1341,3 +1342,9 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-setbar { z-index: 30; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
 .dos-setbar p { margin: 0; font-size: var(--fs-sm); }
 .dos-setbar .dos-btn { min-height: 44px; }
+
+/* Patch 108 : sprint tricot */
+.dos-pj-sprint { padding: var(--sp-3); }
+.dos-pj-sprint .dos-tool { width: 100%; }
+.dos-sprhist { text-align: left; font-size: var(--fs-sm, 13px); }
+.dos-sprhist ul { margin: var(--sp-2) 0 0; padding-left: 1.2em; }
