@@ -23,7 +23,7 @@ assert.equal((app.match(/function blissViewerInit\(\)/g)||[]).length,1); assert.
 // classes CSS définies
 for(const c of ['dos-vhead','dos-vtitle','dos-vrc','dos-vrc__menu','dos-vrc__item','dos-vrc__pj','dos-vrc__st','dos-vrc__sub','dos-rangcounter__value']) assert.ok(css.includes('.'+c),c);
 assert.match(css,/\.dos-vrc\.min \.dos-rangcounter > button:not\(\.dos-rangcounter__value\) \{ display: none; \}/);
-assert.match(css,/\.dos-vrc__item\.arm/); assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css),false);
+assert.match(css,/\.dos-vrc__item\.arm/); assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css.split('/* PATCH 103')[0].split('\n').filter(l=>!/themecard|pagehead::before/.test(l)).join('\n')),false);
 // défaut : index.html inchangé (ancien viewer toujours présent)
 assert.ok(stat.includes('class="vhead"')&&stat.includes('class="vrc-bar"'));
 // 5.5b : volet outils

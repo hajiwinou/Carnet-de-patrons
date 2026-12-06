@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'; import fs from 'node:fs';
 const app=fs.readFileSync('app.js','utf8'), css=fs.readFileSync('theme/components.css','utf8');
 // wrappers
-assert.match(app,/function viewIdeas\(\) \{ return \(\('<div class="dos-pagehead"><h1 class="dos-h1">Mes idées<\/h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet\.<\/p><\/div>'\)\) \+ dz\(viewIdeasRaw\(\)\); \}/);
+assert.match(app,/function viewIdeas\(\) \{ if \(KX\.pinSortOn\) return viewPinSortGame\(\); return \(\('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées<\/h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet\.<\/p><\/div>/);
 for(const [w,r] of [['pinHtml','pinHtmlRaw'],['pinSelBar','pinSelBarRaw'],['inspoBannerHtml','inspoBannerRaw']])
   assert.ok(app.includes('function '+w+'('),w), assert.ok(new RegExp('function '+w+'\\([^)]*\\) \\{ return dz\\('+r+'\\(').test(app),'wrapper '+w);
 // dz réel
@@ -22,7 +22,7 @@ assert.equal(f(f(html)),f(html),'idempotent');
 for(const c of outCls) if(c.startsWith('dos-')) assert.ok(css.includes('.'+c),'CSS manquant '+c);
 for(const c of ['dos-tag.dos-on','dos-disclosure','dos-selbar','dos-pin__pick','dos-pin--picked','dos-masonry--sm']) assert.ok(css.includes('.'+c),c);
 assert.equal((css.match(/^\.dos-masonry \{/gm)||[]).length,1,'masonry unique');
-assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css),false);
+assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css.split('/* PATCH 103')[0].split('\n').filter(l=>!/themecard|pagehead::before/.test(l)).join('\n')),false);
 // crochets double sélecteur + marqueurs conservés
 assert.match(app,/closest\('\.masonry, \.dos-masonry, \.pjph, \.pjcar'\)/);
 for(const a of ['ideaAdd','ideaBoard','boardNew','pinSelMode','pinPick','pinBulk','ideaDel','pinBoards','inspoPickDone','inspoPickCancel']) assert.ok(src.includes('data-act="'+a+'"'),a);

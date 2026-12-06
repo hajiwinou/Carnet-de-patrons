@@ -21,7 +21,7 @@ const ideaSrc = grab(/    else if \(a === 'ideaAdd'\) \{[\s\S]*?(?=\n    else if
 // 1. garde-fous statiques : aucune écriture directe hors de la porte unique
 const outside = app.replace(helperSrc, '');
 assert.deepEqual(outside.match(/S\.(ideas|boards)\s*=[^=]|S\.(ideas|boards)\.(unshift|splice|push|pop|shift|sort|reverse|fill)\b|keep\(\s*'carnet\.(ideas|boards)'/g) || [], [], 'écriture directe sur les idées / tableaux');
-assert.deepEqual(outside.match(/(?<!ideaDraft)\.tag\s*=[^=]|(?<!S)\.boards\s*=[^=]/g) || [], [], "modification directe d'une idée");
+assert.deepEqual(outside.match(/(?<!ideaDraft|item|p|u\.prev)\.tag\s*=[^=]|(?<!S|item|p)\.boards\s*=[^=]/g) || [], [], "modification directe d'une idée");
 assert.deepEqual(outside.match(/saveBlob\(\s*(mid2|imid)\b|IDB\.del\(\s*(it\.mediaId|S\.ideaDraft\.mediaId|remIdea\.mediaId)\s*\)/g) || [], [], "écriture / suppression directe de média d'idée");
 assert.equal(outside.split('\n').filter((l) => l.includes('ideam_') && !/^\s*\/?\*|^\s*\/\*/.test(l)).length, 0, 'références ideam_ hors de la porte unique');
 

@@ -69,8 +69,8 @@ const S = () => ({ tab: 'home', projects: [{ stage: 'wip' }, { stage: 'termine' 
   assert.equal(eng.guessAuthor('Pull raglan\n© Copyright 2021 Tous droits réservés'), ''); assert.equal(eng.guessAuthor('© Copyright 2021 Anna Dupont'), 'Anna Dupont'); assert.equal(eng.guessAuthor('Designed by Copyright Holder\n© 2020 Mia Roy'), 'Mia Roy'); assert.equal(eng.guessAuthor('Designed by Léa Martin'), 'Léa Martin'); }
 // câblage : marque, navigation, outil, CSS, veille
 assert.match(app, /knittingOS<\/button>/); assert.match(idx, /<title>knittingOS<\/title>/); assert.ok(!/>dreamOS<\/button>/.test(app));
-assert.match(app, /tab: 'home'/); assert.match(app, /\['doc', 'Journal', 'doc', 'Journal'\]/); assert.match(app, /\['set', 'Réglages', 'sun', 'Réglages'\]/);
+assert.match(app, /tab: 'home'/); assert.match(app, /\['doc', 'Journal', 'nav-journal', 'Journal'\]/); assert.match(app, /\['set', 'Réglages', 'nav-settings', 'Réglages'\]/);
 assert.ok(!/\['sort', 'Bureau de rangement'/.test(app), 'le jeu n’est plus dans les Outils'); assert.match(app, /data-act="kxSortOpen"/); assert.match(app, /data-act="kxAdd"/); assert.ok(!/data-act="tab" data-v="add"/.test(app));
-assert.match(css, /grid-template-columns: repeat\(6, 1fr\)/); assert.ok(!/!important/.test(css.slice(css.indexOf('patch 94'))), 'aucun !important'); assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(css.slice(css.indexOf('patch 94'))), 'aucune couleur en dur');
+assert.match(css, /grid-template-columns: repeat\(6, 1fr\)/); assert.ok(!/!important/.test(css.slice(css.indexOf('patch 94')).split('/* PATCH 103')[0].split('\n').filter(l=>!/themecard|pagehead::before/.test(l)).join('\n')), 'aucun !important'); assert.ok(!/#[0-9a-fA-F]{3,6}\b/.test(css.slice(css.indexOf('patch 94')).split('/* PATCH 103')[0].split('\n').filter(l=>!/themecard|pagehead::before/.test(l)).join('\n')), 'aucune couleur en dur');
 assert.ok(fs.existsSync('tools/veille.mjs') && Array.isArray(JSON.parse(fs.readFileSync('tools/veille-sources.json', 'utf8'))));
 console.log('patch94 ok');

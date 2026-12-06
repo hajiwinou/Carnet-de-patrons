@@ -12243,113 +12243,113 @@
    "action": "kxPinFile",
    "line": 6314,
    "via": "kxFly",
-   "module": "engine",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinLater",
    "line": 6314,
    "via": "kxFly",
-   "module": "engine",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinSound",
    "line": 6315,
    "via": "keep",
-   "module": "service",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinStart",
    "line": 6316,
    "via": "kxPinSortStart",
-   "module": "engine",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinQuit",
    "line": 6317,
    "via": "kxPinSortSave",
-   "module": "engine",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinHistory",
    "line": 6318,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinTag",
    "line": 6319,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinBoard",
    "line": 6320,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinSuggest",
    "line": 6324,
    "via": "kxPinSortSuggest",
-   "module": "engine",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinLater",
    "line": 6325,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinFile",
    "line": 6330,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinUndo",
    "line": 6342,
    "via": null,
-   "module": "indéterminé",
-   "by": "-"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinFile",
    "line": 6353,
    "via": "kxArchivePlaySound",
-   "module": "legacy",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinLater",
    "line": 6353,
    "via": "kxArchivePlaySound",
-   "module": "legacy",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinUndo",
    "line": 6353,
    "via": "kxArchivePlaySound",
-   "module": "legacy",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxPinUndo",
    "line": 6353,
    "via": "kxArchivePlaySound",
-   "module": "legacy",
-   "by": "appel"
+   "module": "library",
+   "by": "nom"
   },
   {
    "action": "kxWishTab",
@@ -12544,8 +12544,8 @@
    "action": "kxArchiveHistoryBack",
    "line": 7089,
    "via": "render",
-   "module": "legacy",
-   "by": "appel"
+   "module": "patterns",
+   "by": "nom"
   },
   {
    "action": "dlgYes",
@@ -13811,8 +13811,8 @@
    "action": "vdownload",
    "line": 8122,
    "via": "downloadCurrentPdf",
-   "module": "service",
-   "by": "appel"
+   "module": "pdf-reader",
+   "by": "nom"
   },
   {
    "action": "vzoomin",

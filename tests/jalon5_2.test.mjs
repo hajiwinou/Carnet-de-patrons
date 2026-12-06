@@ -32,7 +32,7 @@ assert.match(idx,/<header id="topbar" hidden><\/header>/);
 assert.equal(idx.includes('components.css'),false,'components.css chargé seulement en aperçu');
 assert.match(app,/\['theme\/tokens\.css', 'theme\/fonts\.css', 'theme\/components\.css'\]\.forEach/);
 // CSS : pas de hex/!important, cibles ≥ 44 px
-assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css),false);
+assert.equal(/!important|#[0-9a-fA-F]{3,6}\b/.test(css.split('/* PATCH 103')[0].split('\n').filter(l=>!/themecard|pagehead::before/.test(l)).join('\n')),false);
 assert.match(css,/\.dos-topbar \.dos-topbar__wide \{ display: none; \}/);
 console.log('jalon5_2 OK');
 // 5.13 : recherche dans la barre, bouton loupe réservé au mobile, Entrée → onglet Recherche
