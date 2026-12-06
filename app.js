@@ -2350,7 +2350,7 @@
     }
     var list = st === 'wip' ? all.filter(function(x) { return !isIsland(x); }) : all;
     pjListLen = list.length; var cards, setsHtml = '';
-    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return pjCardHtml(x, ixc.n++); }).join(''); }
+    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return kxSetSel(x, pjCardHtml(x, ixc.n++)); }).join(''); }
     else cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
     return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button>' + (st === 'wip' && list.length > 1 ? '<button type="button" class="dos-btn" data-act="kxSetMode" aria-pressed="' + !!KX.setMode + '">Lier en set</button>' : '') + '<button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
       (S.pjRank ? '<p class="dos-muted">Classez vos projets par priorité : le 1 passe en premier.</p>' : '') +
@@ -6563,18 +6563,23 @@
     return { sets: ord.map(function(k) { return m[k]; }), rest: rest };
   }
   function setNames() { return setGroups(S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; })).sets.map(function(x) { return x.name; }); }
+  /* Patch 107 : en mode « Lier en set », on touche directement les cartes WIP (plus de liste de cases à cocher). */
+  function kxSetSel(x, html) {
+    if (!KX.setMode) return html;
+    var on = (KX.setSel || []).indexOf(x.id) >= 0;
+    return '<div class="dos-setsel' + (on ? ' is-on' : '') + '">' + html + '<button type="button" class="dos-setsel__hit" data-act="kxSetTog" data-id="' + esc(x.id) + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer ' : 'Choisir ') + esc(x.name || 'Projet') + '"></button><span class="dos-setsel__tick" aria-hidden="true">' + (on ? '✓' : '') + '</span></div>';
+  }
   function setPanelHtml(list) {
-    var sel = KX.setSel || [], names = setNames();
-    return '<section class="dos-panel dos-setpanel" aria-label="Lier des WIP en set"><h2 class="dos-h3">Nouveau set</h2><p class="dos-muted">Cochez les WIP à lier, puis donnez un nom au set (un nom déjà utilisé ajoute les WIP à ce set).</p>' +
-      '<div class="dos-setpick">' + list.map(function(x) { var on = sel.indexOf(x.id) >= 0; return '<label class="dos-check"><input type="checkbox" data-act="kxSetTog" data-id="' + esc(x.id) + '"' + (on ? ' checked' : '') + '> ' + esc(x.name || 'Projet') + (x.wipSet ? ' <small class="dos-muted">(set : ' + esc(x.wipSet) + ')</small>' : '') + '</label>'; }).join('') + '</div>' +
-      '<div class="dos-row dos-wrap"><input class="dos-input dos-grow" id="setName" list="setNames" type="text" autocomplete="off" aria-label="Nom du set" placeholder="Nom du set" value="' + esc(KX.setName || '') + '"><datalist id="setNames">' + names.map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
-      '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSetCreate">Créer le set</button><button type="button" class="dos-btn" data-act="kxSetMode">Annuler</button></div></section>';
+    var n = (KX.setSel || []).length, names = setNames();
+    return '<section class="dos-selbar dos-setbar" aria-label="Lier des WIP en set"><p class="dos-muted">Touchez les WIP à lier : ' + n + ' choisi' + (n > 1 ? 's' : '') + '</p>' +
+      '<div class="dos-row"><input class="dos-input dos-grow" id="setName" list="setNames" type="text" autocomplete="off" aria-label="Nom du set" placeholder="Nom du set" value="' + esc(KX.setName || '') + '"><datalist id="setNames">' + names.map(function(nm) { return '<option value="' + esc(nm) + '">'; }).join('') + '</datalist>' +
+      '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSetCreate">Créer</button><button type="button" class="dos-btn" data-act="kxSetMode">Annuler</button></div></section>';
   }
   function setSectionsHtml(groups, ix) {
     return groups.map(function(g) {
       return '<section class="dos-set" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
         '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button></div><div class="dos-pgrid">' +
-        g.items.map(function(x) { return '<div class="dos-setcard">' + pjCardHtml(x, ix.n++) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
+        g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardHtml(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
     }).join('');
   }
   function kxSetAct(a, b, v) {

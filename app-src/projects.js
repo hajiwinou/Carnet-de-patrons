@@ -430,7 +430,7 @@
     }
     var list = st === 'wip' ? all.filter(function(x) { return !isIsland(x); }) : all;
     pjListLen = list.length; var cards, setsHtml = '';
-    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return pjCardHtml(x, ixc.n++); }).join(''); }
+    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return kxSetSel(x, pjCardHtml(x, ixc.n++)); }).join(''); }
     else cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
     return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button>' + (st === 'wip' && list.length > 1 ? '<button type="button" class="dos-btn" data-act="kxSetMode" aria-pressed="' + !!KX.setMode + '">Lier en set</button>' : '') + '<button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
       (S.pjRank ? '<p class="dos-muted">Classez vos projets par priorité : le 1 passe en premier.</p>' : '') +

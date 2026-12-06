@@ -1,17 +1,17 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `2ea44dbc7f7e9eac…` · 8287 lignes · 775 déclarations de fonctions (728 de premier niveau)
+- sha256 : `29c7c372867b914b…` · 8292 lignes · 776 déclarations de fonctions (729 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
 | legacy:bridge | 24 | 1440 | 330 |
-| engine:event-handlers | 85 | 1086 | 133 |
+| engine:event-handlers | 86 | 1091 | 134 |
 | projects | 138 | 773 | 65 |
 | pdf-reader | 40 | 596 | 95 |
 | tools | 29 | 594 | 59 |
 | patterns:views | 34 | 543 | 54 |
-| patterns:fiche-ai | 62 | 502 | 104 |
+| patterns:fiche-ai | 62 | 502 | 105 |
 | service:backup | 36 | 411 | 51 |
 | library | 26 | 300 | 26 |
 | service:media | 5 | 237 | 1 |
@@ -53,17 +53,17 @@
 - l.6482 `document` · keydown
 - l.6488 `document` · keydown
 - l.6494 `document` · input
-- l.6902 `document` · input
-- l.7067 `document` · keydown
-- l.7087 `document` · click
-- l.7091 `document` · input
-- l.7283 `document` · change
-- l.7484 `document` · toggle
-- l.7489 `document` · click
-- l.8121 `document` · keydown
-- l.8130 `document` · dragover
-- l.8134 `document` · dragleave
-- l.8138 `document` · drop
+- l.6907 `document` · input
+- l.7072 `document` · keydown
+- l.7092 `document` · click
+- l.7096 `document` · input
+- l.7288 `document` · change
+- l.7489 `document` · toggle
+- l.7494 `document` · click
+- l.8126 `document` · keydown
+- l.8135 `document` · dragover
+- l.8139 `document` · dragleave
+- l.8143 `document` · drop
 
 ## Actions du gestionnaire de clic (247 distinctes ; classement heuristique par nom puis par appel, à valider)
 - **patterns** (39) : kxSortYes, kxSortNo, kxSortSound, kxSortStart, kxSortMode, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxSortHistory, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
@@ -131,7 +131,7 @@
 - `carnet.wish` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `kxAct` l.7068 · 1107 lignes · legacy:bridge
+- `kxAct` l.7073 · 1107 lignes · legacy:bridge
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 147 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader
@@ -144,7 +144,7 @@
 - `vrcAdd` l.3899 · 83 lignes · service:backup
 - `viewToolGauge` l.4627 · 83 lignes · tools
 - `viewDocsRaw` l.5250 · 71 lignes · patterns:views
-- `viewDetRaw` l.6783 · 65 lignes · engine:event-handlers
+- `viewDetRaw` l.6788 · 65 lignes · engine:event-handlers
 - `viewPjd` l.2716 · 63 lignes · patterns:fiche-ai
 
 ## Fonctions de premier niveau avec le plus d'appels inter-modules
@@ -155,9 +155,9 @@
 - `restoreFull` (tools) → patternsReplace, foldersReplace, projectsReplace, migratePjV32, saveProjects, gridsReplace, docsReplace, ideasReplace
 - `restoreBackup` (tools) → render, needZip, toast, docsReplace, ideasReplace, boardsReplace, toolsSave, patmNewId
 - `restoreFromMirror` (legacy:bridge) → load, patternsReplace, patKeep, projectsReplace, gridsReplace, foldersReplace, migrateStages, migratePjV32
+- `viewPj` (patterns:fiche-ai) → pjStageOf, ico, pjCardHtml, isIsland, setGroups, setSectionsHtml, kxSetSel, esc
 - `attachPdf` (pdf-reader) → render, pdfOpen, patEnsureSource, patmIdFor, patmSave, patSetSourcePdf, patSetSourceFileDefault, patSetSourcePages
 - `viewToolsRaw` (patterns:views) → ico, blissIco, esc, viewToolGauge, viewToolR3, viewToolRag, viewToolChart, viewToolIg
-- `viewPj` (patterns:fiche-ai) → pjStageOf, ico, pjCardHtml, isIsland, setGroups, setSectionsHtml, esc, setPanelHtml
 - `vrcAdd` (service:backup) → saveProjectsQuiet, pjAudBind, blissViewerInit, dlgOpen, pjSetRowsTotal, askConfirm, pjDropGoal, vrKeep
 - `pinBulk` (patterns:views) → toast, uid, boardsAppend, ideasPatch, pjStageOf, saveProjects, ideamDiscard, ideasRemoveByIds
 - `analyze` (pdf-reader) → toast, proc, render, callAI, persist, aiMsg, patSetAnalysis, autoFile

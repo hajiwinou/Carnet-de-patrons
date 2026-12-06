@@ -17,3 +17,7 @@
 ## Vérifications
 - `node tools/build-app.mjs` + `node --check app.js` ; `node tools/run-tests.mjs` : 47 réussis, 8 échoués. **Ces 8 échecs existaient déjà dans le patch 106** (jalon4_3, jalon5_0/1/2/5/6, patch94, phase3_2 : attentes périmées, ex. cache v122) et ne sont pas liés aux jeux.
 - Chromium 390, 360 et 1280 px : carte + boutons visibles, tampons, envol, glisser à la souris, aucune erreur JS. **Non essayé sur un vrai iPhone** ; pins avec vraie photo non essayés (seed sans image).
+
+## Complément (cache v132) : fiches projet compactes + sets de WIP en sélection directe
+- **Bandeau de la fiche projet** (WIP, En attente, Terminé) : une seule ligne de 40 px (← , nom, pastille d'état) au lieu d'un grand cadre sur deux lignes.
+- **« Lier en set »** : plus de panneau avec liste de cases et texte. On touche directement les cartes WIP (coche ✓ + contour), et un petit bandeau en bas donne le nom du set, « Créer » et « Annuler ». Fonctionne aussi pour ajouter un WIP à un set existant.

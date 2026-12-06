@@ -1326,3 +1326,18 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-sort__chg { flex: 0 0 40px; width: 40px; padding: 0; }
 .dos-desk .dos-sort__stamp { flex: 1 1 0; width: auto; }
 @media (min-width: 901px) { .dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - 215px); } }
+
+/* ===== Patch 107 : bandeau de fiche projet compact (WIP, En attente, Terminé) + sélection directe des WIP pour un set ===== */
+.dos-pagehead.dos-pjbar { min-height: 0; padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
+.dos-pagehead.dos-pjbar > .dos-btn { order: 0; flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+.dos-pagehead.dos-pjbar > .dos-input { order: 1; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 var(--sp-2); font-size: var(--fs-md); text-overflow: ellipsis; }
+.dos-pagehead.dos-pjbar > .dos-pill { order: 2; flex: none; margin-left: 0; }
+.dos-setsel { position: relative; }
+.dos-setsel__hit { position: absolute; inset: 0; z-index: 5; width: 100%; background: transparent; border: 0; border-radius: var(--radius-lg); cursor: pointer; }
+.dos-setsel__hit:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.dos-setsel__tick { position: absolute; z-index: 6; top: var(--sp-2); right: var(--sp-2); display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--surface-alt); color: var(--ink); border: var(--border); border-radius: 50%; font-weight: 700; pointer-events: none; }
+.dos-setsel.is-on > :first-child { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-lg); }
+.dos-setsel.is-on .dos-setsel__tick { background: var(--green); }
+.dos-setbar { z-index: 30; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.dos-setbar p { margin: 0; font-size: var(--fs-sm); }
+.dos-setbar .dos-btn { min-height: 44px; }
