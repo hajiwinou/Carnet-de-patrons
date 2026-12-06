@@ -1227,6 +1227,7 @@
     var tbHtml = tabbar();
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
+    pjPopSync();
     if (sy) window.scrollTo(0, sy);
     if (keepId) {
       var e = document.getElementById(keepId);
@@ -1815,7 +1816,7 @@
     else if (a === 'pjFin') { var pf = curPj(); if (pf) { pf.fin = pf.fin || {}; pf.fin[v] = b.dataset.n === '1'; saveProjects(); render(); } }
     else if (a === 'pjRateTog') { S.pjRateOpen = !S.pjRateOpen; render(); }
     else if (a === 'pjTag') { var pt = curPj(); if (pt) { pt.rtags = pt.rtags || {}; pt.rtags[v] = !pt.rtags[v]; saveProjects(); render(); } }
-    else if (a === 'pjCoverTog') { S.pjCoverOpen = !S.pjCoverOpen; S.pjTab = 'suivi'; render(); }
+    else if (a === 'pjCoverTog') { S.pjTab = 'suivi'; S.pjPop = 'cover'; render(); }
     else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
     else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
     else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
@@ -1946,7 +1947,7 @@
       var cpj = curPj(), cpk = b.dataset.id;
       if (cpj) {
         pjPickCover(cpj, cpk);
-        saveProjects(); render();
+        S.pjPop = ''; saveProjects(); render();
       }
     }
     else if (a === 'pjDel') { S.pjDel = true; render(); }

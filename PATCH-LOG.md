@@ -146,3 +146,9 @@
 - **Doublon « + Ajouter un patron »** sur ordinateur : retiré de l'en-tête de la bibliothèque et de l'Accueil ; le bouton de la barre du haut reste.
 - Fichiers : `app-src/{tools,core,ui,theme,projects,patterns,settings}.js`, `theme/components.css`, `theme-test.html`, `sw.js` (précache + v122), `dreamOS/modules/{action-map,manifest}.js`, `tools/action-rules.mjs`, inventaire régénéré, tests (`patch94` mis à jour, `patch97` nouveau).
 - Tests : 49/49 ; vérifié dans Chrome (390 px et 1280 px) : wishlist, ajout, jeu (2 tampons), set de WIP (persiste après rechargement), aucune erreur JS. Non essayé sur un vrai iPhone.
+
+## PATCH-98 — Photos de projet, couverture / chrono / compteur en pop-up (cache v122)
+- **Photo géante** : le CSS du carrousel (`.pjcar`, `.pjslide`, `.pjsl-img`, `.pjph`…) avait disparu avec l'ancien CSS ; l'image prenait toute sa taille. Règles rétablies dans `components.css` (hauteur max 340 px, image contenue, flèches et croix ≥ 44 px, vignettes du journal 88 px).
+- **Couverture** : « Changer » ouvre une fenêtre (plus de tuile dans la page) ; choisir une photo la ferme.
+- **WIP : chrono + compteur de rang** sur une seule ligne à deux colonnes (Pause/Démarrer et −/+1 restent directement accessibles). « Compléter » ouvre une fenêtre : chrono complet, ou compteur (+10, +x, remise à 0, objectif, compteurs supplémentaires). La fenêtre se met à jour à chaque action. État `S.pjPop` (non enregistré). Projets « En attente » inchangés.
+- Tests : 49/49 (jalon5_3 mis à jour). Vérifié dans Chrome 390 px avec une photo de 3000×2000 : aucune erreur JS.

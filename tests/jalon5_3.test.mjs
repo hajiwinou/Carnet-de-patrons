@@ -31,8 +31,8 @@ assert.match(app,/querySelectorAll\('\.counter \.big, \[data-rowcount\]'\)/,'mis
   assert.equal([...src.matchAll(/data-[a-z]+="[^"]*"/g)].map(m=>m[0]).join()===[...o.matchAll(/data-[a-z]+="[^"]*"/g)].map(m=>m[0]).join(),true,'attributs data-* intacts');
   assert.equal(/class="[^"]*\b(card|btn|fl|in|sub|n|stack|row|small|chip|mute)\b/.test(o.replace(/dos-[a-z-]+/g,'')),false,'plus d\'ancienne classe'); }
 { const f=fn('viewPjd');
-  for(const x of ['pjCoverCardHtml(pr)','pjStatsHtml(pr, st)','stitchMarkersHtml(pr)','pjTimerCardHtml(pr)','pjDeleteCardHtml(pr)']) assert.ok(new RegExp('dz\\(\\s*'+x.replace(/[()]/g,'\\$&')).test(f),'dz( '+x);
-  assert.equal((f.match(/dz\(pjTimerCardHtml\(pr\)\)/g)||[]).length,2); assert.equal((f.match(/dz\(pjDeleteCardHtml\(pr\)\)/g)||[]).length,2);
+  for(const x of ['pjStatsHtml(pr, st)','stitchMarkersHtml(pr)','pjDeleteCardHtml(pr)']) assert.ok(new RegExp('dz\\(\\s*'+x.replace(/[()]/g,'\\$&')).test(f),'dz( '+x);
+  assert.equal((f.match(/dz\(pjTimerCardHtml\(pr\)\)/g)||[]).length,1); assert.equal((f.match(/dz\(pjDeleteCardHtml\(pr\)\)/g)||[]).length,2);
 // [patch 79] retiré (champs taille refaits au patch 67):   assert.match(f,/dz\(st === 'termine' \? roFieldHtml\('Taille des aiguilles'/); assert.match(f,/dz\(roFieldHtml\('Taille tricotée'/); }
 }
 // 5.4d : fils, couleurs, inspirations, patron lié

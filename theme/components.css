@@ -505,7 +505,8 @@ body.bliss-preview { background: var(--bg); background-image: var(--bg-image); b
   .dos-pjstack > .dos-pjsum { order: 0; }
   .dos-pjstack > .dos-pjhead { order: 1; }
   .dos-pjstack > .dos-tabs { order: 2; }
-  .dos-pjstack > .dos-pj-counter { order: 3; }
+  .dos-pjstack > .dos-pj-counter,
+  .dos-pjstack > .dos-pj-tools { order: 3; }
   .dos-pjstack > .dos-foldable[data-fold="timer"] { order: 4; }
   .dos-pjstack > .dos-pj-journal { order: 4; }
   .dos-pjstack > .dos-pj-infos { order: 5; }
@@ -1117,3 +1118,24 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-wishpat__txt { display: grid; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
 .dos-wishpat__txt p { margin: 0; }
 .dos-sort .dos-swipe__card { height: min(34dvh, 300px); }
+
+/* ===== Patch 98 : photos du projet (carrousel), chrono + compteur sur une ligne, fenêtres ===== */
+.dos-pj-tools { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); padding: var(--sp-3); }
+.dos-tool { display: grid; gap: var(--sp-2); align-content: start; justify-items: center; text-align: center; min-width: 0; }
+.dos-tool + .dos-tool { border-left: var(--border-dashed); padding-left: var(--sp-3); }
+.dos-tool__val { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); font: 400 var(--fs-xl) var(--font-title); line-height: 1.1; }
+.dos-tool__n { font: 400 var(--fs-xl) var(--font-title); min-width: 2ch; text-align: center; }
+.dos-pjpop { display: grid; gap: var(--sp-3); max-height: 85dvh; overflow-y: auto; }
+.pjcw { position: relative; }
+.pjcar { display: flex; gap: var(--sp-2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pjslide { position: relative; flex: 0 0 100%; scroll-snap-align: center; height: min(46dvh, 340px); background: var(--paper); border: var(--border); border-radius: var(--radius); overflow: hidden; }
+.pjsl-img { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; }
+.pjsl-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pjsl-x, .pjcar-nav { position: absolute; display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); font: inherit; }
+.pjsl-x { top: var(--sp-2); right: var(--sp-2); }
+.pjcar-nav { top: 50%; transform: translateY(-50%); z-index: 2; }
+.pjcar-prev { left: var(--sp-2); }
+.pjcar-next { right: var(--sp-2); }
+.pjph { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pjph button { width: 88px; height: 88px; padding: 0; overflow: hidden; border: var(--border); border-radius: var(--radius-sm); background: var(--paper); }
+.pjph img { width: 100%; height: 100%; object-fit: cover; display: block; }

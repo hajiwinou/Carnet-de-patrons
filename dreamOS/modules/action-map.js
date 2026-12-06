@@ -108,6 +108,8 @@ export const ACTION_MAP = Object.freeze({
   kxFixFake: 'patterns',
   kxGoSort: 'patterns',
   kxNews: 'engine',
+  kxPjPop: 'projects',
+  kxPjPopClose: 'projects',
   kxSetCreate: 'projects',
   kxSetDissolve: 'projects',
   kxSetMode: 'projects',

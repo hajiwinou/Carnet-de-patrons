@@ -2697,6 +2697,22 @@
     var bar = st === 'wip' && tot > 0 ? '<span class="dos-meter" role="img" aria-label="Avancement ' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '';
     return '<div class="dos-pjsum">' + seg + t3 + bar + (st === 'termine' && S.pjRateOpen ? '<div class="dos-panel dos-ratepanel">' + dz(ratingHtml(pr)) + pjTagsHtml(pr) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjRedo">Retricoter ce patron</button><span class="dos-muted">Crée un nouveau projet « En attente » avec le même patron, la même taille et les mêmes aiguilles.</span></div>' : '') + (st === 'termine' ? '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjRedo">Refaire ce patron</button>' : '') + '</div>';
   }
+  /* Fenêtres du projet (couverture, chrono, compteurs) : S.pjPop = 'cover' | 'timer' | 'counter' ; redessinées après chaque action tant qu'elles sont ouvertes. */
+  function pjCounterBodyHtml(pr) {
+    return '<div class="dos-counterbar"><button type="button" class="dos-btn dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-counterbar__mid"><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><small class="dos-muted">' + (pr.rowsTotal > 0 ? 'rang sur ' + pr.rowsTotal : 'rangs') + '</small></span><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></div>' +
+      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
+      '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div>' + pjExtraHtml(pr);
+  }
+  function pjPopSync() {
+    var el = $('#dlg'); if (!el) return;
+    var k = S.pjPop, pr = k && S.tab === 'pjd' ? curPj() : null;
+    if (!pr) { S.pjPop = ''; if (el.dataset.pj) { delete el.dataset.pj; el.hidden = true; el.innerHTML = ''; } return; }
+    el.dataset.pj = '1';
+    var title = k === 'cover' ? 'Photo de couverture' : k === 'timer' ? 'Chronomètre' : 'Compteurs';
+    var body = k === 'cover' ? pjCoverCardHtml(pr) : k === 'timer' ? pjTimerCardHtml(pr) : '<div class="card stack"><h3>Compteurs</h3>' + pjCounterBodyHtml(pr) + '</div>';
+    el.innerHTML = dz('<div class="box dos-pjpop" role="dialog" aria-modal="true" aria-label="' + title + '">' + body + '<button type="button" class="btn" data-act="kxPjPopClose">Fermer</button></div>');
+    el.hidden = false;
+  }
   function viewPjd() {
     var pr = curPj();
     if (!pr) { S.tab = 'pj'; return viewPj(); }
@@ -2709,7 +2725,6 @@
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
-      (S.pjCoverOpen ? '<div class="dos-pj-cover">' + dz(pjCoverCardHtml(pr)) + '</div>' : '') +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
       pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true) +
@@ -2730,15 +2745,13 @@
           return '<div class="pjslide"><button type="button" class="pjsl-img" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Photo du projet') + '</button>' +
             '<button type="button" class="pjsl-x" data-act="pjPhotoDel" data-id="' + esc(id) + '" aria-label="Supprimer la photo">&#10005;</button></div>';
         }).join('') + '</div></div>' : '<p class="dos-muted">Aucune photo pour l\'instant. Ajoutez celles de votre tricot : elles s\'afficheront ici en carrousel.</p>') + '</div></section>';
-    /* chronomètre */
-    var run = !!(pr.timer && pr.timer.start), tms = tmMs(pr);
-    if (st !== 'termine') h += pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true);
-    /* compteur : il vit maintenant dans le PDF (visionneuse). Ici : repli seulement si le projet n'a pas de PDF */
+    /* chronomètre + compteur de rang : une ligne, deux colonnes ; « Compléter » ouvre une fenêtre */
     if (st === 'wip') {
-      h += '<section class="dos-panel dos-pj-counter"><div class="dos-panel__head"><h2 class="dos-h3">Compteurs</h2></div><div class="dos-panel__body"><div class="dos-counterbar">' +
-        '<button type="button" class="dos-btn dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><span class="dos-counterbar__mid"><span class="dos-bigcount" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</span><small class="dos-muted">' + (pr.rowsTotal > 0 ? 'rang sur ' + pr.rowsTotal : 'rangs') + '</small></span><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-counterbar__side" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></div>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="pjRows" data-v="10">+10</button><button type="button" class="dos-btn" data-act="pjRows" data-v="x" aria-label="Ajouter x rangs">+' + rowStepX() + '</button><button type="button" class="dos-btn" data-act="pjRows" data-v="0">Remettre à 0</button></div>' +
-        '<div class="pj-sub" data-pjsub>' + pjSubHtml(pr) + '</div>' + pjExtraHtml(pr) + '</div></section>';
+      var tms = tmMs(pr), run = !!(pr.timer && pr.timer.start);
+      h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Compléter</button></div></div>' +
+        '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>';
     }
     /* journal */
     {
@@ -6731,6 +6744,7 @@
     var tbHtml = tabbar();
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
+    pjPopSync();
     if (sy) window.scrollTo(0, sy);
     if (keepId) {
       var e = document.getElementById(keepId);
@@ -6818,6 +6832,8 @@
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
     else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
+    else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
+    else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
@@ -7403,7 +7419,7 @@
     else if (a === 'pjFin') { var pf = curPj(); if (pf) { pf.fin = pf.fin || {}; pf.fin[v] = b.dataset.n === '1'; saveProjects(); render(); } }
     else if (a === 'pjRateTog') { S.pjRateOpen = !S.pjRateOpen; render(); }
     else if (a === 'pjTag') { var pt = curPj(); if (pt) { pt.rtags = pt.rtags || {}; pt.rtags[v] = !pt.rtags[v]; saveProjects(); render(); } }
-    else if (a === 'pjCoverTog') { S.pjCoverOpen = !S.pjCoverOpen; S.pjTab = 'suivi'; render(); }
+    else if (a === 'pjCoverTog') { S.pjTab = 'suivi'; S.pjPop = 'cover'; render(); }
     else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
     else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
     else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
@@ -7534,7 +7550,7 @@
       var cpj = curPj(), cpk = b.dataset.id;
       if (cpj) {
         pjPickCover(cpj, cpk);
-        saveProjects(); render();
+        S.pjPop = ''; saveProjects(); render();
       }
     }
     else if (a === 'pjDel') { S.pjDel = true; render(); }

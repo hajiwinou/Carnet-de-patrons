@@ -1,32 +1,32 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `92c3e843b8d2f116…` · 8027 lignes · 757 déclarations de fonctions (710 de premier niveau)
+- sha256 : `b049b38b966f1a00…` · 8043 lignes · 759 déclarations de fonctions (712 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
-| engine:event-handlers | 81 | 2131 | 386 |
+| legacy:bridge | 6 | 1219 | 279 |
+| engine:event-handlers | 81 | 1058 | 144 |
 | projects | 138 | 773 | 65 |
-| tools | 31 | 576 | 40 |
-| pdf-reader | 40 | 568 | 96 |
-| patterns:views | 37 | 513 | 41 |
-| patterns:fiche-ai | 62 | 505 | 101 |
-| service:backup | 36 | 387 | 48 |
-| library | 27 | 323 | 30 |
+| tools | 31 | 580 | 39 |
+| pdf-reader | 40 | 579 | 95 |
+| patterns:fiche-ai | 62 | 502 | 103 |
+| patterns:views | 35 | 483 | 41 |
+| service:backup | 35 | 391 | 50 |
+| library | 27 | 296 | 30 |
+| settings | 12 | 238 | 26 |
 | service:media | 5 | 237 | 1 |
 | service:storage | 8 | 224 | 1 |
 | service:ai | 50 | 201 | 18 |
-| settings | 11 | 197 | 27 |
 | core:loader | 5 | 183 | 0 |
-| patterns:import-pdf | 22 | 158 | 13 |
 | patterns:import-text | 37 | 157 | 25 |
+| downloads | 10 | 148 | 36 |
+| patterns:import-pdf | 23 | 142 | 14 |
 | settings:theme | 65 | 137 | 24 |
-| downloads | 8 | 135 | 37 |
 | patterns:delete-folders | 13 | 118 | 6 |
-| legacy:bridge | 4 | 113 | 22 |
 | settings:lock | 4 | 100 | 1 |
-| documentation | 8 | 91 | 3 |
 | core:utils | 3 | 82 | 10 |
+| documentation | 7 | 77 | 2 |
 | service:notifications | 10 | 43 | 0 |
 | service:dialogs | 3 | 41 | 0 |
 | patterns:schema | 2 | 23 | 0 |
@@ -41,32 +41,32 @@
 - l.1854 `document` · contextmenu
 - l.1855 `document` · keydown
 - l.1856 `document` · keyup
-- l.3926 `#vscroll` · pointerdown
-- l.3988 `document` · visibilitychange
-- l.4063 `#vscroll` · click
-- l.5157 `document` · keydown
-- l.5532 `document` · keydown
-- l.6253 `document` · pointerdown
-- l.6259 `document` · pointermove
-- l.6274 `document` · pointerup
-- l.6275 `document` · pointercancel
-- l.6276 `document` · keydown
-- l.6282 `document` · input
-- l.6690 `document` · input
-- l.6812 `document` · keydown
-- l.6828 `document` · click
-- l.6832 `document` · input
-- l.7024 `document` · change
-- l.7225 `document` · toggle
-- l.7230 `document` · click
-- l.7861 `document` · keydown
-- l.7870 `document` · dragover
-- l.7874 `document` · dragleave
-- l.7878 `document` · drop
+- l.3939 `#vscroll` · pointerdown
+- l.4001 `document` · visibilitychange
+- l.4076 `#vscroll` · click
+- l.5170 `document` · keydown
+- l.5545 `document` · keydown
+- l.6266 `document` · pointerdown
+- l.6272 `document` · pointermove
+- l.6287 `document` · pointerup
+- l.6288 `document` · pointercancel
+- l.6289 `document` · keydown
+- l.6295 `document` · input
+- l.6703 `document` · input
+- l.6826 `document` · keydown
+- l.6844 `document` · click
+- l.6848 `document` · input
+- l.7040 `document` · change
+- l.7241 `document` · toggle
+- l.7246 `document` · click
+- l.7877 `document` · keydown
+- l.7886 `document` · dragover
+- l.7890 `document` · dragleave
+- l.7894 `document` · drop
 
-## Actions du gestionnaire de clic (231 distinctes ; classement heuristique par nom puis par appel, à valider)
+## Actions du gestionnaire de clic (233 distinctes ; classement heuristique par nom puis par appel, à valider)
 - **patterns** (37) : kxSortStart, kxSortMode, kxSortYes, kxSortNo, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
-- **projects** (70) : kxSetMode, kxSetTog, kxSetCreate, kxSetOut, kxSetDissolve, goPj, pjStage, tmToggle, tmReset, tmLog, islandBack, rate, islandReasonsToggle, colorOpen, colorSet, inspoFromIdeas, inspoPickDone, inspoPickCancel, inspoDel, newPj, newProjFor, openPj, pjCInc, pjCDel, pjCAdd, pjExtra, pjFinTog, pjFin, pjRateTog, pjTag, pjCoverTog, pjFold, pjTabSet, pjSize, pjRedo, pjRank, pjMove, pjQuick, pjStep, undoPj, pjRows, pjGoal, pjXSet, pjGoalDrop, devAge, devReset, islandOpen, islandClose, islandAck, pjEditEntry, pjEditCancel, pjEditSave, yarnInc, yarnAdd, yarnDel, pjAddNote, pjAudRedo, pjAudDel, pjDelEntry, pjDelEntryNo, pjDelEntryYes, pjCar, pjPhotoDel, pjCoverDel, patPickOpen, patPickSet, pjDel, pjDelNo, pjDelYes, stage
+- **projects** (72) : kxSetMode, kxSetTog, kxSetCreate, kxSetOut, kxSetDissolve, kxPjPop, kxPjPopClose, goPj, pjStage, tmToggle, tmReset, tmLog, islandBack, rate, islandReasonsToggle, colorOpen, colorSet, inspoFromIdeas, inspoPickDone, inspoPickCancel, inspoDel, newPj, newProjFor, openPj, pjCInc, pjCDel, pjCAdd, pjExtra, pjFinTog, pjFin, pjRateTog, pjTag, pjCoverTog, pjFold, pjTabSet, pjSize, pjRedo, pjRank, pjMove, pjQuick, pjStep, undoPj, pjRows, pjGoal, pjXSet, pjGoalDrop, devAge, devReset, islandOpen, islandClose, islandAck, pjEditEntry, pjEditCancel, pjEditSave, yarnInc, yarnAdd, yarnDel, pjAddNote, pjAudRedo, pjAudDel, pjDelEntry, pjDelEntryNo, pjDelEntryYes, pjCar, pjPhotoDel, pjCoverDel, patPickOpen, patPickSet, pjDel, pjDelNo, pjDelYes, stage
 - **navigation/engine** (10) : kxAdd, kxAddClose, kxAddPdf, kxAddWrite, kxNews, tab, open, back, grp, cancel
 - **dialogs** (2) : dlgYes, dlgNo
 - **tools** (12) : stepNum, toolSub, kcKey, gridSave, gridSaveNew, gridNew, gridOpen, gridDel, gridPng, ctool, cclear, resultPhoto
@@ -123,24 +123,24 @@
 - `carnet.wish` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `kxAct` l.6813 · 1102 lignes · engine:event-handlers
+- `kxAct` l.6827 · 1104 lignes · legacy:bridge
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 147 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader
-- `viewSettingsRaw` l.5590 · 112 lignes · patterns:views
+- `viewSettingsRaw` l.5603 · 112 lignes · patterns:views
 - `callSingleProvider` l.1558 · 101 lignes · projects
-- `handleFiles` l.3311 · 97 lignes · pdf-reader
-- `lbClose` l.5452 · 88 lignes · patterns:views
-- `viewSortGame` l.6203 · 85 lignes · engine:event-handlers
+- `handleFiles` l.3324 · 97 lignes · pdf-reader
+- `lbClose` l.5465 · 88 lignes · patterns:views
+- `viewSortGame` l.6216 · 85 lignes · engine:event-handlers
 - `applyAppearance` l.747 · 83 lignes · settings:lock
-- `vrcAdd` l.3849 · 83 lignes · service:backup
-- `viewToolGauge` l.4577 · 83 lignes · tools
-- `viewDocsRaw` l.5200 · 71 lignes · settings
-- `viewPjd` l.2700 · 66 lignes · patterns:fiche-ai
-- `viewDetRaw` l.6571 · 65 lignes · engine:event-handlers
+- `vrcAdd` l.3862 · 83 lignes · service:backup
+- `viewToolGauge` l.4590 · 83 lignes · tools
+- `viewDocsRaw` l.5213 · 71 lignes · settings
+- `viewDetRaw` l.6584 · 65 lignes · engine:event-handlers
+- `viewPjd` l.2716 · 63 lignes · patterns:fiche-ai
 
 ## Fonctions de premier niveau avec le plus d'appels inter-modules
-- `kxAct` (engine:event-handlers) → fixFakeAuthors, patPickClose, cur, pjFilter, patchFrom, viewFind, curPj, saveSoonPj
+- `kxAct` (legacy:bridge) → kxAddOpen, render, kxWrInit, kxLoadNews, fixFakeAuthors, kxWrAct, kxSortAct, kxWishAct
 - `handleFiles` (pdf-reader) → toast, dupKey, findDup, persist, safetySnapshot, storageFailure, render, askDup
 - `viewPjd` (patterns:fiche-ai) → curPj, pjStageOf, patternOf, esc, pjCoverId, blobImg, dz, pjHasPdf
 - `restoreFull` (downloads) → patternsReplace, mergeById, foldersReplace, projectsReplace, migratePjV32, saveProjects, gridsReplace, docsReplace
