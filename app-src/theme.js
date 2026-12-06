@@ -286,6 +286,7 @@
     else if (t === 'doc') { title = 'Journal'; kind = 'wip'; }
     else if (t === 'home') { title = 'Accueil · knittingOS'; kind = 'done'; }
     else if (t === 'write') title = 'Écrire un patron';
+    else if (t === 'wish') { title = 'Ma wishlist'; kind = 'done'; }
     else if (t === 'fav') { title = 'Mes patrons favoris · ' + S.patterns.filter(function(p) { return p.fav; }).length; kind = 'done'; }
     else if (t === 'pjd') { var pj = S.projects.find(function(x) { return x.id === S.curProj; }); if (!pj) return h; var st = pjStageOf(pj); title = (st === 'wip' ? 'Projet WIP' : st === 'termine' ? 'Projet terminé' : 'Projet en attente') + ' · ' + (pj.name || 'Sans nom'); kind = st === 'wip' ? 'wip' : st === 'termine' ? 'done' : 'wait'; }
     else if (t === 'calc') { var ct = S.toolSub && TOOLS.find(function(x) { return x[0] === S.toolSub; }); title = ct ? 'Outils · ' + ct[1] : 'Ma boîte à outils'; }
@@ -302,6 +303,7 @@
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="wish" aria-label="Wishlist"' + (S.tab === 'wish' ? ' aria-current="page"' : '') + '><span class="dos-heart" aria-hidden="true">♥</span></button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
       tb('calc', 'Outils', 'calc') + tb('set', 'Paramètres', 'sun') +

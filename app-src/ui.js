@@ -121,7 +121,7 @@
   }
 
   /* ============ knittingOS (patch 94) : accueil, menu « + », veille des nouveautés ============ */
-  var KX = { news: null, newsBusy: false, wr: null, sort: null };
+  var KX = { news: null, newsBusy: false, wr: null, sort: null, sortOn: false };
   function kxLoadNews(force) {
     if (KX.newsBusy || (KX.news && !force)) return;
     KX.newsBusy = true;
@@ -165,8 +165,9 @@
       : '<p class="dos-muted">Aucune nouveauté pour l’instant. Lancez <code>node tools/veille.mjs</code> (voir tools/veille-sources.json) pour remplir cette liste.</p>';
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons') + chip(wip, 'WIP') + chip(toFile, 'à ranger') + '</div></div>' +
-      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Ajouter un patron</button>' +
+      '<div class="dos-row dos-wrap">' +
       (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
+      resumeCardHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmN"><div class="dos-row dos-between"><h2 id="hmN">Nouveautés de mes créatrices</h2><button type="button" class="dos-btn dos-btn--sm" data-act="kxNews">Actualiser</button></div>' + newsBody + '</section></div>';
@@ -187,7 +188,11 @@
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
-    else if (a === 'kxGoSort') { S.tab = 'calc'; S.toolSub = 'sort'; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
+    else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
+    else if (a.indexOf('kxWish') === 0) kxWishAct(a, b, v);
+    else if (a.indexOf('kxSet') === 0) kxSetAct(a, b, v);
   }

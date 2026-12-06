@@ -276,14 +276,15 @@ export function createPatternsEngine({ uid }) {
 
   function guessAuthor(t) {
       t = String(t || '').slice(0, 8000);
+      var junk = /^(copyright|copyrights|copy|all|tous|toutes|droits?|rights?|reserved|r[eé]serv[eé]s?|pattern|patron|design|designs|www|http)(?![\p{L}])/iu;
       var cues = /(editor and designer|designed by|design by|designer|pattern by|created by|conçu par|créé par|modèle de|créatrice|créateur)\s*:?\s*/ig, m;
       while ((m = cues.exec(t))) {
         var rest = t.slice(m.index + m[0].length, m.index + m[0].length + 70);
         var n = rest.match(/^([A-ZÀ-Ý][\p{L}'’.-]+(?:[ \t]+[A-ZÀ-Ý][\p{L}'’.-]+){0,3})/u);
-        if (n) return n[1].trim().replace(/[.,;:]+$/, '');
+        if (n && !junk.test(n[1])) return n[1].trim().replace(/[.,;:]+$/, '');
       }
-      var c = t.match(/©\s*(?:\d{4}\s*)?([A-ZÀ-Ý][\p{L}'’.-]+(?:[ \t]+[A-ZÀ-Ý][\p{L}'’.-]+){0,2})/u);
-      return c ? c[1].trim() : '';
+      var c = t.match(/©\s*(?:[Cc]opyright\s*)?(?:\d{4}\s*)?([A-ZÀ-Ý][\p{L}'’.-]+(?:[ \t]+[A-ZÀ-Ý][\p{L}'’.-]+){0,2})/u);
+      return c && !junk.test(c[1]) ? c[1].trim() : '';
     }
 
   const GARMENT_RE = [

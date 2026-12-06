@@ -283,6 +283,7 @@
     var cover = cid ? blobImg(cid, pr.name) : '<span class="ph">Ajouter une photo</span>';
     var info = [];
     if (p) info.push(esc(p.title));
+    if (pr.wipSet && st === 'wip') info.push('Set : ' + esc(pr.wipSet));
     if (st === 'wip' && statOn('days')) { var dsn = daysSince(pjStartTs(pr)); if (isFinite(dsn)) info.push('commencé il y a ' + dsn + ' j'); }
     if (st === 'termine' && ratingAvg(pr)) info.push('★ ' + ratingAvg(pr));
     if (st === 'termine' && pr.stageAt.termine && statOn('days')) info.push('terminé le ' + new Date(pr.stageAt.termine).toLocaleDateString('fr-BE'));
@@ -428,16 +429,19 @@
         '<div class="pgrid">' + isl.map(function(x, i) { return pjCardHtml(x, i); }).join('') + '</div>';
     }
     var list = st === 'wip' ? all.filter(function(x) { return !isIsland(x); }) : all;
-    pjListLen = list.length; var cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
-    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button><button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
+    pjListLen = list.length; var cards, setsHtml = '';
+    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return pjCardHtml(x, ixc.n++); }).join(''); }
+    else cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button>' + (st === 'wip' && list.length > 1 ? '<button type="button" class="dos-btn" data-act="kxSetMode" aria-pressed="' + !!KX.setMode + '">Lier en set</button>' : '') + '<button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
       (S.pjRank ? '<p class="dos-muted">Classez vos projets par priorité : le 1 passe en premier.</p>' : '') +
       '<input type="search" class="dos-input dos-pjsearch" id="pjSearch" placeholder="Rechercher un projet" aria-label="Rechercher un projet" value="' + esc(S.pjQ || '') + '">' +
       '<div class="dos-seg dos-seg--one dos-spaced" role="group" aria-label="État des projets">' + PJ_STAGES.map(function(x) {
         var n = S.projects.filter(function(p) { return pjStageOf(p) === x[0]; }).length;
         return '<button type="button" data-act="pjStage" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + ' (' + n + ')</button>'; }).join('') + '</div>' +
+      (st === 'wip' && KX.setMode ? setPanelHtml(list) : '') +
       (st === 'wip' ? islandNoteHtml(isl.filter(function(x) { return !x.islandSeen; })) : '') +
       (st === 'wip' && isl.length ? islandFolderHtml(isl.length) : '') +
-      (cards ? '<div class="dos-pgrid">' + cards + '</div>' :
+      setsHtml + (cards ? '<div class="dos-pgrid">' + cards + '</div>' : setsHtml ? '' :
         '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">' + esc(empty[st]) + '</p><button type="button" class="dos-btn dos-btn--primary" data-act="newPj">+ Nouveau projet</button></div>');
     
   }

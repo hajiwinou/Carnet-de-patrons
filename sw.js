@@ -1,5 +1,5 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
-var CACHE = 'atelier-tricot-v119';
+var CACHE = 'atelier-tricot-v122';
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -82,6 +82,26 @@ var LOCAL = [
   'icones/themes/sprite-ethereal.svg',
   'icones/themes/sprite-circus.svg',
   'icones/themes/sprite-pearl.svg',
+  'assets/wish/c01.jpg',
+  'assets/wish/c02.jpg',
+  'assets/wish/c03.jpg',
+  'assets/wish/c04.jpg',
+  'assets/wish/c05.jpg',
+  'assets/wish/c06.jpg',
+  'assets/wish/c07.jpg',
+  'assets/wish/c08.jpg',
+  'assets/wish/c09.jpg',
+  'assets/wish/c10.jpg',
+  'assets/wish/c11.jpg',
+  'assets/wish/c12.jpg',
+  'assets/wish/c13.jpg',
+  'assets/wish/c14.jpg',
+  'assets/wish/c15.jpg',
+  'assets/wish/c16.jpg',
+  'assets/wish/c17.jpg',
+  'assets/wish/c18.jpg',
+  'assets/wish/c19.jpg',
+  'assets/wish/cwb.jpg',
   'assets/icons/bookmark.png',
   'assets/icons/calculator.png',
   'assets/icons/camera.png',

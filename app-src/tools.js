@@ -623,6 +623,7 @@
   }
   function viewTools() { return ((!S.toolSub) ? '<div class="dos-pagehead"><h1 class="dos-h1">Ma boîte à outils</h1></div>' : '') + dz(viewToolsRaw()).replace(/<h1 class="dos-grow">/g, '<h1 class="dos-h1 dos-grow">'); }
   function viewToolsRaw() {
+    if (S.toolSub && !TOOLS.some(function(t) { return t[0] === S.toolSub; })) S.toolSub = '';
     var lock = S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller l\'application">' + ico('lock') + '</button>' : '';
     if (!S.toolSub) {
       var tq = (gkey(S.toolQ || ''));
@@ -635,7 +636,7 @@
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : S.toolSub === 'sort' ? viewToolSort() : viewToolShortRows()) + toolNoteHtml();
+      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
   }
 /* @segment 13 */
 
@@ -664,88 +665,278 @@
     return '<div class="stack" style="gap:8px"><span class="n" style="font-size:14px;font-weight:600">' + esc(title) + '</span>' + tabs + listBody + '</div>';
   }
 
-  /* ============ knittingOS (patch 94) : Bureau de rangement (mini-jeu, façon « Papers, Please ») ============ */
-  function kxShuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function kxSortKey(mode) { return mode === 'author' ? 'designer' : 'garment'; }
-  function kxSortVal(p, mode) { return mode === 'author' ? normAuthor(p.f.designer) : String(p.f.garment || ''); }
+  /* ============ Rangement des patrons en swipant (patch 96) : le jeu « Papers, Please » vit maintenant dans la Bibliothèque ============ */
+  var SORT_DAY = 10;
   function kxSortCur() { var s = KX.sort; return s && s.queue ? S.patterns.find(function(p) { return p.id === s.queue[s.i]; }) : null; }
-  function kxSortPrep() {
-    var s = KX.sort, p = kxSortCur();
-    if (!p) { kxSortNext(true); return; }
-    var val = kxSortVal(p, s.mode); s.need = !val; s.drawers = null;
-    if (!val) return;
-    var seen = {}, pool = [];
-    seen[gkey(val)] = 1;
-    S.patterns.forEach(function(x) { var n = kxSortVal(x, s.mode); if (n && !seen[gkey(n)]) { seen[gkey(n)] = 1; pool.push(n); } });
-    if (s.mode !== 'author') WR_GARMENTS.forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
-    else ['Auteur inconnu', 'Anonyme', 'Autre créatrice'].forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
-    s.drawers = kxShuffle(kxShuffle(pool).slice(0, 3).concat([val]));
+  function kxSortReset(s) { s.ov = {}; s.sa = false; s.sg = false; s.pk = ''; }
+  /* Valeurs affichées sur le dossier : celles du patron, ou celles que la joueuse a choisies pour ce dossier (s.ov). */
+  function kxSortVals(p) { var s = KX.sort || {}, o = s.ov || {}; return { a: o.a !== undefined ? o.a : realAuthor(p), g: o.g !== undefined ? o.g : String(p.f.garment || '') }; }
+  function kxSortVal(p, mode) { return mode === 'author' ? realAuthor(p) : String(p.f.garment || ''); }
+  /* Les patrons d'un même auteur (ou d'une même pièce) se suivent ; ceux sans information passent en dernier. */
+  function kxSortQueue(mode) {
+    var items = unfiledPatterns().map(function(p) { var v = kxSortVal(p, mode); return { id: p.id, k: v ? gkey(v) : '￿' }; });
+    items.sort(function(a, b) { return a.k < b.k ? -1 : a.k > b.k ? 1 : 0; });
+    return items.map(function(x) { return x.id; });
   }
   function kxSortStart() {
-    var s = KX.sort || { day: 0, total: 0, cit: 0 };
-    var q = kxShuffle(S.patterns.filter(function(p) { return !p.folder; }).map(function(p) { return p.id; })).slice(0, 8);
-    s.day++; s.mode = s.day % 2 ? 'author' : 'garment'; s.queue = q; s.i = 0; s.ok = 0; s.err = 0; s.last = null;
-    s.phase = q.length ? 'inspect' : 'end'; KX.sort = s;
-    if (q.length) kxSortPrep();
+    var s = KX.sort || {};
+    s.day = (s.day || 0) + 1; s.total = s.total || 0; s.mode = s.mode || 'author';
+    s.queue = kxSortQueue(s.mode).slice(0, SORT_DAY); s.i = 0; s.ok = 0; s.aside = 0; s.last = null; s.undo = []; kxSortReset(s);
+    s.phase = s.queue.length ? 'card' : 'end'; KX.sort = s;
   }
-  function kxSortNext(skipCount) {
-    var s = KX.sort; if (!skipCount) s.i++;
-    s.last = null;
-    if (s.i >= s.queue.length) { s.phase = 'end'; s.total += s.ok; s.cit += s.err; return; }
-    s.phase = 'inspect'; kxSortPrep();
+  function kxSortAdvance() { var s = KX.sort; s.i++; while (s.i < s.queue.length && !kxSortCur()) s.i++; s.phase = s.i >= s.queue.length ? 'end' : 'card'; kxSortReset(s); }
+  /* Deux tampons par dossier : AUTEUR et PIÈCE. Le tampon AUTEUR fixe l'auteur du patron, le tampon PIÈCE son type de vêtement.
+     Le patron est rangé dans le dossier de l'auteur (ou de la pièce en mode « Par pièce »). Un dossier existant est toujours réutilisé. */
+  function kxSortFileCard(p) {
+    var s = KX.sort, v = kxSortVals(p), a = s.sa ? v.a : '', g = s.sg ? v.g : '', name = s.mode === 'garment' ? (g || a) : (a || g);
+    if (!name) return;
+    var k = gkey(name), had = S.folders.find(function(x) { return gkey(x.name) === k; }), f = folderFor(name);
+    s.undo.push({ t: 'file', i: s.i, id: p.id, created: had ? '' : f.id, prev: { a: p.f.designer || '', g: p.f.garment || '', folder: p.folder || '' } });
+    if (a && a !== realAuthor(p)) patSetFact(p, 'designer', a);
+    if (g && g !== String(p.f.garment || '')) patSetFact(p, 'garment', g);
+    patSetFolder(p, f.id); persist(); s.ok++; s.total++; s.last = { name: f.name }; kxSortAdvance();
+  }
+  /* Le dossier est rangé dès que chaque case renseignée est tamponnée. */
+  function kxSortTry() {
+    var s = KX.sort, p = kxSortCur(); if (!p) return;
+    var v = kxSortVals(p);
+    if ((v.a || v.g) && (!v.a || s.sa) && (!v.g || s.sg)) kxSortFileCard(p);
+  }
+  function kxSortStamp(k) {
+    var s = KX.sort, p = kxSortCur(); if (!p || (k !== 'a' && k !== 'g')) return;
+    if (!kxSortVals(p)[k]) { s.phase = 'pick'; s.pk = k; return; }
+    s['s' + k] = !s['s' + k]; kxSortTry();
+  }
+  /* Droite = ranger : pose les deux tampons d'un coup (les cases vides sont ignorées). */
+  function kxSortYes() {
+    var s = KX.sort, p = kxSortCur(); if (!p) return;
+    var v = kxSortVals(p);
+    if (!v.a && !v.g) { s.phase = 'pick'; s.pk = 'a'; return; }
+    s.sa = !!v.a; s.sg = !!v.g; kxSortFileCard(p);
+  }
+  function kxSortNo() { var s = KX.sort; if (!kxSortCur()) return; s.undo.push({ t: 'aside', i: s.i }); s.aside++; s.last = null; kxSortAdvance(); }
+  function kxSortOptions(k) {
+    var seen = {}, out = [];
+    function add(x) { x = String(x || '').trim(); var key = gkey(x); if (x && !seen[key] && !isFakeAuthor(x)) { seen[key] = 1; out.push(x); } }
+    if (k === 'g') WR_GARMENTS.forEach(add);
+    S.patterns.forEach(function(p) { add(k === 'a' ? realAuthor(p) : p.f.garment); });
+    return out.sort(function(x, y) { return x.localeCompare(y, 'fr'); });
+  }
+  function kxSortSet(val) {
+    var s = KX.sort, p = kxSortCur(), k = s ? s.pk : ''; val = String(val || '').trim();
+    if (!p || (k !== 'a' && k !== 'g') || !val) return false;
+    var key = gkey(val), same = kxSortOptions(k).find(function(x) { return gkey(x) === key; });
+    s.ov[k] = same || (k === 'a' ? normAuthor(val) : val); s['s' + k] = true; s.phase = 'card'; s.pk = ''; kxSortTry(); return true;
+  }
+  function kxSortUndo() {
+    var s = KX.sort, u = s.undo.pop(); if (!u) return;
+    if (u.t === 'file') {
+      var p = S.patterns.find(function(x) { return x.id === u.id; });
+      if (p) { patSetFact(p, 'designer', u.prev.a); patSetFact(p, 'garment', u.prev.g); if (u.prev.folder) patSetFolder(p, u.prev.folder); else patSetFolderField(p, ''); }
+      if (u.created) { var i = S.folders.findIndex(function(f) { return f.id === u.created; }); if (i >= 0 && !S.patterns.some(function(x) { return x.folder === u.created; })) { foldersRemoveAt(i); saveFolders(); } }
+      persist(); s.ok--; s.total--;
+    } else s.aside--;
+    s.i = u.i; s.phase = 'card'; s.last = null; kxSortReset(s);
   }
   function kxSortAct(a, b, v) {
-    var s = KX.sort, p;
+    var s = KX.sort;
     if (a === 'kxSortStart') kxSortStart();
     else if (!s) return;
-    else if (a === 'kxSortFix') {
-      p = kxSortCur(); var el = $('#sortFix'), val = el ? String(el.value || '').trim() : '';
-      if (!p || !val) { toast('Remplissez le champ avant de tamponner.'); return; }
-      patSetFact(p, kxSortKey(s.mode), s.mode === 'author' ? normAuthor(val) : val); persist(); kxSortPrep();
-    }
-    else if (a === 'kxSortPick') {
-      p = kxSortCur(); if (!p || !s.drawers) return;
-      var name = s.drawers[+v], good = gkey(name) === gkey(kxSortVal(p, s.mode));
-      if (good) s.ok++; else s.err++;
-      s.last = { good: good, expected: kxSortVal(p, s.mode), name: name };
-      autoFile(p, s.mode); s.phase = 'result';
-    }
-    else if (a === 'kxSortSkip') { s.queue.push(s.queue.splice(s.i, 1)[0]); kxSortPrep(); }
-    else if (a === 'kxSortNext') kxSortNext();
-    else if (a === 'kxSortQuit') { KX.sort.phase = 'intro'; }
+    else if (a === 'kxSortMode') s.mode = v === 'garment' ? 'garment' : 'author';
+    else if (a === 'kxSortYes') kxSortYes();
+    else if (a === 'kxSortNo') kxSortNo();
+    else if (a === 'kxSortStamp') kxSortStamp(v);
+    else if (a === 'kxSortOther') { if (kxSortCur()) { s.phase = 'pick'; s.pk = v === 'g' ? 'g' : 'a'; } }
+    else if (a === 'kxSortBack') { if (s.phase === 'pick') { s.phase = 'card'; s.pk = ''; } }
+    else if (a === 'kxSortFolder') { if (!kxSortSet(v)) return; }
+    else if (a === 'kxSortNew') { var el = $('#sortNew'); if (!kxSortSet(el ? el.value : '')) { toast('Écrivez un nom.'); return; } }
+    else if (a === 'kxSortUndo') kxSortUndo();
+    else if (a === 'kxSortQuit') { KX.sortOn = false; s.phase = 'intro'; }
     render();
     var f = document.querySelector('.dos-sort [data-focus]'); if (f) f.focus();
   }
-  function viewToolSort() {
-    var s = KX.sort || {}, rule = s.mode === 'author' ? 'AUTEUR' : 'PIÈCE', unf = S.patterns.filter(function(p) { return !p.folder; }).length;
-    var head = s.phase && s.phase !== 'intro' && s.phase !== 'end' ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>Règle : ' + rule + '</span><span>Dossier ' + (s.i + 1) + '/' + s.queue.length + '</span><span>Classés ' + s.ok + '</span><span>Citations ' + s.err + '</span></div>' : '';
-    var body = '', p = kxSortCur();
-    if (!s.phase || s.phase === 'intro') {
-      body = '<div class="dos-sort__bulletin"><h2>Bureau de rangement</h2><p>Chaque patron sans dossier arrive au guichet. Inspectez-le, puis glissez-le dans le bon tiroir.</p><p><b>Règle du jour :</b> classer par <b>' + ((s.day || 0) % 2 ? 'PIÈCE' : 'AUTEUR') + '</b>.</p><p class="dos-muted">' + (unf ? unf + ' dossier' + (unf > 1 ? 's' : '') + ' en attente.' : 'Aucun dossier en attente : tout est rangé !') + '</p>' +
+  function viewSortGame() {
+    var s = KX.sort || { phase: 'intro', mode: 'author', day: 0, total: 0 }, ph = s.phase || 'intro', unf = unfiledPatterns().length, p = kxSortCur(), body = '';
+    var playing = ph === 'card' || ph === 'pick';
+    var top = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxSortQuit">← Bibliothèque</button>' + (playing ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>' + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
+    var hud = '';
+    var undo = s.undo && s.undo.length ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortUndo">↶ Annuler le dernier</button>' : '';
+    var last = s.last && s.last.name ? '<p class="dos-sort__last" role="status"><span class="dos-stamp dos-stamp--ok dos-stamp--sm">CLASSÉ</span> dans « ' + esc(s.last.name) + ' »</p>' : '';
+    if (ph === 'intro') {
+      body = '<div class="dos-sort__bulletin"><h2>Bureau de rangement</h2><p>Chaque patron sans dossier arrive au guichet avec <b>deux tampons</b> : <b>AUTEUR</b> et <b>PIÈCE</b>. Tamponnez les deux, ou <b>glissez l’image vers la droite</b> pour poser les deux d’un coup. <b>Vers la gauche</b> : à plus tard.</p>' +
+        '<div class="dos-seg" role="group" aria-label="Dossier au nom de"><button type="button" data-act="kxSortMode" data-v="author"' + (s.mode !== 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par auteur</button><button type="button" data-act="kxSortMode" data-v="garment"' + (s.mode === 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par pièce</button></div>' +
+        '<p class="dos-muted">Le dossier porte le nom de l’' + (s.mode === 'garment' ? 'pièce' : 'auteur') + '. L’autre information est enregistrée sur le patron.</p>' +
+        '<p class="dos-muted">' + (unf ? unf + ' patron' + (unf > 1 ? 's' : '') + ' à classer.' : 'Rien à classer : tout est rangé !') + '</p>' +
         '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
-    } else if (s.phase === 'end') {
-      var pct = s.queue.length ? s.ok / s.queue.length : 1, rank = pct === 1 ? 'Archiviste en chef' : pct >= 0.75 ? 'Archiviste' : pct >= 0.4 ? 'Commis' : 'Stagiaire';
-      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' bien classé' + (s.ok > 1 ? 's' : '') + ', ' + s.err + ' citation' + (s.err > 1 ? 's' : '') + '.</p><p class="dos-sort__rank">Grade : ' + rank + '</p><p class="dos-muted">Total de la session : ' + s.total + ' classés, ' + s.cit + ' citations.</p>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Journée suivante</button><button type="button" class="dos-btn" data-act="kxSortQuit">Fermer le guichet</button></div></div>';
+    } else if (ph === 'end') {
+      var done = s.ok + s.aside, pct = done ? s.ok / done : 1, rank = pct === 1 ? 'Archiviste en chef' : pct >= 0.75 ? 'Archiviste' : pct >= 0.4 ? 'Commis' : 'Stagiaire';
+      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + (s.queue.length ? s.ok + ' rangé' + (s.ok > 1 ? 's' : '') + ', ' + s.aside + ' mis de côté.' : 'Rien à classer : tout est rangé !') + '</p>' + (s.queue.length ? '<p class="dos-sort__rank">Grade : ' + rank + '</p>' : '') + '<p class="dos-muted">Total de la session : ' + s.total + ' rangés.</p>' + last +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Journée suivante' + (unf ? ' (' + unf + ' restants)' : '') + '</button><button type="button" class="dos-btn" data-act="kxSortQuit">Fermer le guichet</button>' + undo + '</div></div>';
+    } else if (p && ph === 'pick') {
+      var pk = s.pk === 'g' ? 'g' : 'a', opts = kxSortOptions(pk);
+      body = '<div class="dos-sort__bulletin"><h2>' + (pk === 'a' ? 'Quel auteur ?' : 'Quelle pièce ?') + '</h2><p class="dos-muted">« ' + esc(p.title) + ' »</p>' +
+        '<input class="dos-input" id="sortQ" type="search" autocomplete="off" aria-label="Chercher" placeholder="Chercher…" data-focus="1">' +
+        '<div class="dos-sort__folders" id="sortFolders">' + (opts.length ? opts.map(function(o) {
+          return '<button type="button" class="dos-btn dos-sort__folder" data-act="kxSortFolder" data-v="' + esc(o) + '" data-name="' + esc(gkey(o)) + '"><span>' + esc(o) + '</span></button>';
+        }).join('') : '<p class="dos-muted">Rien dans la liste : saisissez-le ci-dessous.</p>') + '</div>' +
+        '<div class="dos-row"><input class="dos-input dos-grow" id="sortNew" type="text" autocomplete="off" aria-label="' + (pk === 'a' ? 'Nom de l’auteur' : 'Nom de la pièce') + '" placeholder="' + (pk === 'a' ? 'Ou un autre auteur…' : 'Ou une autre pièce…') + '"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNew">Valider</button></div>' +
+        '<button type="button" class="dos-btn" data-act="kxSortBack">← Retour au patron</button></div>';
     } else if (p) {
-      var des = normAuthor(p.f.designer), gar = p.f.garment || '';
-      var dossier = '<div class="dos-sort__dossier"><span class="dos-sort__thumb">' + coverImgHtml(p, p.title) + '</span><div class="dos-sort__fields"><h2>' + esc(p.title) + '</h2>' +
-        '<p class="' + (s.mode === 'author' && !des ? 'dos-sort__miss' : '') + '"><small>Auteur</small> ' + (des ? esc(des) : 'MANQUANT') + '</p>' +
-        '<p class="' + (s.mode !== 'author' && !gar ? 'dos-sort__miss' : '') + '"><small>Pièce</small> ' + (gar ? esc(gar) : 'MANQUANT') + '</p></div></div>';
-      if (s.phase === 'result') {
-        body = dossier + '<div class="dos-sort__result"><div class="dos-stamp ' + (s.last.good ? 'dos-stamp--ok' : 'dos-stamp--bad') + '" role="status">' + (s.last.good ? 'CLASSÉ' : 'CITATION') + '</div>' +
-          '<p>' + (s.last.good ? 'Bon tiroir, dossier archivé.' : 'Mauvais tiroir ! Le dossier allait dans « ' + esc(s.last.expected) + ' » : il y a été remis.') + '</p>' +
-          '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNext" data-focus="1">' + (s.i + 1 >= s.queue.length ? 'Fin de journée' : 'Dossier suivant') + '</button></div>';
-      } else if (s.need) {
-        var isA = s.mode === 'author';
-        body = dossier + '<div class="dos-sort__bulletin"><h2>Dossier incomplet</h2><p>La règle du jour demande ' + (isA ? 'l’auteur' : 'la pièce') + ' : renseignez-le avant de tamponner.</p>' +
-          (isA ? '<input class="dos-input" id="sortFix" type="text" autocomplete="off" placeholder="Nom de la créatrice" aria-label="Auteur" data-focus="1">' : '<select class="dos-input" id="sortFix" aria-label="Pièce" data-focus="1"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>') +
-          '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortFix">Tamponner « complété »</button><button type="button" class="dos-btn" data-act="kxSortSkip">Mettre de côté</button></div></div>';
-      } else {
-        body = dossier + '<p class="dos-sort__ask">Dans quel tiroir ranger ce dossier ?</p><div class="dos-sort__drawers">' + (s.drawers || []).map(function(d, i) {
-          return '<button type="button" class="dos-drawer" data-act="kxSortPick" data-v="' + i + '"' + (i === 0 ? ' data-focus="1"' : '') + '><span class="dos-drawer__label">' + esc(d) + '</span></button>'; }).join('') +
-          '</div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSortSkip">Mettre de côté</button>';
-      }
+      var v = kxSortVals(p);
+      var slot = function(k, label) {
+        var val = v[k], on = !!s['s' + k];
+        return '<div class="dos-sort__slot"><small class="dos-muted">' + label + '</small><b>' + (val ? esc(val) : 'inconnu') + '</b>' +
+          '<button type="button" class="dos-btn dos-sort__stamp" data-act="kxSortStamp" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer le tampon ' : 'Tamponner ') + label + '">' + (on ? '<span class="dos-stamp dos-stamp--ok dos-stamp--sm">' + label + ' ✓</span>' : (val ? 'Tamponner' : 'Choisir…')) + '</button>' +
+          '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortOther" data-v="' + k + '">Changer</button></div>';
+      };
+      body = last + '<div class="dos-swipe"><div class="dos-swipe__card" data-swipe="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : ranger. Flèche gauche : plus tard. Touches 1 et 2 : tampons auteur et pièce.">' +
+        '<span class="dos-swipe__img">' + coverImgHtml(p, p.title) + '</span><span class="dos-swipe__tag dos-swipe__tag--yes" aria-hidden="true">RANGER</span><span class="dos-swipe__tag dos-swipe__tag--no" aria-hidden="true">PLUS TARD</span>' +
+        '<span class="dos-swipe__cap"><b>' + esc(p.title) + '</b></span></div></div>' +
+        '<div class="dos-sort__stamps">' + slot('a', 'AUTEUR') + slot('g', 'PIÈCE') + '</div>' +
+        '<div class="dos-sort__actions"><button type="button" class="dos-btn" data-act="kxSortNo">← Plus tard</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortYes" data-focus="1">Ranger →</button></div>' + (undo ? '<div class="dos-row dos-center">' + undo + '</div>' : '');
     }
-    return '<div class="dos-sort">' + head + body + '</div>';
+    return '<div class="dos-sort">' + top + hud + body + '</div>';
+  }
+  /* Glisser l'image : droite = ranger, gauche = plus tard (souris, doigt, stylet). Écouteurs au niveau du document : l'écran est redessiné à chaque action. */
+  (function() {
+    var SW = null, THRESH = 90;
+    function setPos(c, dx) {
+      c.style.transform = dx ? 'translateX(' + dx + 'px) rotate(' + (dx / 24) + 'deg)' : '';
+      c.style.setProperty('--sw-yes', Math.max(0, Math.min(1, dx / THRESH)));
+      c.style.setProperty('--sw-no', Math.max(0, Math.min(1, -dx / THRESH)));
+    }
+    document.addEventListener('pointerdown', function(e) {
+      var c = e.target.closest && e.target.closest('[data-swipe]');
+      if (!c || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      SW = { el: c, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, moved: false, t: Date.now() };
+      try { c.setPointerCapture(e.pointerId); } catch (_) { /* ignoré */ }
+    });
+    document.addEventListener('pointermove', function(e) {
+      if (!SW || e.pointerId !== SW.id) return;
+      var dx = e.clientX - SW.x, dy = e.clientY - SW.y;
+      if (!SW.moved && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) SW.moved = true;
+      if (SW.moved) { SW.dx = dx; SW.el.classList.add('is-drag'); setPos(SW.el, dx); }
+    });
+    function end(e) {
+      if (!SW || e.pointerId !== SW.id) return;
+      var c = SW.el, dx = SW.dx, fast = Math.abs(dx) / Math.max(1, Date.now() - SW.t) > 0.5 && Math.abs(dx) > 40;
+      var moved = SW.moved; SW = null; c.classList.remove('is-drag');
+      if (e.type !== 'pointercancel' && moved && (Math.abs(dx) > THRESH || fast)) {
+        var dir = dx > 0 ? 1 : -1; c.classList.add('is-out'); setPos(c, dir * Math.max(window.innerWidth, 400)); c.style.opacity = '0';
+        setTimeout(function() { kxSortAct(dir > 0 ? 'kxSortYes' : 'kxSortNo'); }, 180);
+      } else setPos(c, 0);
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('keydown', function(e) {
+      var s = KX.sort; if (!KX.sortOn || S.tab !== 'lib' || !s || s.phase !== 'card' || DLG || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); kxSortAct('kxSortYes'); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); kxSortAct('kxSortNo'); }
+    });
+    document.addEventListener('input', function(e) {
+      if (!e.target || e.target.id !== 'sortQ') return;
+      var q = gkey(e.target.value); document.querySelectorAll('#sortFolders [data-name]').forEach(function(b) { b.hidden = !!q && b.dataset.name.indexOf(q) < 0; });
+    });
+  })();
+  /* ============ Wishlist (patch 97) : cœur à côté des favoris, deux rubriques « Laines » et « Patrons » ============ */
+  function wishSeed() {
+    var c = []; for (var i = 1; i <= 19; i++) c.push('assets/wish/c' + (i < 10 ? '0' : '') + i + '.jpg');
+    return [{ id: 'wy-cwb', brand: 'Lana Grossa', name: 'Cool Wool Baby', price: '6,15 €', desc: 'Lana Grossa Cool Wool Baby est composé de 100 % pure laine mérinos extrafine d’Australie.', comp: '100 % pure laine mérinos extrafine', wl: '50 g · 220 m', needles: '2,50–3,00 mm', gauge: '28 m × 39 rgs', care: '30 °C · séchage à plat', url: 'https://lindehobby.be/', img: 'assets/wish/cwb.jpg', colors: c, more: 43 }];
+  }
+  function wishSave() { keep('carnet.wish', S.wish); }
+  function wishUrl(u) { return /^https?:\/\//i.test(u || '') ? String(u) : ''; }
+  function wishYarnHtml(y) {
+    var specs = [['Composition', y.comp], ['Poids / métrage', y.wl], ['Aiguilles', y.needles], ['Échantillon', y.gauge], ['Entretien', y.care]].filter(function(r) { return r[1]; });
+    var u = wishUrl(y.url), cols = (y.colors || []).map(function(c) { return '<span class="dos-swatch"><img src="' + esc(c) + '" alt="" loading="lazy"></span>'; }).join('');
+    var more = y.more > 0 ? (u ? '<a class="dos-swatch dos-swatch--more" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><b>+' + esc(y.more) + '</b><small>toutes</small></a>' : '<span class="dos-swatch dos-swatch--more"><b>+' + esc(y.more) + '</b><small>toutes</small></span>') : '';
+    return '<article class="dos-yarn"><div class="dos-yarn__img">' + (y.img ? '<img src="' + esc(y.img) + '" alt="' + esc((y.brand ? y.brand + ' ' : '') + y.name) + '" loading="lazy">' : '<span class="dos-yarn__ph" aria-hidden="true">' + blissIco('yarn') + '</span>') + '</div>' +
+      '<div class="dos-yarn__body">' + (y.brand ? '<small class="dos-yarn__brand">' + esc(y.brand) + '</small>' : '') +
+      '<div class="dos-row dos-between"><h2 class="dos-yarn__name">' + esc(y.name) + '</h2>' + (y.price ? '<b class="dos-yarn__price">' + esc(y.price) + '</b>' : '') + '</div>' +
+      (y.desc ? '<p class="dos-muted">' + esc(y.desc) + '</p>' : '') +
+      (specs.length ? '<dl class="dos-yarn__specs">' + specs.map(function(r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
+      (cols || more ? '<h3 class="dos-yarn__h">Couleurs</h3><div class="dos-yarn__colors">' + cols + more + '</div>' : '') +
+      '<div class="dos-row dos-wrap">' + (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Voir sur le site</a>' : '') + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWishDel" data-v="y" data-id="' + esc(y.id) + '" aria-label="Retirer ' + esc(y.name) + ' de la wishlist">Retirer</button></div></div></article>';
+  }
+  function wishPatHtml(w) {
+    var u = wishUrl(w.url);
+    return '<article class="dos-panel dos-wishpat"><div class="dos-wishpat__txt"><b>' + esc(w.title) + '</b>' + (w.designer ? '<small class="dos-muted">' + esc(w.designer) + '</small>' : '') + (w.note ? '<p class="dos-muted">' + esc(w.note) + '</p>' : '') + '</div>' +
+      '<div class="dos-row dos-wrap">' + (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>' : '') + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWishDel" data-v="p" data-id="' + esc(w.id) + '" aria-label="Retirer ' + esc(w.title) + ' de la wishlist">Retirer</button></div></article>';
+  }
+  function viewWish() {
+    var w = S.wish, t = KX.wishTab === 'patron' ? 'patron' : 'laine', f = KX.wishForm || '';
+    var fld = function(id, label, ph, req) { return '<label class="dos-wr__f"><span>' + label + (req ? ' *' : '') + '</span><input class="dos-input" id="' + id + '" type="text" autocomplete="off" placeholder="' + esc(ph || '') + '"></label>'; };
+    var form = '';
+    if (f === 'y' && t === 'laine') form = '<section class="dos-panel dos-wishform" aria-label="Ajouter une laine"><h2 class="dos-h3">Ajouter une laine</h2>' + fld('wyName', 'Nom', 'Cool Wool Baby', 1) + fld('wyBrand', 'Marque', 'Lana Grossa') + fld('wyPrice', 'Prix', '6,15 €') + fld('wyComp', 'Composition', '100 % laine mérinos') + fld('wyWl', 'Poids / métrage', '50 g · 220 m') + fld('wyNeedles', 'Aiguilles', '2,50–3,00 mm') + fld('wyGauge', 'Échantillon', '28 m × 39 rgs') + fld('wyCare', 'Entretien', '30 °C · séchage à plat') + fld('wyUrl', 'Lien', 'https://lindehobby.be/…') +
+      '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="kxWishSave" data-v="y">Ajouter</button><button type="button" class="dos-btn" data-act="kxWishCancel">Annuler</button></div></section>';
+    if (f === 'p' && t === 'patron') form = '<section class="dos-panel dos-wishform" aria-label="Ajouter un patron"><h2 class="dos-h3">Ajouter un patron</h2>' + fld('wpTitle', 'Titre', 'Nom du patron', 1) + fld('wpDesigner', 'Créatrice', '') + fld('wpUrl', 'Lien', 'https://…') + fld('wpNote', 'Note', 'Pour quelle laine, quelle taille…') +
+      '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="kxWishSave" data-v="p">Ajouter</button><button type="button" class="dos-btn" data-act="kxWishCancel">Annuler</button></div></section>';
+    var list = t === 'laine' ? (w.yarns.length ? '<div class="dos-yarns">' + w.yarns.map(wishYarnHtml).join('') + '</div>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucune laine pour l’instant.</p></div>')
+      : (w.patterns.length ? '<div class="dos-col">' + w.patterns.map(wishPatHtml).join('') + '</div>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun patron dans la wishlist pour l’instant.</p></div>');
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1"><span aria-hidden="true">♥</span> Ma wishlist</h1><p class="dos-muted">Ce que je veux tricoter un jour.</p></div>' +
+      (form ? '' : '<button type="button" class="dos-btn dos-btn--primary" data-act="kxWishAdd" data-v="' + (t === 'laine' ? 'y' : 'p') + '">+ Ajouter ' + (t === 'laine' ? 'une laine' : 'un patron') + '</button>') + '</header>' +
+      '<div class="dos-seg dos-seg--one dos-spaced" role="group" aria-label="Rubrique de la wishlist"><button type="button" data-act="kxWishTab" data-v="laine" aria-pressed="' + (t === 'laine') + '">Laines (' + w.yarns.length + ')</button><button type="button" data-act="kxWishTab" data-v="patron" aria-pressed="' + (t === 'patron') + '">Patrons (' + w.patterns.length + ')</button></div>' + form + list;
+  }
+  function kxWishAct(a, b, v) {
+    var w = S.wish, g = function(id) { var e = $('#' + id); return e ? String(e.value || '').trim() : ''; };
+    if (a === 'kxWishTab') { KX.wishTab = v === 'patron' ? 'patron' : 'laine'; KX.wishForm = ''; }
+    else if (a === 'kxWishAdd') KX.wishForm = v === 'p' ? 'p' : 'y';
+    else if (a === 'kxWishCancel') KX.wishForm = '';
+    else if (a === 'kxWishSave') {
+      if (v === 'y') {
+        if (!g('wyName')) { toast('Donnez un nom à la laine.'); return; }
+        w.yarns.push({ id: 'wy' + uid(), brand: g('wyBrand'), name: g('wyName'), price: g('wyPrice'), desc: '', comp: g('wyComp'), wl: g('wyWl'), needles: g('wyNeedles'), gauge: g('wyGauge'), care: g('wyCare'), url: wishUrl(g('wyUrl')), img: '', colors: [], more: 0 });
+      } else {
+        if (!g('wpTitle')) { toast('Donnez un titre au patron.'); return; }
+        w.patterns.push({ id: 'wp' + uid(), title: g('wpTitle'), designer: g('wpDesigner'), url: wishUrl(g('wpUrl')), note: g('wpNote') });
+      }
+      wishSave(); KX.wishForm = ''; toast('Ajouté à la wishlist ♥');
+    } else if (a === 'kxWishDel') {
+      var id = b && b.dataset ? b.dataset.id : '';
+      if (v === 'y') w.yarns = w.yarns.filter(function(x) { return x.id !== id; }); else w.patterns = w.patterns.filter(function(x) { return x.id !== id; });
+      wishSave(); toast('Retiré de la wishlist.');
+    }
+    render();
+  }
+
+  /* ============ Sets de WIP (patch 97) : un set = un nom + des WIP (champ « wipSet » du projet) ============ */
+  function setGroups(list) {
+    var m = {}, ord = [], rest = [];
+    list.forEach(function(x) { var n = String(x.wipSet || '').trim(); if (!n) { rest.push(x); return; } var k = gkey(n); if (!m[k]) { m[k] = { name: n, items: [] }; ord.push(k); } m[k].items.push(x); });
+    return { sets: ord.map(function(k) { return m[k]; }), rest: rest };
+  }
+  function setNames() { return setGroups(S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; })).sets.map(function(x) { return x.name; }); }
+  function setPanelHtml(list) {
+    var sel = KX.setSel || [], names = setNames();
+    return '<section class="dos-panel dos-setpanel" aria-label="Lier des WIP en set"><h2 class="dos-h3">Nouveau set</h2><p class="dos-muted">Cochez les WIP à lier, puis donnez un nom au set (un nom déjà utilisé ajoute les WIP à ce set).</p>' +
+      '<div class="dos-setpick">' + list.map(function(x) { var on = sel.indexOf(x.id) >= 0; return '<label class="dos-check"><input type="checkbox" data-act="kxSetTog" data-id="' + esc(x.id) + '"' + (on ? ' checked' : '') + '> ' + esc(x.name || 'Projet') + (x.wipSet ? ' <small class="dos-muted">(set : ' + esc(x.wipSet) + ')</small>' : '') + '</label>'; }).join('') + '</div>' +
+      '<div class="dos-row dos-wrap"><input class="dos-input dos-grow" id="setName" list="setNames" type="text" autocomplete="off" aria-label="Nom du set" placeholder="Nom du set" value="' + esc(KX.setName || '') + '"><datalist id="setNames">' + names.map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist>' +
+      '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSetCreate">Créer le set</button><button type="button" class="dos-btn" data-act="kxSetMode">Annuler</button></div></section>';
+  }
+  function setSectionsHtml(groups, ix) {
+    return groups.map(function(g) {
+      return '<section class="dos-set" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
+        '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button></div><div class="dos-pgrid">' +
+        g.items.map(function(x) { return '<div class="dos-setcard">' + pjCardHtml(x, ix.n++) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
+    }).join('');
+  }
+  function kxSetAct(a, b, v) {
+    var id = b && b.dataset ? b.dataset.id : '', pj = S.projects.find(function(x) { return x.id === id; });
+    if (a === 'kxSetMode') { KX.setMode = !KX.setMode; KX.setSel = []; KX.setName = ''; }
+    else if (a === 'kxSetTog') {
+      var nm = $('#setName'); if (nm) KX.setName = nm.value;
+      KX.setSel = KX.setSel || []; var k = KX.setSel.indexOf(id); if (k >= 0) KX.setSel.splice(k, 1); else KX.setSel.push(id);
+    } else if (a === 'kxSetCreate') {
+      var el = $('#setName'), name = el ? String(el.value || '').trim() : '', sel = (KX.setSel || []).filter(function(i) { return S.projects.some(function(x) { return x.id === i; }); });
+      var old = setNames().find(function(n) { return gkey(n) === gkey(name); });
+      if (!name) { toast('Donnez un nom au set.'); return; }
+      if (sel.length < (old ? 1 : 2)) { toast(old ? 'Cochez au moins un WIP.' : 'Cochez au moins deux WIP à lier.'); return; }
+      sel.forEach(function(i) { var x = S.projects.find(function(y) { return y.id === i; }); if (x) x.wipSet = old || name; });
+      saveProjects(); KX.setMode = false; KX.setSel = []; KX.setName = ''; toast('Set « ' + (old || name) + ' » enregistré.');
+    } else if (a === 'kxSetOut') { if (pj) { delete pj.wipSet; saveProjects(); toast('WIP sorti du set.'); } }
+    else if (a === 'kxSetDissolve') {
+      S.projects.forEach(function(x) { if (x.wipSet && gkey(x.wipSet) === gkey(v)) delete x.wipSet; });
+      saveProjects(); toast('Set délié : les WIP sont conservés.');
+    }
+    render();
   }

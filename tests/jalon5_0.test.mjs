@@ -10,14 +10,14 @@ const icons = fs.readdirSync(path.join(root, 'icones')).filter((f) => f.endsWith
 const sprite = read('icones/icones-sprite.svg'); const symbols = [...sprite.matchAll(/<symbol id="(ic-[^"]+)"/g)].map((m) => m[1].slice(3)).sort();
 assert.equal(icons.length, 59); assert.deepEqual(symbols, icons, 'le sprite contient exactement les icônes');
 
-// 2. assets : 41 fichiers (32 icônes PNG + 9 images de l'île), tous listés par le précache, aucun fichier de remplissage
+// 2. assets : 61 fichiers (32 icônes PNG + 9 images de l'île + 20 images wishlist), tous listés par le précache, aucun fichier de remplissage
 const assets = []; const walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(d + '/' + e.name) : assets.push(d + '/' + e.name)));
-walk('assets'); assert.equal(assets.length, 41); assert.equal(assets.filter((f) => /Spaceholder/i.test(f)).length, 0);
+walk('assets'); assert.equal(assets.length, 61); assert.equal(assets.filter((f) => /Spaceholder/i.test(f)).length, 0);
 assert.equal(assets.filter((f) => f.startsWith('assets/island/') && f.endsWith('.webp')).length, 9); assert.equal(assets.filter((f) => f.startsWith('assets/icons/') && f.endsWith('.png')).length, 32);
 assert.deepEqual(assets.slice().sort(), swList.filter((f) => f.startsWith('assets/')).sort(), 'assets/ = précache');
 
 // 3. précache : cache v39 ; thème, polices et sprite listés et présents
-assert.match(sw, /atelier-tricot-v119/);
+assert.match(sw, /atelier-tricot-v122/);
 for (const f of ['theme/tokens.css', 'theme/components.css', 'theme/fonts.css', 'fonts/PixelifySans-Medium.ttf', 'fonts/PixelifySans-SemiBold.ttf', 'fonts/DMSans-Variable.ttf', 'icones/icones-sprite.svg']) { assert.ok(swList.includes(f), 'précache : ' + f); assert.ok(exists(f), f); }
 
 // 4. règles de code du thème

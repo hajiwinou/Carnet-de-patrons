@@ -554,7 +554,7 @@ body.bliss-preview { background: var(--bg); background-image: var(--bg-image); b
 /* Documentation : suppression discrète dans les articles (la maquette n'en montre pas dans la liste) */
 .dos-post .dos-btn--danger { background: var(--surface); color: var(--danger); border-color: var(--danger); min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-sm); box-shadow: none; }
 
-/* REPRENDRE (Bibliothèque) */
+/* REPRENDRE (Accueil) */
 .dos-resume { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); margin: var(--sp-3) 0; }
 .dos-resume__txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 .dos-resume__txt b { overflow-wrap: anywhere; }
@@ -566,6 +566,23 @@ body.bliss-preview { background: var(--bg); background-image: var(--bg-image); b
 .dos-foldertile__txt b { overflow-wrap: anywhere; }
 .dos-folderpage { display: flex; flex-direction: column; gap: var(--sp-3); }
 @media (min-width: 900px) { .dos-foldergrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Dossiers en vrais dossiers (onglet en haut à gauche, contour épais, couleur pastel qui tourne) */
+.dos-foldergrid .dos-foldertile.dos-panel { position: relative; height: 128px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; background-image: none; box-shadow: none; color: var(--ink); align-items: flex-start; justify-content: flex-end; text-align: left; }
+.dos-foldertile__bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 var(--shadow)); }
+.dos-foldertile__bg path { fill: var(--green); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 1) .dos-foldertile__bg path { fill: var(--green); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 2) .dos-foldertile__bg path { fill: var(--blue); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 3) .dos-foldertile__bg path { fill: var(--yellow); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 4) .dos-foldertile__bg path { fill: var(--pink); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 5) .dos-foldertile__bg path { fill: var(--lilac); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n) .dos-foldertile__bg path { fill: var(--green); }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt { position: relative; align-items: flex-start; padding: 0 var(--sp-3) var(--sp-3) calc(var(--sp-3) + 6px); }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt b { font-size: 1.1em; }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt small.dos-muted { color: var(--ink); }
+.dos-foldergrid .dos-foldertile:active .dos-foldertile__bg { transform: translate(2px, 2px); filter: none; }
+.dos-foldergrid .dos-foldertile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (min-width: 900px) { .dos-foldergrid .dos-foldertile.dos-panel { height: 170px; } }
 
 /* Accessibilité : animations réduites */
 .bliss-preview.a11y-calm *, .bliss-preview.a11y-calm *::before, .bliss-preview.a11y-calm *::after { animation-duration: 0s; transition-duration: 0s; scroll-behavior: auto; }
@@ -1019,34 +1036,84 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-wrpage--menthe { background: var(--green); }
 .dos-wrpage--lilas { background: var(--lilac); }
 
-.dos-sort { display: grid; gap: var(--sp-4); }
-.dos-sort__hud { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); padding: var(--sp-2) var(--sp-3); background: var(--blue); border: var(--border); border-radius: var(--radius); font: 400 var(--fs-md) var(--font-title); }
-.dos-sort__bulletin, .dos-sort__dossier, .dos-sort__result { display: grid; gap: var(--sp-3); padding: var(--sp-4); background: var(--yellow); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-.dos-sort__bulletin h2, .dos-sort__fields h2 { margin: 0; font: 400 var(--fs-lg) var(--font-title); overflow-wrap: anywhere; }
-.dos-sort__bulletin p, .dos-sort__fields p { margin: 0; }
-.dos-sort__dossier { grid-template-columns: 96px 1fr; align-items: start; background: var(--surface-alt); }
-.dos-sort__thumb { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); border: var(--border); border-radius: var(--radius); font-size: var(--fs-xs); text-align: center; }
-.dos-sort__thumb img { width: 100%; height: 100%; object-fit: cover; }
-.dos-sort__fields { display: grid; gap: var(--sp-2); }
-.dos-sort__fields small { display: block; color: var(--muted); font-size: var(--fs-xs); text-transform: uppercase; }
+.dos-sort { display: grid; gap: var(--sp-4); width: 100%; max-width: 520px; margin-inline: auto; }
+.dos-sort__hud { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-1) var(--sp-3); background: var(--blue); color: var(--ink); border: var(--border); border-radius: var(--radius); font: 400 var(--fs-md) var(--font-title); }
+.dos-sort__bulletin { display: grid; gap: var(--sp-3); padding: var(--sp-4); background: var(--yellow); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dos-sort__bulletin h2 { margin: 0; font: 400 var(--fs-lg) var(--font-title); overflow-wrap: anywhere; }
+.dos-sort__bulletin p { margin: 0; }
 .dos-sort__miss { color: var(--danger); font-weight: 700; }
-.dos-sort__ask { margin: 0; font: 400 var(--fs-md) var(--font-title); }
 .dos-sort__rank { font: 400 var(--fs-lg) var(--font-title); }
-.dos-sort__drawers { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-.dos-drawer { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 92px; padding: var(--sp-5) var(--sp-2) var(--sp-3); cursor: pointer; color: var(--ink); font: 600 var(--fs-md) var(--font-body);
-  background: var(--blue); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
-.dos-drawer::before { content: ""; position: absolute; top: var(--sp-3); left: 50%; width: 44px; height: 10px; transform: translateX(-50%); background: var(--surface); border: var(--border); border-radius: var(--radius-pill); }
-.dos-drawer__label { overflow-wrap: anywhere; text-align: center; background: var(--surface-alt); border: var(--border); border-radius: var(--radius-sm); padding: var(--sp-1) var(--sp-2); }
-.dos-drawer:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.dos-drawer:active { transform: translateY(2px); box-shadow: none; }
-@media (hover: hover) { .dos-drawer:hover { background: var(--pink); } }
-.dos-sort__result { justify-items: start; background: var(--surface); }
+.dos-sort__sugg { margin: 0; text-align: center; }
+.dos-sort__last { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.dos-sort__actions { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.dos-sort__folders { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 40vh; overflow-y: auto; }
+.dos-sort__folder { justify-content: flex-start; gap: var(--sp-2); text-align: left; }
+.dos-sort__folder span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dos-sort__folder[hidden] { display: none; }
+.dos-swipe { display: flex; justify-content: center; padding: var(--sp-2) 0; }
+.dos-swipe__card { position: relative; height: min(50dvh, 380px); max-width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform .2s ease, opacity .2s ease; will-change: transform; }
+.dos-swipe__card.is-drag { transition: none; cursor: grabbing; }
+.dos-swipe__card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.dos-swipe__img { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm); text-align: center; }
+.dos-swipe__img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.dos-swipe__cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: var(--sp-1); padding: var(--sp-3); background: var(--surface); color: var(--ink); border-top: var(--border); pointer-events: none; }
+.dos-swipe__cap b { font: 400 var(--fs-md) var(--font-title); overflow-wrap: anywhere; }
+.dos-swipe__cap small { color: var(--muted); }
+.dos-swipe__tag { position: absolute; top: var(--sp-4); padding: var(--sp-1) var(--sp-3); color: var(--ink); border: 4px double var(--ink); border-radius: var(--radius); font: 400 var(--fs-lg) var(--font-title); pointer-events: none; opacity: 0; }
+.dos-swipe__tag--yes { left: var(--sp-4); transform: rotate(-8deg); background: var(--green); opacity: var(--sw-yes, 0); }
+.dos-swipe__tag--no { right: var(--sp-4); transform: rotate(8deg); background: var(--pink); opacity: var(--sw-no, 0); }
 .dos-stamp { display: inline-block; padding: var(--sp-2) var(--sp-5); border: 4px double currentColor; border-radius: var(--radius); font: 400 var(--fs-xl) var(--font-title); letter-spacing: .08em; transform: rotate(-6deg); }
+.dos-stamp--sm { padding: var(--sp-1) var(--sp-3); border-width: 3px; font-size: var(--fs-md); }
 .dos-stamp--ok { color: var(--accent); }
 .dos-stamp--bad { color: var(--danger); }
-@media (prefers-reduced-motion: no-preference) {
-  .dos-stamp { animation: dos-stamp-in .28s ease-out both; }
-  .dos-sort__dossier { animation: dos-dossier-in .25s ease-out both; }
-}
+@media (prefers-reduced-motion: no-preference) { .dos-stamp { animation: dos-stamp-in .28s ease-out both; } }
+@media (prefers-reduced-motion: reduce) { .dos-swipe__card { transition: none; } }
 @keyframes dos-stamp-in { from { transform: rotate(-6deg) scale(2.2); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
-@keyframes dos-dossier-in { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Bibliothèque (patch 96) : recherche sous le titre, bouton Filtrer, tuile « À classer », bandeau de correction */
+.dos-searchrow { display: flex; gap: var(--sp-2); align-items: stretch; margin-bottom: var(--sp-3); }
+.dos-searchrow .dos-search { flex: 1 1 auto; margin-bottom: 0; }
+.dos-btn--filter { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
+.dos-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 var(--sp-1); background: var(--pink); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); font-size: var(--fs-xs); }
+.dos-dot { display: inline-block; flex: none; width: 14px; height: 14px; margin-right: var(--sp-2); background: var(--pink); border: var(--border); border-radius: 50%; }
+.dos-foldergrid > .dos-foldertile.dos-foldertile--inbox .dos-foldertile__bg path { fill: var(--yellow); stroke-dasharray: 9 5; }
+.dos-foldertile--inbox .dos-dot { position: absolute; top: calc(var(--sp-4) + 4px); right: var(--sp-3); z-index: 1; margin: 0; }
+.dos-libadd { flex: none; }
+.dos-notice .dos-btn { flex: none; }
+@media (max-width: 900px) { .dos-libadd { display: none; } }
+.dos-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-3); background: var(--yellow); color: var(--ink); }
+
+/* ===== Patch 97 : jeu à deux tampons, sets de WIP, wishlist ===== */
+.dos-sort__stamps { display: grid; gap: var(--sp-2); grid-template-columns: 1fr 1fr; }
+.dos-sort__slot { display: grid; gap: var(--sp-2); justify-items: center; padding: var(--sp-3); background: var(--paper); color: var(--ink); border: var(--border); border-radius: var(--radius); text-align: center; }
+.dos-sort__slot b { overflow-wrap: anywhere; }
+.dos-sort__stamp { width: 100%; min-height: var(--tap); justify-content: center; border: var(--border-dashed); background: var(--surface-alt); }
+.dos-sort__stamp[aria-pressed="true"] { border: var(--border); background: var(--paper); }
+.dos-heart { color: var(--accent); font-size: var(--fs-lg); line-height: 1; }
+.dos-set { display: grid; gap: var(--sp-3); margin-block: var(--sp-4); padding: var(--sp-3); border: var(--border-dashed); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.dos-setcard { display: grid; gap: var(--sp-2); align-content: start; }
+.dos-setpanel { display: grid; gap: var(--sp-3); margin-block: var(--sp-3); }
+.dos-setpick { display: grid; gap: var(--sp-2); max-height: 40vh; overflow-y: auto; }
+.dos-check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); overflow-wrap: anywhere; }
+.dos-yarns { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.dos-yarn { display: grid; align-content: start; overflow: hidden; background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dos-yarn__img { display: flex; align-items: center; justify-content: center; min-height: 200px; background: var(--paper); border-bottom: var(--border); }
+.dos-yarn__img img { width: 100%; max-height: 320px; object-fit: contain; }
+.dos-yarn__ph { display: flex; width: 72px; height: 72px; color: var(--muted); }
+.dos-yarn__body { display: grid; gap: var(--sp-3); padding: var(--sp-4); }
+.dos-yarn__brand { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.dos-yarn__name { margin: 0; font: 400 var(--fs-xl) var(--font-title); overflow-wrap: anywhere; }
+.dos-yarn__price { color: var(--accent); font: 400 var(--fs-xl) var(--font-title); white-space: nowrap; }
+.dos-yarn__specs { display: grid; gap: var(--sp-3) var(--sp-4); grid-template-columns: 1fr 1fr; margin: 0; padding-block: var(--sp-3); border-block: var(--border); }
+.dos-yarn__specs dt { color: var(--muted); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; }
+.dos-yarn__specs dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.dos-yarn__h { margin: 0; font: 400 var(--fs-lg) var(--font-title); }
+.dos-yarn__colors { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-swatch { display: inline-flex; align-items: center; justify-content: center; flex-direction: column; width: 44px; height: 44px; overflow: hidden; border: var(--border); border-radius: var(--radius-pill); color: var(--accent); text-decoration: none; }
+.dos-swatch img { width: 100%; height: 100%; object-fit: cover; }
+.dos-swatch--more { width: auto; min-width: 72px; padding-inline: var(--sp-2); border-radius: var(--radius); background: var(--pink-soft); line-height: 1.1; }
+.dos-wishform { display: grid; gap: var(--sp-3); margin-block: var(--sp-3); }
+.dos-wishpat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.dos-wishpat__txt { display: grid; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
+.dos-wishpat__txt p { margin: 0; }
+.dos-sort .dos-swipe__card { height: min(34dvh, 300px); }

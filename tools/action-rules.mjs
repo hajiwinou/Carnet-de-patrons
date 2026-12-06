@@ -1,7 +1,9 @@
 // Règles par nom d'action (prioritaires sur l'heuristique d'appel) — à valider à la main.
 export const ACTION_RULES = [
-  [/^kx(Sort|GoSort)/, 'tools'],
+  [/^kx(Sort|GoSort|Filt|FixFake)/, 'patterns'],
   [/^kxWr/, 'patterns'],
+  [/^kxWish/, 'patterns'],
+  [/^kxSet/, 'projects'],
   [/^kx(Add|News)/, 'navigation/engine'],
   [/^(pj|tm|yarn|newPj|newProj|openPj|goPj|stage|devAge|devReset|colorOpen|colorSet|island|rate|pcplan|patPick|inspoDel|inspoPick|inspoFrom|undoPj|setPjStage|needle)/i, 'projects'],
   [/^(v(close|zoom|mark|hl|sm|line|tool)|vrc|pdf|rows?|sub)/i, 'pdf-reader'],

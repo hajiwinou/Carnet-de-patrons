@@ -237,7 +237,7 @@
     try {
       // Export also works if the browser can no longer persist the catalog.
       try {await persistNow();} catch(e) {console.warn('Export de secours depuis la mémoire',e);}
-      var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,boards:S.boards,scratchpad:S.scratchpad,ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
+      var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
       data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
       var keys=Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k){return !String(k).startsWith('meta_');});
       var required=new Set();
@@ -320,6 +320,7 @@
     gridsReplace(mergeById(S.grids, data.grids), true);
     docsReplace(mergeById(S.docs, data.docs));
     ideasReplace(mergeById(S.ideas, data.ideas));
+    if (data.wish && typeof data.wish === 'object') { S.wish.yarns = mergeById(S.wish.yarns, data.wish.yarns || []); S.wish.patterns = mergeById(S.wish.patterns, data.wish.patterns || []); wishSave(); }
     if (data.boards) { boardsReplace(mergeById(S.boards, data.boards), true); }
     if (data.scratchpad && !S.scratchpad) { S.scratchpad = data.scratchpad; toolsSave('carnet.scratchpad', S.scratchpad); }
     if (data.ui && data.ui.stats && !S.ui.stats) { stUiValue('stats', data.ui.stats); saveUiCfg(); }

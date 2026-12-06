@@ -14,7 +14,7 @@ assert.ok(app.includes("toolQ: ''"), 'état toolQ');
 // [patch 79] assertion retirée (BLISS supprimé, patch 72): assert.ok(app.includes("var tq = BLISS ? gkey(S.toolQ || '')
 assert.ok(app.includes("t.id === 'toolQ'"), 'saisie toolQ');
 // 6.4 REPRENDRE + Récemment utilisés (Outils)
-assert.ok(app.includes('resumeCardHtml() +'), '6.4 carte Reprendre dans la bibliothèque Bliss');
+assert.ok(app.includes('resumeCardHtml() +'), '6.4 carte Reprendre (maintenant sur l\u2019Accueil, plus dans la bibliothèque)');
 assert.ok(app.includes("pjStageOf(p) === 'wip'"), '6.4 projets WIP seulement');
 assert.ok(app.includes("setKeep('carnet.toolRecent'"), '6.4 outils récents enregistrés');
 assert.ok(app.includes('Récemment utilisés'), '6.4 section récents');

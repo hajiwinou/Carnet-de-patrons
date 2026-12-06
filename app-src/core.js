@@ -443,6 +443,7 @@
     docEditorOpen: false,
     docDraft: { title: '', category: 'Technique', content: '', media: [] },
     ideas: load('carnet.ideas', []),
+    wish: (function(w) { w = w && typeof w === 'object' ? w : {}; if (!Array.isArray(w.yarns)) w.yarns = []; if (!Array.isArray(w.patterns)) w.patterns = []; if (!w.seeded) { w.seeded = 1; w.yarns = wishSeed().concat(w.yarns); } return w; })(load('carnet.wish', null)),
     boards: load('carnet.boards', []),
     ideaBoard: 'all',
     ideaTag: 'all',
@@ -1079,8 +1080,7 @@
     ['r3', 'Règle de 3', 'Entrez une gauge : convertissez des cm en mailles ou rangs, et inversement.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
     ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
-    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.'],
-    ['sort', 'Bureau de rangement', 'Mini-jeu : inspectez chaque patron et rangez-le par auteur ou par pièce.']
+    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
   ];/* @include app-src/downloads.js#2 *//* @include app-src/tools.js#11 */
   document.addEventListener('keydown', function(e) {
     if (S.toolSub !== 'calc' || !document.getElementById('kcRes') || DLG) return;
@@ -1091,7 +1091,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', sort: 'folder' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
+  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
 
   /* ===== Plein écran : glisser pour changer de photo, pincer pour zoomer ===== */
   var LB = { ids: [], i: 0, s: 1, x: 0, y: 0, ptrs: new Map(), g: null, lastTap: 0, tok: 0 };/* @include app-src/pdf-reader.js#19 */
@@ -1204,6 +1204,7 @@
     else if (S.tab === 'pjd') h = viewPjd();
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();
+    else if (S.tab === 'wish') h = viewWish();
     else if (S.tab === 'calc') h = viewTools();
     else if (S.tab === 'doc') h = viewDocs();
     else if (S.tab === 'idea') h = viewIdeas();
@@ -1673,7 +1674,7 @@
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
-      S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; render(); window.scrollTo(0, 0);
+      S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = false; render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
@@ -2049,7 +2050,7 @@
       }
     }
     else if (a === 'docFind') { S.docQ = b.dataset.q || ''; S.docSearch = true; S.tab = 'doc'; render(); window.scrollTo(0, 0); }
-    else if (a === 'folderOpen') { S.fOpen = b.dataset.gid || ''; if (S.group === 'all') patSetGroup('folder'); render(); window.scrollTo(0, 0); }
+    else if (a === 'folderOpen') { S.fOpen = b.dataset.gid || ''; if (S.group === 'all' && S.fOpen !== 'inbox') patSetGroup('folder'); render(); window.scrollTo(0, 0); }
     else if (a === 'folderBack') { S.fOpen = ''; render(); }
     else if (a === 'themePick' && THEMES.some(function(t) { return t[0] === v; })) { S.themeId = v; setKeep('carnet.themeId', v); applyAppearance(); render(); }
     else if (a === 'a11ySize' && (v === 's' || v === 'm' || v === 'l')) { S.a11y.size = v; setKeep('carnet.a11y', S.a11y); applyA11y(); render(); }

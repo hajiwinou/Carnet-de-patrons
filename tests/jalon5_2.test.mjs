@@ -8,7 +8,7 @@ const make=(tab)=>new Function('S','esc',src+';return {top:blissTopbar(),nav:bli
 const dest=h=>[...h.matchAll(/data-v="([a-z]+)"/g)].map(m=>m[1]);
 const tabs=['lib','det','add','fav','find','pj','pjd','calc','doc','idea','set'];
 const cur=h=>[...h.matchAll(/<button[^>]*data-v="([a-z]+)"[^>]*aria-current="page"/g)].map(m=>m[1]);
-const known=new Set(['home','lib','pj','calc','doc','idea','set','find','add','fav']);
+const known=new Set(['home','lib','pj','calc','doc','idea','set','find','add','fav','wish']);
 for(const t of tabs){
   const {top,nav}=make(t);
   for(const d of [...dest(top),...dest(nav)]) assert.ok(known.has(d),'destination inconnue '+d);
@@ -41,7 +41,7 @@ console.log('jalon5_2 OK');
   assert.match(a,/id="tbq" placeholder="Rechercher…"/);
   assert.match(a,/replace\('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"'\)/);
   assert.match(a,/e\.key === 'Enter' && e\.target && e\.target\.id === 'tbq'\) \{ e\.preventDefault\(\); S\.fq = e\.target\.value; S\.tab = 'find'/);
-  assert.match(a,/dos-counters__ico">' \+ blissIco\(\{ attente: 'chrono', wip: 'wip', termine: 'star' \}/);
+  assert.equal(/dos-counters__ico/.test(a), false, 'patch 96 : les tuiles « Mes projets » ne sont plus dans la bibliothèque');
   assert.ok(/\.dos-topbar__tabs \.dos-tabs > button \{ flex: 1; \}/.test(c));
   const t=make('lib').top; assert.ok(t.includes('id="tbq"')); assert.ok(/dos-topbar__narrow[^>]*data-v="find"|data-v="find"[^>]*dos-topbar__narrow/.test(t)||t.includes('dos-topbar__narrow'));
 }
