@@ -221,8 +221,8 @@ a.dos-panel:active, button.dos-panel:active { transform: translate(2px, 2px); bo
 .dos-btn[aria-pressed="true"] { background: var(--pink); }
 .dos-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-4); }
 .dos-pcard { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
-.dos-pcard__cover { flex: none; width: 96px; min-height: 128px; padding: 0; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; cursor: pointer; }
-.dos-pcard__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pcard__cover { flex: none; width: 96px; height: 128px; min-height: 0; padding: 0; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; cursor: pointer; }
+.dos-pcard__cover img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
 .dos-pcard__info { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; flex: 1; }
 .dos-pcard__title { min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--ink); font: 700 var(--fs-md) var(--font-body); text-align: left; cursor: pointer; }
 .dos-pcard .dos-meter { flex: 1; }
@@ -253,7 +253,7 @@ a.dos-panel:active, button.dos-panel:active { transform: translate(2px, 2px); bo
 .dos-h3 { font-family: var(--font-title); font-size: var(--fs-md); margin: 0; }
 .dos-pjhead { display: flex; gap: var(--sp-3); padding: var(--sp-3); align-items: flex-start; }
 .dos-pjhead__cover { flex: none; width: 104px; aspect-ratio: 3 / 4; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; display: grid; place-items: center; text-align: center; }
-.dos-pjhead__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pjhead__cover img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
 .dos-pjhead__info { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; flex: 1; align-items: flex-start; }
 .dos-bigcount { font-family: var(--font-title); font-size: 36px; min-width: 2ch; text-align: center; }
 .dos-entrytext { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--sp-2) 0 0; }
@@ -872,8 +872,8 @@ body.bliss-preview #viewer, .prov-card, .summary-item, .pdf-tool-panel { backgro
 .dos-pcard--row { flex-direction: row; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
 .dos-pcard--row[hidden] { display: none; }
 .dos-pcard__main { display: flex; gap: var(--sp-3); flex: 1; min-width: 0; padding: var(--sp-3); border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
-.dos-pcard__thumb { position: relative; flex: none; width: 64px; min-height: 84px; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; }
-.dos-pcard__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pcard__thumb { position: relative; flex: none; width: 64px; height: 84px; min-height: 0; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; }
+.dos-pcard__thumb img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
 .dos-pcard__rank { position: absolute; top: 4px; left: 4px; min-width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); color: var(--surface); font: 700 var(--fs-sm) var(--font-body); font-style: normal; }
 .dos-pcard__rank:empty { display: none; }
 .dos-pcard__txt { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; flex: 1; justify-content: center; }

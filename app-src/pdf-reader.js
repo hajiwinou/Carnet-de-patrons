@@ -191,6 +191,26 @@
     buildViewer();
   }
 
+  async function downloadCurrentPdf() {
+    var p = S.patterns.find(function(x) { return x.id === (V.pid || V.id); });
+    if (!p) { toast('PDF introuvable.'); return; }
+    var doc = V.docId ? docsOf(p).find(function(x) { return x.id === V.docId; }) : null;
+    var blobId = V.docId || (p.source && p.source.pdf);
+    if (!blobId) { toast('Fichier PDF indisponible.'); return; }
+    try {
+      var blob = await loadBlob(blobId);
+      if (!blob) throw new Error('missing');
+      var url = URL.createObjectURL(new Blob([await blob.arrayBuffer()], { type: 'application/pdf' }));
+      var a = document.createElement('a');
+      var base = (doc && doc.name) || p.title || 'patron';
+      base = String(base).replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'patron';
+      a.href = url; a.download = base + '.pdf'; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+      toast('Téléchargement lancé.');
+    } catch (e) { toast('Impossible de télécharger ce PDF.'); }
+  }
+
   function closeViewer() {
     var sheet=document.getElementById('pdfToolSheet');if(sheet)sheet.remove();S.pdfToolReturn=null;SHEET.mode='';
     $('#viewer').classList.remove('tools-open');$('#viewer').style.removeProperty('--vsh');

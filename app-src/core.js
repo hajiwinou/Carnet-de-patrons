@@ -2224,6 +2224,7 @@
       var np = S.patterns.find(function(x) { return x.id === (V.pid || V.id); }), nd = b.dataset.doc || '', npj = V.pjId;
       if (np && nd !== (V.docId || '')) { closeViewer(); openViewer(np, npj, nd); }
     }
+    else if (a === 'vdownload') { downloadCurrentPdf(); }
     else if (a === 'vclose') closeViewer();
     else if (a === 'vzoomin') setZoom(V.zoom * 1.25);
     else if (a === 'vzoomout') setZoom(V.zoom / 1.25);
