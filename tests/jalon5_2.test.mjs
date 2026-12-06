@@ -8,22 +8,22 @@ const make=(tab)=>new Function('S','esc',src+';return {top:blissTopbar(),nav:bli
 const dest=h=>[...h.matchAll(/data-v="([a-z]+)"/g)].map(m=>m[1]);
 const tabs=['lib','det','add','fav','find','pj','pjd','calc','doc','idea','set'];
 const cur=h=>[...h.matchAll(/<button[^>]*data-v="([a-z]+)"[^>]*aria-current="page"/g)].map(m=>m[1]);
-const known=new Set(['lib','pj','calc','doc','idea','set','find','add','fav']);
+const known=new Set(['home','lib','pj','calc','doc','idea','set','find','add','fav']);
 for(const t of tabs){
   const {top,nav}=make(t);
   for(const d of [...dest(top),...dest(nav)]) assert.ok(known.has(d),'destination inconnue '+d);
   // toutes les destinations de l'ancienne barre restent atteignables
   const all=new Set([...dest(top),...dest(nav)]);
-  for(const d of ['lib','pj','calc','doc','idea','set','find','add','fav']) assert.ok(all.has(d),'inaccessible: '+d+' sur '+t);
+  for(const d of ['home','lib','pj','calc','doc','idea','set','find','fav']) assert.ok(all.has(d),'inaccessible: '+d+' sur '+t);
   // chaque bouton sans texte visible a un aria-label
   for(const m of (top+nav).matchAll(/<button\b[^>]*>(.*?)<\/button>/g)){ const txt=m[1].replace(/<svg.*?<\/svg>/g,'').trim(); if(!txt) assert.match(m[0],/aria-label="[^"]+"/,'icône sans nom: '+m[0].slice(0,80)); }
   assert.ok(!/style=|#[0-9a-f]{3,6}\b|Synchronisé/i.test(top+nav));
   assert.match(top,/Données locales/);
 }
 // page courante
-const exp={lib:'lib',det:'lib',add:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',doc:'doc',calc:'calc'};
+const exp={lib:'lib',det:'lib',add:'lib',write:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',doc:'doc',calc:'calc',set:'set'};
 for(const [t,e] of Object.entries(exp)){ const {nav}=make(t); assert.deepEqual(cur(nav),[e],'nav courante '+t); }
-assert.deepEqual(cur(make('set').nav),[]); /* Réglages : bouton de la barre du haut sur téléphone, onglet Paramètres sur grand écran */
+assert.deepEqual(cur(make('home').nav),[]); /* Accueil : atteint par le logo, pas par la barre du bas */
 // aperçu opt-in : rien en mode normal
 assert.match(app,/function tabbar\(\) \{\n    return blissBottomNav\(\);/);
 assert.match(app,/\{ var tpb/);

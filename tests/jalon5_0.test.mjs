@@ -17,7 +17,7 @@ assert.equal(assets.filter((f) => f.startsWith('assets/island/') && f.endsWith('
 assert.deepEqual(assets.slice().sort(), swList.filter((f) => f.startsWith('assets/')).sort(), 'assets/ = précache');
 
 // 3. précache : cache v39 ; thème, polices et sprite listés et présents
-assert.match(sw, /atelier-tricot-v117/);
+assert.match(sw, /atelier-tricot-v119/);
 for (const f of ['theme/tokens.css', 'theme/components.css', 'theme/fonts.css', 'fonts/PixelifySans-Medium.ttf', 'fonts/PixelifySans-SemiBold.ttf', 'fonts/DMSans-Variable.ttf', 'icones/icones-sprite.svg']) { assert.ok(swList.includes(f), 'précache : ' + f); assert.ok(exists(f), f); }
 
 // 4. règles de code du thème

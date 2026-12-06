@@ -371,7 +371,7 @@
     var ig=S.ig,cfgOpen=S.igOpen||!igEndpoint();
     var setup='<details class="sec"'+(cfgOpen?' open':'')+'><summary><h3>Service Cobalt et accès à distance</h3></summary><div class="body"><p class="sub">Sur le PC qui exécute Cobalt, conservez votre adresse locale habituelle : localhost et 127.0.0.1 sont autorisés. Depuis le téléphone, utilisez une adresse qui permet de joindre ce PC, par exemple celle de Tailscale Serve en HTTPS. Le PC doit rester allumé et Cobalt actif.</p><label class="fl"><span class="n">Adresse de l’API Cobalt — locale sur PC ou HTTPS à distance</span><input class="in" data-ig="endpoint" placeholder="Adresse habituelle de Cobalt sur ce PC, ou adresse HTTPS Tailscale" value="'+esc(S.igCfg.endpoint)+'" autocomplete="off"></label><label class="fl"><span class="n">Clé d’accès, si nécessaire</span><input class="in" type="password" data-ig="key" value="'+esc(S.igCfg.key)+'" autocomplete="off"></label><button class="btn small" data-act="igTest"'+(ig.busy?' disabled':'')+'>Tester depuis cet appareil</button><p class="sub">Si le serveur répond mais pas le fichier, vérifiez l’adresse de téléchargement annoncée par Cobalt (API_URL). L’accès depuis le navigateur dépend aussi de CORS et de ses autorisations réseau. Ne modifiez pas votre configuration locale si elle fonctionne.</p>'+(ig.diagnostic?'<p role="status">'+esc(ig.diagnostic)+'</p>':'')+(ig.services&&ig.services.length?'<p class="sub">Plateformes annoncées par votre instance : '+esc(ig.services.join(', '))+'. La disponibilité dépend de sa configuration et des restrictions des plateformes.</p>':'')+'</div></details>';
     var res='';
-    if(ig.blob)res='<div class="card stack ig-prev"><video controls playsinline src="'+esc(ig.objUrl)+'"></video><span class="sub">Format reçu : '+esc((ig.ext||'inconnu').toUpperCase())+'. Aucun renommage artificiel en MP4.</span>'+(/^(jpe?g|png|webp|gif|heic|avif)$/i.test(ig.ext||'')?'<span class="sub" style="color:#c0392b">⚠ Cobalt a renvoyé une IMAGE, pas une vidéo. Le lien désigne probablement une photo ou un carrousel (essayez le lien du reel sans « ?img_index=… »), ou Instagram n\u2019a pas donné la vidéo à Cobalt.</span>':'')+'<label class="fl"><span class="n">Titre de la vidéo</span><input class="in" id="igTitle" value="'+esc(ig.title)+'"></label><div class="row"><button class="btn primary grow" data-act="igDevice">Télécharger sur mon appareil</button><button class="btn grow" data-act="igDoc"'+(ig.saved?' disabled':'')+'>'+(ig.saved?'Enregistrée':'Enregistrer dans Documentation')+'</button></div><button class="btn small" data-act="igNew">Nouvelle vidéo</button></div>';
+    if(ig.blob)res='<div class="card stack ig-prev"><video controls playsinline src="'+esc(ig.objUrl)+'"></video><span class="sub">Format reçu : '+esc((ig.ext||'inconnu').toUpperCase())+'. Aucun renommage artificiel en MP4.</span>'+(/^(jpe?g|png|webp|gif|heic|avif)$/i.test(ig.ext||'')?'<span class="sub" style="color:#c0392b">⚠ Cobalt a renvoyé une IMAGE, pas une vidéo. Le lien désigne probablement une photo ou un carrousel (essayez le lien du reel sans « ?img_index=… »), ou Instagram n\u2019a pas donné la vidéo à Cobalt.</span>':'')+'<label class="fl"><span class="n">Titre de la vidéo</span><input class="in" id="igTitle" value="'+esc(ig.title)+'"></label><div class="row"><button class="btn primary grow" data-act="igDevice">Télécharger sur mon appareil</button><button class="btn grow" data-act="igDoc"'+(ig.saved?' disabled':'')+'>'+(ig.saved?'Enregistrée':'Enregistrer dans le Journal')+'</button></div><button class="btn small" data-act="igNew">Nouvelle vidéo</button></div>';
     else if(ig.picker)res='<div class="card stack"><h3>Plusieurs vidéos trouvées</h3>'+ig.picker.map(function(u,i){return '<button class="btn" data-act="igPick" data-v="'+i+'">Vidéo '+(i+1)+'</button>';}).join('')+'</div>';
     return '<div class="stack"><div class="card stack"><label class="fl"><span class="n">Lien de la vidéo</span><input class="in" id="igUrl" type="url" inputmode="url" placeholder="Collez le lien complet de la vidéo" value="'+esc(ig.url)+'" autocomplete="off"></label><button class="btn primary" data-act="igGo"'+(ig.busy?' disabled':'')+'>'+(ig.busy?'Récupération en cours…':'Récupérer la vidéo')+'</button><span class="sub">Plusieurs plateformes sont possibles selon votre serveur Cobalt. Contenus publics uniquement, dans le respect des droits de leur auteur.</span></div>'+(ig.err?'<div class="note warn"><div>'+esc(ig.err)+(ig.direct?'<div class="row"><a class="btn small" href="'+esc(ig.direct)+'" target="_blank" rel="noopener">Ouvrir le fichier directement</a></div>':'')+'</div></div>':'')+res+setup+'</div>';
   }
@@ -635,7 +635,7 @@
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : S.toolSub === 'sort' ? viewToolSort() : viewToolShortRows()) + toolNoteHtml();
   }
 /* @segment 13 */
 
@@ -662,4 +662,90 @@
     }).join('') + '</div>' : '<p class="sub">Aucune donnée renseignée pour la taille ' + esc(curSz) + '.</p>';
 
     return '<div class="stack" style="gap:8px"><span class="n" style="font-size:14px;font-weight:600">' + esc(title) + '</span>' + tabs + listBody + '</div>';
+  }
+
+  /* ============ knittingOS (patch 94) : Bureau de rangement (mini-jeu, façon « Papers, Please ») ============ */
+  function kxShuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function kxSortKey(mode) { return mode === 'author' ? 'designer' : 'garment'; }
+  function kxSortVal(p, mode) { return mode === 'author' ? normAuthor(p.f.designer) : String(p.f.garment || ''); }
+  function kxSortCur() { var s = KX.sort; return s && s.queue ? S.patterns.find(function(p) { return p.id === s.queue[s.i]; }) : null; }
+  function kxSortPrep() {
+    var s = KX.sort, p = kxSortCur();
+    if (!p) { kxSortNext(true); return; }
+    var val = kxSortVal(p, s.mode); s.need = !val; s.drawers = null;
+    if (!val) return;
+    var seen = {}, pool = [];
+    seen[gkey(val)] = 1;
+    S.patterns.forEach(function(x) { var n = kxSortVal(x, s.mode); if (n && !seen[gkey(n)]) { seen[gkey(n)] = 1; pool.push(n); } });
+    if (s.mode !== 'author') WR_GARMENTS.forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
+    else ['Auteur inconnu', 'Anonyme', 'Autre créatrice'].forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
+    s.drawers = kxShuffle(kxShuffle(pool).slice(0, 3).concat([val]));
+  }
+  function kxSortStart() {
+    var s = KX.sort || { day: 0, total: 0, cit: 0 };
+    var q = kxShuffle(S.patterns.filter(function(p) { return !p.folder; }).map(function(p) { return p.id; })).slice(0, 8);
+    s.day++; s.mode = s.day % 2 ? 'author' : 'garment'; s.queue = q; s.i = 0; s.ok = 0; s.err = 0; s.last = null;
+    s.phase = q.length ? 'inspect' : 'end'; KX.sort = s;
+    if (q.length) kxSortPrep();
+  }
+  function kxSortNext(skipCount) {
+    var s = KX.sort; if (!skipCount) s.i++;
+    s.last = null;
+    if (s.i >= s.queue.length) { s.phase = 'end'; s.total += s.ok; s.cit += s.err; return; }
+    s.phase = 'inspect'; kxSortPrep();
+  }
+  function kxSortAct(a, b, v) {
+    var s = KX.sort, p;
+    if (a === 'kxSortStart') kxSortStart();
+    else if (!s) return;
+    else if (a === 'kxSortFix') {
+      p = kxSortCur(); var el = $('#sortFix'), val = el ? String(el.value || '').trim() : '';
+      if (!p || !val) { toast('Remplissez le champ avant de tamponner.'); return; }
+      patSetFact(p, kxSortKey(s.mode), s.mode === 'author' ? normAuthor(val) : val); persist(); kxSortPrep();
+    }
+    else if (a === 'kxSortPick') {
+      p = kxSortCur(); if (!p || !s.drawers) return;
+      var name = s.drawers[+v], good = gkey(name) === gkey(kxSortVal(p, s.mode));
+      if (good) s.ok++; else s.err++;
+      s.last = { good: good, expected: kxSortVal(p, s.mode), name: name };
+      autoFile(p, s.mode); s.phase = 'result';
+    }
+    else if (a === 'kxSortSkip') { s.queue.push(s.queue.splice(s.i, 1)[0]); kxSortPrep(); }
+    else if (a === 'kxSortNext') kxSortNext();
+    else if (a === 'kxSortQuit') { KX.sort.phase = 'intro'; }
+    render();
+    var f = document.querySelector('.dos-sort [data-focus]'); if (f) f.focus();
+  }
+  function viewToolSort() {
+    var s = KX.sort || {}, rule = s.mode === 'author' ? 'AUTEUR' : 'PIÈCE', unf = S.patterns.filter(function(p) { return !p.folder; }).length;
+    var head = s.phase && s.phase !== 'intro' && s.phase !== 'end' ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>Règle : ' + rule + '</span><span>Dossier ' + (s.i + 1) + '/' + s.queue.length + '</span><span>Classés ' + s.ok + '</span><span>Citations ' + s.err + '</span></div>' : '';
+    var body = '', p = kxSortCur();
+    if (!s.phase || s.phase === 'intro') {
+      body = '<div class="dos-sort__bulletin"><h2>Bureau de rangement</h2><p>Chaque patron sans dossier arrive au guichet. Inspectez-le, puis glissez-le dans le bon tiroir.</p><p><b>Règle du jour :</b> classer par <b>' + ((s.day || 0) % 2 ? 'PIÈCE' : 'AUTEUR') + '</b>.</p><p class="dos-muted">' + (unf ? unf + ' dossier' + (unf > 1 ? 's' : '') + ' en attente.' : 'Aucun dossier en attente : tout est rangé !') + '</p>' +
+        '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
+    } else if (s.phase === 'end') {
+      var pct = s.queue.length ? s.ok / s.queue.length : 1, rank = pct === 1 ? 'Archiviste en chef' : pct >= 0.75 ? 'Archiviste' : pct >= 0.4 ? 'Commis' : 'Stagiaire';
+      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' bien classé' + (s.ok > 1 ? 's' : '') + ', ' + s.err + ' citation' + (s.err > 1 ? 's' : '') + '.</p><p class="dos-sort__rank">Grade : ' + rank + '</p><p class="dos-muted">Total de la session : ' + s.total + ' classés, ' + s.cit + ' citations.</p>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Journée suivante</button><button type="button" class="dos-btn" data-act="kxSortQuit">Fermer le guichet</button></div></div>';
+    } else if (p) {
+      var des = normAuthor(p.f.designer), gar = p.f.garment || '';
+      var dossier = '<div class="dos-sort__dossier"><span class="dos-sort__thumb">' + coverImgHtml(p, p.title) + '</span><div class="dos-sort__fields"><h2>' + esc(p.title) + '</h2>' +
+        '<p class="' + (s.mode === 'author' && !des ? 'dos-sort__miss' : '') + '"><small>Auteur</small> ' + (des ? esc(des) : 'MANQUANT') + '</p>' +
+        '<p class="' + (s.mode !== 'author' && !gar ? 'dos-sort__miss' : '') + '"><small>Pièce</small> ' + (gar ? esc(gar) : 'MANQUANT') + '</p></div></div>';
+      if (s.phase === 'result') {
+        body = dossier + '<div class="dos-sort__result"><div class="dos-stamp ' + (s.last.good ? 'dos-stamp--ok' : 'dos-stamp--bad') + '" role="status">' + (s.last.good ? 'CLASSÉ' : 'CITATION') + '</div>' +
+          '<p>' + (s.last.good ? 'Bon tiroir, dossier archivé.' : 'Mauvais tiroir ! Le dossier allait dans « ' + esc(s.last.expected) + ' » : il y a été remis.') + '</p>' +
+          '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNext" data-focus="1">' + (s.i + 1 >= s.queue.length ? 'Fin de journée' : 'Dossier suivant') + '</button></div>';
+      } else if (s.need) {
+        var isA = s.mode === 'author';
+        body = dossier + '<div class="dos-sort__bulletin"><h2>Dossier incomplet</h2><p>La règle du jour demande ' + (isA ? 'l’auteur' : 'la pièce') + ' : renseignez-le avant de tamponner.</p>' +
+          (isA ? '<input class="dos-input" id="sortFix" type="text" autocomplete="off" placeholder="Nom de la créatrice" aria-label="Auteur" data-focus="1">' : '<select class="dos-input" id="sortFix" aria-label="Pièce" data-focus="1"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>') +
+          '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortFix">Tamponner « complété »</button><button type="button" class="dos-btn" data-act="kxSortSkip">Mettre de côté</button></div></div>';
+      } else {
+        body = dossier + '<p class="dos-sort__ask">Dans quel tiroir ranger ce dossier ?</p><div class="dos-sort__drawers">' + (s.drawers || []).map(function(d, i) {
+          return '<button type="button" class="dos-drawer" data-act="kxSortPick" data-v="' + i + '"' + (i === 0 ? ' data-focus="1"' : '') + '><span class="dos-drawer__label">' + esc(d) + '</span></button>'; }).join('') +
+          '</div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSortSkip">Mettre de côté</button>';
+      }
+    }
+    return '<div class="dos-sort">' + head + body + '</div>';
   }

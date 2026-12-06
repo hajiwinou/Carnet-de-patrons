@@ -41,7 +41,7 @@ assert.equal((app.match(/pjRelinkPattern\(pendingReplace\.id, p\.id\);/g) || [])
   c.relinkPattern([a, b, d], 'z', 'k'); assert.deepEqual([a.patternId, b.patternId, d.patternId], ['k', 'k', 'x']); c.unlinkPattern([a, b, d], 'k'); assert.deepEqual([a.patternId, b.patternId, d.patternId], ['', '', 'x']); }
 
 // 3. équivalence sur le vrai code
-const ARGS = ['window', 'S', 'uid', 'keep', 'IDB', 'toast', 'toastAct', 'render', 'Date', 'a', 'b', 'islandCfg', 'isIsland', 'saveUiCfg', '$', 'persist', 'saveFolders', 'deferDelete', 'patJson', 'load', 'noteCtx', 'stEnableIsland', 'returnToPdf', 'VRC', 'sc', 'saveBlob'];
+const ARGS = ['ISLAND_VISIBLE', 'window', 'S', 'uid', 'keep', 'IDB', 'toast', 'toastAct', 'render', 'Date', 'a', 'b', 'islandCfg', 'isIsland', 'saveUiCfg', '$', 'persist', 'saveFolders', 'deferDelete', 'patJson', 'load', 'noteCtx', 'stEnableIsland', 'returnToPdf', 'VRC', 'sc', 'saveBlob'];
 const rng = (seed) => () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
 const clone = (o) => JSON.parse(JSON.stringify(o)); const pick = (r, x) => x[Math.floor(r() * x.length)];
 const NOW = 1_800_000_000_000; const FakeDate = class extends Date { static now() { return NOW; } };
@@ -55,7 +55,7 @@ async function run(mode, st, sc) {
   const win = { scrollTo() {} }, log = [], S = clone(st); let n = 0; const uid = () => 'u' + (++n);
   if (mode !== 'absent') { const reg = createModuleRegistry(); MODULE_MANIFEST.forEach((m) => reg.declare(m)); const h = installProjectsHost({ moduleRegistry: reg, legacy: { refresh() {} }, eventBus: new EventBus(), uid, now: () => NOW, win }); h.engage(); if (mode === 'hot') { h.release(); h.engage(); } }
   const ctx = { window: win, S, uid, keep: (k, x) => log.push(['keep', k, JSON.stringify(x)]), IDB: { put: () => Promise.resolve(), del: (id) => log.push(['idbdel', id]) }, toast: (m) => log.push(['toast', m]), toastAct: (m, l, act, id) => log.push(['toastAct', m, l, act, id]), render: () => log.push(['render']),
-    Date: FakeDate, a: sc.a, b: { dataset: { id: sc.id } }, islandCfg: () => ({ on: sc.islandOn !== false }), isIsland: (x) => !!x.isl, saveUiCfg: () => log.push(['uicfg']), stEnableIsland: () => { S.ui.island = Object.assign({}, S.ui.island || {}, { on: true }); }, $: () => ({ style: {} }), persist: () => log.push(['persist']), saveFolders: () => {},
+    Date: FakeDate, a: sc.a, b: { dataset: { id: sc.id } }, ISLAND_VISIBLE: true, islandCfg: () => ({ on: sc.islandOn !== false }), isIsland: (x) => !!x.isl, saveUiCfg: () => log.push(['uicfg']), stEnableIsland: () => { S.ui.island = Object.assign({}, S.ui.island || {}, { on: true }); }, $: () => ({ style: {} }), persist: () => log.push(['persist']), saveFolders: () => {},
     deferDelete: (m, undo, done) => { log.push(['defer', m]); if (sc.undo) undo(); else done(); log.push([sc.undo ? 'undone' : 'done']); }, patJson: {}, load: () => 0, noteCtx: () => sc.ctx || '', returnToPdf: () => log.push(['returnToPdf']), VRC: { pr: sc.noPr ? null : S.projects[0] }, sc, saveBlob: async () => {} };
   const body = `${patDoorsSrc}${projHostSrc}${curSrc}${helperSrc}${SRC}\nreturn (async function(){ ${sc.code} }).call(this);`;
   await new Function(...ARGS, body)(...ARGS.map((k) => ctx[k]));

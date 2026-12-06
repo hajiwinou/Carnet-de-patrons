@@ -694,7 +694,7 @@
     var docsR = (sr ? sr.docs : S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(k) >= 0; }).slice(0, 20)).map(function(x) {
       return '<button type="button" class="btn" style="' + st + '" data-act="docFind" data-q="' + esc(q) + '">' + esc(x.title) + ' <span class="sub">· ' + esc(x.category || 'Note') + '</span></button>';
     });
-    return (grp('Patrons', pats) + grp('Projets', pjs) + grp('Documentation', docsR) + grp('Épingles', pins)) || '<p class="sub">Aucun résultat.</p>';
+    return (grp('Patrons', pats) + grp('Projets', pjs) + grp('Journal', docsR) + grp('Épingles', pins)) || '<p class="sub">Aucun résultat.</p>';
   }
 /* @segment 22 */
   function viewFav() { return dzp(viewFavRaw()); }
@@ -870,11 +870,11 @@
 
   function listHtml() {
     var ps = filteredPatterns();
-    if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
+    if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     if ((S.patterns.length) && !ps.length) return '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun patron ne correspond à vos filtres.</p><button type="button" class="dos-btn" data-act="resetFilters">Réinitialiser</button></div>';
     if ((S.group === 'all')) return '<div class="dos-pgrid">' + favFirst(ps).map(cardHtml).join('') + '</div>';
     if (!S.patterns.length) {
-      return '<div class="empty"><h2>Aucun patron pour l\'instant</h2><p>Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
+      return '<div class="empty"><h2>Aucun patron pour l\'instant</h2><p>Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="kxAdd">+ Importer un patron</button><label class="btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     }
     if (!ps.length) {
       return '<div class="empty"><p>Aucun patron ne correspond à vos filtres.</p><button class="btn small" data-act="resetFilters">Réinitialiser</button></div>';
@@ -935,7 +935,7 @@
 
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
-      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Ajouter un patron</button></span></header>' +
+      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Ajouter un patron</button></span></header>' +
         '<div class="dos-stats"><span class="dos-chip"><b>' + S.patterns.length + '</b><small>patrons</small></span><span class="dos-chip"><b>' + ph + '</b><small>photos</small></span><span class="dos-chip"><b>' + avg + ' %</b><small>complets</small></span></div>' +
         '<h2 class="dos-h2">Mes projets</h2><div class="dos-counters">' + STAGES.map(function(st) {
           var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' }[st[0]] || st[1];
@@ -1054,3 +1054,74 @@
       }).join('') + '</div>' +
       (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
   }
+
+  /* ============ knittingOS (patch 94) : éditeur de patron (traitement de texte) ============ */
+  var WR_BG = [['papier', 'Papier'], ['grille', 'Quadrillé'], ['ligne', 'Ligné'], ['rose', 'Rose'], ['menthe', 'Menthe'], ['lilas', 'Lilas']];
+  var WR_SEC = [
+    ['En-tête', 'PATRON : \nNiveau : \nTailles : XS / S / M / L / XL\nTaille de l’échantillon : \n'],
+    ['Matériel', 'MATÉRIEL\n- Fil : … (… m / 100 g), … pelotes\n- Aiguilles : … mm (circulaires et double pointes)\n- Marqueurs de mailles\n- Aiguille à laine\n'],
+    ['Échantillon', 'ÉCHANTILLON\n10 x 10 cm en jersey = … mailles et … rangs avec des aiguilles de … mm, après blocage.\n'],
+    ['Tailles', 'TAILLES (tour de poitrine, en cm)\nXS : 80 · S : 88 · M : 96 · L : 104 · XL : 112\n'],
+    ['Abréviations', 'ABRÉVIATIONS\nm = maille · end = endroit · env = envers · jeté = jeté · 2 ens = 2 mailles ensemble · rg = rang\n'],
+    ['Montage', 'MONTAGE\nMonter … mailles. Joindre en rond sans torsader. Placer le marqueur de début de tour.\n'],
+    ['Corps', 'CORPS\nRang 1 : \nRang 2 : \nRépéter les rangs 1 et 2 jusqu’à … cm.\n'],
+    ['Manches', 'MANCHES\nMonter … mailles. Rang 1 : \nAugmenter 1 m de chaque côté tous les … rangs, … fois.\n'],
+    ['Diagramme', 'DIAGRAMME (légende)\n□ = endroit · • = envers · ○ = jeté · ∖ = surjet simple · ∕ = 2 mailles ensemble\n'],
+    ['Finitions', 'FINITIONS\nRabattre souplement. Rentrer les fils. Bloquer aux dimensions : … cm.\n']
+  ];
+  var WR_GARMENTS = ['Pull', 'Cardigan', 'Gilet sans manches', 'Top / débardeur', 'Robe', 'Jupe', 'Pantalon / short', 'Bonnet', 'Écharpe / snood', 'Châle', 'Chaussettes', 'Mitaines / gants', 'Couverture', 'Sac', 'Autre'];
+  function kxWrInit() {
+    if (KX.wr) return; var d = null;
+    try { d = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); } catch (e) {}
+    KX.wr = d && typeof d === 'object' ? { title: String(d.title || ''), designer: String(d.designer || ''), garment: String(d.garment || ''), bg: d.bg || 'papier', text: String(d.text || '') } : { title: '', designer: '', garment: '', bg: 'papier', text: '' };
+  }
+  function kxWrDraft() { try { localStorage.setItem('knit.wrDraft', JSON.stringify(KX.wr)); } catch (e) {} }
+  function kxWords() { var w = KX.wr, t = $('#wrCount'); if (t) t.textContent = ((w.text.match(/\S+/g) || []).length) + ' mots'; }
+  function viewWrite() {
+    kxWrInit(); var w = KX.wr, au = {};
+    S.patterns.forEach(function(p) { var n = normAuthor(p.f.designer); if (n) au[n] = 1; });
+    return dzp('<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1>Écrire un patron</h1></div>' +
+      '<div class="dos-wr">' +
+      '<div class="dos-wr__meta"><label class="dos-wr__f"><span>Titre</span><input class="dos-input" id="wrTitle" type="text" autocomplete="off" value="' + esc(w.title) + '" placeholder="Ex. : Pull raglan, col rond"></label>' +
+      '<label class="dos-wr__f"><span>Créateur·rice</span><input class="dos-input" id="wrDesigner" list="wrAuthors" type="text" autocomplete="off" value="' + esc(w.designer) + '" placeholder="Votre nom"><datalist id="wrAuthors">' + Object.keys(au).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
+      '<label class="dos-wr__f"><span>Pièce</span><select class="dos-input" id="wrGarment"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option' + (w.garment === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="dos-wr__bar" role="group" aria-label="Fond de la page">' + WR_BG.map(function(b) { return '<button type="button" class="dos-btn dos-btn--chip dos-wr__bg dos-wr__bg--' + b[0] + '" data-act="kxWrBg" data-v="' + b[0] + '" aria-pressed="' + (w.bg === b[0]) + '">' + b[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-wr__bar" role="group" aria-label="Insérer une section">' + WR_SEC.map(function(s, i) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="kxWrSec" data-v="' + i + '">+ ' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-wrpage dos-wrpage--' + esc(w.bg) + '" id="wrPage"><textarea class="dos-wrpage__text" id="wrText" rows="18" aria-label="Texte du patron" placeholder="Écrivez votre patron ici, ou insérez une section avec les boutons ci-dessus…">' + esc(w.text) + '</textarea></div>' +
+      '<div class="dos-row dos-wrap dos-between"><span class="dos-muted" id="wrCount">' + ((w.text.match(/\S+/g) || []).length) + ' mots</span><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxWrClear">Vider</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxWrSave">Enregistrer le patron</button></div></div>' +
+      '<p class="dos-muted">Le brouillon est gardé automatiquement sur cet appareil.</p></div>');
+  }
+  function kxWrAct(a, b, v) {
+    var w = KX.wr; if (!w) return;
+    if (a === 'kxWrBg') {
+      w.bg = v; kxWrDraft(); var pg = $('#wrPage'); if (pg) pg.className = 'dos-wrpage dos-wrpage--' + v;
+      document.querySelectorAll('.dos-wr__bg').forEach(function(x) { x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
+    } else if (a === 'kxWrSec') {
+      var ta = $('#wrText'), s = WR_SEC[+v]; if (!ta || !s) return;
+      var pos = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd, before = ta.value.slice(0, pos), after = ta.value.slice(pos);
+      var pre = !before ? '' : /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n';
+      ta.value = before + pre + s[1] + '\n' + after; w.text = ta.value; kxWrDraft(); kxWords();
+      ta.focus(); ta.selectionStart = ta.selectionEnd = (before + pre + s[1]).length;
+    } else if (a === 'kxWrClear') {
+      askConfirm('Vider le brouillon ?', 'Le texte, le titre et les champs seront effacés.', 'Vider').then(function(ok) {
+        if (!ok) return; KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {} kxWrInit(); render();
+      });
+    } else if (a === 'kxWrSave') {
+      var title = (w.title || '').trim(), txt = (w.text || '').trim();
+      if (!title) { toast('Donnez un titre au patron.'); var ti = $('#wrTitle'); if (ti) ti.focus(); return; }
+      if (!txt) { toast('Écrivez d’abord quelques lignes.'); return; }
+      var np = newPattern(title, txt.slice(0, 90000), { written: 1 });
+      if ((w.designer || '').trim()) patSetFact(np, 'designer', normAuthor(w.designer));
+      if (w.garment) patSetFact(np, 'garment', w.garment);
+      patternsPrepend(np); persist();
+      KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {}
+      openP(np.id);
+    }
+  }
+  function kxWrField(e) {
+    var t = e.target, w = KX.wr; if (!w || !t.id) return;
+    if (t.id === 'wrTitle') w.title = t.value; else if (t.id === 'wrDesigner') w.designer = t.value; else if (t.id === 'wrGarment') w.garment = t.value;
+    else if (t.id === 'wrText') { w.text = t.value; kxWords(); } else return;
+    kxWrDraft();
+  }
+  document.addEventListener('input', kxWrField); document.addEventListener('change', kxWrField);

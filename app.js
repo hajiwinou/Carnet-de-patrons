@@ -513,7 +513,7 @@
     folders: load('carnet.folders', []),
     renameId: null,
     delF: null,
-    tab: 'lib',
+    tab: 'home',
     toolSub: '',
     grids: load('carnet.grids', []),
     gridName: '',
@@ -2174,7 +2174,9 @@
   { id: 'chien', name: 'Dalmatien', img: 'assets/island/chien.webp' },
   { id: 'chenille', name: 'Chenille', img: 'assets/island/chenille.webp' }
   ];
-  function islandCfg() { var c = S.ui && S.ui.island; return { on: !!(c && c.on), months: Math.max(1, parseInt(c && c.months, 10) || 3), animal: (c && c.animal) || ISLAND_ANIMALS[0].id }; }
+  /* WIP island masqué pour l'instant : tous les WIP restent dans la liste WIP, normalement. Les données (islandPin, raisons, réglages) ne sont ni modifiées ni supprimées. Remettre true pour le réactiver. */
+  var ISLAND_VISIBLE = false;
+  function islandCfg() { var c = S.ui && S.ui.island; return { on: ISLAND_VISIBLE && !!(c && c.on), months: Math.max(1, parseInt(c && c.months, 10) || 3), animal: (c && c.animal) || ISLAND_ANIMALS[0].id }; }
   function islandAnimal() { var id = islandCfg().animal; return ISLAND_ANIMALS.find(function(x) { return x.id === id; }) || ISLAND_ANIMALS[0]; }
   function pjLastTouch(pr) {
     var pjx = projHost(); if (pjx) return pjx.engine.pjLastTouch(pr);
@@ -2197,6 +2199,7 @@
   }
   /* Appelée juste avant qu'une modification fasse sortir un WIP de l'île : on garde la trace pour pouvoir le remettre */
   function islandExit(pr) {
+    if (!ISLAND_VISIBLE) return;
     var was = isIsland(pr);
     pjExitIsland(pr, was);
     if (was) {
@@ -2702,7 +2705,7 @@
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       (S.pjCoverOpen ? '<div class="dos-pj-cover">' + dz(pjCoverCardHtml(pr)) + '</div>' : '') +
       /* 2. infos du projet + statistiques */
-      (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
+      (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
       pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true) +
       (st === 'attente' ? plannedColorsHtml(pr) : dz(pjStatsHtml(pr, st))) +
       (isIsland(pr) ? islandReasonsHtml(pr) : '') +
@@ -4756,8 +4759,9 @@
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
     ['r3', 'Règle de 3', 'Entrez une gauge : convertissez des cm en mailles ou rangs, et inversement.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
-    ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans Documentation.'],
-    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
+    ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
+    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.'],
+    ['sort', 'Bureau de rangement', 'Mini-jeu : inspectez chaque patron et rangez-le par auteur ou par pièce.']
   ];
 
   /* ===== Outil : vidéo Instagram -> MP4 (via un service compatible Cobalt) ===== */
@@ -4883,13 +4887,13 @@
   function igFileName(){var dh=dlHost();if(dh)return dh.client.fileName(S.ig.title,S.ig.ext);return ((S.ig.title||'video').replace(/[\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'video')+'.'+(S.ig.ext||'bin');}
   async function igToDoc(){
     var ig=S.ig;if(!ig.blob)return;
-    try{var mid=docmNewId();await docmSave(mid,ig.blob);var dcx=docHost();docsAdd(dcx?dcx.engine.buildVideoPost(ig,mid,uid(),Date.now()):{id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});ig.saved=true;render();toast('Vidéo enregistrée dans Documentation.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
+    try{var mid=docmNewId();await docmSave(mid,ig.blob);var dcx=docHost();docsAdd(dcx?dcx.engine.buildVideoPost(ig,mid,uid(),Date.now()):{id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});ig.saved=true;render();toast('Vidéo enregistrée dans le Journal.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
   }
   function viewToolIg(){
     var ig=S.ig,cfgOpen=S.igOpen||!igEndpoint();
     var setup='<details class="sec"'+(cfgOpen?' open':'')+'><summary><h3>Service Cobalt et accès à distance</h3></summary><div class="body"><p class="sub">Sur le PC qui exécute Cobalt, conservez votre adresse locale habituelle : localhost et 127.0.0.1 sont autorisés. Depuis le téléphone, utilisez une adresse qui permet de joindre ce PC, par exemple celle de Tailscale Serve en HTTPS. Le PC doit rester allumé et Cobalt actif.</p><label class="fl"><span class="n">Adresse de l’API Cobalt — locale sur PC ou HTTPS à distance</span><input class="in" data-ig="endpoint" placeholder="Adresse habituelle de Cobalt sur ce PC, ou adresse HTTPS Tailscale" value="'+esc(S.igCfg.endpoint)+'" autocomplete="off"></label><label class="fl"><span class="n">Clé d’accès, si nécessaire</span><input class="in" type="password" data-ig="key" value="'+esc(S.igCfg.key)+'" autocomplete="off"></label><button class="btn small" data-act="igTest"'+(ig.busy?' disabled':'')+'>Tester depuis cet appareil</button><p class="sub">Si le serveur répond mais pas le fichier, vérifiez l’adresse de téléchargement annoncée par Cobalt (API_URL). L’accès depuis le navigateur dépend aussi de CORS et de ses autorisations réseau. Ne modifiez pas votre configuration locale si elle fonctionne.</p>'+(ig.diagnostic?'<p role="status">'+esc(ig.diagnostic)+'</p>':'')+(ig.services&&ig.services.length?'<p class="sub">Plateformes annoncées par votre instance : '+esc(ig.services.join(', '))+'. La disponibilité dépend de sa configuration et des restrictions des plateformes.</p>':'')+'</div></details>';
     var res='';
-    if(ig.blob)res='<div class="card stack ig-prev"><video controls playsinline src="'+esc(ig.objUrl)+'"></video><span class="sub">Format reçu : '+esc((ig.ext||'inconnu').toUpperCase())+'. Aucun renommage artificiel en MP4.</span>'+(/^(jpe?g|png|webp|gif|heic|avif)$/i.test(ig.ext||'')?'<span class="sub" style="color:#c0392b">⚠ Cobalt a renvoyé une IMAGE, pas une vidéo. Le lien désigne probablement une photo ou un carrousel (essayez le lien du reel sans « ?img_index=… »), ou Instagram n\u2019a pas donné la vidéo à Cobalt.</span>':'')+'<label class="fl"><span class="n">Titre de la vidéo</span><input class="in" id="igTitle" value="'+esc(ig.title)+'"></label><div class="row"><button class="btn primary grow" data-act="igDevice">Télécharger sur mon appareil</button><button class="btn grow" data-act="igDoc"'+(ig.saved?' disabled':'')+'>'+(ig.saved?'Enregistrée':'Enregistrer dans Documentation')+'</button></div><button class="btn small" data-act="igNew">Nouvelle vidéo</button></div>';
+    if(ig.blob)res='<div class="card stack ig-prev"><video controls playsinline src="'+esc(ig.objUrl)+'"></video><span class="sub">Format reçu : '+esc((ig.ext||'inconnu').toUpperCase())+'. Aucun renommage artificiel en MP4.</span>'+(/^(jpe?g|png|webp|gif|heic|avif)$/i.test(ig.ext||'')?'<span class="sub" style="color:#c0392b">⚠ Cobalt a renvoyé une IMAGE, pas une vidéo. Le lien désigne probablement une photo ou un carrousel (essayez le lien du reel sans « ?img_index=… »), ou Instagram n\u2019a pas donné la vidéo à Cobalt.</span>':'')+'<label class="fl"><span class="n">Titre de la vidéo</span><input class="in" id="igTitle" value="'+esc(ig.title)+'"></label><div class="row"><button class="btn primary grow" data-act="igDevice">Télécharger sur mon appareil</button><button class="btn grow" data-act="igDoc"'+(ig.saved?' disabled':'')+'>'+(ig.saved?'Enregistrée':'Enregistrer dans le Journal')+'</button></div><button class="btn small" data-act="igNew">Nouvelle vidéo</button></div>';
     else if(ig.picker)res='<div class="card stack"><h3>Plusieurs vidéos trouvées</h3>'+ig.picker.map(function(u,i){return '<button class="btn" data-act="igPick" data-v="'+i+'">Vidéo '+(i+1)+'</button>';}).join('')+'</div>';
     return '<div class="stack"><div class="card stack"><label class="fl"><span class="n">Lien de la vidéo</span><input class="in" id="igUrl" type="url" inputmode="url" placeholder="Collez le lien complet de la vidéo" value="'+esc(ig.url)+'" autocomplete="off"></label><button class="btn primary" data-act="igGo"'+(ig.busy?' disabled':'')+'>'+(ig.busy?'Récupération en cours…':'Récupérer la vidéo')+'</button><span class="sub">Plusieurs plateformes sont possibles selon votre serveur Cobalt. Contenus publics uniquement, dans le respect des droits de leur auteur.</span></div>'+(ig.err?'<div class="note warn"><div>'+esc(ig.err)+(ig.direct?'<div class="row"><a class="btn small" href="'+esc(ig.direct)+'" target="_blank" rel="noopener">Ouvrir le fichier directement</a></div>':'')+'</div></div>':'')+res+setup+'</div>';
   }
@@ -5137,7 +5141,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
+  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', sort: 'folder' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   function toolSteppers(h) {
@@ -5162,14 +5166,14 @@
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : S.toolSub === 'sort' ? viewToolSort() : viewToolShortRows()) + toolNoteHtml();
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
   /* dreamOS 3.11 : la logique pure de Documentation (brouillon, publication, types de médias, libellés) est déléguée au module
      Documentation quand il est engagé ; sinon code d'origine. Les données et le rendu restent ici. */
   function docHost() { var h = window.DreamOSDocumentationHost; return h && h.enabled ? h : null; }
-  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Documentation</h1></div>')) + dzp(viewDocsRaw()); }
+  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div>')) + dzp(viewDocsRaw()); }
   function viewDocsRaw() {
     var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');
@@ -5263,7 +5267,7 @@
     var docsR = (sr ? sr.docs : S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(k) >= 0; }).slice(0, 20)).map(function(x) {
       return '<button type="button" class="btn" style="' + st + '" data-act="docFind" data-q="' + esc(q) + '">' + esc(x.title) + ' <span class="sub">· ' + esc(x.category || 'Note') + '</span></button>';
     });
-    return (grp('Patrons', pats) + grp('Projets', pjs) + grp('Documentation', docsR) + grp('Épingles', pins)) || '<p class="sub">Aucun résultat.</p>';
+    return (grp('Patrons', pats) + grp('Projets', pjs) + grp('Journal', docsR) + grp('Épingles', pins)) || '<p class="sub">Aucun résultat.</p>';
   }
   function dzp(h) { {} return dz(h).replace(/<h1(?: class="dos-grow")?>/g, function(m) { return m === '<h1>' ? '<h1 class="dos-h1">' : '<h1 class="dos-h1 dos-grow">'; }); }
   function viewFav() { return dzp(viewFavRaw()); }
@@ -5608,12 +5612,12 @@
       '</div></details>' +
 
       /* 1c. WIP island */
-      '<details class="sec"><summary><h3>WIP island</h3>' + (islandCfg().on ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
+(ISLAND_VISIBLE ?       '<details class="sec"><summary><h3>WIP island</h3>' + (islandCfg().on ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
       '<p class="sub">Un WIP resté sans modification (rangs, journal, fils, photos, infos, chronomètre) plus longtemps que la durée choisie part sur l\'île : il reste dans WIP mais se range dans un dossier « WIP island » (avec l\'animal de votre choix). Dès que vous le modifiez, il sort du dossier.</p>' +
       '<label class="toggle"><input type="checkbox" data-island="on"' + (islandCfg().on ? ' checked' : '') + '> Ranger automatiquement les WIP inactifs dans « WIP island »</label>' +
       '<label class="fl"><span class="n">Animal du dossier</span><select class="in" data-island="animal">' + ISLAND_ANIMALS.map(function(x) { return '<option value="' + esc(x.id) + '"' + (islandCfg().animal === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="fl"><span class="n">Après combien de mois sans activité de tricot ?</span><input class="in" type="number" inputmode="numeric" min="1" step="1" data-island="months" value="' + islandCfg().months + '" style="max-width:120px"></label>' +
-      '</div></details>' +
+      '</div></details>' : '') +
 
       /* 2. Protection par mot de passe */
       '<details class="sec"><summary><h3>Verrou de l\'application</h3>' + (S.pwHash ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
@@ -5657,7 +5661,7 @@
       '</div></details>' +
 
       /* 5. Développeur */
-      '<details class="sec"><summary><h3>Développeur 🛠️</h3></summary><div class="body">' +
+(ISLAND_VISIBLE ?       '<details class="sec"><summary><h3>Développeur 🛠️</h3></summary><div class="body">' +
       '<p class="sub">Pour tester WIP island sans attendre : choisissez un WIP et faites-le « vieillir ». Il se comporte alors comme s\'il avait été commencé et modifié pour la dernière fois il y a ce nombre de mois. Toute vraie modification du WIP met fin à la simulation. Activez d\'abord WIP island ci-dessus.</p>' +
       (function() {
         var wl = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; });
@@ -5666,7 +5670,7 @@
           '<label class="fl"><span class="n">Durée de pause simulée (mois)</span><input class="in" type="number" inputmode="numeric" min="1" step="1" data-dev="months" value="' + (islandCfg().months + 1) + '" style="max-width:120px"></label>' +
           '<div class="row"><button class="btn primary small" data-act="devAge">Faire vieillir ce WIP</button><button class="btn small" data-act="devReset">Annuler la simulation</button></div>';
       })() +
-      '</div></details>' +
+      '</div></details>' : '') +
 
       '</div>';
   }
@@ -5695,7 +5699,9 @@
     var t = S.tab, title = '', kind = '';
     if (t === 'det') { var cp = cur(); title = 'Fiche patron' + (cp ? ' · ' + cp.title : ''); }
     else if (t === 'add') title = 'Téléchargements · Ajouter un patron';
-    else if (t === 'doc') { title = 'Documentation'; kind = 'wip'; }
+    else if (t === 'doc') { title = 'Journal'; kind = 'wip'; }
+    else if (t === 'home') { title = 'Accueil · knittingOS'; kind = 'done'; }
+    else if (t === 'write') title = 'Écrire un patron';
     else if (t === 'fav') { title = 'Mes patrons favoris · ' + S.patterns.filter(function(p) { return p.fav; }).length; kind = 'done'; }
     else if (t === 'pjd') { var pj = S.projects.find(function(x) { return x.id === S.curProj; }); if (!pj) return h; var st = pjStageOf(pj); title = (st === 'wip' ? 'Projet WIP' : st === 'termine' ? 'Projet terminé' : 'Projet en attente') + ' · ' + (pj.name || 'Sans nom'); kind = st === 'wip' ? 'wip' : st === 'termine' ? 'done' : 'wait'; }
     else if (t === 'calc') { var ct = S.toolSub && TOOLS.find(function(x) { return x[0] === S.toolSub; }); title = ct ? 'Outils · ' + ct[1] : 'Ma boîte à outils'; }
@@ -5705,25 +5711,25 @@
   }
   function blissIco(n) { var t = S.themeId; var f = t && t !== 'bliss' ? 'icones/themes/sprite-' + t + '.svg' : 'icones/icones-sprite.svg'; return '<svg class="dos-icon" aria-hidden="true" focusable="false"><use href="' + f + '#ic-' + n + '"/></svg>'; }
   
-  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
+  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav' || S.tab === 'write')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="lib" aria-label="Accueil : bibliothèque">dreamOS</button>' +
+    var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
-      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="set" aria-label="Réglages"' + (S.tab === 'set' ? ' aria-current="page"' : '') + '>' + blissIco('sun') + '</button>' +
-      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="add" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
-      '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="tab" data-v="add" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
+      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
       tb('calc', 'Outils', 'calc') + tb('set', 'Paramètres', 'sun') +
       '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
-    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Documentation']].map(function(t) {
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['home', 'Accueil'], ['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Journal']].map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     return bar + tabs;
   }
   function blissBottomNav() {
-    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['doc', 'Documentation', 'doc'], ['calc', 'Outils', 'calc']];
+    var T = [['lib', 'Biblio', 'folder', 'Bibliothèque'], ['pj', 'Projets', 'wip', 'Projets'], ['idea', 'Idées', 'pin', 'Idées'], ['doc', 'Journal', 'doc', 'Journal'], ['calc', 'Outils', 'calc', 'Outils'], ['set', 'Réglages', 'sun', 'Réglages']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
-      return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+      return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
   }
   /* Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêmes id, data-act, data-r) ; seules les classes changent. */
   function blissViewerInit() {
@@ -5901,11 +5907,11 @@
 
   function listHtml() {
     var ps = filteredPatterns();
-    if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
+    if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     if ((S.patterns.length) && !ps.length) return '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun patron ne correspond à vos filtres.</p><button type="button" class="dos-btn" data-act="resetFilters">Réinitialiser</button></div>';
     if ((S.group === 'all')) return '<div class="dos-pgrid">' + favFirst(ps).map(cardHtml).join('') + '</div>';
     if (!S.patterns.length) {
-      return '<div class="empty"><h2>Aucun patron pour l\'instant</h2><p>Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="tab" data-v="add">+ Importer un patron</button><label class="btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
+      return '<div class="empty"><h2>Aucun patron pour l\'instant</h2><p>Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="row" style="justify-content:center"><button class="btn primary" data-act="kxAdd">+ Importer un patron</button><label class="btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     }
     if (!ps.length) {
       return '<div class="empty"><p>Aucun patron ne correspond à vos filtres.</p><button class="btn small" data-act="resetFilters">Réinitialiser</button></div>';
@@ -5979,7 +5985,7 @@
 
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
-      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="tab" data-v="add">+ Ajouter un patron</button></span></header>' +
+      return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted">Vos dossiers, vos patrons et vos projets, au même endroit.</p></div><span class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Ajouter un patron</button></span></header>' +
         '<div class="dos-stats"><span class="dos-chip"><b>' + S.patterns.length + '</b><small>patrons</small></span><span class="dos-chip"><b>' + ph + '</b><small>photos</small></span><span class="dos-chip"><b>' + avg + ' %</b><small>complets</small></span></div>' +
         '<h2 class="dos-h2">Mes projets</h2><div class="dos-counters">' + STAGES.map(function(st) {
           var n = S.projects.filter(function(p) { return pjStageOf(p) === st[0]; }).length, lab = { attente: 'En attente', wip: 'WIP', termine: 'Terminé' }[st[0]] || st[1];
@@ -6071,6 +6077,92 @@
     }).join('') + '</div>' : '<p class="sub">Aucune donnée renseignée pour la taille ' + esc(curSz) + '.</p>';
 
     return '<div class="stack" style="gap:8px"><span class="n" style="font-size:14px;font-weight:600">' + esc(title) + '</span>' + tabs + listBody + '</div>';
+  }
+
+  /* ============ knittingOS (patch 94) : Bureau de rangement (mini-jeu, façon « Papers, Please ») ============ */
+  function kxShuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function kxSortKey(mode) { return mode === 'author' ? 'designer' : 'garment'; }
+  function kxSortVal(p, mode) { return mode === 'author' ? normAuthor(p.f.designer) : String(p.f.garment || ''); }
+  function kxSortCur() { var s = KX.sort; return s && s.queue ? S.patterns.find(function(p) { return p.id === s.queue[s.i]; }) : null; }
+  function kxSortPrep() {
+    var s = KX.sort, p = kxSortCur();
+    if (!p) { kxSortNext(true); return; }
+    var val = kxSortVal(p, s.mode); s.need = !val; s.drawers = null;
+    if (!val) return;
+    var seen = {}, pool = [];
+    seen[gkey(val)] = 1;
+    S.patterns.forEach(function(x) { var n = kxSortVal(x, s.mode); if (n && !seen[gkey(n)]) { seen[gkey(n)] = 1; pool.push(n); } });
+    if (s.mode !== 'author') WR_GARMENTS.forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
+    else ['Auteur inconnu', 'Anonyme', 'Autre créatrice'].forEach(function(g) { if (!seen[gkey(g)]) { seen[gkey(g)] = 1; pool.push(g); } });
+    s.drawers = kxShuffle(kxShuffle(pool).slice(0, 3).concat([val]));
+  }
+  function kxSortStart() {
+    var s = KX.sort || { day: 0, total: 0, cit: 0 };
+    var q = kxShuffle(S.patterns.filter(function(p) { return !p.folder; }).map(function(p) { return p.id; })).slice(0, 8);
+    s.day++; s.mode = s.day % 2 ? 'author' : 'garment'; s.queue = q; s.i = 0; s.ok = 0; s.err = 0; s.last = null;
+    s.phase = q.length ? 'inspect' : 'end'; KX.sort = s;
+    if (q.length) kxSortPrep();
+  }
+  function kxSortNext(skipCount) {
+    var s = KX.sort; if (!skipCount) s.i++;
+    s.last = null;
+    if (s.i >= s.queue.length) { s.phase = 'end'; s.total += s.ok; s.cit += s.err; return; }
+    s.phase = 'inspect'; kxSortPrep();
+  }
+  function kxSortAct(a, b, v) {
+    var s = KX.sort, p;
+    if (a === 'kxSortStart') kxSortStart();
+    else if (!s) return;
+    else if (a === 'kxSortFix') {
+      p = kxSortCur(); var el = $('#sortFix'), val = el ? String(el.value || '').trim() : '';
+      if (!p || !val) { toast('Remplissez le champ avant de tamponner.'); return; }
+      patSetFact(p, kxSortKey(s.mode), s.mode === 'author' ? normAuthor(val) : val); persist(); kxSortPrep();
+    }
+    else if (a === 'kxSortPick') {
+      p = kxSortCur(); if (!p || !s.drawers) return;
+      var name = s.drawers[+v], good = gkey(name) === gkey(kxSortVal(p, s.mode));
+      if (good) s.ok++; else s.err++;
+      s.last = { good: good, expected: kxSortVal(p, s.mode), name: name };
+      autoFile(p, s.mode); s.phase = 'result';
+    }
+    else if (a === 'kxSortSkip') { s.queue.push(s.queue.splice(s.i, 1)[0]); kxSortPrep(); }
+    else if (a === 'kxSortNext') kxSortNext();
+    else if (a === 'kxSortQuit') { KX.sort.phase = 'intro'; }
+    render();
+    var f = document.querySelector('.dos-sort [data-focus]'); if (f) f.focus();
+  }
+  function viewToolSort() {
+    var s = KX.sort || {}, rule = s.mode === 'author' ? 'AUTEUR' : 'PIÈCE', unf = S.patterns.filter(function(p) { return !p.folder; }).length;
+    var head = s.phase && s.phase !== 'intro' && s.phase !== 'end' ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>Règle : ' + rule + '</span><span>Dossier ' + (s.i + 1) + '/' + s.queue.length + '</span><span>Classés ' + s.ok + '</span><span>Citations ' + s.err + '</span></div>' : '';
+    var body = '', p = kxSortCur();
+    if (!s.phase || s.phase === 'intro') {
+      body = '<div class="dos-sort__bulletin"><h2>Bureau de rangement</h2><p>Chaque patron sans dossier arrive au guichet. Inspectez-le, puis glissez-le dans le bon tiroir.</p><p><b>Règle du jour :</b> classer par <b>' + ((s.day || 0) % 2 ? 'PIÈCE' : 'AUTEUR') + '</b>.</p><p class="dos-muted">' + (unf ? unf + ' dossier' + (unf > 1 ? 's' : '') + ' en attente.' : 'Aucun dossier en attente : tout est rangé !') + '</p>' +
+        '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
+    } else if (s.phase === 'end') {
+      var pct = s.queue.length ? s.ok / s.queue.length : 1, rank = pct === 1 ? 'Archiviste en chef' : pct >= 0.75 ? 'Archiviste' : pct >= 0.4 ? 'Commis' : 'Stagiaire';
+      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' bien classé' + (s.ok > 1 ? 's' : '') + ', ' + s.err + ' citation' + (s.err > 1 ? 's' : '') + '.</p><p class="dos-sort__rank">Grade : ' + rank + '</p><p class="dos-muted">Total de la session : ' + s.total + ' classés, ' + s.cit + ' citations.</p>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Journée suivante</button><button type="button" class="dos-btn" data-act="kxSortQuit">Fermer le guichet</button></div></div>';
+    } else if (p) {
+      var des = normAuthor(p.f.designer), gar = p.f.garment || '';
+      var dossier = '<div class="dos-sort__dossier"><span class="dos-sort__thumb">' + coverImgHtml(p, p.title) + '</span><div class="dos-sort__fields"><h2>' + esc(p.title) + '</h2>' +
+        '<p class="' + (s.mode === 'author' && !des ? 'dos-sort__miss' : '') + '"><small>Auteur</small> ' + (des ? esc(des) : 'MANQUANT') + '</p>' +
+        '<p class="' + (s.mode !== 'author' && !gar ? 'dos-sort__miss' : '') + '"><small>Pièce</small> ' + (gar ? esc(gar) : 'MANQUANT') + '</p></div></div>';
+      if (s.phase === 'result') {
+        body = dossier + '<div class="dos-sort__result"><div class="dos-stamp ' + (s.last.good ? 'dos-stamp--ok' : 'dos-stamp--bad') + '" role="status">' + (s.last.good ? 'CLASSÉ' : 'CITATION') + '</div>' +
+          '<p>' + (s.last.good ? 'Bon tiroir, dossier archivé.' : 'Mauvais tiroir ! Le dossier allait dans « ' + esc(s.last.expected) + ' » : il y a été remis.') + '</p>' +
+          '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNext" data-focus="1">' + (s.i + 1 >= s.queue.length ? 'Fin de journée' : 'Dossier suivant') + '</button></div>';
+      } else if (s.need) {
+        var isA = s.mode === 'author';
+        body = dossier + '<div class="dos-sort__bulletin"><h2>Dossier incomplet</h2><p>La règle du jour demande ' + (isA ? 'l’auteur' : 'la pièce') + ' : renseignez-le avant de tamponner.</p>' +
+          (isA ? '<input class="dos-input" id="sortFix" type="text" autocomplete="off" placeholder="Nom de la créatrice" aria-label="Auteur" data-focus="1">' : '<select class="dos-input" id="sortFix" aria-label="Pièce" data-focus="1"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>') +
+          '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortFix">Tamponner « complété »</button><button type="button" class="dos-btn" data-act="kxSortSkip">Mettre de côté</button></div></div>';
+      } else {
+        body = dossier + '<p class="dos-sort__ask">Dans quel tiroir ranger ce dossier ?</p><div class="dos-sort__drawers">' + (s.drawers || []).map(function(d, i) {
+          return '<button type="button" class="dos-drawer" data-act="kxSortPick" data-v="' + i + '"' + (i === 0 ? ' data-focus="1"' : '') + '><span class="dos-drawer__label">' + esc(d) + '</span></button>'; }).join('') +
+          '</div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSortSkip">Mettre de côté</button>';
+      }
+    }
+    return '<div class="dos-sort">' + head + body + '</div>';
   }
 
   function optGridHtml(o, i, sizes, kind, rows) {
@@ -6305,6 +6397,77 @@
       (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
   }
 
+  /* ============ knittingOS (patch 94) : éditeur de patron (traitement de texte) ============ */
+  var WR_BG = [['papier', 'Papier'], ['grille', 'Quadrillé'], ['ligne', 'Ligné'], ['rose', 'Rose'], ['menthe', 'Menthe'], ['lilas', 'Lilas']];
+  var WR_SEC = [
+    ['En-tête', 'PATRON : \nNiveau : \nTailles : XS / S / M / L / XL\nTaille de l’échantillon : \n'],
+    ['Matériel', 'MATÉRIEL\n- Fil : … (… m / 100 g), … pelotes\n- Aiguilles : … mm (circulaires et double pointes)\n- Marqueurs de mailles\n- Aiguille à laine\n'],
+    ['Échantillon', 'ÉCHANTILLON\n10 x 10 cm en jersey = … mailles et … rangs avec des aiguilles de … mm, après blocage.\n'],
+    ['Tailles', 'TAILLES (tour de poitrine, en cm)\nXS : 80 · S : 88 · M : 96 · L : 104 · XL : 112\n'],
+    ['Abréviations', 'ABRÉVIATIONS\nm = maille · end = endroit · env = envers · jeté = jeté · 2 ens = 2 mailles ensemble · rg = rang\n'],
+    ['Montage', 'MONTAGE\nMonter … mailles. Joindre en rond sans torsader. Placer le marqueur de début de tour.\n'],
+    ['Corps', 'CORPS\nRang 1 : \nRang 2 : \nRépéter les rangs 1 et 2 jusqu’à … cm.\n'],
+    ['Manches', 'MANCHES\nMonter … mailles. Rang 1 : \nAugmenter 1 m de chaque côté tous les … rangs, … fois.\n'],
+    ['Diagramme', 'DIAGRAMME (légende)\n□ = endroit · • = envers · ○ = jeté · ∖ = surjet simple · ∕ = 2 mailles ensemble\n'],
+    ['Finitions', 'FINITIONS\nRabattre souplement. Rentrer les fils. Bloquer aux dimensions : … cm.\n']
+  ];
+  var WR_GARMENTS = ['Pull', 'Cardigan', 'Gilet sans manches', 'Top / débardeur', 'Robe', 'Jupe', 'Pantalon / short', 'Bonnet', 'Écharpe / snood', 'Châle', 'Chaussettes', 'Mitaines / gants', 'Couverture', 'Sac', 'Autre'];
+  function kxWrInit() {
+    if (KX.wr) return; var d = null;
+    try { d = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); } catch (e) {}
+    KX.wr = d && typeof d === 'object' ? { title: String(d.title || ''), designer: String(d.designer || ''), garment: String(d.garment || ''), bg: d.bg || 'papier', text: String(d.text || '') } : { title: '', designer: '', garment: '', bg: 'papier', text: '' };
+  }
+  function kxWrDraft() { try { localStorage.setItem('knit.wrDraft', JSON.stringify(KX.wr)); } catch (e) {} }
+  function kxWords() { var w = KX.wr, t = $('#wrCount'); if (t) t.textContent = ((w.text.match(/\S+/g) || []).length) + ' mots'; }
+  function viewWrite() {
+    kxWrInit(); var w = KX.wr, au = {};
+    S.patterns.forEach(function(p) { var n = normAuthor(p.f.designer); if (n) au[n] = 1; });
+    return dzp('<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1>Écrire un patron</h1></div>' +
+      '<div class="dos-wr">' +
+      '<div class="dos-wr__meta"><label class="dos-wr__f"><span>Titre</span><input class="dos-input" id="wrTitle" type="text" autocomplete="off" value="' + esc(w.title) + '" placeholder="Ex. : Pull raglan, col rond"></label>' +
+      '<label class="dos-wr__f"><span>Créateur·rice</span><input class="dos-input" id="wrDesigner" list="wrAuthors" type="text" autocomplete="off" value="' + esc(w.designer) + '" placeholder="Votre nom"><datalist id="wrAuthors">' + Object.keys(au).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
+      '<label class="dos-wr__f"><span>Pièce</span><select class="dos-input" id="wrGarment"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option' + (w.garment === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></label></div>' +
+      '<div class="dos-wr__bar" role="group" aria-label="Fond de la page">' + WR_BG.map(function(b) { return '<button type="button" class="dos-btn dos-btn--chip dos-wr__bg dos-wr__bg--' + b[0] + '" data-act="kxWrBg" data-v="' + b[0] + '" aria-pressed="' + (w.bg === b[0]) + '">' + b[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-wr__bar" role="group" aria-label="Insérer une section">' + WR_SEC.map(function(s, i) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="kxWrSec" data-v="' + i + '">+ ' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-wrpage dos-wrpage--' + esc(w.bg) + '" id="wrPage"><textarea class="dos-wrpage__text" id="wrText" rows="18" aria-label="Texte du patron" placeholder="Écrivez votre patron ici, ou insérez une section avec les boutons ci-dessus…">' + esc(w.text) + '</textarea></div>' +
+      '<div class="dos-row dos-wrap dos-between"><span class="dos-muted" id="wrCount">' + ((w.text.match(/\S+/g) || []).length) + ' mots</span><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxWrClear">Vider</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxWrSave">Enregistrer le patron</button></div></div>' +
+      '<p class="dos-muted">Le brouillon est gardé automatiquement sur cet appareil.</p></div>');
+  }
+  function kxWrAct(a, b, v) {
+    var w = KX.wr; if (!w) return;
+    if (a === 'kxWrBg') {
+      w.bg = v; kxWrDraft(); var pg = $('#wrPage'); if (pg) pg.className = 'dos-wrpage dos-wrpage--' + v;
+      document.querySelectorAll('.dos-wr__bg').forEach(function(x) { x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
+    } else if (a === 'kxWrSec') {
+      var ta = $('#wrText'), s = WR_SEC[+v]; if (!ta || !s) return;
+      var pos = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd, before = ta.value.slice(0, pos), after = ta.value.slice(pos);
+      var pre = !before ? '' : /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n';
+      ta.value = before + pre + s[1] + '\n' + after; w.text = ta.value; kxWrDraft(); kxWords();
+      ta.focus(); ta.selectionStart = ta.selectionEnd = (before + pre + s[1]).length;
+    } else if (a === 'kxWrClear') {
+      askConfirm('Vider le brouillon ?', 'Le texte, le titre et les champs seront effacés.', 'Vider').then(function(ok) {
+        if (!ok) return; KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {} kxWrInit(); render();
+      });
+    } else if (a === 'kxWrSave') {
+      var title = (w.title || '').trim(), txt = (w.text || '').trim();
+      if (!title) { toast('Donnez un titre au patron.'); var ti = $('#wrTitle'); if (ti) ti.focus(); return; }
+      if (!txt) { toast('Écrivez d’abord quelques lignes.'); return; }
+      var np = newPattern(title, txt.slice(0, 90000), { written: 1 });
+      if ((w.designer || '').trim()) patSetFact(np, 'designer', normAuthor(w.designer));
+      if (w.garment) patSetFact(np, 'garment', w.garment);
+      patternsPrepend(np); persist();
+      KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {}
+      openP(np.id);
+    }
+  }
+  function kxWrField(e) {
+    var t = e.target, w = KX.wr; if (!w || !t.id) return;
+    if (t.id === 'wrTitle') w.title = t.value; else if (t.id === 'wrDesigner') w.designer = t.value; else if (t.id === 'wrGarment') w.garment = t.value;
+    else if (t.id === 'wrText') { w.text = t.value; kxWords(); } else return;
+    kxWrDraft();
+  }
+  document.addEventListener('input', kxWrField); document.addEventListener('change', kxWrField);
+
   var lastView = '';
   var lastTabs = '';
   function render() {
@@ -6315,7 +6478,9 @@
     var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + S.toolSub, sy = vk === lastView ? window.scrollY : 0;
     var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
     var h = '';
-    if (S.tab === 'lib') h = viewLib();
+    if (S.tab === 'home') h = viewHome();
+    else if (S.tab === 'write') h = viewWrite();
+    else if (S.tab === 'lib') h = viewLib();
     else if (S.tab === 'add') h = viewAdd();
     else if (S.tab === 'det') h = viewDet();
     else if (S.tab === 'pj') h = viewPj();
@@ -6359,6 +6524,78 @@
     var c = Math.round(completeness(p) * 100), b = $('#cbar'), t = $('#cpct');
     if (b) b.style.width = c + '%';
     if (t) t.textContent = c + ' %';
+  }
+
+  /* ============ knittingOS (patch 94) : accueil, menu « + », veille des nouveautés ============ */
+  var KX = { news: null, newsBusy: false, wr: null, sort: null };
+  function kxLoadNews(force) {
+    if (KX.newsBusy || (KX.news && !force)) return;
+    KX.newsBusy = true;
+    fetch('nouveautes.json', { cache: 'no-cache' }).then(function(r) { if (!r.ok) throw new Error('absent'); return r.json(); })
+      .then(function(l) { KX.news = Array.isArray(l) ? l : []; KX.newsErr = ''; })
+      .catch(function() { KX.news = []; KX.newsErr = 'absent'; })
+      .then(function() { KX.newsBusy = false; if (S.tab === 'home') render(); });
+  }
+  function kxAgo(t) {
+    var d = Date.now() - (typeof t === 'number' ? t : Date.parse(t)); if (!isFinite(d) || d < 0) return '';
+    var j = Math.floor(d / 864e5);
+    return j < 1 ? 'aujourd’hui' : j === 1 ? 'hier' : j < 31 ? 'il y a ' + j + ' j' : j < 365 ? 'il y a ' + Math.floor(j / 30) + ' mois' : '';
+  }
+  function kxPinImg(it) {
+    if (!it.mediaId || it.mediaType === 'video') return '<span class="ph">' + esc((it.title || 'Épingle').slice(0, 24)) + '</span>';
+    var u = getBlobUrl(it.mediaId);
+    return u ? '<img loading="lazy" src="' + esc(u) + '" alt="' + esc(it.title || 'Épingle') + '">' : '<img loading="lazy" data-blob-id="' + esc(it.mediaId) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + esc(it.title || 'Épingle') + '">';
+  }
+  function viewHome() {
+    kxLoadNews();
+    var pats = S.patterns.slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); }).slice(0, 8);
+    var pins = (S.ideas || []).slice(0, 8);
+    var toFile = S.patterns.filter(function(p) { return !p.folder; }).length;
+    var wip = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; }).length;
+    var news = (KX.news || []).slice(0, 12);
+    var chip = function(n, l) { return '<span class="dos-chip">' + n + ' ' + l + '</span>'; };
+    var pc = pats.map(function(p) {
+      var meta = [p.f.designer ? normAuthor(p.f.designer) : '', p.f.garment || ''].filter(Boolean).join(' · ');
+      return '<button type="button" class="dos-homecard" data-act="open" data-id="' + esc(p.id) + '"><span class="dos-homecard__img">' + coverImgHtml(p, p.title) + '</span><b>' + esc(p.title) + '</b><small>' + esc(meta || kxAgo(p.created)) + '</small></button>';
+    }).join('');
+    var ic = pins.map(function(it) {
+      return '<button type="button" class="dos-homecard" data-act="tab" data-v="idea" aria-label="Épingle : ' + esc(it.title || 'sans titre') + '"><span class="dos-homecard__img">' + kxPinImg(it) + '</span><b>' + esc(it.title || 'Sans titre') + '</b><small>' + esc(it.tag || 'Inspiration') + '</small></button>';
+    }).join('');
+    var nc = news.map(function(n) {
+      var u = /^https?:\/\//i.test(n.lien || '') ? n.lien : ''; if (!u) return '';
+      var im = /^https?:\/\//i.test(n.image || '') ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(n.image) + '" alt="">' : '<span class="ph">Patron</span>';
+      return '<a class="dos-homecard" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><span class="dos-homecard__img">' + im + '</span><b>' + esc(n.titre || 'Nouveau patron') + '</b><small>' + esc(n.designer || '') + (n.date ? ' · ' + esc(kxAgo(n.date)) : '') + '</small></a>';
+    }).join('');
+    var newsBody = KX.newsBusy && !KX.news ? '<p class="dos-muted">Chargement…</p>'
+      : nc ? '<div class="dos-home__row">' + nc + '</div>'
+      : '<p class="dos-muted">Aucune nouveauté pour l’instant. Lancez <code>node tools/veille.mjs</code> (voir tools/veille-sources.json) pour remplir cette liste.</p>';
+    return '<div class="dos-home">' +
+      '<header class="dos-home__hello"><div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons') + chip(wip, 'WIP') + chip(toFile, 'à ranger') + '</div></div>' +
+      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Ajouter un patron</button>' +
+      (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
+      '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
+      '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
+      '<section class="dos-home__sec" aria-labelledby="hmN"><div class="dos-row dos-between"><h2 id="hmN">Nouveautés de mes créatrices</h2><button type="button" class="dos-btn dos-btn--sm" data-act="kxNews">Actualiser</button></div>' + newsBody + '</section></div>';
+  }
+  function kxAddOpen() {
+    var el = $('#dlg');
+    el.innerHTML = dz('<div class="box" role="dialog" aria-modal="true" aria-labelledby="kxAddT"><h2 id="kxAddT">Ajouter un patron</h2><p class="sub">Que souhaitez-vous faire ?</p>' +
+      '<div class="dos-col"><button type="button" class="btn primary" data-act="kxAddPdf">' + ico('upload') + ' Importer un PDF</button>' +
+      '<button type="button" class="btn" data-act="kxAddWrite">' + blissIco('pencil') + ' Écrire un patron</button>' +
+      '<button type="button" class="btn" data-act="kxAddClose">Annuler</button></div></div>');
+    el.hidden = false; var f = el.querySelector('button'); if (f) f.focus();
+  }
+  function kxAddClose() { if (DLG) return; var el = $('#dlg'); el.hidden = true; el.innerHTML = ''; }
+  document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
+  function kxAct(a, b, v) {
+    if (a === 'kxAdd') kxAddOpen();
+    else if (a === 'kxAddClose') kxAddClose();
+    else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
+    else if (a === 'kxGoSort') { S.tab = 'calc'; S.toolSub = 'sort'; render(); window.scrollTo(0, 0); }
+    else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
+    else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
   }
 
   document.addEventListener('click', function(e) {
@@ -6794,6 +7031,7 @@
     if(a==='sendIsland'){var ip=S.projects.find(function(p){return p.id===b.dataset.id;});if(ip){stEnableIsland();saveUiCfg();pjPinToIsland(ip);saveProjectsQuiet();render();}return;}
     if (a === 'dlgYes') { dlgSubmit(); return; }
     if (a === 'dlgNo') { dlgClose(null); return; }
+    if (a.indexOf('kx') === 0) { kxAct(a, b, v, e); return; }
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }

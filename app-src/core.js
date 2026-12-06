@@ -417,7 +417,7 @@
     folders: load('carnet.folders', []),
     renameId: null,
     delF: null,
-    tab: 'lib',
+    tab: 'home',
     toolSub: '',
     grids: load('carnet.grids', []),
     gridName: '',
@@ -778,7 +778,9 @@
   { id: 'chien', name: 'Dalmatien', img: 'assets/island/chien.webp' },
   { id: 'chenille', name: 'Chenille', img: 'assets/island/chenille.webp' }
   ];
-  function islandCfg() { var c = S.ui && S.ui.island; return { on: !!(c && c.on), months: Math.max(1, parseInt(c && c.months, 10) || 3), animal: (c && c.animal) || ISLAND_ANIMALS[0].id }; }
+  /* WIP island masqué pour l'instant : tous les WIP restent dans la liste WIP, normalement. Les données (islandPin, raisons, réglages) ne sont ni modifiées ni supprimées. Remettre true pour le réactiver. */
+  var ISLAND_VISIBLE = false;
+  function islandCfg() { var c = S.ui && S.ui.island; return { on: ISLAND_VISIBLE && !!(c && c.on), months: Math.max(1, parseInt(c && c.months, 10) || 3), animal: (c && c.animal) || ISLAND_ANIMALS[0].id }; }
   function islandAnimal() { var id = islandCfg().animal; return ISLAND_ANIMALS.find(function(x) { return x.id === id; }) || ISLAND_ANIMALS[0]; }/* @include app-src/projects.js#10 */
   function isIsland(pr) {
     var c = islandCfg();
@@ -794,6 +796,7 @@
   }
   /* Appelée juste avant qu'une modification fasse sortir un WIP de l'île : on garde la trace pour pouvoir le remettre */
   function islandExit(pr) {
+    if (!ISLAND_VISIBLE) return;
     var was = isIsland(pr);
     pjExitIsland(pr, was);
     if (was) {
@@ -1075,8 +1078,9 @@
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
     ['r3', 'Règle de 3', 'Entrez une gauge : convertissez des cm en mailles ou rangs, et inversement.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
-    ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans Documentation.'],
-    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
+    ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
+    ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.'],
+    ['sort', 'Bureau de rangement', 'Mini-jeu : inspectez chaque patron et rangez-le par auteur ou par pièce.']
   ];/* @include app-src/downloads.js#2 *//* @include app-src/tools.js#11 */
   document.addEventListener('keydown', function(e) {
     if (S.toolSub !== 'calc' || !document.getElementById('kcRes') || DLG) return;
@@ -1087,7 +1091,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
+  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', sort: 'folder' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
 
   /* ===== Plein écran : glisser pour changer de photo, pincer pour zoomer ===== */
   var LB = { ids: [], i: 0, s: 1, x: 0, y: 0, ptrs: new Map(), g: null, lastTap: 0, tok: 0 };/* @include app-src/pdf-reader.js#19 */
@@ -1191,7 +1195,9 @@
     var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + S.toolSub, sy = vk === lastView ? window.scrollY : 0;
     var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
     var h = '';
-    if (S.tab === 'lib') h = viewLib();
+    if (S.tab === 'home') h = viewHome();
+    else if (S.tab === 'write') h = viewWrite();
+    else if (S.tab === 'lib') h = viewLib();
     else if (S.tab === 'add') h = viewAdd();
     else if (S.tab === 'det') h = viewDet();
     else if (S.tab === 'pj') h = viewPj();
@@ -1663,6 +1669,7 @@
     if(a==='sendIsland'){var ip=S.projects.find(function(p){return p.id===b.dataset.id;});if(ip){stEnableIsland();saveUiCfg();pjPinToIsland(ip);saveProjectsQuiet();render();}return;}
     if (a === 'dlgYes') { dlgSubmit(); return; }
     if (a === 'dlgNo') { dlgClose(null); return; }
+    if (a.indexOf('kx') === 0) { kxAct(a, b, v, e); return; }
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }

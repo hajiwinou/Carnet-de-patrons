@@ -283,7 +283,9 @@
     var t = S.tab, title = '', kind = '';
     if (t === 'det') { var cp = cur(); title = 'Fiche patron' + (cp ? ' · ' + cp.title : ''); }
     else if (t === 'add') title = 'Téléchargements · Ajouter un patron';
-    else if (t === 'doc') { title = 'Documentation'; kind = 'wip'; }
+    else if (t === 'doc') { title = 'Journal'; kind = 'wip'; }
+    else if (t === 'home') { title = 'Accueil · knittingOS'; kind = 'done'; }
+    else if (t === 'write') title = 'Écrire un patron';
     else if (t === 'fav') { title = 'Mes patrons favoris · ' + S.patterns.filter(function(p) { return p.fav; }).length; kind = 'done'; }
     else if (t === 'pjd') { var pj = S.projects.find(function(x) { return x.id === S.curProj; }); if (!pj) return h; var st = pjStageOf(pj); title = (st === 'wip' ? 'Projet WIP' : st === 'termine' ? 'Projet terminé' : 'Projet en attente') + ' · ' + (pj.name || 'Sans nom'); kind = st === 'wip' ? 'wip' : st === 'termine' ? 'done' : 'wait'; }
     else if (t === 'calc') { var ct = S.toolSub && TOOLS.find(function(x) { return x[0] === S.toolSub; }); title = ct ? 'Outils · ' + ct[1] : 'Ma boîte à outils'; }
@@ -293,25 +295,25 @@
   }
   function blissIco(n) { var t = S.themeId; var f = t && t !== 'bliss' ? 'icones/themes/sprite-' + t + '.svg' : 'icones/icones-sprite.svg'; return '<svg class="dos-icon" aria-hidden="true" focusable="false"><use href="' + f + '#ic-' + n + '"/></svg>'; }
   
-  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
+  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav' || S.tab === 'write')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="lib" aria-label="Accueil : bibliothèque">dreamOS</button>' +
+    var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
-      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') + '<button type="button" class="dos-btn dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="set" aria-label="Réglages"' + (S.tab === 'set' ? ' aria-current="page"' : '') + '>' + blissIco('sun') + '</button>' +
-      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="tab" data-v="add" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
-      '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="tab" data-v="add" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
+      ib('tab', 'find', 'Rechercher', 'search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'star', S.tab === 'fav') +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('plus') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron"><span class="dos-topbar__long">+ Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
       tb('calc', 'Outils', 'calc') + tb('set', 'Paramètres', 'sun') +
       '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
-    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Documentation']].map(function(t) {
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['home', 'Accueil'], ['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Journal']].map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     return bar + tabs;
   }
   function blissBottomNav() {
-    var T = [['lib', 'Bibliothèque', 'folder'], ['pj', 'Projets', 'wip'], ['idea', 'Idées', 'pin'], ['doc', 'Documentation', 'doc'], ['calc', 'Outils', 'calc']];
+    var T = [['lib', 'Biblio', 'folder', 'Bibliothèque'], ['pj', 'Projets', 'wip', 'Projets'], ['idea', 'Idées', 'pin', 'Idées'], ['doc', 'Journal', 'doc', 'Journal'], ['calc', 'Outils', 'calc', 'Outils'], ['set', 'Réglages', 'sun', 'Réglages']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
-      return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+      return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
   }
   /* Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêmes id, data-act, data-r) ; seules les classes changent. */
   function blissViewerInit() {

@@ -477,12 +477,12 @@
       '</div></details>' +
 
       /* 1c. WIP island */
-      '<details class="sec"><summary><h3>WIP island</h3>' + (islandCfg().on ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
+(ISLAND_VISIBLE ?       '<details class="sec"><summary><h3>WIP island</h3>' + (islandCfg().on ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
       '<p class="sub">Un WIP resté sans modification (rangs, journal, fils, photos, infos, chronomètre) plus longtemps que la durée choisie part sur l\'île : il reste dans WIP mais se range dans un dossier « WIP island » (avec l\'animal de votre choix). Dès que vous le modifiez, il sort du dossier.</p>' +
       '<label class="toggle"><input type="checkbox" data-island="on"' + (islandCfg().on ? ' checked' : '') + '> Ranger automatiquement les WIP inactifs dans « WIP island »</label>' +
       '<label class="fl"><span class="n">Animal du dossier</span><select class="in" data-island="animal">' + ISLAND_ANIMALS.map(function(x) { return '<option value="' + esc(x.id) + '"' + (islandCfg().animal === x.id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="fl"><span class="n">Après combien de mois sans activité de tricot ?</span><input class="in" type="number" inputmode="numeric" min="1" step="1" data-island="months" value="' + islandCfg().months + '" style="max-width:120px"></label>' +
-      '</div></details>' +
+      '</div></details>' : '') +
 
       /* 2. Protection par mot de passe */
       '<details class="sec"><summary><h3>Verrou de l\'application</h3>' + (S.pwHash ? '<span class="chip ok">Actif</span>' : '<span class="chip mute">Désactivé</span>') + '</summary><div class="body">' +
@@ -526,7 +526,7 @@
       '</div></details>' +
 
       /* 5. Développeur */
-      '<details class="sec"><summary><h3>Développeur 🛠️</h3></summary><div class="body">' +
+(ISLAND_VISIBLE ?       '<details class="sec"><summary><h3>Développeur 🛠️</h3></summary><div class="body">' +
       '<p class="sub">Pour tester WIP island sans attendre : choisissez un WIP et faites-le « vieillir ». Il se comporte alors comme s\'il avait été commencé et modifié pour la dernière fois il y a ce nombre de mois. Toute vraie modification du WIP met fin à la simulation. Activez d\'abord WIP island ci-dessus.</p>' +
       (function() {
         var wl = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; });
@@ -535,7 +535,7 @@
           '<label class="fl"><span class="n">Durée de pause simulée (mois)</span><input class="in" type="number" inputmode="numeric" min="1" step="1" data-dev="months" value="' + (islandCfg().months + 1) + '" style="max-width:120px"></label>' +
           '<div class="row"><button class="btn primary small" data-act="devAge">Faire vieillir ce WIP</button><button class="btn small" data-act="devReset">Annuler la simulation</button></div>';
       })() +
-      '</div></details>' +
+      '</div></details>' : '') +
 
       '</div>';
   }

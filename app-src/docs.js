@@ -29,7 +29,7 @@
   /* dreamOS 3.11 : la logique pure de Documentation (brouillon, publication, types de médias, libellés) est déléguée au module
      Documentation quand il est engagé ; sinon code d'origine. Les données et le rendu restent ici. */
   function docHost() { var h = window.DreamOSDocumentationHost; return h && h.enabled ? h : null; }
-  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Documentation</h1></div>')) + dzp(viewDocsRaw()); }
+  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div>')) + dzp(viewDocsRaw()); }
   function viewDocsRaw() {
     var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');

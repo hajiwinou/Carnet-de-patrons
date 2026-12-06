@@ -1,7 +1,7 @@
 // Jalon 5.9 : écrans restants (Favoris, Recherche, Ajout, Documentation, fiche patron, dialogues) en aperçu Bliss.
 import assert from 'node:assert/strict'; import fs from 'node:fs';
 const app=fs.readFileSync('app.js','utf8'), css=fs.readFileSync('theme/components.css','utf8');
-assert.ok(app.includes("function viewDocs() { return (('<div class=\"dos-pagehead\"><h1 class=\"dos-h1\">Documentation</h1></div>')) + dzp(viewDocsRaw()); }"),'titre Documentation');
+assert.ok(app.includes("function viewDocs() { return (('<div class=\"dos-pagehead\"><h1 class=\"dos-h1\">Journal</h1></div>')) + dzp(viewDocsRaw()); }"),'titre Journal');
 for(const [w,r] of [['viewFav','viewFavRaw'],['viewFind','viewFindRaw'],['viewAdd','viewAddRaw'],['viewDet','viewDetRaw']])
   assert.match(app,new RegExp('function '+w+'\\(\\) \\{ return dzp\\('+r+'\\(\\)\\); \\}'),w);
 assert.match(app,/el\.innerHTML = dz\('<div class="box" role="/,'dialogue via dz');

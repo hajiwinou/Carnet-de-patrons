@@ -10,7 +10,7 @@ assert.equal(idx.includes('theme/components.css'), false, 'components.css pas en
 assert.ok(pos('styles-late.css')>pos('styles.css'), 'ordre ancien CSS inchangé');
 assert.equal(idx.includes('themes/themes.css'), false, '[patch 86] themes/themes.css supprimé (ancien thème dreamos inatteignable)');
 assert.equal((idx.match(/theme\/tokens\.css/g)||[]).length,1);
-assert.match(sw,/atelier-tricot-v117/);
+assert.match(sw,/atelier-tricot-v119/);
 for(const f of ['theme/tokens.css','theme/fonts.css']) assert.ok(new RegExp("'"+f.replace('.','\\.')+"'").test(sw), f+' en précache');
 // data-theme="bliss" : posé uniquement en aperçu (jamais par défaut)
 const ap=read('app.js');

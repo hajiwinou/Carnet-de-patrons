@@ -130,5 +130,5 @@
   function igFileName(){var dh=dlHost();if(dh)return dh.client.fileName(S.ig.title,S.ig.ext);return ((S.ig.title||'video').replace(/[\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim()||'video')+'.'+(S.ig.ext||'bin');}
   async function igToDoc(){
     var ig=S.ig;if(!ig.blob)return;
-    try{var mid=docmNewId();await docmSave(mid,ig.blob);var dcx=docHost();docsAdd(dcx?dcx.engine.buildVideoPost(ig,mid,uid(),Date.now()):{id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});ig.saved=true;render();toast('Vidéo enregistrée dans Documentation.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
+    try{var mid=docmNewId();await docmSave(mid,ig.blob);var dcx=docHost();docsAdd(dcx?dcx.engine.buildVideoPost(ig,mid,uid(),Date.now()):{id:uid(),title:(ig.title||'').trim()||'Vidéo téléchargée',category:'Tutoriel Vidéo',content:'Source : '+ig.src,media:[{id:mid,type:'video'}],created:Date.now()});ig.saved=true;render();toast('Vidéo enregistrée dans le Journal.');}catch(e){toast('Vidéo non enregistrée : '+e.message);}
   }
