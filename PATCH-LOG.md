@@ -152,3 +152,10 @@
 - **Couverture** : « Changer » ouvre une fenêtre (plus de tuile dans la page) ; choisir une photo la ferme.
 - **WIP : chrono + compteur de rang** sur une seule ligne à deux colonnes (Pause/Démarrer et −/+1 restent directement accessibles). « Compléter » ouvre une fenêtre : chrono complet, ou compteur (+10, +x, remise à 0, objectif, compteurs supplémentaires). La fenêtre se met à jour à chaque action. État `S.pjPop` (non enregistré). Projets « En attente » inchangés.
 - Tests : 49/49 (jalon5_3 mis à jour). Vérifié dans Chrome 390 px avec une photo de 3000×2000 : aucune erreur JS.
+
+
+## Patch 102 — Archive Bureau / Pin Papers
+- Deux jeux séparés : patrons dans Bibliothèque, pins dans Outils.
+- Reprise automatique des sessions et historique persistant.
+- Pin Papers : tampons de catégorie et tableaux multiples, suggestions locales, annulation.
+- Mode calme et responsive mobile/PC.

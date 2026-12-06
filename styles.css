@@ -325,3 +325,24 @@ html { scroll-behavior: smooth; }
   .seg button, .chip, .pill { font-size: 15px; }
   .num, .sub { font-size: 14px; }
 }
+
+
+/* Archive Bureau / Pin Papers */
+.dos-pinpapers__layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(300px,.9fr);gap:18px;align-items:start}
+.dos-pinpapers__file,.dos-pinpapers__controls{min-width:0}
+.dos-pinpapers__media{display:block;width:100%;max-height:52vh;object-fit:contain;background:rgba(80,70,55,.06);border-radius:12px;margin:12px 0}
+.dos-pinpapers__tags,.dos-pinpapers__boards{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 18px}
+.dos-pinpapers__tag{min-height:40px}
+.dos-pinpapers__actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.dos-pinpapers__launch{margin:0 0 18px}
+.dos-pinpapers .dos-sort__bulletin{box-shadow:0 8px 26px rgba(60,48,30,.08)}
+@media(max-width:720px){
+ .dos-pinpapers__layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .dos-pinpapers__media{max-height:42vh}
+ .dos-pinpapers__actions .dos-btn{flex:1}
+}
+
+.dos-archive-history{list-style:none;padding:0;margin:0}
+.dos-archive-history li{padding:12px 4px;border-bottom:1px solid var(--line,rgba(80,70,55,.16))}
+.dos-archive-history li small{display:block;color:var(--muted,#777);margin-top:4px}
+@media(max-width:520px){.dos-pinpapers__launch .dos-btn{width:100%}}
