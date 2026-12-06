@@ -230,7 +230,7 @@
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
-    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }

@@ -4,13 +4,13 @@ const app = fs.readFileSync('app.js', 'utf8'), idx = fs.readFileSync('index.html
 const blk = (start, endStr) => { const i = app.indexOf(start), j = app.indexOf(endStr, i); assert.ok(i > 0 && j > i, start); return app.slice(i, j + endStr.length); };
 const ui = blk('var KX = {', "else if (a.indexOf('kxSet') === 0) kxSetAct(a, b, v);\n  }");
 const ed = blk('/* ============ knittingOS (patch 94) : éditeur', "document.addEventListener('change', kxWrField);");
-const sort = blk('/* ============ Rangement des patrons en swipant (patch 96)', "return '<div class=\"dos-sort\">' + top + hud + body + '</div>';\n  }");
+const sort = blk('/* ============ Rangement des patrons en swipant (patch 96)', "return '<div class=\"dos-sort' + (ph === 'card' ? ' dos-sort--play' : '') + '\">' + top + hud + body + '</div>';\n  }");
 const body = ui.replace(/document\.addEventListener\([^\n]*\n/g, '\n') + ed.replace(/document\.addEventListener\('input'[^\n]*\n?/, '') + sort;
 const mk = (S) => {
   const calls = { toast: [], opened: [] }, els = {}; let saved = null;
   const norm = (s) => String(s || '').trim(), gkey = (s) => norm(s).toLowerCase();
   const stubs = {
-    S, esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, ''), $: (q) => els[q] || null, render() {}, toast: (m) => calls.toast.push(m), getBlobUrl: () => '',
+    load: (k, d) => d, keep() {}, S, esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, ''), $: (q) => els[q] || null, render() {}, toast: (m) => calls.toast.push(m), getBlobUrl: () => '',
     coverImgHtml: () => '<span class="ph">x</span>', normAuthor: norm, gkey, pjStageOf: (p) => p.stage, ico: () => '', blissIco: () => '', dz: (h) => h, dzp: (h) => h,
     newPattern: (title, raw, source) => ({ id: 'n' + S.patterns.length, title, raw, source, created: Date.now(), f: {}, ai: {} }),
     patSetFact: (p, k, v) => { p.f[k] = v; }, patternsPrepend: (p) => S.patterns.unshift(p), persist() {}, resumeCardHtml: () => '', openP: (id) => calls.opened.push(id), askConfirm: async () => true,

@@ -177,3 +177,6 @@
 
 ## PATCH 106 — Restauration des patchs 99–104 (écrasés par le 105) + PDF
 Voir PATCH-106-RESTAURATION.md. Cache Service Worker v130.
+
+## PATCH 107 — Jeux de rangement refaits (patrons + pins)
+Barre unique compacte, carte et boutons toujours visibles, ranger en un geste (glisser ou bouton), tampons animés, pins en carte glissable, bouton Son réparé. Cache v131. Voir PATCH-107-JEUX.md.

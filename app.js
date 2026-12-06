@@ -6246,6 +6246,8 @@
   }
   function kxSortAct(a, b, v) {
     var s = KX.sort;
+    if ((a === 'kxSortYes' || a === 'kxSortNo') && kxFly(a, b, v, kxSortAct)) return;
+    if (a === 'kxSortSound') { keep('carnet.archiveBureau.sound.enabled', !kxArchiveSoundEnabled()); render(); return; }
     if (a === 'kxSortStart') kxSortStart();
     else if (!s) return;
     else if (a === 'kxSortMode') s.mode = v === 'garment' ? 'garment' : 'author';
@@ -6309,6 +6311,8 @@
   }
   function kxPinSortAct(a, b, v) {
     var s = KX.pinSort, item = kxPinSortCur();
+    if ((a === 'kxPinFile' || a === 'kxPinLater') && item && kxFly(a, b, v, kxPinSortAct)) return;
+    if (a === 'kxPinSound') { keep('carnet.archiveBureau.sound.enabled', !kxArchiveSoundEnabled()); render(); return; }
     if (a === 'kxPinStart') { kxPinSortStart(); KX.pinSortOn = true; }
     else if (a === 'kxPinQuit') { KX.pinSortOn = false; kxPinSortSave(false); }
     else if (a === 'kxPinHistory') { KX.historyView = 'pins'; KX.pinSortOn = false; }
@@ -6361,28 +6365,50 @@
         return '<li><b>' + esc(action) + '</b> · ' + esc(r.title || r.itemId || 'Dossier') + (r.destination ? ' → ' + esc(r.destination) : '') + (r.tag ? ' · ' + esc(r.tag) : '') + '<small>' + esc(date) + '</small></li>';
       }).join('') + '</ol></div>' : '<div class="dos-sort__bulletin">Aucune opération enregistrée pour le moment.</div>') + '</div>';
   }
+  /* Barre du jeu (patch 107) : une seule ligne compacte (retour, progression, score, annuler, historique, son). */
+  function kxGameBar(o) {
+    var snd = kxArchiveSoundEnabled(), pr = o.prog, n = pr && pr.queue ? pr.queue.length : 0, ib = function(act, lab, glyph, extra) {
+      return '<button type="button" class="dos-btn dos-gbar__btn" data-act="' + act + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '"' + (extra || '') + '>' + glyph + '</button>';
+    };
+    return '<div class="dos-gbar">' + ib(o.back, o.backLabel, '←') +
+      (pr ? '<div class="dos-gbar__prog" role="status"><b>Journée ' + pr.day + ' · ' + (pr.i + 1) + '/' + n + '</b><span class="dos-gbar__bar"><i style="width:' + Math.round(100 * pr.i / Math.max(1, n)) + '%"></i></span></div><span class="dos-gbar__score" aria-label="' + pr.ok + ' rangés, ' + pr.aside + ' mis de côté">✓ ' + pr.ok + ' · ↷ ' + pr.aside + '</span>' : '<span class="dos-gbar__prog"></span>') +
+      (o.undo ? ib(o.undo, 'Annuler le dernier', '↶') : '') + ib(o.hist, 'Historique', '🕘') + ib(o.snd, 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
+  }
+  /* Envol de la carte quand on appuie sur un bouton (comme au glisser) ; rappelle ensuite la même action sans bouton. */
+  function kxFly(a, b, v, fn) {
+    if (!b || b.nodeType !== 1 || KX.flying) return false;
+    var c = document.querySelector('[data-swipe]'); if (!c) return false;
+    var dir = /Yes|File/.test(a) ? 1 : -1;
+    KX.flying = true; c.classList.add('is-out'); c.style.transform = 'translateX(' + dir * Math.max(window.innerWidth, 400) + 'px) rotate(' + dir * 12 + 'deg)'; c.style.setProperty(dir > 0 ? '--sw-yes' : '--sw-no', 1); c.style.opacity = '0';
+    setTimeout(function() { KX.flying = false; fn(a, null, v); }, 200);
+    return true;
+  }
   function viewPinSortGame() {
     var s = KX.pinSort || { phase: 'intro', day: 0, total: 0 }, item = kxPinSortCur(), body = '';
-    var pending = S.ideas.filter(function(x) { return !x.archiveFiledAt; }).length;
-    var hud = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxPinQuit">← Idées</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPinHistory">Historique</button>' + kxArchiveSoundButton('kxPinSound') +
-      (s.phase === 'card' ? '<div class="dos-sort__hud"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>';
+    var pending = S.ideas.filter(function(x) { return !x.archiveFiledAt; }).length, playing = s.phase === 'card' && !!item;
+    var hud = kxGameBar({ back: 'kxPinQuit', backLabel: 'Retour aux idées', hist: 'kxPinHistory', snd: 'kxPinSound', undo: playing && s.undo.length ? 'kxPinUndo' : '', prog: playing ? s : null });
     if (s.phase === 'intro') {
       body = '<div class="dos-sort__bulletin"><h2>Bureau des archives visuelles</h2><p>Chaque inspiration arrive au guichet. Attribuez-lui une catégorie et, si vous le souhaitez, un ou plusieurs tableaux. Rien n’est supprimé : vous pouvez toujours revenir sur vos classements.</p><p class="dos-muted">' + pending + ' pin' + (pending > 1 ? 's' : '') + ' à traiter.</p><button class="dos-btn dos-btn--primary" data-act="kxPinStart"' + (pending ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
     } else if (s.phase === 'end') {
-      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' rangé(s), ' + s.aside + ' mis de côté.</p><p class="dos-muted">Total traité : ' + s.total + '</p><button class="dos-btn dos-btn--primary" data-act="kxPinStart"' + (pending ? '' : ' disabled') + '>Journée suivante</button> <button class="dos-btn" data-act="kxPinQuit">Fermer le guichet</button></div>';
+      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' rangé(s), ' + s.aside + ' mis de côté.</p><p class="dos-muted">Total traité : ' + s.total + '</p><div class="dos-row dos-wrap"><button class="dos-btn dos-btn--primary" data-act="kxPinStart"' + (pending ? '' : ' disabled') + '>Journée suivante</button> <button class="dos-btn" data-act="kxPinQuit">Fermer le guichet</button>' + (s.undo && s.undo.length ? '<button class="dos-btn dos-btn--sm" data-act="kxPinUndo">↶ Annuler le dernier</button>' : '') + '</div></div>';
     } else if (item) {
-      var media = item.mediaId ? (item.mediaType === 'video' ? '<video controls playsinline data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media"></video>' : '<img data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media" alt="' + esc(item.title || 'Inspiration') + '">') : '';
-      var tag = s.selectedTag || item.tag || 'Inspiration';
-      body = '<div class="dos-pinpapers__layout"><article class="dos-sort__bulletin dos-pinpapers__file"><div class="dos-muted">DOSSIER VISUEL · ' + (s.i + 1) + '</div>' + media + '<h2>' + esc(item.title || 'Inspiration sans titre') + '</h2>' + (item.note ? '<p>' + esc(item.note) + '</p>' : '') + '<p class="dos-muted">Catégorie actuelle : ' + esc(item.tag || 'Inspiration') + '</p></article>' +
-        '<section class="dos-sort__bulletin dos-pinpapers__controls"><h2>1. Catégorie</h2><button class="dos-btn dos-btn--sm" data-act="kxPinSuggest">✦ Suggestion : ' + esc(kxPinSortSuggest(item)) + '</button><div class="dos-pinpapers__tags">' + ideaTags().map(function(t) { return '<button class="dos-btn dos-pinpapers__tag' + (tag === t ? ' dos-btn--primary' : '') + '" data-act="kxPinTag" data-v="' + esc(t) + '" aria-pressed="' + (tag === t) + '">' + esc(t) + '</button>'; }).join('') + '</div><h2>2. Tableaux</h2><p class="dos-muted">Choisissez zéro, un ou plusieurs tableaux.</p><div class="dos-pinpapers__boards">' + S.boards.map(function(board) { var on = s.selectedBoards.indexOf(board.id) >= 0; return '<button class="dos-btn dos-pinpapers__tag' + (on ? ' dos-btn--primary' : '') + '" data-act="kxPinBoard" data-v="' + esc(board.id) + '" aria-pressed="' + on + '">' + esc(board.name) + '</button>'; }).join('') + (S.boards.length ? '' : '<p class="dos-muted">Aucun tableau créé. Le pin pourra être classé sans tableau.</p>') + '</div><div class="dos-pinpapers__actions"><button class="dos-btn" data-act="kxPinLater">← Plus tard</button><button class="dos-btn dos-btn--primary" data-act="kxPinFile">Tamponner et ranger →</button></div>' + (s.undo.length ? '<button class="dos-btn dos-btn--sm" data-act="kxPinUndo">↶ Annuler le dernier</button>' : '') + '</section></div>';
+      var media = item.mediaId ? (item.mediaType === 'video' ? '<video playsinline muted loop autoplay data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media"></video>' : '<img data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media" alt="' + esc(item.title || 'Inspiration') + '">') : '<span class="dos-pincard__txt" aria-hidden="true">📌</span>';
+      var tag = s.selectedTag || item.tag || 'Inspiration', sug = kxPinSortSuggest(item);
+      var chip = function(act, val, on, label) { return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-v="' + esc(val) + '" aria-pressed="' + on + '">' + label + '</button>'; };
+      body = '<div class="dos-desk dos-desk--pin"><div class="dos-swipe"><div class="dos-swipe__card" data-swipe="pin" tabindex="0" role="group" aria-label="' + esc(item.title || 'Inspiration') + '. Flèche droite : ranger. Flèche gauche : plus tard.">' +
+        '<span class="dos-swipe__img">' + media + '</span><span class="dos-swipe__tag dos-swipe__tag--yes" aria-hidden="true">RANGER</span><span class="dos-swipe__tag dos-swipe__tag--no" aria-hidden="true">PLUS TARD</span>' +
+        '<span class="dos-swipe__cap"><b>' + esc(item.title || 'Inspiration sans titre') + '</b>' + (item.note ? '<small>' + esc(item.note) + '</small>' : '') + '</span></div></div>' +
+        '<div class="dos-chips" role="group" aria-label="Catégorie">' + ideaTags().map(function(t) { return chip('kxPinTag', t, tag === t, (t === sug ? '✦ ' : '') + esc(t)); }).join('') + '</div>' +
+        (S.boards.length ? '<div class="dos-chips dos-chips--boards" role="group" aria-label="Tableaux (facultatif)"><span class="dos-chips__lab">Tableaux</span>' + S.boards.map(function(board) { return chip('kxPinBoard', board.id, s.selectedBoards.indexOf(board.id) >= 0, esc(board.name)); }).join('') + '</div>' : '') +
+        '<div class="dos-sort__actions"><button type="button" class="dos-btn" data-act="kxPinLater">← Plus tard</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxPinFile" data-focus="1">Ranger →</button></div></div>';
     }
-    return '<div class="dos-sort dos-pinpapers">' + hud + '<h1 class="dos-h1">Ranger mes pins</h1>' + body + '</div>';
+    return '<div class="dos-sort dos-pinpapers' + (playing ? ' dos-sort--play' : '') + '">' + hud + (playing ? '' : '<h1 class="dos-h1">Ranger mes pins</h1>') + body + '</div>';
   }
 
   function viewSortGame() {
     var s = KX.sort || { phase: 'intro', mode: 'author', day: 0, total: 0 }, ph = s.phase || 'intro', unf = unfiledPatterns().length, p = kxSortCur(), body = '';
     var playing = ph === 'card' || ph === 'pick';
-    var top = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxSortQuit">← Bibliothèque</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxSortHistory">Historique</button>' + kxArchiveSoundButton('kxSortSound') + (playing ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>' + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
+    var top = kxGameBar({ back: 'kxSortQuit', backLabel: 'Retour à la bibliothèque', hist: 'kxSortHistory', snd: 'kxSortSound', undo: playing && s.undo && s.undo.length ? 'kxSortUndo' : '', prog: playing ? s : null }) + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
     var hud = '';
     var undo = s.undo && s.undo.length ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortUndo">↶ Annuler le dernier</button>' : '';
     var last = s.last && s.last.name ? '<p class="dos-sort__last" role="status"><span class="dos-stamp dos-stamp--ok dos-stamp--sm">CLASSÉ</span> dans « ' + esc(s.last.name) + ' »</p>' : '';
@@ -6406,20 +6432,21 @@
         '<div class="dos-row"><input class="dos-input dos-grow" id="sortNew" type="text" autocomplete="off" aria-label="' + (pk === 'a' ? 'Nom de l’auteur' : 'Nom de la pièce') + '" placeholder="' + (pk === 'a' ? 'Ou un autre auteur…' : 'Ou une autre pièce…') + '"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNew">Valider</button></div>' +
         '<button type="button" class="dos-btn" data-act="kxSortBack">← Retour au patron</button></div>';
     } else if (p) {
-      var v = kxSortVals(p);
+      var v = kxSortVals(p), dest = s.mode === 'garment' ? (v.g || v.a) : (v.a || v.g);
       var slot = function(k, label) {
         var val = v[k], on = !!s['s' + k];
-        return '<div class="dos-sort__slot"><small class="dos-muted">' + label + '</small><b>' + (val ? esc(val) : 'inconnu') + '</b>' +
-          '<button type="button" class="dos-btn dos-sort__stamp" data-act="kxSortStamp" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer le tampon ' : 'Tamponner ') + label + '">' + (on ? '<span class="dos-stamp dos-stamp--ok dos-stamp--sm">' + label + ' ✓</span>' : (val ? 'Tamponner' : 'Choisir…')) + '</button>' +
-          '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortOther" data-v="' + k + '">Changer</button></div>';
+        return '<div class="dos-sort__slot' + (on ? ' is-on' : '') + '"><small class="dos-muted">' + label + '</small><b>' + (val ? esc(val) : 'inconnu') + '</b>' +
+          '<span class="dos-sort__slotbtns"><button type="button" class="dos-btn dos-sort__stamp" data-act="kxSortStamp" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer le tampon ' : 'Tamponner ') + label + '">' + (on ? '<span class="dos-stamp dos-stamp--ok dos-stamp--sm">' + label + ' ✓</span>' : (val ? 'Tamponner' : 'Choisir…')) + '</button>' +
+          '<button type="button" class="dos-btn dos-btn--sm dos-sort__chg" data-act="kxSortOther" data-v="' + k + '" aria-label="Changer ' + label + '" title="Changer">✎</button></span></div>';
       };
-      body = last + '<div class="dos-swipe"><div class="dos-swipe__card" data-swipe="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : ranger. Flèche gauche : plus tard. Touches 1 et 2 : tampons auteur et pièce.">' +
+      body = '<div class="dos-desk"><div class="dos-swipe">' + last + '<div class="dos-swipe__card" data-swipe="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : ranger. Flèche gauche : plus tard. Touches 1 et 2 : tampons auteur et pièce.">' +
         '<span class="dos-swipe__img">' + coverImgHtml(p, p.title) + '</span><span class="dos-swipe__tag dos-swipe__tag--yes" aria-hidden="true">RANGER</span><span class="dos-swipe__tag dos-swipe__tag--no" aria-hidden="true">PLUS TARD</span>' +
         '<span class="dos-swipe__cap"><b>' + esc(p.title) + '</b></span></div></div>' +
+        '<div class="dos-desk__dest"><span>Dossier : <b>' + (dest ? esc(dest) : 'à choisir') + '</b></span><span class="dos-seg dos-seg--mini" role="group" aria-label="Dossier au nom de"><button type="button" data-act="kxSortMode" data-v="author" aria-pressed="' + (s.mode !== 'garment') + '">Auteur</button><button type="button" data-act="kxSortMode" data-v="garment" aria-pressed="' + (s.mode === 'garment') + '">Pièce</button></span></div>' +
         '<div class="dos-sort__stamps">' + slot('a', 'AUTEUR') + slot('g', 'PIÈCE') + '</div>' +
-        '<div class="dos-sort__actions"><button type="button" class="dos-btn" data-act="kxSortNo">← Plus tard</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortYes" data-focus="1">Ranger →</button></div>' + (undo ? '<div class="dos-row dos-center">' + undo + '</div>' : '');
+        '<div class="dos-sort__actions"><button type="button" class="dos-btn" data-act="kxSortNo">← Plus tard</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortYes" data-focus="1">Ranger →</button></div></div>';
     }
-    return '<div class="dos-sort">' + top + hud + body + '</div>';
+    return '<div class="dos-sort' + (ph === 'card' ? ' dos-sort--play' : '') + '">' + top + hud + body + '</div>';
   }
   /* Glisser l'image : droite = ranger, gauche = plus tard (souris, doigt, stylet). Écouteurs au niveau du document : l'écran est redessiné à chaque action. */
   (function() {
@@ -6447,7 +6474,7 @@
       var moved = SW.moved; SW = null; c.classList.remove('is-drag');
       if (e.type !== 'pointercancel' && moved && (Math.abs(dx) > THRESH || fast)) {
         var dir = dx > 0 ? 1 : -1; c.classList.add('is-out'); setPos(c, dir * Math.max(window.innerWidth, 400)); c.style.opacity = '0';
-        setTimeout(function() { kxSortAct(dir > 0 ? 'kxSortYes' : 'kxSortNo'); }, 180);
+        var pin = c.getAttribute('data-swipe') === 'pin'; setTimeout(function() { if (pin) kxPinSortAct(dir > 0 ? 'kxPinFile' : 'kxPinLater'); else kxSortAct(dir > 0 ? 'kxSortYes' : 'kxSortNo'); }, 180);
       } else setPos(c, 0);
     }
     document.addEventListener('pointerup', end);
@@ -6457,6 +6484,12 @@
       if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
       if (e.key === 'ArrowRight') { e.preventDefault(); kxSortAct('kxSortYes'); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); kxSortAct('kxSortNo'); }
+    });
+    document.addEventListener('keydown', function(e) {
+      var s = KX.pinSort; if (!KX.pinSortOn || S.tab !== 'idea' || !s || s.phase !== 'card' || DLG || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); kxPinSortAct('kxPinFile'); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); kxPinSortAct('kxPinLater'); }
     });
     document.addEventListener('input', function(e) {
       if (!e.target || e.target.id !== 'sortQ') return;
@@ -7038,7 +7071,7 @@
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
-    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }

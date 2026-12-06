@@ -1,12 +1,12 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `3429545dd8c868b9…` · 8254 lignes · 773 déclarations de fonctions (726 de premier niveau)
+- sha256 : `2ea44dbc7f7e9eac…` · 8287 lignes · 775 déclarations de fonctions (728 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
-| legacy:bridge | 22 | 1434 | 333 |
-| engine:event-handlers | 85 | 1059 | 129 |
+| legacy:bridge | 24 | 1440 | 330 |
+| engine:event-handlers | 85 | 1086 | 133 |
 | projects | 138 | 773 | 65 |
 | pdf-reader | 40 | 596 | 95 |
 | tools | 29 | 594 | 59 |
@@ -46,27 +46,29 @@
 - l.4113 `#vscroll` · click
 - l.5207 `document` · keydown
 - l.5582 `document` · keydown
-- l.6432 `document` · pointerdown
-- l.6438 `document` · pointermove
-- l.6453 `document` · pointerup
-- l.6454 `document` · pointercancel
-- l.6455 `document` · keydown
-- l.6461 `document` · input
-- l.6869 `document` · input
-- l.7034 `document` · keydown
-- l.7054 `document` · click
-- l.7058 `document` · input
-- l.7250 `document` · change
-- l.7451 `document` · toggle
-- l.7456 `document` · click
-- l.8088 `document` · keydown
-- l.8097 `document` · dragover
-- l.8101 `document` · dragleave
-- l.8105 `document` · drop
+- l.6459 `document` · pointerdown
+- l.6465 `document` · pointermove
+- l.6480 `document` · pointerup
+- l.6481 `document` · pointercancel
+- l.6482 `document` · keydown
+- l.6488 `document` · keydown
+- l.6494 `document` · input
+- l.6902 `document` · input
+- l.7067 `document` · keydown
+- l.7087 `document` · click
+- l.7091 `document` · input
+- l.7283 `document` · change
+- l.7484 `document` · toggle
+- l.7489 `document` · click
+- l.8121 `document` · keydown
+- l.8130 `document` · dragover
+- l.8134 `document` · dragleave
+- l.8138 `document` · drop
 
-## Actions du gestionnaire de clic (245 distinctes ; classement heuristique par nom puis par appel, à valider)
-- **patterns** (38) : kxSortStart, kxSortMode, kxSortYes, kxSortNo, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxSortHistory, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
-- **engine** (3) : kxPinStart, kxPinQuit, kxPinSuggest
+## Actions du gestionnaire de clic (247 distinctes ; classement heuristique par nom puis par appel, à valider)
+- **patterns** (39) : kxSortYes, kxSortNo, kxSortSound, kxSortStart, kxSortMode, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxSortHistory, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
+- **engine** (5) : kxPinFile, kxPinLater, kxPinStart, kxPinQuit, kxPinSuggest
+- **service** (6) : kxPinSound, folderOpen, a11ySize, a11yTog, vdownload, delOpt
 - **indéterminé** (36) : kxPinHistory, kxPinTag, kxPinBoard, kxPinLater, kxPinFile, kxPinUndo, plannedColorAdd, plannedColorDel, coverPick, rgRun, cell, toggleGrp, collapseAll, expandAll, clearWallpaper, setPw, removePw, copySr, undoStage, fileAuthor, dupOk, chip, paste, favAuth, tnSave, favPat, addF, renSave, viewPdf, viewDoc, vdocs, vdocClose, vdoc, addOpt, delPhoto, file
 - **legacy** (18) : kxPinFile, kxPinLater, kxPinUndo, kxArchiveHistoryBack, folderBack, secAll, fStatus, fStage, bkHide, fDiff, resetFilters, toggleEdit, setActiveSize, tv, renF, renCancel, delAsk, delNo
 - **projects** (72) : kxSetMode, kxSetTog, kxSetCreate, kxSetOut, kxSetDissolve, kxPjPop, kxPjPopClose, goPj, pjStage, tmToggle, tmReset, tmLog, islandBack, rate, islandReasonsToggle, colorOpen, colorSet, inspoFromIdeas, inspoPickDone, inspoPickCancel, inspoDel, newPj, newProjFor, openPj, pjCInc, pjCDel, pjCAdd, pjExtra, pjFinTog, pjFin, pjRateTog, pjTag, pjCoverTog, pjFold, pjTabSet, pjSize, pjRedo, pjRank, pjMove, pjQuick, pjStep, undoPj, pjRows, pjGoal, pjXSet, pjGoalDrop, devAge, devReset, islandOpen, islandClose, islandAck, pjEditEntry, pjEditCancel, pjEditSave, yarnInc, yarnAdd, yarnDel, pjAddNote, pjAudRedo, pjAudDel, pjDelEntry, pjDelEntryNo, pjDelEntryYes, pjCar, pjPhotoDel, pjCoverDel, patPickOpen, patPickSet, pjDel, pjDelNo, pjDelYes, stage
@@ -77,7 +79,6 @@
 - **library** (17) : ideaBoard, pinMore, pinSelMode, pinPick, pinPickAll, pinPickNone, pinBulk, pinBoards, boardNew, boardRen, boardDel, lightbox, lbClose, lbPrev, lbNext, ideaAdd, ideaDel
 - **settings** (8) : testAi, dreamPal, setAccent, resetColors, lockNow, themePick, fullBackup, zip
 - **documentation** (7) : docFind, docCat, docSearch, docToggleEditor, docSave, docDel, docRen
-- **service** (5) : folderOpen, a11ySize, a11yTog, vdownload, delOpt
 - **pdf-reader** (14) : sub, vclose, vzoomin, vzoomout, vmark, vhl, vsm, pdfNoteClear, pdfNoteSave, aiFill, aiRe, aiVisual, aiPhoto, aiRead
 
 ## Préfixes d'identifiants média réellement utilisés
@@ -94,7 +95,7 @@
 - `carnet.archiveBureau.patterns.session` (1 occ.)
 - `carnet.archiveBureau.pins.active` (1 occ.)
 - `carnet.archiveBureau.pins.session` (1 occ.)
-- `carnet.archiveBureau.sound.enabled` (1 occ.)
+- `carnet.archiveBureau.sound.enabled` (3 occ.)
 - `carnet.boards` (2 occ.)
 - `carnet.chart` (8 occ.)
 - `carnet.collapsed` (4 occ.)
@@ -130,24 +131,24 @@
 - `carnet.wish` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `kxAct` l.7035 · 1107 lignes · legacy:bridge
+- `kxAct` l.7068 · 1107 lignes · legacy:bridge
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 147 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader
 - `viewSettingsRaw` l.5650 · 112 lignes · patterns:views
 - `callSingleProvider` l.1558 · 101 lignes · projects
 - `handleFiles` l.3324 · 97 lignes · pdf-reader
+- `viewSortGame` l.6408 · 92 lignes · engine:event-handlers
 - `lbClose` l.5502 · 88 lignes · patterns:views
-- `viewSortGame` l.6382 · 85 lignes · engine:event-handlers
 - `applyAppearance` l.747 · 83 lignes · settings:lock
 - `vrcAdd` l.3899 · 83 lignes · service:backup
 - `viewToolGauge` l.4627 · 83 lignes · tools
 - `viewDocsRaw` l.5250 · 71 lignes · patterns:views
-- `viewDetRaw` l.6750 · 65 lignes · engine:event-handlers
+- `viewDetRaw` l.6783 · 65 lignes · engine:event-handlers
 - `viewPjd` l.2716 · 63 lignes · patterns:fiche-ai
 
 ## Fonctions de premier niveau avec le plus d'appels inter-modules
-- `kxAct` (legacy:bridge) → kxWrInit, fixFakeAuthors, kxSortAct, kxPinSortAct, kxWishAct, kxSetAct, patPickClose, cur
+- `kxAct` (legacy:bridge) → unfiledPatterns, kxSortStart, fixFakeAuthors, kxSortAct, kxPinSortAct, kxWishAct, kxSetAct, patPickClose
 - `handleFiles` (pdf-reader) → toast, dupKey, findDup, persist, safetySnapshot, storageFailure, render, askDup
 - `render` (legacy:bridge) → syncLockScreen, viewArchiveHistory, viewLib, viewAdd, viewDet, viewPj, viewPjd, viewFind
 - `viewPjd` (patterns:fiche-ai) → curPj, pjStageOf, patternOf, blissIco, esc, pjCoverId, blobImg, dz
@@ -158,7 +159,7 @@
 - `viewToolsRaw` (patterns:views) → ico, blissIco, esc, viewToolGauge, viewToolR3, viewToolRag, viewToolChart, viewToolIg
 - `viewPj` (patterns:fiche-ai) → pjStageOf, ico, pjCardHtml, isIsland, setGroups, setSectionsHtml, esc, setPanelHtml
 - `vrcAdd` (service:backup) → saveProjectsQuiet, pjAudBind, blissViewerInit, dlgOpen, pjSetRowsTotal, askConfirm, pjDropGoal, vrKeep
-- `kxWrAct` (legacy:bridge) → kxWrDraft, askConfirm, kxWrInit, toast, newPattern, patSetFact, normAuthor, patternsPrepend
 - `pinBulk` (patterns:views) → toast, uid, boardsAppend, ideasPatch, pjStageOf, saveProjects, ideamDiscard, ideasRemoveByIds
 - `analyze` (pdf-reader) → toast, proc, render, callAI, persist, aiMsg, patSetAnalysis, autoFile
 - `viewSettingsRaw` (patterns:views) → provReady, esc, provVision, selected, statOn, islandCfg, storText, pjStageOf
+- `kxSortFileCard` (engine:event-handlers) → gkey, folderFor, realAuthor, patSetFact, patSetFolder, persist, kxArchiveHistory, kxArchiveSave
