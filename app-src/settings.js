@@ -238,7 +238,7 @@
       // Export also works if the browser can no longer persist the catalog.
       try {await persistNow();} catch(e) {console.warn('Export de secours depuis la mémoire',e);}
       var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
-      data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+      data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
       var keys=Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k){return !String(k).startsWith('meta_');});
       var required=new Set();
       function refs(x,key) {
@@ -326,7 +326,7 @@
     if (data.ui && data.ui.stats && !S.ui.stats) { stUiValue('stats', data.ui.stats); saveUiCfg(); }
     if (data.ui && data.ui.island && !S.ui.island) { stUiValue('island', data.ui.island); saveUiCfg(); }
     if (data.ui && data.ui.wallpaperId && !S.ui.wallpaperId) { stUiValue('wallpaperId', data.ui.wallpaperId); saveUiCfg(); }
-    if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
+    if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
     saveFolders(); saveDocs(); saveIdeas(); persist();
     thumbTried = {};
   }
@@ -417,10 +417,19 @@
       toast('Fichier invalide.');
     }
   }
-/* @segment 12 */
-  function themePanel() {
-    return '<section class="dos-panel" aria-labelledby="themeT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="themeT">Thème</h2><div class="dos-themegrid" role="group" aria-label="Thème">' +
-      THEMES.map(function(t) { return '<button type="button" class="dos-themecard" data-theme="' + t[0] + '" data-act="themePick" data-v="' + t[0] + '" aria-pressed="' + (S.themeId === t[0]) + '"><span>' + t[1] + '</span><span class="dos-themecard__dots" aria-hidden="true"><i></i><i></i><i></i></span></button>'; }).join('') + '</div></div></section>';
+/* @segment 12 */  function themePanel() {
+    var motifs = {
+      bliss: '<path d="M16 28C5 20 4 14 9 11c3-2 6 0 7 3 2-3 5-5 8-3 5 3 2 9-8 17Z" fill="currentColor"/><path d="M7 5h2m-1-1v2M25 7h2m-1-1v2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>',
+      baroque: '<path d="M16 4c-8 0-11 8-5 12-6 4-3 12 5 12s11-8 5-12c6-4 3-12-5-12Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8v16M11 16h10" stroke="currentColor" stroke-width="1.4"/><path d="M4 5c3 0 4 2 4 4M28 5c-3 0-4 2-4 4" fill="none" stroke="currentColor"/>',
+      aero: '<path d="M16 3C10 12 8 16 8 21a8 8 0 0 0 16 0c0-5-2-9-8-18Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 22c3-1 5-4 6-8" fill="none" stroke="currentColor" stroke-width="1.5"/>',
+      pearl: '<path d="M16 4c6 0 11 5 11 11s-5 11-11 11S5 21 5 15 10 4 16 4Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 8c2 4 4 6 8 7-4 1-6 3-8 7-2-4-4-6-8-7 4-1 6-3 8-7Z" fill="currentColor" opacity=".8"/>',
+      ethereal: '<path d="M16 27C8 22 5 16 8 10c2-4 6-4 8 0 2-4 6-4 8 0 3 6 0 12-8 17Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M16 10v15M10 14l6 3 6-3" stroke="currentColor" stroke-width="1.2" fill="none"/>',
+      circus: '<path d="M16 3 19 12 29 13 21 19 24 29 16 23 8 29 11 19 3 13 13 12Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="3" fill="currentColor"/>',
+      backrooms: '<path d="M4 28V5h24v23M4 11h24M11 5v6m10-6v6M9 28V16h14v12M14 16v12" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 5V2h8v3" fill="none" stroke="currentColor"/>',
+      gothic: '<path d="M16 3C10 10 7 15 7 20a9 9 0 0 0 18 0c0-5-3-10-9-17Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M16 12v15M11 17h10M13 14l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5"/>'
+    };
+    return '<section class="dos-panel dos-theme-panel" aria-labelledby="themeT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="themeT">Thème</h2><div class="dos-themegrid" role="group" aria-label="Thème">' +
+      THEMES.map(function(t) { return '<button type="button" class="dos-themecard dos-themecard--' + t[0] + '" data-theme="' + t[0] + '" data-act="themePick" data-v="' + t[0] + '" aria-pressed="' + (S.themeId === t[0]) + '"><span class="dos-themecard__top"><span>' + t[1] + '</span><svg class="dos-themecard__motif" viewBox="0 0 32 32" aria-hidden="true">' + motifs[t[0]] + '</svg></span><span class="dos-themecard__dots" aria-hidden="true"><i></i><i></i><i></i></span></button>'; }).join('') + '</div></div></section>';
   }
   function a11yPanel() {
     var u = S.a11y;

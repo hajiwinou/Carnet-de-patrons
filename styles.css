@@ -307,18 +307,6 @@ html { scroll-behavior: smooth; }
 .vtl[aria-pressed="true"]::after { content: "ACTIF"; display:block; position:absolute; font-size:9px; line-height:1; padding:2px 4px; border-radius:5px; background:var(--ok); color:#fff; top:-5px; right:-5px; }
 .vrc-st { background: var(--surface-alpha, var(--surface)); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 4px 10px; font-size: 12px; font-weight: 600; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
 #vrc.min .vrc-st { display: none; }
-/* Compteur PDF compact : il reste accessible sans masquer la page lue. */
-#vrc .vrc-bar { max-width: 164px; }
-#vrc .vrc-b { width: 40px; height: 42px; min-height: 42px; font-size: 19px; }
-#vrc .vrc-p { width: 52px; font-size: 18px; }
-#vrc .vrc-n { min-width: 48px; padding: 0 5px; }
-#vrc .vrc-n small { font-size: 8px; }
-#vrc .vrc-n b { font-size: 17px; }
-#vrc .vrc-sub { gap: 4px; }
-#vrc .vrc-sub button { font-size: 11px; padding: 6px 8px; }
-#vrc .vrc-st { font-size: 11px; padding: 3px 8px; }
-#vrc.min .vrc-n { width: 42px; height: 42px; }
-
 
 /* ===== Confort sur grand écran (PC) ===== */
 @media (min-width: 1000px) {
@@ -358,3 +346,6 @@ html { scroll-behavior: smooth; }
 .dos-archive-history li{padding:12px 4px;border-bottom:1px solid var(--line,rgba(80,70,55,.16))}
 .dos-archive-history li small{display:block;color:var(--muted,#777);margin-top:4px}
 @media(max-width:520px){.dos-pinpapers__launch .dos-btn{width:100%}}
+
+/* Page PDF non affichable : message visible au lieu d'une page blanche. */
+.vrr-err { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-size: 14px; line-height: 1.4; color: #5a3b4b; background: #fff; }

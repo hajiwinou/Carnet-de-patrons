@@ -13,9 +13,8 @@ test('PDF download resolves the currently opened attachment or main PDF', () => 
   assert.ok(s.includes("a.download = base + '.pdf'"));
 });
 test('PDF rank counter is compact on small screens', () => {
-  const s = read('../styles.css');
-  assert.match(s, /#vrc \.vrc-bar \{ max-width: 164px/);
-  assert.match(s, /#vrc \.vrc-b \{ width: 40px; height: 42px/);
+  const s = read('../theme/components.css');
+  assert.match(s, /\.dos-vrc \.dos-rangcounter \{ width: 148px; height: 44px/);
 });
 test('pattern and WIP thumbnails preserve image proportions', () => {
   const s = read('../theme/components.css');

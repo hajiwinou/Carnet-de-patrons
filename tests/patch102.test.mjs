@@ -5,9 +5,9 @@ const app = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 test('Archive Bureau exposes separate patron and pin entry points', () => {
   assert.match(app, /data-act="kxGoSort">Ranger mes patrons/);
-  assert.match(app, /data-act="kxPinStart">Ranger mes pins/);
+  assert.match(app, /data-act="kxPinStart">.*Ranger mes pins/);
   assert.match(app, /S\.tab === 'lib'.*viewArchiveHistory/s);
-  assert.match(app, /S\.tab === 'calc'.*viewArchiveHistory/s);
+  assert.match(app, /S\.tab === 'idea'.*viewArchiveHistory/s);
 });
 test('Pin Papers supports category, multiple boards, suggestions and undo', () => {
   assert.match(app, /function kxPinSortSuggest/);

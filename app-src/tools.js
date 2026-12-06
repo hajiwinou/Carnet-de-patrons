@@ -694,7 +694,7 @@
     s.undo.push({ t: 'file', i: s.i, id: p.id, created: had ? '' : f.id, prev: { a: p.f.designer || '', g: p.f.garment || '', folder: p.folder || '' } });
     if (a && a !== realAuthor(p)) patSetFact(p, 'designer', a);
     if (g && g !== String(p.f.garment || '')) patSetFact(p, 'garment', g);
-    patSetFolder(p, f.id); persist(); s.ok++; s.total++; s.last = { name: f.name }; kxSortAdvance();
+    patSetFolder(p, f.id); persist(); s.ok++; s.total++; s.last = { name: f.name }; kxArchiveHistory('patterns', { action: 'file', itemId: p.id, title: p.title, destination: f.name, mode: s.mode }); kxSortAdvance(); kxArchiveSave('patterns', s, true);
   }
   /* Le dossier est rangé dès que chaque case renseignée est tamponnée. */
   function kxSortTry() {
@@ -714,7 +714,7 @@
     if (!v.a && !v.g) { s.phase = 'pick'; s.pk = 'a'; return; }
     s.sa = !!v.a; s.sg = !!v.g; kxSortFileCard(p);
   }
-  function kxSortNo() { var s = KX.sort; if (!kxSortCur()) return; s.undo.push({ t: 'aside', i: s.i }); s.aside++; s.last = null; kxSortAdvance(); }
+  function kxSortNo() { var s = KX.sort, p = kxSortCur(); if (!p) return; s.undo.push({ t: 'aside', i: s.i }); s.aside++; s.last = null; kxArchiveHistory('patterns', { action: 'later', itemId: p.id, title: p.title }); kxSortAdvance(); kxArchiveSave('patterns', s, true); }
   function kxSortOptions(k) {
     var seen = {}, out = [];
     function add(x) { x = String(x || '').trim(); var key = gkey(x); if (x && !seen[key] && !isFakeAuthor(x)) { seen[key] = 1; out.push(x); } }
@@ -736,7 +736,7 @@
       if (u.created) { var i = S.folders.findIndex(function(f) { return f.id === u.created; }); if (i >= 0 && !S.patterns.some(function(x) { return x.folder === u.created; })) { foldersRemoveAt(i); saveFolders(); } }
       persist(); s.ok--; s.total--;
     } else s.aside--;
-    s.i = u.i; s.phase = 'card'; s.last = null; kxSortReset(s);
+    s.i = u.i; s.phase = 'card'; s.last = null; kxSortReset(s); kxArchiveHistory('patterns', { action: 'undo', itemId: u.id || '' }); kxArchiveSave('patterns', s, true);
   }
   function kxSortAct(a, b, v) {
     var s = KX.sort;
@@ -752,13 +752,131 @@
     else if (a === 'kxSortNew') { var el = $('#sortNew'); if (!kxSortSet(el ? el.value : '')) { toast('Écrivez un nom.'); return; } }
     else if (a === 'kxSortUndo') kxSortUndo();
     else if (a === 'kxSortQuit') { KX.sortOn = false; s.phase = 'intro'; }
+    else if (a === 'kxSortHistory') { KX.historyView = 'patterns'; KX.sortOn = false; }
+    if (a === 'kxSortStart') KX.sortOn = true;
+    kxArchiveSave('patterns', KX.sort, KX.sortOn || KX.historyView === 'patterns');
+    if (a === 'kxSortYes' || a === 'kxSortNo' || a === 'kxSortUndo') kxArchivePlaySound(a === 'kxSortUndo' ? 'undo' : 'stamp');
     render();
     var f = document.querySelector('.dos-sort [data-focus]'); if (f) f.focus();
   }
+
+  /* ============ Pin Papers : rangement des épingles ============ */
+  var PIN_SORT_DAY = 10;
+  function kxPinSortCur() {
+    var s = KX.pinSort;
+    return s && s.queue ? S.ideas.find(function(x) { return x.id === s.queue[s.i]; }) : null;
+  }
+  function kxPinSortSave(active) { kxArchiveSave('pins', KX.pinSort, active); }
+  function kxPinSortSuggest(item) {
+    var txt = gkey(String(item.title || '') + ' ' + String(item.note || ''));
+    var rules = [
+      { tag: 'Point / Motif', words: ['point','maille','torsade','motif','jacquard','dentelle','cable','côtes','cote'] },
+      { tag: 'Association Fils', words: ['fil','laine','yarn','couleur','coloris','écheveau','echeveau','pelote'] },
+      { tag: 'Coupe / Col', words: ['col','manche','coupe','raglan','emmanchure','silhouette','encolure'] },
+      { tag: 'Projet Futur', words: ['projet','tricoter','crochet','pull','gilet','bonnet','écharpe','echarpe','cardigan'] }
+    ];
+    for (var i = 0; i < rules.length; i++) {
+      if (rules[i].words.some(function(w) { return txt.indexOf(gkey(w)) >= 0; })) return rules[i].tag;
+    }
+    return 'Inspiration';
+  }
+  function kxPinSortStart() {
+    var old = KX.pinSort || {}, queue = S.ideas.filter(function(x) { return !x.archiveFiledAt; }).map(function(x) { return x.id; });
+    KX.pinSort = {
+      day: (old.day || 0) + 1, total: old.total || 0, queue: queue.slice(0, PIN_SORT_DAY),
+      i: 0, ok: 0, aside: 0, undo: [], phase: queue.length ? 'card' : 'end',
+      selectedTag: '', selectedBoards: [], suggestionAccepted: false
+    };
+    var first = kxPinSortCur();
+    if (first) { KX.pinSort.selectedTag = first.tag || 'Inspiration'; KX.pinSort.selectedBoards = pinBoardIds(first).slice(); }
+    kxPinSortSave(true);
+  }
+  function kxPinSortNext() {
+    var s = KX.pinSort;
+    s.i++;
+    while (s.i < s.queue.length && !kxPinSortCur()) s.i++;
+    s.phase = s.i >= s.queue.length ? 'end' : 'card';
+    var next = kxPinSortCur();
+    s.selectedTag = next ? (next.tag || 'Inspiration') : '';
+    s.selectedBoards = next ? pinBoardIds(next).slice() : [];
+    s.suggestionAccepted = false;
+  }
+  function kxPinSortAct(a, b, v) {
+    var s = KX.pinSort, item = kxPinSortCur();
+    if (a === 'kxPinStart') { kxPinSortStart(); KX.pinSortOn = true; }
+    else if (a === 'kxPinQuit') { KX.pinSortOn = false; kxPinSortSave(false); }
+    else if (a === 'kxPinHistory') { KX.historyView = 'pins'; KX.pinSortOn = false; }
+    else if (a === 'kxPinTag' && s) { s.selectedTag = v; }
+    else if (a === 'kxPinBoard' && s) {
+      var id = v, ix = s.selectedBoards.indexOf(id);
+      if (ix >= 0) s.selectedBoards.splice(ix, 1); else s.selectedBoards.push(id);
+    }
+    else if (a === 'kxPinSuggest' && item && s) { s.selectedTag = kxPinSortSuggest(item); s.suggestionAccepted = true; }
+    else if (a === 'kxPinLater' && item && s) {
+      s.undo.push({ action: 'later', id: item.id, i: s.i });
+      s.aside++; kxArchiveHistory('pins', { action: 'later', itemId: item.id, title: item.title || '' });
+      kxPinSortNext();
+    }
+    else if (a === 'kxPinFile' && item && s) {
+      if (!s.selectedTag) { toast('Choisissez une catégorie avant de ranger.'); return; }
+      var prev = { tag: item.tag || '', boards: (item.boards || []).slice(), archiveFiledAt: item.archiveFiledAt || null };
+      s.undo.push({ action: 'file', id: item.id, i: s.i, prev: prev });
+      item.tag = s.selectedTag;
+      item.boards = s.selectedBoards.filter(function(id) { return S.boards.some(function(x) { return x.id === id; }); });
+      item.archiveFiledAt = Date.now();
+      saveIdeas();
+      s.ok++; s.total++;
+      kxArchiveHistory('pins', { action: 'file', itemId: item.id, title: item.title || '', tag: item.tag, boards: item.boards.slice() });
+      kxPinSortNext();
+    }
+    else if (a === 'kxPinUndo' && s && s.undo.length) {
+      var u = s.undo.pop();
+      if (u.action === 'file') {
+        var p = S.ideas.find(function(x) { return x.id === u.id; });
+        if (p) { p.tag = u.prev.tag; p.boards = u.prev.boards.slice(); if (u.prev.archiveFiledAt) p.archiveFiledAt = u.prev.archiveFiledAt; else delete p.archiveFiledAt; saveIdeas(); }
+        s.ok = Math.max(0, s.ok - 1); s.total = Math.max(0, s.total - 1);
+      } else s.aside = Math.max(0, s.aside - 1);
+      s.i = u.i; s.phase = 'card'; s.selectedTag = ''; s.selectedBoards = [];
+      kxArchiveHistory('pins', { action: 'undo', itemId: u.id });
+    }
+    kxPinSortSave(KX.pinSortOn || a !== 'kxPinQuit');
+    if (a === 'kxPinFile' || a === 'kxPinLater' || a === 'kxPinUndo') kxArchivePlaySound(a === 'kxPinUndo' ? 'undo' : 'stamp');
+    render();
+  }
+
+  function viewArchiveHistory(kind) {
+    var rows = load('carnet.archiveBureau.' + kind + '.history', []);
+    if (!Array.isArray(rows)) rows = [];
+    var title = kind === 'pins' ? 'Historique des pins' : 'Historique des patrons';
+    return '<div class="dos-sort"><div class="dos-row dos-between"><h1 class="dos-h1">' + title + '</h1><button class="dos-btn" data-act="kxArchiveHistoryBack" data-v="' + kind + '">← Retour au bureau</button></div>' +
+      (rows.length ? '<div class="dos-sort__bulletin"><ol class="dos-archive-history">' + rows.map(function(r) {
+        var date = new Date(r.at || Date.now()).toLocaleString('fr-BE');
+        var action = r.action === 'file' ? 'Classé' : r.action === 'later' ? 'Mis de côté' : 'Annulation';
+        return '<li><b>' + esc(action) + '</b> · ' + esc(r.title || r.itemId || 'Dossier') + (r.destination ? ' → ' + esc(r.destination) : '') + (r.tag ? ' · ' + esc(r.tag) : '') + '<small>' + esc(date) + '</small></li>';
+      }).join('') + '</ol></div>' : '<div class="dos-sort__bulletin">Aucune opération enregistrée pour le moment.</div>') + '</div>';
+  }
+  function viewPinSortGame() {
+    var s = KX.pinSort || { phase: 'intro', day: 0, total: 0 }, item = kxPinSortCur(), body = '';
+    var pending = S.ideas.filter(function(x) { return !x.archiveFiledAt; }).length;
+    var hud = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxPinQuit">← Idées</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPinHistory">Historique</button>' + kxArchiveSoundButton('kxPinSound') +
+      (s.phase === 'card' ? '<div class="dos-sort__hud"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>';
+    if (s.phase === 'intro') {
+      body = '<div class="dos-sort__bulletin"><h2>Bureau des archives visuelles</h2><p>Chaque inspiration arrive au guichet. Attribuez-lui une catégorie et, si vous le souhaitez, un ou plusieurs tableaux. Rien n’est supprimé : vous pouvez toujours revenir sur vos classements.</p><p class="dos-muted">' + pending + ' pin' + (pending > 1 ? 's' : '') + ' à traiter.</p><button class="dos-btn dos-btn--primary" data-act="kxPinStart"' + (pending ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
+    } else if (s.phase === 'end') {
+      body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + s.ok + ' rangé(s), ' + s.aside + ' mis de côté.</p><p class="dos-muted">Total traité : ' + s.total + '</p><button class="dos-btn dos-btn--primary" data-act="kxPinStart"' + (pending ? '' : ' disabled') + '>Journée suivante</button> <button class="dos-btn" data-act="kxPinQuit">Fermer le guichet</button></div>';
+    } else if (item) {
+      var media = item.mediaId ? (item.mediaType === 'video' ? '<video controls playsinline data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media"></video>' : '<img data-blob-id="' + esc(item.mediaId) + '" class="dos-pinpapers__media" alt="' + esc(item.title || 'Inspiration') + '">') : '';
+      var tag = s.selectedTag || item.tag || 'Inspiration';
+      body = '<div class="dos-pinpapers__layout"><article class="dos-sort__bulletin dos-pinpapers__file"><div class="dos-muted">DOSSIER VISUEL · ' + (s.i + 1) + '</div>' + media + '<h2>' + esc(item.title || 'Inspiration sans titre') + '</h2>' + (item.note ? '<p>' + esc(item.note) + '</p>' : '') + '<p class="dos-muted">Catégorie actuelle : ' + esc(item.tag || 'Inspiration') + '</p></article>' +
+        '<section class="dos-sort__bulletin dos-pinpapers__controls"><h2>1. Catégorie</h2><button class="dos-btn dos-btn--sm" data-act="kxPinSuggest">✦ Suggestion : ' + esc(kxPinSortSuggest(item)) + '</button><div class="dos-pinpapers__tags">' + ideaTags().map(function(t) { return '<button class="dos-btn dos-pinpapers__tag' + (tag === t ? ' dos-btn--primary' : '') + '" data-act="kxPinTag" data-v="' + esc(t) + '" aria-pressed="' + (tag === t) + '">' + esc(t) + '</button>'; }).join('') + '</div><h2>2. Tableaux</h2><p class="dos-muted">Choisissez zéro, un ou plusieurs tableaux.</p><div class="dos-pinpapers__boards">' + S.boards.map(function(board) { var on = s.selectedBoards.indexOf(board.id) >= 0; return '<button class="dos-btn dos-pinpapers__tag' + (on ? ' dos-btn--primary' : '') + '" data-act="kxPinBoard" data-v="' + esc(board.id) + '" aria-pressed="' + on + '">' + esc(board.name) + '</button>'; }).join('') + (S.boards.length ? '' : '<p class="dos-muted">Aucun tableau créé. Le pin pourra être classé sans tableau.</p>') + '</div><div class="dos-pinpapers__actions"><button class="dos-btn" data-act="kxPinLater">← Plus tard</button><button class="dos-btn dos-btn--primary" data-act="kxPinFile">Tamponner et ranger →</button></div>' + (s.undo.length ? '<button class="dos-btn dos-btn--sm" data-act="kxPinUndo">↶ Annuler le dernier</button>' : '') + '</section></div>';
+    }
+    return '<div class="dos-sort dos-pinpapers">' + hud + '<h1 class="dos-h1">Ranger mes pins</h1>' + body + '</div>';
+  }
+
   function viewSortGame() {
     var s = KX.sort || { phase: 'intro', mode: 'author', day: 0, total: 0 }, ph = s.phase || 'intro', unf = unfiledPatterns().length, p = kxSortCur(), body = '';
     var playing = ph === 'card' || ph === 'pick';
-    var top = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxSortQuit">← Bibliothèque</button>' + (playing ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>' + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
+    var top = '<div class="dos-row dos-between"><button type="button" class="dos-btn" data-act="kxSortQuit">← Bibliothèque</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxSortHistory">Historique</button>' + kxArchiveSoundButton('kxSortSound') + (playing ? '<div class="dos-sort__hud" role="status"><span>Journée ' + s.day + '</span><span>' + (s.i + 1) + '/' + s.queue.length + '</span><span>✓ ' + s.ok + '</span><span>↷ ' + s.aside + '</span></div>' : '') + '</div>' + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
     var hud = '';
     var undo = s.undo && s.undo.length ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortUndo">↶ Annuler le dernier</button>' : '';
     var last = s.last && s.last.name ? '<p class="dos-sort__last" role="status"><span class="dos-stamp dos-stamp--ok dos-stamp--sm">CLASSÉ</span> dans « ' + esc(s.last.name) + ' »</p>' : '';

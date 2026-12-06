@@ -121,7 +121,45 @@
   }
 
   /* ============ knittingOS (patch 94) : accueil, menu « + », veille des nouveautés ============ */
-  var KX = { news: null, newsBusy: false, wr: null, sort: null, sortOn: false };
+  var KX = {
+    news: null, newsBusy: false, wr: null,
+    sort: load('carnet.archiveBureau.patterns.session', null),
+    sortOn: !!load('carnet.archiveBureau.patterns.active', false),
+    pinSort: load('carnet.archiveBureau.pins.session', null),
+    pinSortOn: false
+  };
+  function kxArchiveSave(kind, state, active) {
+    keep('carnet.archiveBureau.' + kind + '.session', state || null);
+    keep('carnet.archiveBureau.' + kind + '.active', !!active);
+  }
+
+  function kxArchiveSoundEnabled() { return load('carnet.archiveBureau.sound.enabled', true) !== false; }
+  function kxArchivePlaySound(kind) {
+    if (!kxArchiveSoundEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = KX.audioContext || (KX.audioContext = new AC());
+      if (ctx.state === 'suspended') ctx.resume();
+      var osc = ctx.createOscillator(), gain = ctx.createGain(), now = ctx.currentTime;
+      var f = kind === 'undo' ? 420 : kind === 'paper' ? 560 : 680;
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(f, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(180, f * .72), now + .075);
+      gain.gain.setValueAtTime(.0001, now); gain.gain.exponentialRampToValueAtTime(.055, now + .012);
+      gain.gain.exponentialRampToValueAtTime(.0001, now + .11);
+      osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + .12);
+    } catch (_) { /* Audio indisponible : le jeu reste entièrement utilisable. */ }
+  }
+  function kxArchiveSoundButton(action) {
+    return '<button type="button" class="dos-btn dos-btn--sm" data-act="' + action + '" aria-pressed="' + kxArchiveSoundEnabled() + '">Son : ' + (kxArchiveSoundEnabled() ? 'activé' : 'désactivé') + '</button>';
+  }
+  function kxArchiveHistory(kind, entry) {
+    var key = 'carnet.archiveBureau.' + kind + '.history';
+    var rows = load(key, []);
+    if (!Array.isArray(rows)) rows = [];
+    rows.unshift(Object.assign({ at: Date.now() }, entry));
+    keep(key, rows.slice(0, 500));
+  }
   function kxLoadNews(force) {
     if (KX.newsBusy || (KX.news && !force)) return;
     KX.newsBusy = true;
@@ -166,7 +204,7 @@
       : nc ? '<div class="dos-home__row">' + nc + '</div>'
       : KX.newsErr ? '<p class="dos-muted">La veille est momentanément indisponible. Réessayez avec « Actualiser » après le prochain déploiement.</p>'
       : S.favAuthors && S.favAuthors.length && newsAll.length ? '<p class="dos-muted">Aucune nouveauté récente pour vos créatrices favorites. Les autres créatrices suivies ont des nouveautés, mais elles sont masquées ici.</p>'
-      : '<p class="dos-muted">Aucune nouveauté détectée pour le moment. La veille se met à jour automatiquement chaque jour.</p>'; 
+      : '<p class="dos-muted">Aucune nouveauté détectée pour le moment. La veille se met à jour automatiquement chaque jour.</p>';
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons') + chip(wip, 'WIP') + chip(toFile, 'à ranger') + '</div></div>' +
       '<div class="dos-row dos-wrap">' +
@@ -199,6 +237,8 @@
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
+    else if (a.indexOf('kxPin') === 0) kxPinSortAct(a, b, v);
+    else if (a === 'kxArchiveHistoryBack') { KX.historyView = ''; if (v === 'pins') KX.pinSortOn = true; else KX.sortOn = true; render(); }
     else if (a.indexOf('kxWish') === 0) kxWishAct(a, b, v);
     else if (a.indexOf('kxSet') === 0) kxSetAct(a, b, v);
   }

@@ -132,11 +132,28 @@
           var v0 = page.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, V.zoom > 1 ? 1.5 : 2);
           var w0 = el.clientWidth || 320, sc0 = w0 * dpr / v0.width;
           if (v0.width * v0.height * sc0 * sc0 > 12e6) sc0 = Math.sqrt(12e6 / (v0.width * v0.height));
-          var vp = page.getViewport({ scale: sc0 });
-          var c = document.createElement('canvas');
-          c.width = Math.floor(vp.width);
-          c.height = Math.floor(vp.height);
-          await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+          var c = null, tries = [1, 0.6, 0.35];
+          for (var ti = 0; ti < tries.length && !c; ti++) {
+            try {
+              var vp = page.getViewport({ scale: sc0 * tries[ti] });
+              var cc = document.createElement('canvas');
+              cc.width = Math.max(1, Math.floor(vp.width));
+              cc.height = Math.max(1, Math.floor(vp.height));
+              var ctx = cc.getContext('2d');
+              await page.render({ canvasContext: ctx, viewport: vp, intent: ti ? 'print' : 'display' }).promise;
+              c = cc;
+            } catch (re) { c = null; }
+          }
+          if (!c) {
+            pg.done = true;
+            if (!el.querySelector('.vrr-err')) {
+              var er = document.createElement('div');
+              er.className = 'vrr-err';
+              er.textContent = 'Cette page n’a pas pu s’afficher dans le lecteur. Touchez « Télécharger » pour l’ouvrir avec une autre application.';
+              el.insertBefore(er, el.firstChild);
+            }
+            continue;
+          }
           var oc = el.querySelector('canvas');
           if (oc) el.replaceChild(c, oc); else el.insertBefore(c, el.firstChild);
           el.style.aspectRatio = '';

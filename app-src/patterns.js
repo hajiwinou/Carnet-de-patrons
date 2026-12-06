@@ -964,7 +964,7 @@
     var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
     var nAct = (S.fStatus !== 'all' ? 1 : 0), nPat = S.patterns.length;
     var fake = fakeFolders().length + fakeAuthorPatterns().length;
-    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div></header>' +
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></header>' +
       (nPat || S.folders.length ?
         '<div class="dos-searchrow"><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +

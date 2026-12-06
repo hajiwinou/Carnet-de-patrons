@@ -1007,8 +1007,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 /* ===== knittingOS (patch 94) : accueil, éditeur de patron, bureau de rangement ===== */
 .dos-bottomnav > button { min-width: 0; padding: 0 var(--sp-1); }
 .dos-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--sp-3); border: var(--border); border-radius: var(--radius-pill); background: var(--pink-soft); font-size: var(--fs-sm); font-weight: 600; }
-.dos-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
-.dos-home > * { min-width: 0; max-width: 100%; }
+.dos-home { display: grid; gap: var(--sp-6); }
 .dos-home__hello { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; justify-content: space-between; }
 .dos-home__stats { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .dos-home__sec h2 { margin: 0 0 var(--sp-3); font: 400 var(--fs-lg) var(--font-title); }
@@ -1253,3 +1252,15 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 @media(prefers-reduced-motion:reduce){
   .dos-bottomnav > button .dos-icon{transition:none}
 }
+
+/* Patch 106 : compteur de rangs du lecteur PDF compact (ne masque plus la page). */
+.dos-vrc .dos-rangcounter { width: 148px; height: 44px; border-radius: 10px; }
+.dos-vrc .dos-rangcounter > button { font-size: 17px; }
+.dos-vrc .dos-rangcounter > button:first-child { width: 26%; }
+.dos-vrc .dos-rangcounter > button:last-child { width: 36%; }
+.dos-vrc .dos-rangcounter__value small { font-size: 8px; line-height: 1; }
+.dos-vrc .dos-rangcounter__value b { font-size: 17px; line-height: 1.1; }
+.dos-vrc.min .dos-rangcounter { width: 52px; height: 36px; }
+.dos-vrc__st { font-size: 11px; padding: 2px 8px; }
+.dos-vrc__sub { gap: 4px; }
+.dos-vrc__sub .dos-btn { min-height: 30px; padding: 0 8px; font-size: 11px; }

@@ -194,7 +194,7 @@
   }
 /* @segment 6 */
 
-  function viewIdeas() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div>')) + dz(viewIdeasRaw()); }
+  function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button></header>')) + dz(viewIdeasRaw()); }
   function viewIdeasRaw() {
     var d = S.ideaDraft, bd = S.ideaBoard, tg = S.ideaTag;
     if (bd !== 'all' && bd !== 'none' && !S.boards.some(function(b) { return b.id === bd; })) bd = S.ideaBoard = 'all';

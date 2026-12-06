@@ -400,7 +400,7 @@
     docQ: '',
     docCat: '',
     toolQ: '',
-    themeId: (function(v) { return v === 'baroque' || v === 'aero' || v === 'ethereal' || v === 'circus' || v === 'pearl' ? v : 'bliss'; })(load('carnet.themeId', 'bliss')),
+    themeId: (function(v) { return v === 'baroque' || v === 'aero' || v === 'ethereal' || v === 'circus' || v === 'pearl' || v === 'backrooms' || v === 'gothic' ? v : 'bliss'; })(load('carnet.themeId', 'bliss')),
     a11y: (function(o) { o = o && typeof o === 'object' ? o : {}; return { size: (o.size === 's' || o.size === 'l') ? o.size : 'm', motion: o.motion === true, contrast: o.contrast === true, shadows: o.shadows !== false }; })(load('carnet.a11y', {})),
     fOpen: '',
     toolRecent: (function(r) { return Array.isArray(r) ? r.filter(function(x) { return typeof x === 'string'; }).slice(0, 3) : []; })(load('carnet.toolRecent', [])),
@@ -1183,7 +1183,8 @@
   })();/* @include app-src/ideas.js#6 */
 
   /* ============ Onglet Réglages (Apparence, Police, Fond d'écran, Sécurité, Multi-IA, Export) ============ */
-  var THEMES = [['bliss', 'Rose Pixel'], ['baroque', 'Baroque'], ['aero', 'Frutiger Aero'], ['pearl', 'Ethereal'], ['ethereal', 'Ethereal nuit'], ['circus', 'Circus']];/* @include app-src/settings.js#12 *//* @include app-src/storage.js#24 *//* @include app-src/patterns.js#23 *//* @include app-src/theme.js#9 *//* @include app-src/ui.js#5 *//* @include app-src/patterns.js#24 *//* @include app-src/settings.js#13 *//* @include app-src/patterns.js#25 *//* @include app-src/settings.js#14 *//* @include app-src/patterns.js#26 *//* @include app-src/tools.js#13 *//* @include app-src/settings.js#15 *//* @include app-src/pdf-reader.js#20 *//* @include app-src/docs.js#5 *//* @include app-src/pdf-reader.js#21 *//* @include app-src/patterns.js#27 */
+  var THEMES = [['bliss', 'Rose Pixel'], ['baroque', 'Baroque'], ['aero', 'Frutiger Aero'], ['pearl', 'Ethereal'], ['ethereal', 'Ethereal nuit'], ['circus', 'Circus'], ['backrooms', 'Backrooms'], ['gothic', 'Gothic']];
+/* @include app-src/settings.js#12 *//* @include app-src/storage.js#24 *//* @include app-src/patterns.js#23 *//* @include app-src/theme.js#9 *//* @include app-src/ui.js#5 *//* @include app-src/patterns.js#24 *//* @include app-src/settings.js#13 *//* @include app-src/patterns.js#25 *//* @include app-src/settings.js#14 *//* @include app-src/patterns.js#26 *//* @include app-src/tools.js#13 *//* @include app-src/settings.js#15 *//* @include app-src/pdf-reader.js#20 *//* @include app-src/docs.js#5 *//* @include app-src/pdf-reader.js#21 *//* @include app-src/patterns.js#27 */
 
   var lastView = '';
   var lastTabs = '';
@@ -1197,7 +1198,7 @@
     var h = '';
     if (S.tab === 'home') h = viewHome();
     else if (S.tab === 'write') h = viewWrite();
-    else if (S.tab === 'lib') h = viewLib();
+    else if (S.tab === 'lib') h = KX.historyView === 'patterns' ? viewArchiveHistory('patterns') : viewLib();
     else if (S.tab === 'add') h = viewAdd();
     else if (S.tab === 'det') h = viewDet();
     else if (S.tab === 'pj') h = viewPj();
@@ -1207,7 +1208,7 @@
     else if (S.tab === 'wish') h = viewWish();
     else if (S.tab === 'calc') h = viewTools();
     else if (S.tab === 'doc') h = viewDocs();
-    else if (S.tab === 'idea') h = viewIdeas();
+    else if (S.tab === 'idea') h = KX.historyView === 'pins' ? viewArchiveHistory('pins') : viewIdeas();
     else h = viewSettings();
 
     document.body.dataset.view=S.tab;
@@ -1675,7 +1676,7 @@
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
-      S.tab = v; S.delAsk = false; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = false; render(); window.scrollTo(0, 0);
+      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = !!load('carnet.archiveBureau.patterns.active', false); if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
@@ -2224,8 +2225,8 @@
       var np = S.patterns.find(function(x) { return x.id === (V.pid || V.id); }), nd = b.dataset.doc || '', npj = V.pjId;
       if (np && nd !== (V.docId || '')) { closeViewer(); openViewer(np, npj, nd); }
     }
-    else if (a === 'vdownload') { downloadCurrentPdf(); }
     else if (a === 'vclose') closeViewer();
+    else if (a === 'vdownload') { downloadCurrentPdf(); }
     else if (a === 'vzoomin') setZoom(V.zoom * 1.25);
     else if (a === 'vzoomout') setZoom(V.zoom / 1.25);
     else if (a === 'vmark') vToolSet('mark');

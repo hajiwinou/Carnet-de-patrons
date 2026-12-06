@@ -234,6 +234,7 @@ export const ACTION_MAP = Object.freeze({
   undoPj: 'projects',
   undoStage: 'projects',
   vclose: 'pdf-reader',
+  vdownload: 'pdf-reader',
   vdoc: 'patterns',
   vdocClose: 'patterns',
   vdocs: 'patterns',

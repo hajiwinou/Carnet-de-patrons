@@ -175,14 +175,5 @@
 - Workflow Node.js 24, cache Service Worker v128.
 - Tests dédiés et simulation locale des trois adaptateurs.
 
-
-## PATCH-105 — Lecteur PDF, compteur compact et miniatures non recadrées (cache v129)
-- **Téléchargement PDF** : bouton « Télécharger » dans l’en-tête du lecteur, disponible aussi bien pour le PDF principal que pour les documents joints ouverts depuis la Bibliothèque ou un WIP. Le nom du fichier reprend le titre du document ; les URL temporaires sont libérées après le lancement du téléchargement.
-- **Compteur de rangs du lecteur** : largeur plafonnée à 164 px, boutons réduits à 40–52 px, chiffres et libellés allégés ; les options restent accessibles. Le compteur ne doit plus masquer une grande partie de la page sur téléphone.
-- **Images des patrons et WIP** : les couvertures et miniatures de cartes utilisent désormais des dimensions de boîte explicites et `object-fit: contain`, pour préserver la page entière sans étirement ni recadrage.
-- **Données** : aucun changement aux données métier, aux clés de stockage ou au schéma IndexedDB.
-- **Vérifications** : construction `node tools/build-app.mjs`, `node --check app.js`, `node --check app-src/pdf-reader.js`, `node --check app-src/core.js`, `node tests/veille.test.mjs` réussis. `tests/patch103.test.mjs` reste en échec sur ses trois premières assertions (navigation patch 103) dans l’arbre fourni ; l’assertion de sprites de thèmes passe. Aucun test sur un vrai iPhone effectué.
-
-## PATCH-106 — Accueil : sections qui dépassaient de l'écran (cache v130)
-- Bug du patch 105 (et avant) : sur téléphone, la grille de l'accueil (`.dos-home`) prenait la largeur de ses carrousels (≈ 488 px pour un écran de 390 px) ; la carte « Reprendre » et son bouton « Ouvrir » sortaient de l'écran, masqués par `overflow-x: hidden`. Corrigé : colonne `minmax(0, 1fr)` + `min-width: 0` sur les enfants. CSS seulement.
-- Aucun autre fichier modifié. Non essayé sur un vrai téléphone.
+## PATCH 106 — Restauration des patchs 99–104 (écrasés par le 105) + PDF
+Voir PATCH-106-RESTAURATION.md. Cache Service Worker v130.

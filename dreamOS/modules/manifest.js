@@ -17,7 +17,7 @@ export const MODULE_MANIFEST = [
     resources: { storage: ['carnet.vrcPos', 'carnet.vrcMin', 'carnet.vmark.*', 'carnet.vsm.*', 'carnet.vpos.*', 'carnet.vhl.*'], media: [], logic: ['pdf-reader-engine'] },
     uses: ['mediaManager', 'storageManager'],
     notes: 'Invariant : le lecteur n’est jamais propriétaire du compteur (il le pilote via Projects).' },
-  { name: 'library', title: 'Library', resources: { storage: ['carnet.ideas', 'carnet.boards', 'carnet.wish'], media: ['ideam_*'], logic: ['pin-filter', 'search'] },
+  { name: 'library', title: 'Library', resources: { storage: ['carnet.ideas', 'carnet.boards', 'carnet.wish', 'carnet.archiveBureau.*'], media: ['ideam_*'], logic: ['pin-filter', 'search'] },
     uses: ['storageManager', 'mediaManager'], notes: 'Les inspirations d’un projet (pji_*) restent liées à Projects.' },
   { name: 'documentation', title: 'Documentation', resources: { storage: ['carnet.docs'], media: ['docm_*'], logic: ['doc-filter', 'documentation-engine'] },
     uses: ['storageManager', 'mediaManager'], notes: 'Absente de certaines listes sources : ne pas supprimer par omission.' },
