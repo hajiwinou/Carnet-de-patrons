@@ -1139,3 +1139,26 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .pjph { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .pjph button { width: 88px; height: 88px; padding: 0; overflow: hidden; border: var(--border); border-radius: var(--radius-sm); background: var(--paper); }
 .pjph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+
+/* Jalon 9 — cartes de thèmes illustrées, micro-interactions douces */
+.dos-pagehead::before,.dos-pagehead::after{content:none!important;display:none!important}
+.dos-theme-panel .dos-themegrid{gap:clamp(10px,2.4vw,16px)}
+.dos-themecard{position:relative;overflow:hidden;isolation:isolate;min-height:112px;justify-content:space-between;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.dos-themecard::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.22;background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.9),transparent 34%)}
+.dos-themecard__top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;position:relative;z-index:1}
+.dos-themecard__motif{width:38px;height:38px;flex:0 0 38px;opacity:.82;transition:transform .35s ease,opacity .25s ease}
+.dos-themecard__dots{position:relative;z-index:1}
+.dos-themecard:active{transform:scale(.975)}
+@media(hover:hover){.dos-themecard:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(35,25,30,.13)}.dos-themecard:hover .dos-themecard__motif{transform:rotate(-7deg) scale(1.08)}}
+.dos-themecard[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:3px}
+.dos-themecard[aria-pressed="true"] .dos-themecard__motif{transform:scale(1.08)}
+.dos-themecard--bliss .dos-themecard__motif{color:#a91f68}
+.dos-themecard--baroque .dos-themecard__motif{color:#e8c66c}
+.dos-themecard--aero .dos-themecard__motif{color:#087ca5}
+.dos-themecard--pearl .dos-themecard__motif{color:#8174a8}
+.dos-themecard--ethereal .dos-themecard__motif{color:#9a83b9}
+.dos-themecard--circus .dos-themecard__motif{color:#f4d36a}
+@media(prefers-reduced-motion:no-preference){.dos-themecard{animation:theme-card-in .42s both}.dos-themecard:nth-child(2){animation-delay:.035s}.dos-themecard:nth-child(3){animation-delay:.07s}.dos-themecard:nth-child(4){animation-delay:.105s}.dos-themecard:nth-child(5){animation-delay:.14s}.dos-themecard:nth-child(6){animation-delay:.175s}@keyframes theme-card-in{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:reduce){.dos-themecard,.dos-themecard *{animation:none!important;transition:none!important}}
+@media(max-width:420px){.dos-themecard{min-height:102px;padding:12px;font-size:clamp(15px,4vw,18px)}.dos-themecard__motif{width:32px;height:32px;flex-basis:32px}}
