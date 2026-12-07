@@ -538,7 +538,8 @@
     });
     if (e.zip) a.push('<li><i class="dos-dot"></i><span><b>Zip</b> prévu</span></li>');
     if (e.btn) a.push('<li><i class="dos-dot"></i><span><b>Boutons</b> prévus</span></li>');
-    if (pr.needles) a.push('<li><i class="dos-dot"></i><span><b>Aiguilles</b> ' + esc(pr.needles) + '</span></li>');
+    var nl = needleListOf(pr).filter(function(e) { return e.size; });
+    if (nl.length) a.push('<li><i class="dos-dot"></i><span><b>Aiguilles</b> ' + esc(nl.map(needleLabel).join(', ')) + '</span></li>');
     var nm = (pr.stitchMarkers || []).length; if (nm) a.push('<li><i class="dos-dot"></i><span><b>Marqueurs</b> ' + nm + '</span></li>');
     return a.length ? a.join('') : '<li><span class="dos-muted">Rien de prévu pour l\'instant.</span></li>';
   }
@@ -599,8 +600,17 @@
     return '<div class="dos-pjsz"><span class="dos-label">Taille tricotée</span><div class="dos-szs">' + l.map(function(z) {
       return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
   }
+  /* Aiguilles multiples (patch 113) : pr.needleList = [{size, type}] ; pr.needles garde la 1re taille (compatibilité). */
+  var NEEDLE_TYPES = ['Circulaires', 'Droites', 'Double-pointes', 'Interchangeables', 'Câble'];
+  function needleListOf(pr) { if (Array.isArray(pr.needleList)) return pr.needleList; return pr.needles ? [{ size: pr.needles, type: '' }] : []; }
+  function needleLabel(e) { return e.size + (e.type ? ' · ' + e.type.toLowerCase() : ''); }
+  function needleSet(pr, list) { pr.needleList = list; var f = list.filter(function(e) { return e.size; })[0]; pr.needles = f ? f.size : ''; saveSoonPj(); }
   function pjNeedleSel(pr) {
-    return '<label class="dos-pjneedle"><span class="dos-label">Aiguilles</span><select class="dos-select" data-pj="needles">' + needleOpts(pr.needles || '') + '</select></label>';
+    var l = needleListOf(pr);
+    if (!S.pjHeadEdit) return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + (l.filter(function(e) { return e.size; }).map(function(e) { return '<b class="dos-needleline">' + esc(needleLabel(e)) + '</b>'; }).join('') || '<span class="dos-muted">Non renseignées</span>') + '</div>';
+    return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + l.map(function(e, i) {
+      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Type"><option value="">Type</option>' + NEEDLE_TYPES.map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
+      '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNeedleAdd">+ Ajouter des aiguilles</button></div>';
   }
   function pjTabsHtml(pr, st) {
     var t = S.pjTab === 'notes' ? 'notes' : 'suivi';
@@ -654,9 +664,9 @@
     var h = ('<header class="dos-pagehead dos-row dos-pjbar" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '"><button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="pj" aria-label="Retour aux projets">' + blissIco('back') + '</button><input class="dos-input" id="pjName" data-pj="name" value="' + esc(pr.name) + '" aria-label="Nom du projet"><span class="dos-pill" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '">' + esc(STAGE_ONE[st] || st) + '</span></header>');
     var cv = pjCoverId(pr);
     var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
-    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + dz(pjNeedleSel(pr)) + '</div><div class="dos-pjhead__info">' + patPickHtml(pr, pats) +
+    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
-        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +

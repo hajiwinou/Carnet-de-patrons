@@ -124,7 +124,7 @@
     return '<div class="pin' + (picked ? ' picked' : '') + '"><button type="button" class="pin-pick' + (picked ? ' on' : '') + '" data-act="pinPick" data-id="' + esc(item.id) + '" aria-pressed="' + picked + '" aria-label="Sélectionner l\'idée ' + esc(item.title || '') + '"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="' + (picked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 29s-9-8-9-15a9 9 0 0 1 18 0c0 7-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" fill="var(--surface)"/></svg></button>' +
       (mediaTag || '<div class="dos-pin__ph" style="background:var(' + hue[hi] + ')"></div>') + '<div class="pin-body">' +
       (item.title ? '<h3>' + esc(item.title) + '</h3>' : '') + '<span class="chip mute">#' + esc(String(tg2).toLowerCase()) + '</span>' +
-      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') + more + '</div></div>';
+      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') + '<button type="button" class="btn small dos-pin__classer" data-act="kxPinPop" data-id="' + esc(item.id) + '">' + (names.length ? '▦ ' + esc(names.join(', ')) : '+ Classer dans un tableau') + '</button>' + more + '</div></div>';
   }
   function pinsShown() {
     var lh = libHost(); if (lh) return lh.pins.shown(S.ideas, S.boards, S.ideaBoard, S.ideaTag);
@@ -225,7 +225,7 @@
       var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><label class="btn small" for="ideaMultiIn">+ Plusieurs photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
       var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
-      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + board + (S.pinSel ? pinSelBar() : '') + filtB + formB + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
+      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
     }
     
   }

@@ -2610,7 +2610,8 @@
     });
     if (e.zip) a.push('<li><i class="dos-dot"></i><span><b>Zip</b> prévu</span></li>');
     if (e.btn) a.push('<li><i class="dos-dot"></i><span><b>Boutons</b> prévus</span></li>');
-    if (pr.needles) a.push('<li><i class="dos-dot"></i><span><b>Aiguilles</b> ' + esc(pr.needles) + '</span></li>');
+    var nl = needleListOf(pr).filter(function(e) { return e.size; });
+    if (nl.length) a.push('<li><i class="dos-dot"></i><span><b>Aiguilles</b> ' + esc(nl.map(needleLabel).join(', ')) + '</span></li>');
     var nm = (pr.stitchMarkers || []).length; if (nm) a.push('<li><i class="dos-dot"></i><span><b>Marqueurs</b> ' + nm + '</span></li>');
     return a.length ? a.join('') : '<li><span class="dos-muted">Rien de prévu pour l\'instant.</span></li>';
   }
@@ -2671,8 +2672,17 @@
     return '<div class="dos-pjsz"><span class="dos-label">Taille tricotée</span><div class="dos-szs">' + l.map(function(z) {
       return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
   }
+  /* Aiguilles multiples (patch 113) : pr.needleList = [{size, type}] ; pr.needles garde la 1re taille (compatibilité). */
+  var NEEDLE_TYPES = ['Circulaires', 'Droites', 'Double-pointes', 'Interchangeables', 'Câble'];
+  function needleListOf(pr) { if (Array.isArray(pr.needleList)) return pr.needleList; return pr.needles ? [{ size: pr.needles, type: '' }] : []; }
+  function needleLabel(e) { return e.size + (e.type ? ' · ' + e.type.toLowerCase() : ''); }
+  function needleSet(pr, list) { pr.needleList = list; var f = list.filter(function(e) { return e.size; })[0]; pr.needles = f ? f.size : ''; saveSoonPj(); }
   function pjNeedleSel(pr) {
-    return '<label class="dos-pjneedle"><span class="dos-label">Aiguilles</span><select class="dos-select" data-pj="needles">' + needleOpts(pr.needles || '') + '</select></label>';
+    var l = needleListOf(pr);
+    if (!S.pjHeadEdit) return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + (l.filter(function(e) { return e.size; }).map(function(e) { return '<b class="dos-needleline">' + esc(needleLabel(e)) + '</b>'; }).join('') || '<span class="dos-muted">Non renseignées</span>') + '</div>';
+    return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + l.map(function(e, i) {
+      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Type"><option value="">Type</option>' + NEEDLE_TYPES.map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
+      '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNeedleAdd">+ Ajouter des aiguilles</button></div>';
   }
   function pjTabsHtml(pr, st) {
     var t = S.pjTab === 'notes' ? 'notes' : 'suivi';
@@ -2726,9 +2736,9 @@
     var h = ('<header class="dos-pagehead dos-row dos-pjbar" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '"><button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="pj" aria-label="Retour aux projets">' + blissIco('back') + '</button><input class="dos-input" id="pjName" data-pj="name" value="' + esc(pr.name) + '" aria-label="Nom du projet"><span class="dos-pill" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '">' + esc(STAGE_ONE[st] || st) + '</span></header>');
     var cv = pjCoverId(pr);
     var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
-    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + dz(pjNeedleSel(pr)) + '</div><div class="dos-pjhead__info">' + patPickHtml(pr, pats) +
+    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
-        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
@@ -4832,6 +4842,7 @@
   }
 
   var TOOLS = [
+    ['eb', 'À partir d\'une ébauche', 'Composez votre pull (taille, coupe, col, manches) et obtenez le patron.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Convertisseur d\'échantillon', 'Adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
@@ -5028,6 +5039,8 @@
     } else if (t === 'r3') {
       var rr = S.r3, b3 = boxes(['r3A', 'r3B']);
       if (b3.length) body = 'Gauge : ' + (rr.sts ? rr.sts + ' m.' : '') + (rr.sts && rr.rows ? ' et ' : '') + (rr.rows ? rr.rows + ' rgs' : '') + ' pour ' + (rr.per || 10) + ' cm\n' + b3.join('\n');
+    } else if (t === 'eb') {
+      body = window.Ebauche.text();
     } else if (t === 'rag') {
       var rs = S.rg && S.rg.res;
       if (rs) body = (rs.garment ? rs.garment + ' · ' : '') + 'Échantillon : ' + rs.sts + ' m. et ' + rs.rws + ' rgs pour 10 cm\nMontage : ' + rs.cast + ' mailles pour ' + rs.width + ' cm\nHauteur du corps : ' + rs.rows + ' rangs pour ' + rs.height + ' cm';
@@ -5218,7 +5231,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   function toolSteppers(h) {
@@ -5244,7 +5257,7 @@
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+      toolSteppers(S.toolSub === 'eb' ? (window.Ebauche.dz = dz, window.Ebauche.view()) : S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
@@ -5396,7 +5409,7 @@
     return '<div class="pin' + (picked ? ' picked' : '') + '"><button type="button" class="pin-pick' + (picked ? ' on' : '') + '" data-act="pinPick" data-id="' + esc(item.id) + '" aria-pressed="' + picked + '" aria-label="Sélectionner l\'idée ' + esc(item.title || '') + '"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="' + (picked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 29s-9-8-9-15a9 9 0 0 1 18 0c0 7-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" fill="var(--surface)"/></svg></button>' +
       (mediaTag || '<div class="dos-pin__ph" style="background:var(' + hue[hi] + ')"></div>') + '<div class="pin-body">' +
       (item.title ? '<h3>' + esc(item.title) + '</h3>' : '') + '<span class="chip mute">#' + esc(String(tg2).toLowerCase()) + '</span>' +
-      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') + more + '</div></div>';
+      (item.note ? '<p class="sub" style="color:var(--ink)">' + esc(item.note) + '</p>' : '') + '<button type="button" class="btn small dos-pin__classer" data-act="kxPinPop" data-id="' + esc(item.id) + '">' + (names.length ? '▦ ' + esc(names.join(', ')) : '+ Classer dans un tableau') + '</button>' + more + '</div></div>';
   }
   function pinsShown() {
     var lh = libHost(); if (lh) return lh.pins.shown(S.ideas, S.boards, S.ideaBoard, S.ideaTag);
@@ -5623,7 +5636,7 @@
       var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><label class="btn small" for="ideaMultiIn">+ Plusieurs photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
       var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
-      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + board + (S.pinSel ? pinSelBar() : '') + filtB + formB + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
+      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
     }
     
   }
@@ -6964,6 +6977,7 @@
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
     pjPopSync();
+    pinPopSync();
     if (sy) window.scrollTo(0, sy);
     if (keepId) {
       var e = document.getElementById(keepId);
@@ -7097,6 +7111,12 @@
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); render(); } }
     else if (a === 'kxSprStop') sprEnd(true);
+    else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
+    else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
+    else if (a === 'kxPinBoard') pinBoardTog(b.dataset.id, b.dataset.b);
+    else if (a === 'kxHeadEdit') { S.pjHeadEdit = !S.pjHeadEdit; render(); }
+    else if (a === 'kxNeedleAdd') { var na = curPj(); if (na) { var nl2 = needleListOf(na).slice(); nl2.push({ size: '', type: '' }); needleSet(na, nl2); render(); } }
+    else if (a === 'kxNeedleDel') { var nd = curPj(); if (nd) { var nl3 = needleListOf(nd).slice(); nl3.splice(parseInt(v, 10), 1); needleSet(nd, nl3); render(); } }
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
@@ -7120,6 +7140,7 @@
     var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
     h += '<div class="dos-tool"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
       (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
+    return h;
   }
   function sprSave(pr, n, ms) {
     if (!(n > 0) || ms < 1000) return;
@@ -7146,6 +7167,34 @@
     var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
     if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
   }, 1000);
+
+  /* Patch 114 : fenêtre « Classer l'épingle » (choisir directement le ou les tableaux) */
+  function pinPopSync() {
+    var el = $('#dlg'); if (!el) return;
+    var it = S.pinPop && S.tab === 'idea' ? S.ideas.find(function(x) { return x.id === S.pinPop; }) : null;
+    if (!it) { S.pinPop = ''; if (el.dataset.pin) { delete el.dataset.pin; el.hidden = true; el.innerHTML = ''; } return; }
+    if (DLG) return;
+    var ids = pinBoardIds(it);
+    el.dataset.pin = '1';
+    el.innerHTML = dz('<div class="box dos-pinpop" role="dialog" aria-modal="true" aria-label="Classer l\'épingle"><h2>Classer dans…</h2>' + (it.title ? '<p class="sub">' + esc(it.title) + '</p>' : '') +
+      '<div class="dos-pinpop__list">' + S.boards.map(function(b) { var on = ids.indexOf(b.id) >= 0; return '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="' + esc(b.id) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(b.name) + '</button>'; }).join('') +
+      '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="none" aria-pressed="' + !ids.length + '">' + (!ids.length ? '✓ ' : '') + 'Sans tableau</button>' +
+      '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="__new__">+ Nouveau tableau…</button></div>' +
+      '<button type="button" class="btn primary" data-act="kxPinPopClose">Terminé</button></div>');
+    el.hidden = false;
+  }
+  async function pinBoardTog(id, bv) {
+    var it = S.ideas.find(function(x) { return x.id === id; }); if (!it) return;
+    var l = pinBoardIds(it).slice();
+    if (bv === 'none') l = [];
+    else if (bv === '__new__') {
+      var nm = await askName('Nouveau tableau', '', 'Créer', boardNameCheck());
+      if (!nm) { render(); return; }
+      var nb = { id: uid(), name: nm }; boardsAppend(nb); l.push(nb.id);
+    } else { var i = l.indexOf(bv); if (i < 0) l.push(bv); else l.splice(i, 1); }
+    ideasPatch([it], { boards: l }); render();
+  }
+
 
   document.addEventListener('click', function(e) {
     var root = document.getElementById('patPick');
@@ -7372,6 +7421,7 @@
     if (t.id === 'attachIn' && t.files && t.files.length) {
       var af = t.files[0], ap = cur(); t.value = ''; if (ap) attachPdf(ap, af); return;
     }
+    if (t.dataset.needle) { var nq = curPj(), ns = t.dataset.needle.split(':'); if (nq) { var nl = needleListOf(nq).map(function(e) { return { size: e.size, type: e.type }; }); if (nl[+ns[0]]) { nl[+ns[0]][ns[1]] = t.value; needleSet(nq, nl); render(); } } return; }
     if (t.dataset.pj && t.tagName === 'SELECT') {
       var pj1 = curPj();
       if (pj1) { pjSetField(pj1, t.dataset.pj, t.value); if (t.dataset.pj === 'patternId' && t.value && isAutoPjName(pj1.name)) { var lp = S.patterns.find(function(x) { return x.id === t.value; }); if (lp) pjSetField(pj1, 'name', lp.title); } saveProjects(); render(); }
@@ -7729,7 +7779,7 @@
     else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
     else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
     else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
-    else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
+    else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needleList) nr.needleList = JSON.parse(JSON.stringify(pd0.needleList)); if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
     else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
     else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
     else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApply(pq, 1); saveSoonPj(); render(); } }

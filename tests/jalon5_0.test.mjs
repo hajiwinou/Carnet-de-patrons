@@ -37,7 +37,7 @@ assert.equal((files.fonts.match(/@font-face/g) || []).length, 3); assert.ok(/fon
 // 5. page de test : chaque composant, états, accessibilité, aucun style en ligne sauf largeur dynamique
 const page = read('theme-test.html'); const comps = [...new Set([...files.components.matchAll(/\.(dos-[a-z0-9_-]+)/g)].map((m) => m[1]))];
 const usedClasses = new Set([...page.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)));
-const LATER = /^dos-(pj-sprint|sprhist|theme|topbar__homeicon|ideas-|pinpapers|gbar|sort--play|desk|seg--mini|sort__|pincard__txt|chips|chipbtn|setsel|setbar|setthumb|matedit|matstep)/; /* composants ajoutés après le jalon 5.0 (patchs 99–108) : pas dans la page d'aperçu */
+const LATER = /^dos-(pj-sprint|sprhist|theme|topbar__homeicon|ideas-|pinpapers|gbar|sort--play|desk|seg--mini|sort__|pincard__txt|chips|chipbtn|setsel|setbar|setthumb|matedit|matstep|pjhead__bar|pjhead__needles|pjneedle|needle|pinpop|pin__classer)/; /* composants ajoutés après le jalon 5.0 (patchs 99–108) : pas dans la page d'aperçu */
 assert.deepEqual(comps.filter((c) => !usedClasses.has(c) && !LATER.test(c)), [], 'composants non montrés'); assert.deepEqual([...usedClasses].filter((c) => c.startsWith('dos-') && !comps.includes(c)), [], 'classes dos- inconnues');
 assert.deepEqual((page.match(/style="[^"]*"/g) || []).filter((s) => !/^style="(width:\d+%|background:#[0-9a-f]{6})"$/.test(s)), [], 'styles en ligne');
 for (const m of page.matchAll(/<button[^>]*class="[^"]*dos-btn--icon[^"]*"[^>]*>/g)) assert.ok(/aria-label="[^"]+"/.test(m[0]), 'bouton icône sans nom');

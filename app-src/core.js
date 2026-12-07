@@ -1229,6 +1229,7 @@
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
     pjPopSync();
+    pinPopSync();
     if (sy) window.scrollTo(0, sy);
     if (keepId) {
       var e = document.getElementById(keepId);
@@ -1464,6 +1465,7 @@
     if (t.id === 'attachIn' && t.files && t.files.length) {
       var af = t.files[0], ap = cur(); t.value = ''; if (ap) attachPdf(ap, af); return;
     }
+    if (t.dataset.needle) { var nq = curPj(), ns = t.dataset.needle.split(':'); if (nq) { var nl = needleListOf(nq).map(function(e) { return { size: e.size, type: e.type }; }); if (nl[+ns[0]]) { nl[+ns[0]][ns[1]] = t.value; needleSet(nq, nl); render(); } } return; }
     if (t.dataset.pj && t.tagName === 'SELECT') {
       var pj1 = curPj();
       if (pj1) { pjSetField(pj1, t.dataset.pj, t.value); if (t.dataset.pj === 'patternId' && t.value && isAutoPjName(pj1.name)) { var lp = S.patterns.find(function(x) { return x.id === t.value; }); if (lp) pjSetField(pj1, 'name', lp.title); } saveProjects(); render(); }
@@ -1821,7 +1823,7 @@
     else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
     else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
     else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
-    else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
+    else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needleList) nr.needleList = JSON.parse(JSON.stringify(pd0.needleList)); if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
     else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
     else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
     else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApply(pq, 1); saveSoonPj(); render(); } }

@@ -2,6 +2,7 @@
 export const ACTION_RULES = [
   [/^kx(Sort|GoSort|Filt|FixFake|ArchiveHistoryBack)/, 'patterns'],
   [/^kxPin/, 'library'],
+  [/^kx(HeadEdit|Needle)/, 'projects'],
   [/^kxWr/, 'patterns'],
   [/^kxWish/, 'patterns'],
   [/^kx(Set|PjPop|Spr)/, 'projects'],

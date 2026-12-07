@@ -236,6 +236,12 @@
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); render(); } }
     else if (a === 'kxSprStop') sprEnd(true);
+    else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
+    else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
+    else if (a === 'kxPinBoard') pinBoardTog(b.dataset.id, b.dataset.b);
+    else if (a === 'kxHeadEdit') { S.pjHeadEdit = !S.pjHeadEdit; render(); }
+    else if (a === 'kxNeedleAdd') { var na = curPj(); if (na) { var nl2 = needleListOf(na).slice(); nl2.push({ size: '', type: '' }); needleSet(na, nl2); render(); } }
+    else if (a === 'kxNeedleDel') { var nd = curPj(); if (nd) { var nl3 = needleListOf(nd).slice(); nl3.splice(parseInt(v, 10), 1); needleSet(nd, nl3); render(); } }
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
@@ -259,6 +265,7 @@
     var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
     h += '<div class="dos-tool"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
       (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
+    return h;
   }
   function sprSave(pr, n, ms) {
     if (!(n > 0) || ms < 1000) return;
@@ -285,3 +292,31 @@
     var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
     if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
   }, 1000);
+
+  /* Patch 114 : fenêtre « Classer l'épingle » (choisir directement le ou les tableaux) */
+  function pinPopSync() {
+    var el = $('#dlg'); if (!el) return;
+    var it = S.pinPop && S.tab === 'idea' ? S.ideas.find(function(x) { return x.id === S.pinPop; }) : null;
+    if (!it) { S.pinPop = ''; if (el.dataset.pin) { delete el.dataset.pin; el.hidden = true; el.innerHTML = ''; } return; }
+    if (DLG) return;
+    var ids = pinBoardIds(it);
+    el.dataset.pin = '1';
+    el.innerHTML = dz('<div class="box dos-pinpop" role="dialog" aria-modal="true" aria-label="Classer l\'épingle"><h2>Classer dans…</h2>' + (it.title ? '<p class="sub">' + esc(it.title) + '</p>' : '') +
+      '<div class="dos-pinpop__list">' + S.boards.map(function(b) { var on = ids.indexOf(b.id) >= 0; return '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="' + esc(b.id) + '" aria-pressed="' + on + '">' + (on ? '✓ ' : '') + esc(b.name) + '</button>'; }).join('') +
+      '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="none" aria-pressed="' + !ids.length + '">' + (!ids.length ? '✓ ' : '') + 'Sans tableau</button>' +
+      '<button type="button" class="dos-btn dos-pinpop__b" data-act="kxPinBoard" data-id="' + esc(it.id) + '" data-b="__new__">+ Nouveau tableau…</button></div>' +
+      '<button type="button" class="btn primary" data-act="kxPinPopClose">Terminé</button></div>');
+    el.hidden = false;
+  }
+  async function pinBoardTog(id, bv) {
+    var it = S.ideas.find(function(x) { return x.id === id; }); if (!it) return;
+    var l = pinBoardIds(it).slice();
+    if (bv === 'none') l = [];
+    else if (bv === '__new__') {
+      var nm = await askName('Nouveau tableau', '', 'Créer', boardNameCheck());
+      if (!nm) { render(); return; }
+      var nb = { id: uid(), name: nm }; boardsAppend(nb); l.push(nb.id);
+    } else { var i = l.indexOf(bv); if (i < 0) l.push(bv); else l.splice(i, 1); }
+    ideasPatch([it], { boards: l }); render();
+  }
+
