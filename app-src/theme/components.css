@@ -1,0 +1,1380 @@
+/* =============================================================
+   dreamOS — components.css
+   Dépend de tokens.css. Préfixe : dos-
+   Règles : aucune couleur en dur, aucune règle d'exception de priorité.
+   Correspondance avec les maquettes (canevas) :
+   .b → dos-btn · .p → dos-btn--primary · .pn/.ph/.pb → dos-panel
+   .win/.wh → dos-window · .tg → dos-seg · .tab → dos-tabs
+   .chip → dos-chip · .pill → dos-pill · .res → dos-result
+   .note → dos-note · .card → dos-idea · .bar → dos-meter
+   ============================================================= */
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink);
+  font: var(--fs-md)/var(--lh) var(--font-body); }
+h1, h2, h3, .dos-title { font-family: var(--font-title); font-weight: 500; margin: 0; }
+h1 { font-size: var(--fs-2xl); }
+label { display: block; font-weight: 600; font-size: 14px; margin-bottom: var(--sp-1); }
+.dos-muted { color: var(--tx-muted); }
+.dos-row { display: flex; align-items: center; gap: var(--sp-3); }
+.dos-grid { display: grid; gap: var(--sp-4); }
+.dos-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.dos-icon { width: 24px; height: 24px; flex: none; }
+
+/* ---------- Focus (double anneau, visible sur tous les fonds) ---------- */
+:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--surface-alt);
+}
+
+/* ---------- Boutons ---------- */
+.dos-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: var(--tap); padding: 0 var(--sp-4);
+  border: var(--border); border-radius: var(--radius);
+  background: var(--surface-alt); color: var(--ink);
+  font: 600 var(--fs-md) var(--font-body); cursor: pointer;
+  transition: box-shadow var(--dur), transform var(--dur), background-color var(--dur);
+}
+.dos-btn:hover:not(:disabled) { background: var(--pink-soft); box-shadow: var(--shadow-hover); }
+.dos-btn:active:not(:disabled) { background: var(--pink); transform: translate(2px, 2px); box-shadow: none; }
+.dos-btn--primary { background: var(--accent); background-image: var(--gloss); color: var(--on-accent); }
+.dos-btn--primary:hover:not(:disabled) { background: var(--accent-hover); }
+.dos-btn--primary:active:not(:disabled) { background: var(--accent-press); }
+.dos-btn--danger { background: var(--danger); color: var(--on-accent); }
+.dos-btn--icon { width: var(--tap); padding: 0; }
+.dos-btn--block { width: 100%; min-height: var(--tap-comfort); }
+.dos-btn--selected { background: var(--pink); }
+.dos-btn:disabled, .dos-btn[aria-disabled="true"] {
+  background: var(--disabled-bg); color: var(--disabled-ink);
+  border-style: dashed; cursor: not-allowed; box-shadow: none; transform: none;
+}
+@media (hover: none) { .dos-btn:hover:not(:disabled) { box-shadow: none; } }
+
+/* ---------- Champs ---------- */
+.dos-input, .dos-textarea, .dos-select {
+  width: 100%; min-height: var(--tap); padding: 0 var(--sp-3);
+  border: var(--border); border-radius: var(--radius);
+  background: var(--surface-alt); color: var(--ink); font: inherit;
+}
+.dos-textarea { padding: var(--sp-3); min-height: 90px; resize: vertical; }
+.dos-input:hover:not(:disabled) { background: var(--surface); }
+.dos-input:disabled, .dos-textarea:disabled {
+  background: var(--disabled-bg); color: var(--disabled-ink); border-style: dashed;
+}
+.dos-input[aria-invalid="true"], .dos-textarea[aria-invalid="true"] {
+  border: 2px solid var(--danger);
+}
+.dos-field-error { color: var(--danger); font-size: var(--fs-sm); margin-top: var(--sp-1); }
+.dos-check { display: flex; align-items: center; gap: var(--sp-3); font-weight: 400; }
+.dos-check input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+/* ---------- Segment (statut En attente / WIP / Terminé) et onglets ---------- */
+.dos-seg { display: inline-flex; border: var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-alt); }
+.dos-seg > button {
+  min-height: var(--tap); padding: 0 var(--sp-4); border: 0; border-right: var(--border);
+  background: transparent; color: var(--ink); font: 600 var(--fs-md) var(--font-body); cursor: pointer;
+}
+.dos-seg > button:last-child { border-right: 0; }
+.dos-seg > button[aria-pressed="true"] { background: var(--pink); }
+.dos-seg > button[data-status="wip"][aria-pressed="true"]     { background: var(--status-wip-bg); }
+.dos-seg > button[data-status="done"][aria-pressed="true"]    { background: var(--status-done-bg); }
+.dos-seg > button[data-status="waiting"][aria-pressed="true"] { background: var(--status-waiting-bg); }
+.dos-tabs { display: flex; border: var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface-alt); width: max-content; }
+.dos-tabs > button { min-height: var(--tap); padding: 0 var(--sp-5); border: 0; border-right: var(--border);
+  background: transparent; font: 600 var(--fs-md) var(--font-body); color: var(--ink); cursor: pointer; }
+.dos-tabs > button:last-child { border-right: 0; }
+.dos-tabs > button[aria-selected="true"], .dos-tabs > button[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
+
+/* ---------- Barre du haut (PC) et barre du bas (mobile) ---------- */
+.dos-topbar { height: var(--topbar-h); display: flex; align-items: center; gap: var(--sp-3);
+  padding: 0 var(--sp-6); background: var(--surface); border-bottom: var(--border); }
+.dos-topbar .dos-logo { font-family: var(--font-title); font-size: 24px; margin-right: auto; }
+.dos-topbar__home { min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.dos-topbar [aria-current="page"] { background: var(--pink); }
+.dos-topbar__tabs { padding: var(--sp-4) var(--sp-6) 0; }
+.dos-topbar__tabs .dos-tabs > button { min-height: var(--tap); }
+.dos-topbar .dos-topbar__wide { display: none; }
+@media (min-width: 901px) { .dos-topbar .dos-topbar__wide { display: inline-flex; } }
+@media (min-width: 901px) { .dos-topbar .dos-topbar__narrow { display: none; } }
+@media (max-width: 900px) { .dos-topbar { padding: 0 var(--sp-4); } .dos-topbar__tabs { display: none; } .dos-topbar .dos-logo { font-size: 22px; } }
+.dos-bottomnav { position: fixed; left: 0; right: 0; bottom: 0; height: var(--bottomnav-h);
+  display: grid; grid-template-columns: repeat(6, 1fr); background: var(--surface);
+  border-top: var(--border); padding-bottom: env(safe-area-inset-bottom); }
+.dos-bottomnav > a, .dos-bottomnav > button { display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: var(--sp-1); min-height: var(--tap); border: 0; background: transparent;
+  color: var(--ink); font: 600 var(--fs-xs) var(--font-body); text-decoration: none; }
+.dos-bottomnav [aria-current="page"] { background: var(--pink); }
+.dos-syncbadge { display: inline-flex; align-items: center; min-height: 36px; padding: 0 var(--sp-3);
+  border: var(--border); border-radius: var(--radius-pill); background: var(--green); font-weight: 600; }
+.dos-syncbadge[data-state="syncing"]  { background: var(--blue); }
+.dos-syncbadge[data-state="offline"]  { background: var(--yellow); }
+.dos-syncbadge[data-state="conflict"] { background: var(--pink); }
+.dos-syncbadge[data-state="error"]    { background: var(--pink-soft); }
+.dos-syncbadge[data-state="local"]    { background: var(--lilac); }
+
+/* ---------- Fenêtres ---------- */
+.dos-window { background: var(--surface); border: var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-window); overflow: hidden; display: flex; flex-direction: column; }
+.dos-window__title { min-height: var(--window-title-h); display: flex; align-items: center; gap: var(--sp-2);
+  padding: 0 var(--sp-4); background: var(--blue); border-bottom: var(--border); font-family: var(--font-title); }
+.dos-window--wip .dos-window__title  { background: var(--status-wip-bg); }
+.dos-window--done .dos-window__title { background: var(--status-done-bg); }
+.dos-window__controls { margin-left: auto; display: flex; gap: 6px; }
+.dos-window__controls button { width: 32px; height: 32px; border: var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-alt); color: var(--ink); font-weight: 700; cursor: pointer; }
+.dos-window__body { padding: var(--sp-4) var(--sp-6); overflow: auto; flex: 1; }
+.dos-scrim { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; }
+
+/* ---------- Panneaux et cartes ---------- */
+.dos-panel { background: var(--surface-alt); border: var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card); overflow: hidden; }
+.dos-panel__head { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
+  background: var(--pink-soft); border-bottom: var(--border); font-family: var(--font-title); }
+.dos-panel__body { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+a.dos-panel, button.dos-panel { color: inherit; text-decoration: none; text-align: left; cursor: pointer; }
+@media (hover: hover) { a.dos-panel:hover, button.dos-panel:hover { transform: translate(-2px, -2px); box-shadow: 5px 5px 0 var(--shadow); } }
+a.dos-panel:active, button.dos-panel:active { transform: translate(2px, 2px); box-shadow: none; }
+.dos-panel--dashed { border-style: dashed; background: var(--pink-soft); box-shadow: none; }
+
+/* ---------- Pastilles, chips, tags ---------- */
+.dos-pill { display: inline-flex; align-items: center; padding: 3px 10px; border: var(--border);
+  border-radius: var(--radius-pill); background: var(--yellow); font-weight: 600; font-size: var(--fs-sm); }
+.dos-pill[data-status="waiting"] { background: var(--status-waiting-bg); }
+.dos-pill[data-status="wip"]     { background: var(--status-wip-bg); }
+.dos-pill[data-status="done"]    { background: var(--status-done-bg); }
+.dos-pill[data-status="error"]   { background: var(--status-error-bg); }
+.dos-chip { background: var(--pink-soft); border: var(--border); border-radius: var(--radius); padding: 8px 12px; }
+.dos-chip small { display: block; color: var(--tx-muted); font-size: var(--fs-xs); }
+.dos-chip b { font-size: 17px; }
+.dos-tag { display: inline-block; background: var(--pink-soft); border: var(--border); border-radius: var(--radius-pill);
+  padding: 2px 10px; font-size: var(--fs-sm); font-weight: 600; margin: 6px 6px 0 0; }
+
+/* ---------- Résultats d'outils, notes, jauges ---------- */
+.dos-result { background: var(--green); border: var(--border); border-radius: var(--radius-lg);
+  padding: 14px 18px; display: flex; align-items: baseline; gap: var(--sp-3); }
+.dos-result__value { font-family: var(--font-title); font-size: var(--fs-display); }
+.dos-note { border: var(--border-dashed); border-radius: var(--radius); padding: 10px 12px;
+  color: var(--tx-muted); background: var(--surface); }
+.dos-note--warn { background: var(--yellow); color: var(--ink); }
+/* Jauge d'un compteur (valeur / objectif). Jamais un pourcentage affiché. */
+.dos-meter { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; }
+.dos-meter > i { display: block; height: 100%; background: var(--accent); }
+.dos-counter { display: grid; grid-template-columns: 150px 1fr 90px var(--tap) 64px; gap: var(--sp-3);
+  align-items: center; padding: 8px 0; border-bottom: var(--border-w) solid var(--line); }
+
+/* ---------- Lecteur PDF : ligne de rang et compteur flottant ---------- */
+.dos-reader { background: var(--paper); position: relative; }
+.dos-reader__page { background: var(--surface-alt); border: var(--border); position: relative; }
+.dos-rangline { position: absolute; left: 0; right: 0; border-top: 3px solid var(--accent); }
+.dos-rangline__handle { position: absolute; left: 6px; top: -15px; width: 28px; height: 28px;
+  border-radius: 50%; background: var(--surface-alt); border: 4px solid var(--accent); touch-action: none; }
+.dos-rangline__label { position: absolute; right: 8px; top: -30px; background: var(--surface);
+  border: var(--border); border-radius: var(--radius-sm); padding: 2px 8px; font-family: var(--font-title); }
+.dos-rangcounter { display: flex; height: 72px; border: var(--border); border-radius: 12px;
+  overflow: hidden; box-shadow: var(--shadow-card); background: var(--surface); }
+.dos-rangcounter > button { border: 0; background: transparent; font-size: 28px; cursor: pointer; color: var(--ink); }
+.dos-rangcounter > button:first-child { width: 25%; }
+.dos-rangcounter > button:last-child  { width: 38%; background: var(--accent); color: var(--on-accent);
+  border-left: var(--border); font-family: var(--font-title); }
+.dos-rangcounter__value { flex: 1; text-align: center; padding-top: 8px; font-family: var(--font-title); font-size: 30px; }
+
+/* ---------- Volet mobile et tableau d'idées ---------- */
+.dos-sheet { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: var(--border);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0; padding: 10px var(--sp-4) calc(var(--sp-4) + env(safe-area-inset-bottom)); }
+.dos-sheet__handle { width: 48px; height: 5px; background: var(--shadow); border-radius: 3px; margin: 0 auto 8px; }
+.dos-masonry { columns: 4; column-gap: var(--sp-4); }
+.dos-idea { break-inside: avoid; margin-bottom: var(--sp-4); }
+@media (max-width: 900px) { .dos-masonry { columns: 3; } }
+@media (max-width: 600px) { .dos-masonry { columns: 2; column-gap: 10px; } }
+.dos-selectionbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--sp-6);
+  display: flex; align-items: center; gap: 10px; padding: var(--sp-3) var(--sp-4);
+  background: var(--ink); color: var(--surface); border-radius: 12px; }
+
+/* ---------- Mobile et tablette : cibles tactiles ---------- */
+@media (max-width: 1024px) {
+  .dos-btn, .dos-input, .dos-select, .dos-seg > button, .dos-tabs > button { min-height: var(--tap); }
+  .dos-window__controls button { width: var(--tap); height: var(--tap); }
+}
+
+/* ---------- Bibliothèque (jalon 5.3) ---------- */
+.dos-pagehead { margin-bottom: var(--sp-4); }
+.dos-h1 { font-family: var(--font-title); font-size: 28px; margin: 0; }
+.dos-h2 { font-family: var(--font-title); font-size: 18px; margin: var(--sp-5) 0 var(--sp-2); }
+.dos-wrap { flex-wrap: wrap; }
+.dos-center { justify-content: center; flex-wrap: wrap; }
+.dos-end { justify-content: flex-end; flex-wrap: wrap; margin: var(--sp-2) 0; }
+.dos-empty { padding: var(--sp-6); text-align: center; }
+.dos-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.dos-stats .dos-chip { text-align: center; }
+.dos-counters { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.dos-counters__item { min-height: var(--tap); padding: var(--sp-3); text-align: center; color: var(--ink); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-counters__item b { font-family: var(--font-title); font-size: 26px; }
+.dos-counters__item[data-status="waiting"] { background: var(--status-waiting-bg); }
+.dos-counters__item[data-status="wip"] { background: var(--status-wip-bg); }
+.dos-counters__item[data-status="done"] { background: var(--status-done-bg); }
+.dos-search { width: 100%; margin-bottom: var(--sp-3); }
+.dos-seg--wrap { flex-wrap: wrap; }
+.dos-seg + .dos-seg, .dos-seg--wrap { margin-bottom: var(--sp-3); }
+.dos-btn--chip { min-height: var(--tap); padding: 0 var(--sp-3); }
+.dos-btn[aria-pressed="true"] { background: var(--pink); }
+.dos-pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--sp-4); }
+.dos-pcard { display: flex; gap: var(--sp-3); padding: var(--sp-3); }
+.dos-pcard__cover { flex: none; width: 96px; height: 128px; min-height: 0; padding: 0; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; cursor: pointer; }
+.dos-pcard__cover img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
+.dos-pcard__info { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; flex: 1; }
+.dos-pcard__title { min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--ink); font: 700 var(--fs-md) var(--font-body); text-align: left; cursor: pointer; }
+.dos-pcard .dos-meter { flex: 1; }
+@media (max-width: 600px) { .dos-stats, .dos-counters { gap: var(--sp-2); } .dos-pgrid { grid-template-columns: 1fr; } }
+.dos-filters { display: flex; flex-wrap: wrap; gap: var(--sp-3); margin-bottom: var(--sp-3); }
+.dos-filters .dos-seg { margin-bottom: 0; }
+@media (min-width: 901px) { .bliss-preview .dos-bottomnav { display: none; } }
+.dos-filters .dos-seg { flex-wrap: wrap; max-width: 100%; }
+.dos-filters .dos-seg > button { flex: 1 1 auto; border-bottom: var(--border); }
+.dos-search { box-sizing: border-box; }
+.dos-counters__item span { font-size: var(--fs-sm); }
+.dos-search { min-width: 0; max-width: 100%; }
+
+/* ---------- Groupes de la bibliothèque (jalon 5.3b) ---------- */
+.dos-groups { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-group { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-group__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.dos-group__toggle { flex: 1 1 200px; min-height: var(--tap); display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.dos-group__name { font-family: var(--font-title); font-size: var(--fs-lg); margin: 0; }
+
+/* ---------- Projets (jalon 5.4) ---------- */
+.dos-between { justify-content: space-between; align-items: flex-start; flex-wrap: wrap; }
+.dos-spaced { margin-bottom: var(--sp-4); }
+.dos-pcard__info .dos-pill { align-self: flex-start; }
+.dos-pcard__info .dos-muted { font-size: var(--fs-sm); }
+
+/* ---------- Espace projet (jalon 5.4b) ---------- */
+.dos-h3 { font-family: var(--font-title); font-size: var(--fs-md); margin: 0; }
+.dos-pjhead { display: flex; gap: var(--sp-3); padding: var(--sp-3); align-items: flex-start; }
+.dos-pjhead__cover { flex: none; width: 104px; aspect-ratio: 3 / 4; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; display: grid; place-items: center; text-align: center; }
+.dos-pjhead__cover img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
+.dos-pjhead__info { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; flex: 1; align-items: flex-start; }
+.dos-bigcount { font-family: var(--font-title); font-size: 36px; min-width: 2ch; text-align: center; }
+.dos-entrytext { white-space: pre-wrap; overflow-wrap: anywhere; margin: var(--sp-2) 0 0; }
+.dos-pagehead.dos-row > .dos-input { flex: 1; min-width: 0; }
+.dos-stack { display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-panel__body > * + * { margin-top: var(--sp-3); }
+
+/* ---------- Espace projet : cartes (jalon 5.4c) ---------- */
+.dos-stackpanel { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-panel--row { padding: var(--sp-2) var(--sp-3); }
+.dos-col { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-grow { flex: 1 1 auto; min-width: 0; }
+.dos-timer { font-family: var(--font-title); font-size: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+.dos-readonly { border: 1px dashed var(--line); border-radius: var(--radius); padding: var(--sp-2) var(--sp-3); background: transparent; color: var(--ink); }
+.dos-check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); cursor: pointer; }
+.dos-check input { width: 22px; height: 22px; accent-color: var(--accent); }
+.dos-statgrid { display: grid; gap: var(--sp-2); }
+.dos-statgrid > div { background: var(--surface); border: var(--border); border-radius: var(--radius); padding: var(--sp-2); text-align: center; min-width: 0; }
+.dos-statgrid b { display: block; font-family: var(--font-title); font-size: 22px; color: var(--ink); overflow-wrap: anywhere; }
+.dos-statgrid span { font-size: var(--fs-sm); color: var(--tx-muted); }
+.dos-cvgrp { margin: var(--sp-1) 0 0; }
+.dos-cvrow { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-cvtile { position: relative; width: 64px; min-height: var(--tap); aspect-ratio: 3 / 4; padding: 0; border: var(--border); border-radius: var(--radius); overflow: hidden; background: var(--pink-soft); cursor: pointer; }
+.dos-cvtile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-cvtile[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+.dos-cvck { position: absolute; right: 3px; bottom: 3px; min-width: 18px; background: var(--accent); color: var(--on-accent); font-size: var(--fs-xs); text-align: center; border-radius: var(--radius); }
+.dos-ratingrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); flex-wrap: wrap; }
+.dos-ratinglabel { display: flex; flex-direction: column; min-width: 0; flex: 1 1 140px; }
+.dos-stars { display: flex; flex: none; }
+.dos-star { min-width: var(--tap); min-height: var(--tap); padding: 0; border: 0; background: transparent; font-size: 28px; line-height: 1; color: var(--tx-muted); cursor: pointer; }
+.dos-star.dos-on { color: var(--ink); }
+
+/* ---------- Espace projet : fils, couleurs, inspirations, patron lié (jalon 5.4d) ---------- */
+.dos-yrow { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: var(--border); border-radius: var(--radius); background: var(--surface); }
+.dos-yline { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+.dos-yline > .dos-input { flex: 1 1 0; min-width: 0; }
+.dos-yplan { display: flex; align-items: center; gap: var(--sp-2); flex: 1 1 auto; min-width: 0; }
+.dos-yplan .dos-input { width: 76px; flex: none; }
+.dos-yskein { display: flex; align-items: center; gap: var(--sp-1); flex: none; }
+.dos-yskein[hidden] { display: none; }
+.dos-colorbtn { flex: 1 1 0; min-width: 0; justify-content: flex-start; }
+.dos-colorbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dos-cdot { flex: none; display: inline-block; width: 24px; height: 24px; border-radius: 50%; border: var(--border); }
+.dos-cdot.dos-none { border-style: dashed; background: transparent; }
+.dos-cpal[hidden] { display: none; }
+.dos-cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: var(--sp-2); padding: var(--sp-2) 0; }
+.dos-swatch { position: relative; width: 100%; min-height: var(--tap); aspect-ratio: 1; padding: 0; border-radius: 50%; border: var(--border); cursor: pointer; display: grid; place-items: center; color: var(--ink); background: var(--surface); }
+.dos-swatch.dos-on { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dos-swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.dos-plannedcolor { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; min-width: 0; }
+.dos-masonry--sm { columns: 2; column-gap: var(--sp-3); }
+@media (min-width: 901px) { .dos-masonry--sm { columns: 3; } }
+.dos-pin { position: relative; break-inside: avoid; margin-bottom: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius); overflow: hidden; }
+.dos-pin img, .dos-pin video { width: 100%; display: block; }
+.dos-pin__body { padding: var(--sp-2) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-pin--inspo .dos-pin__body { padding-right: 44px; }
+.dos-pin__x { position: absolute; top: var(--sp-1); right: var(--sp-1); z-index: 2; width: var(--tap); height: var(--tap); padding: 0; border-radius: 50%; border: var(--border); background: var(--surface); color: var(--ink); cursor: pointer; }
+.dos-linkbtn { appearance: none; min-height: var(--tap); border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); text-decoration: underline; padding: 0 var(--sp-1); cursor: pointer; }
+.dos-patpick { position: relative; display: flex; flex-direction: column; gap: var(--sp-1); width: 100%; }
+.dos-patpick__btn { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); width: 100%; text-align: left; cursor: pointer; }
+.dos-patpick__cur { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dos-patpick__pop { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface); }
+.dos-patpick__pop[hidden] { display: none; }
+.dos-patpick__list { display: flex; flex-direction: column; gap: var(--sp-1); max-height: min(44vh, 320px); overflow-y: auto; }
+.dos-patpick__opt { min-height: var(--tap); text-align: left; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.dos-patpick__opt[hidden] { display: none; }
+.dos-patpick__opt.dos-on { background: var(--pink-soft); font-weight: 700; }
+.dos-patpick__none { padding: var(--sp-2) var(--sp-3); }
+.dos-swatch--more { font-weight: 700; overflow: hidden; }
+.dos-yinc { white-space: nowrap; }
+
+/* ---------- Lecteur PDF (jalon 5.5a) : barre du haut et compteur de rangs ---------- */
+.dos-vhead { display: flex; align-items: center; gap: var(--sp-2); padding: calc(var(--sp-2) + env(safe-area-inset-top, 0px)) max(var(--sp-3), env(safe-area-inset-right, 0px)) var(--sp-2) max(var(--sp-3), env(safe-area-inset-left, 0px)); border-bottom: var(--border); background: var(--surface); flex-wrap: wrap; }
+.dos-vtitle { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-title); }
+.dos-vhead .dos-btn[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.dos-vrc { align-items: flex-end; }
+.dos-vrc .dos-rangcounter { width: 232px; }
+.dos-vrc .dos-rangcounter > button:first-child { width: 25%; }
+.dos-vrc .dos-rangcounter__value { display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 0; }
+.dos-vrc .dos-rangcounter__value small { font-size: var(--fs-xs); text-transform: uppercase; }
+.dos-vrc .dos-rangcounter__value b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.dos-vrc .dos-rangcounter__value.bump b { animation: dosBump .18s ease-out; }
+@keyframes dosBump { 50% { transform: scale(1.25); } }
+.dos-vrc.min .dos-rangcounter { width: 72px; border-radius: 999px; }
+.dos-vrc.min .dos-rangcounter > button:not(.dos-rangcounter__value) { display: none; }
+.dos-vrc.min .dos-rangcounter__value { width: 100%; }
+.dos-vrc.min .dos-vrc__st, .dos-vrc.min .dos-vrc__sub { display: none; }
+.dos-vrc__menu { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 200px; padding: var(--sp-2); background: var(--surface); border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+.dos-vrc__menu[hidden] { display: none; }
+.dos-vrc__pj { padding: var(--sp-1) var(--sp-3); max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs); }
+.dos-vrc__item { min-height: var(--tap); text-align: left; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.dos-vrc__item[hidden] { display: none; }
+.dos-vrc__item:hover, .dos-vrc__item:focus-visible { background: var(--pink-soft); }
+.dos-vrc__item.arm { background: var(--danger); color: var(--on-accent); font-weight: 700; }
+.dos-vrc__st { background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius); padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); font-weight: 700; }
+.dos-vrc__st[hidden], .dos-vrc__sub[hidden] { display: none; }
+.dos-vrc__sub { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--sp-2); }
+@media (prefers-reduced-motion: reduce) { .dos-vrc .dos-rangcounter__value.bump b { animation: none; } }
+
+/* ---------- Lecteur PDF : volet du bas « Mes outils » et note (jalon 5.5b) ---------- */
+.dos-pdfsheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 70; display: flex; justify-content: center; pointer-events: none; }
+.dos-pdfsheet__panel { pointer-events: auto; width: min(100%, 820px); height: 52dvh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); color: var(--ink); border: var(--border); border-bottom: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-card); transition: height .18s ease; padding: 0 max(var(--sp-4), env(safe-area-inset-right, 0px)) 0 max(var(--sp-4), env(safe-area-inset-left, 0px)); }
+.dos-pdfsheet__panel.compact { height: auto; }
+.dos-pdfsheet__panel.compact #pdfToolSheetBody { padding-top: var(--sp-2); padding-bottom: calc(var(--sp-3) + env(safe-area-inset-bottom, 0px)); }
+.dos-pdfsheet__top { flex: none; touch-action: none; cursor: grab; padding-top: var(--sp-2); }
+.dos-pdfsheet__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-2); border-bottom: var(--border); }
+.dos-pdfsheet__head h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* compat : les tuiles d'outils gardent l'ancien habillage compact jusqu'au jalon 5.7 (écran Outils) */
+@media (prefers-reduced-motion: reduce) { .dos-pdfsheet__panel { transition: none; } }
+
+/* Idées : épingles, filtres, sélection, bloc-note (jalon 5.6) */
+.dos-tag { font: inherit; color: var(--ink); }
+button.dos-tag { cursor: pointer; min-height: var(--tap); padding: 0 var(--sp-3); }
+.dos-tag.dos-on { background: var(--accent); color: var(--ink); font-weight: 700; }
+.dos-disclosure { background: var(--surface); border: var(--border); border-radius: var(--radius); }
+.dos-disclosure > summary { list-style: none; display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: var(--sp-2) var(--sp-3); cursor: pointer; }
+.dos-disclosure > summary::-webkit-details-marker { display: none; }
+.dos-disclosure > summary .dos-h3 { flex: 1; margin: 0; }
+.dos-disclosure > summary::after { content: '+'; font-size: 20px; }
+.dos-disclosure[open] > summary::after { content: '−'; }
+.dos-disclosure .body { padding: 0 var(--sp-3) var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-selbar { position: fixed; left: var(--sp-3); right: var(--sp-3); max-width: 640px; margin-inline: auto; bottom: calc(var(--bottomnav-h) + var(--sp-3) + env(safe-area-inset-bottom, 0px)); z-index: 20; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius); }
+.dos-pin__pick { position: absolute; top: var(--sp-1); left: var(--sp-1); z-index: 2; width: 28px; height: 28px; border-radius: 50%; border: var(--border); background: var(--surface); cursor: pointer; padding: 0; }
+.dos-pin__pick.on { background: var(--accent); }
+.dos-pin--picked { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* Outils : hub, pages d'outils, calculatrice, résultats, grilles (jalon 5.7) */
+.dos-toolhub { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 901px) { .dos-toolhub { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); } }
+.dos-tooltile { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-1); min-height: 140px; padding: var(--sp-3); text-align: left; font: inherit; color: var(--ink); background: var(--surface); border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-card); cursor: pointer; }
+.dos-tooltile:hover, .dos-tooltile:focus-visible { background: var(--pink-soft); }
+.dos-tooltile .dos-icon { width: 36px; height: 36px; margin-bottom: auto; }
+.dos-tooltile b { font-family: var(--font-title); font-size: var(--fs-lg); line-height: 1.2; }
+.dos-tooltile span { font-size: var(--fs-sm); color: var(--tx-muted); line-height: 1.3; }
+.dos-pdfsheet__panel .dos-toolhub { gap: var(--sp-2); }
+.dos-pdfsheet__panel .dos-tooltile { min-height: 84px; }
+.dos-pdfsheet__panel .dos-tooltile span { display: none; }
+.dos-result { background: var(--pink-soft); border: var(--border); border-radius: var(--radius); padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-result .big { font-family: var(--font-title); font-size: 22px; font-weight: 700; }
+.dos-scrollbox { border: var(--border); border-radius: var(--radius); padding: var(--sp-2); overflow: auto; max-height: 60vh; }
+.dos-gridcell { width: 30px; height: 30px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.dos-chunk { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); background: var(--surface); border: var(--border); border-radius: var(--radius); }
+.dos-chunk small { color: var(--tx-muted); }
+.dos-colorpick { width: 52px; height: 36px; padding: 0; border: var(--border); border-radius: var(--radius); background: none; cursor: pointer; }
+.dos-igprev video { width: 100%; max-height: 60vh; border-radius: var(--radius); }
+.dos-kc { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-kc__disp { background: var(--surface); border: var(--border); border-radius: var(--radius); padding: var(--sp-3); text-align: right; min-height: 100px; display: flex; flex-direction: column; justify-content: flex-end; gap: var(--sp-1); overflow: hidden; }
+.dos-kc__expr { color: var(--tx-muted); min-height: 20px; word-break: break-all; font-variant-numeric: tabular-nums; }
+.dos-kc__big { font-family: var(--font-body); font-size: 36px; font-weight: 700; line-height: 1.1; word-break: break-all; font-variant-numeric: tabular-nums; }
+.dos-kc__big.err { font-size: 20px; }
+.dos-kc__pad { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+.dos-kc__key { min-height: 60px; border: var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font-family: var(--font-body); font-weight: 600; font-size: 22px; cursor: pointer; }
+.dos-kc__key:active { transform: scale(.97); }
+.dos-kc__key--fn { color: var(--tx-muted); }
+.dos-kc__key--op { background: var(--accent); color: var(--on-accent); }
+.dos-kc__key--eq { background: var(--accent); color: var(--on-accent); }
+
+/* Réglages : sections, cartes IA, pastilles d'état (jalon 5.8) */
+.dos-provcard { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius); }
+.dos-provcard.active { background: var(--pink-soft); }
+.dos-provcard h3 { margin: 0; font-family: var(--font-title); font-size: var(--fs-md); }
+.dos-tag.ok { background: var(--green); }
+.dos-tag.warn { background: var(--yellow); }
+.dos-note.ok { background: var(--green); }
+.dos-note.bad { background: var(--pink-soft); }
+.dos-disclosure summary .dos-tag { margin-left: auto; }
+.dos-disclosure .dos-btn input, .dos-disclosure input[type="file"] { max-width: 100%; }
+
+/* Écrans restants : zone de dépôt, publications, étiquettes IA, dialogues (jalon 5.9) */
+.dos-dropzone { display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); padding: var(--sp-6) var(--sp-3); text-align: center; background: var(--pink-soft); border: 2px dashed var(--ink); border-radius: var(--radius-lg); }
+.dos-dropzone.dragover { background: var(--yellow); }
+.dos-dropzone input[type="file"] { display: none; }
+.dos-post { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dos-post h2 { margin: 0; font-family: var(--font-title); font-size: var(--fs-lg); }
+.dos-post img, .dos-post video { max-width: 100%; border-radius: var(--radius); }
+.dos-postbody { white-space: pre-wrap; overflow-wrap: anywhere; }
+.dos-aibadge { font-size: var(--fs-xs); background: var(--yellow); border: var(--border); border-radius: var(--radius); padding: 0 6px; }
+.dos-coredot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); display: inline-block; }
+.dos-seg > button.on { background: var(--pink); font-weight: 700; }
+.bliss-preview #dlg { background: var(--scrim); }
+.bliss-preview #dlg .box { background: var(--surface); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-window); color: var(--ink); }
+.bliss-preview #dlg h2 { font-family: var(--font-title); font-size: var(--fs-lg); margin: 0; }
+.dos-note.warn { background: var(--yellow); }
+
+/* Aperçu Bliss : les polices et couleurs du thème l'emportent sur l'ancien habillage (jalon 5.11) */
+:root[data-theme="bliss"] { --font-head: var(--font-title); }
+body.bliss-preview { background: var(--bg); background-image: var(--bg-image); background-attachment: fixed; color: var(--ink); font-family: var(--font-body); }
+
+/* Fenêtre des maquettes PC (jalon 5.11) */
+.dos-window--wait .dos-window__title { background: var(--status-waiting-bg); }
+.bliss-preview #view > .dos-window { max-width: 1152px; margin: var(--sp-4) auto; }
+.bliss-preview #view > .dos-window .dos-window__body { overflow: visible; }
+@media (max-width: 900px) {
+  .bliss-preview #view > .dos-window { border: 0; box-shadow: none; background: transparent; border-radius: 0; margin: 0; }
+  .bliss-preview #view > .dos-window .dos-window__title { display: none; }
+  .bliss-preview #view > .dos-window .dos-window__body { padding: 0; }
+}
+
+/* Barre du haut et Bibliothèque : fidélité aux maquettes PC (jalon 5.13) */
+.dos-topbar .dos-btn, .dos-topbar .dos-logo { white-space: nowrap; }
+.dos-topbar__search { display: none; flex: 0 1 220px; min-width: 120px; min-height: var(--tap); margin-right: var(--sp-1); }
+@media (min-width: 901px) {
+  .dos-topbar .dos-topbar__search { display: block; }
+  .dos-topbar { padding-left: var(--sp-6); padding-right: var(--sp-6); }
+  .dos-topbar__tabs { max-width: 1152px; margin-inline: auto; padding-inline: 0; }
+  .dos-topbar__tabs .dos-tabs { width: 100%; }
+  .dos-topbar__tabs .dos-tabs > button { flex: 1; }
+  .bliss-preview #view { max-width: 1152px; margin-inline: auto; }
+}
+.dos-counters__item { flex-direction: row; align-items: center; justify-content: flex-start; gap: var(--sp-3); text-align: left; min-height: 96px; }
+.dos-counters__ico { display: inline-flex; flex: none; }
+.dos-counters__ico .dos-icon { width: 36px; height: 36px; }
+.dos-counters__txt { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+@media (min-width: 901px) { .dos-counters__item { min-height: 140px; } }
+
+/* Fiches projet : bandeau coloré comme les maquettes ; en-têtes de pages (jalon 5.14) */
+.dos-pcard--proj { flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
+.dos-pcard__band { display: flex; align-items: center; justify-content: space-between; padding: var(--sp-3); border-bottom: var(--border); }
+.dos-pcard__band[data-status="waiting"] { background: var(--status-waiting-bg); }
+.dos-pcard__band[data-status="wip"] { background: var(--status-wip-bg); }
+.dos-pcard__band[data-status="done"] { background: var(--status-done-bg); }
+.dos-pcard__ico .dos-icon { width: 32px; height: 32px; }
+.dos-pcard--proj .dos-pcard__info { padding: var(--sp-3); }
+.dos-pcard--proj .dos-pcard__info .dos-pill { display: none; }
+.dos-pcard__photo { padding: 0; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; cursor: pointer; height: 160px; }
+.dos-pcard__photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pagehead.dos-between { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.dos-topbar__tabs { margin-bottom: var(--sp-4); }
+
+/* Idées : colonne « Tableaux » + grille, comme la maquette PC (jalon 5.14) */
+.dos-ideas { display: grid; grid-template-columns: 1fr; gap: var(--sp-4); }
+@media (min-width: 901px) { .dos-ideas { grid-template-columns: 240px minmax(0, 1fr); align-items: start; } .dos-boards { flex-direction: column; } .dos-boards__item { width: 100%; } }
+.dos-boards { display: flex; flex-wrap: nowrap; gap: var(--sp-2); overflow-x: auto; }
+.dos-boards__item { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex: none; min-height: var(--tap); padding: 0 var(--sp-3); font: inherit; color: var(--ink); background: var(--surface); border: var(--border); border-radius: var(--radius); cursor: pointer; text-align: left; }
+.dos-boards__item.dos-on { background: var(--pink); font-weight: 700; }
+.dos-boards__new { flex: none; min-height: var(--tap); padding: 0 var(--sp-3); font: inherit; color: var(--ink); background: transparent; border: 2px dashed var(--ink); border-radius: var(--radius); cursor: pointer; }
+.dos-ideas .dos-masonry { columns: 2; column-gap: var(--sp-3); }
+@media (min-width: 901px) { .dos-ideas .dos-masonry { columns: 3; } }
+
+/* Espace projet sur téléphone : ordre du prototype iPhone (statut et chiffres d'abord, puis patron, compteur, journal, photos) (jalon 5.15) */
+.dos-pjbar { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border: var(--border); border-radius: var(--radius-lg); }
+.dos-pjbar[data-status="waiting"] { background: var(--status-waiting-bg); }
+.dos-pjbar[data-status="wip"] { background: var(--status-wip-bg); }
+.dos-pjbar[data-status="done"] { background: var(--status-done-bg); }
+.dos-pjbar .dos-input { flex: 1; min-width: 0; background: transparent; border: 0; font-family: var(--font-title); font-weight: 700; }
+@media (max-width: 900px) {
+  .dos-pjstack { display: flex; flex-direction: column; }
+  .dos-pjstack > * { order: 7; }
+  .dos-pjstack > .dos-pjsum { order: 0; }
+  .dos-pjstack > .dos-pjhead { order: 1; }
+  .dos-pjstack > .dos-tabs { order: 2; }
+  .dos-pjstack > .dos-pj-counter,
+  .dos-pjstack > .dos-pj-tools,
+  .dos-pjstack > .dos-pj-sprint { order: 3; }
+  .dos-pjstack > .dos-foldable[data-fold="timer"] { order: 4; }
+  .dos-pjstack > .dos-pj-journal { order: 4; }
+  .dos-pjstack > .dos-pj-infos { order: 5; }
+  .dos-pjstack > .dos-pj-photos { order: 6; }
+}
+@media (max-width: 900px) {
+  .bliss-preview[data-tab="pjd"] #topbar { display: none; }
+  .dos-pj-infos .dos-seg--wrap { flex-wrap: nowrap; }
+  .dos-pj-infos .dos-seg--wrap > button { flex: 1; padding: 0 var(--sp-2); white-space: nowrap; }
+}
+@media (max-width: 600px) {
+  .dos-counters__item { flex-direction: column; justify-content: center; align-items: center; text-align: center; min-height: 120px; padding: var(--sp-2); gap: var(--sp-1); }
+  .dos-counters__txt { align-items: center; }
+  .dos-counters__ico .dos-icon { width: 28px; height: 28px; }
+}
+
+/* Pleine largeur : l'ancien remplissage du corps de page ne s'applique plus en aperçu (jalon 5.15) */
+.bliss-preview { padding-left: 0; padding-right: 0; }
+.bliss-preview #view { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+.bliss-preview .dos-window { }
+@media (max-width: 600px) {
+  .dos-toolhub { grid-template-columns: 1fr; }
+  .dos-tooltile { align-items: center; text-align: center; min-height: 0; }
+  .dos-tooltile .dos-icon { margin-bottom: var(--sp-1); width: 40px; height: 40px; padding: 8px; box-sizing: content-box; border: var(--border); border-radius: var(--radius); background: var(--pink); }
+  .dos-tooltile:nth-child(4n+2) .dos-icon { background: var(--yellow); }
+  .dos-tooltile:nth-child(4n+3) .dos-icon { background: var(--blue); }
+  .dos-tooltile:nth-child(4n+4) .dos-icon { background: var(--green); }
+}
+.bliss-preview #view { padding-top: var(--sp-3); }
+
+/* Favoris (maquette PC : petite fenêtre, lignes compactes) */
+.bliss-preview #view > .dos-window.dos-window--narrow { max-width: 440px; margin-left: var(--sp-6); margin-right: auto; }
+.dos-favlist { display: flex; flex-direction: column; }
+.dos-favrow { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: var(--border-w) solid var(--surface-alt); }
+.dos-favrow__main { display: flex; align-items: center; gap: var(--sp-3); flex: 1; min-width: 0; background: transparent; border: 0; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.dos-favrow__thumb { width: 40px; height: 40px; flex: none; overflow: hidden; border: var(--border); border-radius: var(--radius-sm); background: var(--surface-alt); display: block; }
+.dos-favrow__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-favrow__txt { display: flex; flex-direction: column; min-width: 0; }
+.dos-favlist__foot { margin-top: var(--sp-3); }
+
+/* Fiche patron (maquette : titre, pastilles, grand bouton, actions) */
+.dos-detmeta { margin: calc(-1 * var(--sp-2)) 0 var(--sp-3); }
+.dos-detnew { width: 100%; justify-content: center; margin-bottom: var(--sp-3); }
+.dos-detacts { margin-bottom: var(--sp-3); }
+
+/* Documentation : suppression discrète dans les articles (la maquette n'en montre pas dans la liste) */
+.dos-post .dos-btn--danger { background: var(--surface); color: var(--danger); border-color: var(--danger); min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-sm); box-shadow: none; }
+
+/* REPRENDRE (Accueil) */
+.dos-resume { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); margin: var(--sp-3) 0; }
+.dos-resume__txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.dos-resume__txt b { overflow-wrap: anywhere; }
+
+/* Dossiers : grille de tuiles puis page Dossier */
+.dos-foldergrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.dos-foldertile { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); min-height: 64px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.dos-foldertile__txt { display: flex; flex-direction: column; min-width: 0; }
+.dos-foldertile__txt b { overflow-wrap: anywhere; }
+.dos-folderpage { display: flex; flex-direction: column; gap: var(--sp-3); }
+@media (min-width: 900px) { .dos-foldergrid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Dossiers en vrais dossiers (onglet en haut à gauche, contour épais, couleur pastel qui tourne) */
+.dos-foldergrid .dos-foldertile.dos-panel { position: relative; height: 128px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; background-image: none; box-shadow: none; color: var(--ink); align-items: flex-start; justify-content: flex-end; text-align: left; }
+.dos-foldertile__bg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(3px 3px 0 var(--shadow)); }
+.dos-foldertile__bg path { fill: var(--green); stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 1) .dos-foldertile__bg path { fill: var(--green); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 2) .dos-foldertile__bg path { fill: var(--blue); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 3) .dos-foldertile__bg path { fill: var(--yellow); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 4) .dos-foldertile__bg path { fill: var(--pink); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n + 5) .dos-foldertile__bg path { fill: var(--lilac); }
+.dos-foldergrid > .dos-foldertile:nth-child(6n) .dos-foldertile__bg path { fill: var(--green); }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt { position: relative; align-items: flex-start; padding: 0 var(--sp-3) var(--sp-3) calc(var(--sp-3) + 6px); }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt b { font-size: 1.1em; }
+.dos-foldergrid .dos-foldertile .dos-foldertile__txt small.dos-muted { color: var(--ink); }
+.dos-foldergrid .dos-foldertile:active .dos-foldertile__bg { transform: translate(2px, 2px); filter: none; }
+.dos-foldergrid .dos-foldertile:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+@media (min-width: 900px) { .dos-foldergrid .dos-foldertile.dos-panel { height: 170px; } }
+
+/* Accessibilité : animations réduites */
+.bliss-preview.a11y-calm *, .bliss-preview.a11y-calm *::before, .bliss-preview.a11y-calm *::after { animation-duration: 0s; transition-duration: 0s; scroll-behavior: auto; }
+
+/* Accessibilité (réglages Bliss) : classes posées sur <body> par l'application */
+body.a11y-s { --fs-xs: 11px; --fs-sm: 12px; --fs-md: 14px; --fs-lg: 17px; --fs-xl: 21px; --fs-2xl: 28px; --fs-display: 42px; }
+body.a11y-l { --fs-xs: 14px; --fs-sm: 15px; --fs-md: 18px; --fs-lg: 22px; --fs-xl: 28px; --fs-2xl: 36px; --fs-display: 54px; }
+body.a11y-calm { --dur: 0s; }
+body.a11y-contrast { --muted: var(--ink); --border-w: 2px; }
+body.a11y-flat { --shadow-card: none; --shadow-window: none; --shadow-hover: none; }
+
+/* Tablette (601 à 900 px) : barre complète comme la maquette (onglets sous la barre, pas de barre du bas) */
+.dos-topbar__short { display: none; }
+@media (min-width: 601px) and (max-width: 900px) {
+  .dos-topbar .dos-topbar__wide { display: inline-flex; }
+  .dos-topbar .dos-topbar__narrow, .dos-topbar .dos-syncbadge { display: none; }
+  .dos-topbar .dos-topbar__search { width: 190px; min-width: 0; }
+  .dos-topbar__lbl, .dos-topbar__long { display: none; }
+  .dos-topbar__short { display: inline; }
+  .dos-topbar__tabs { display: block; }
+  .dos-topbar__tabs .dos-tabs { display: flex; width: 100%; }
+  .dos-topbar__tabs .dos-tabs > button { flex: 1; }
+  .bliss-preview .dos-bottomnav { display: none; }
+}
+
+/* Tablette : tuiles d'outils centrées, icône colorée, sans description (maquette 07) */
+@media (min-width: 601px) and (max-width: 900px) {
+  .dos-tooltile { align-items: center; justify-content: center; text-align: center; min-height: 100px; }
+  .dos-tooltile span { display: none; }
+  .dos-tooltile .dos-icon { box-sizing: content-box; padding: var(--sp-2); border: var(--border); border-radius: var(--radius-sm); background: var(--pink); margin-bottom: var(--sp-1); }
+  .dos-toolhub > :nth-child(4n + 2) .dos-icon { background: var(--yellow); }
+  .dos-toolhub > :nth-child(4n + 3) .dos-icon { background: var(--blue); }
+  .dos-toolhub > :nth-child(4n) .dos-icon { background: var(--green); }
+}
+
+/* Choix du thème (Réglages) : chaque carte porte son propre data-theme, donc ses propres couleurs et polices */
+.dos-themegrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--sp-3); }
+.dos-themecard { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; padding: var(--sp-3); min-height: var(--tap); background: var(--bg); background-image: var(--bg-image); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); font-family: var(--font-title); font-size: var(--fs-lg); cursor: pointer; text-align: left; }
+.dos-themecard[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dos-themecard__dots { display: flex; gap: var(--sp-1); }
+.dos-themecard__dots i { width: 18px; height: 18px; border: var(--border); border-radius: var(--radius-pill); display: block; }
+.dos-themecard__dots i:nth-child(1) { background: var(--accent); }
+.dos-themecard__dots i:nth-child(2) { background: var(--surface); }
+.dos-themecard__dots i:nth-child(3) { background: var(--yellow); }
+
+/* Jalon 7 — caractère des thèmes (jetons optionnels, sans effet par défaut) */
+.dos-topbar, .dos-bottomnav, .dos-window__title { background-image: var(--bar-image); }
+.dos-pcard, .dos-tooltile, .dos-foldertile, .dos-resume, .dos-panel, .dos-stats > *, .dos-statgrid > * { background-image: var(--tile-image); }
+.dos-logo, .dos-vtitle, .dos-window__title, .dos-pagehead h1 { text-shadow: var(--title-shadow); }
+/* Jalon 7 — décor fixe par thème (jetons --deco-*, sans effet par défaut) */
+body.bliss-preview::before { content: ''; position: fixed; inset: var(--topbar-h) 0 var(--bottomnav-h) 0; z-index: -1; pointer-events: none; background-image: var(--deco-img); background-position: var(--deco-pos); background-size: var(--deco-size); background-repeat: var(--deco-rep); }
+.dos-window__title::after { content: var(--win-ctrl); margin-left: auto; letter-spacing: var(--sp-1); }
+body.bliss-preview #view { padding-top: var(--deco-pad); }
+/* Jalon 7 — barres de thème (couleur du texte et liseré) */
+.dos-topbar { color: var(--bar-ink); box-shadow: var(--bar-shadow); }
+.dos-bottomnav { box-shadow: var(--bar-shadow-top); --ic-stroke: var(--bar-ink); }
+.dos-bottomnav > a, .dos-bottomnav > button { color: var(--bar-ink); }
+.dos-bottomnav [aria-current="page"] { color: var(--ink); --ic-stroke: var(--ink); }
+.dos-topbar .dos-logo { color: var(--bar-ink); }
+.dos-empty::before { content: ''; display: block; height: var(--empty-h); margin-bottom: var(--sp-3); background: var(--empty-img) center / contain no-repeat; }
+/* Jalon 7 — texte posé directement sur la scène du thème */
+.dos-themecard { color: var(--page-ink); }
+/* Jalon 7 — vignette illustrée en haut à droite des pages */
+.dos-pagehead { position: relative; padding-right: var(--head-w); }
+.dos-pagehead::after { content: ''; position: absolute; top: 0; right: 0; width: var(--head-w); height: var(--head-h); background: var(--head-img) center / contain no-repeat; pointer-events: none; }
+
+/* Jalon 9 — texte posé sur la scène (page-ink) ou sur une surface (ink) : sans effet quand page-ink = ink */
+body.bliss-preview #view { color: var(--page-ink); --tx-muted: var(--page-muted); }
+.dos-aibadge,
+.dos-boards__item.dos-on,
+.dos-bottomnav,
+.dos-bottomnav [aria-current="page"],
+.dos-btn--primary:active:not(:disabled),
+.dos-btn--primary:hover:not(:disabled),
+.dos-btn--selected,
+.dos-btn:active:not(:disabled),
+.dos-btn:hover:not(:disabled),
+.dos-btn[aria-pressed="true"],
+.dos-chip,
+.dos-chunk,
+.dos-cvtile,
+.dos-disclosure,
+.dos-dropzone,
+.dos-dropzone.dragover,
+.dos-favrow__thumb,
+.dos-input:hover:not(:disabled),
+.dos-kc__disp,
+.dos-meter > i,
+.dos-note.bad,
+.dos-note.ok,
+.dos-note.warn,
+.dos-panel,
+.dos-panel--dashed,
+.dos-panel__head,
+.dos-patpick__opt.dos-on,
+.dos-patpick__pop,
+.dos-pcard__cover,
+.dos-pcard__photo,
+.dos-pill,
+.dos-pin,
+.dos-pin__pick,
+.dos-pin__pick.on,
+.dos-pjhead__cover,
+.dos-post,
+.dos-provcard,
+.dos-provcard.active,
+.dos-rangcounter,
+.dos-rangline__handle,
+.dos-rangline__label,
+.dos-reader,
+.dos-reader__page,
+.dos-result,
+.dos-seg,
+.dos-seg > button.on,
+.dos-seg > button[aria-pressed="true"],
+.dos-selbar,
+.dos-sheet,
+.dos-statgrid > div,
+.dos-syncbadge,
+.dos-syncbadge[data-state="conflict"],
+.dos-syncbadge[data-state="error"],
+.dos-syncbadge[data-state="local"],
+.dos-syncbadge[data-state="offline"],
+.dos-syncbadge[data-state="syncing"],
+.dos-tabs,
+.dos-tag,
+.dos-tag.ok,
+.dos-tag.warn,
+.dos-themecard__dots i:nth-child(1),
+.dos-themecard__dots i:nth-child(2),
+.dos-themecard__dots i:nth-child(3),
+.dos-toolhub > :nth-child(4n + 2) .dos-icon,
+.dos-toolhub > :nth-child(4n + 3) .dos-icon,
+.dos-toolhub > :nth-child(4n) .dos-icon,
+.dos-tooltile .dos-icon,
+.dos-tooltile:focus-visible,
+.dos-tooltile:hover,
+.dos-tooltile:nth-child(4n+2) .dos-icon,
+.dos-tooltile:nth-child(4n+3) .dos-icon,
+.dos-tooltile:nth-child(4n+4) .dos-icon,
+.dos-topbar,
+.dos-topbar [aria-current="page"],
+.dos-vhead,
+.dos-vrc__item:focus-visible,
+.dos-vrc__item:hover,
+.dos-vrc__menu,
+.dos-window,
+.dos-window__title,
+.dos-yrow { color: var(--ink); }
+.bliss-preview #dlg .box,
+.dos-aibadge,
+.dos-boards__item,
+.dos-boards__item.dos-on,
+.dos-bottomnav,
+.dos-bottomnav [aria-current="page"],
+.dos-btn,
+.dos-btn--danger,
+.dos-btn--primary,
+.dos-btn--primary:active:not(:disabled),
+.dos-btn--primary:hover:not(:disabled),
+.dos-btn--selected,
+.dos-btn:active:not(:disabled),
+.dos-btn:disabled,
+.dos-btn:hover:not(:disabled),
+.dos-btn[aria-disabled="true"],
+.dos-btn[aria-pressed="true"],
+.dos-chip,
+.dos-chunk,
+.dos-cvck,
+.dos-cvtile,
+.dos-disclosure,
+.dos-dropzone,
+.dos-dropzone.dragover,
+.dos-favrow__thumb,
+.dos-gridcell,
+.dos-input,
+.dos-input:disabled,
+.dos-input:hover:not(:disabled),
+.dos-kc__disp,
+.dos-kc__key,
+.dos-kc__key--eq,
+.dos-kc__key--op,
+.dos-meter > i,
+.dos-note,
+.dos-note--warn,
+.dos-note.bad,
+.dos-note.ok,
+.dos-note.warn,
+.dos-panel,
+.dos-panel--dashed,
+.dos-panel__head,
+.dos-patpick__opt.dos-on,
+.dos-patpick__pop,
+.dos-pcard__cover,
+.dos-pcard__photo,
+.dos-pdfsheet__panel,
+.dos-pill,
+.dos-pin,
+.dos-pin__pick,
+.dos-pin__pick.on,
+.dos-pin__x,
+.dos-pjhead__cover,
+.dos-post,
+.dos-post .dos-btn--danger,
+.dos-provcard,
+.dos-provcard.active,
+.dos-rangcounter,
+.dos-rangcounter > button:last-child,
+.dos-rangline__handle,
+.dos-rangline__label,
+.dos-reader,
+.dos-reader__page,
+.dos-result,
+.dos-seg,
+.dos-seg > button.on,
+.dos-seg > button[aria-pressed="true"],
+.dos-selbar,
+.dos-select,
+.dos-sheet,
+.dos-statgrid > div,
+.dos-swatch,
+.dos-syncbadge,
+.dos-syncbadge[data-state="conflict"],
+.dos-syncbadge[data-state="error"],
+.dos-syncbadge[data-state="local"],
+.dos-syncbadge[data-state="offline"],
+.dos-syncbadge[data-state="syncing"],
+.dos-tabs,
+.dos-tabs > button[aria-current="page"],
+.dos-tabs > button[aria-selected="true"],
+.dos-tag,
+.dos-tag.dos-on,
+.dos-tag.ok,
+.dos-tag.warn,
+.dos-textarea,
+.dos-textarea:disabled,
+.dos-themecard,
+.dos-themecard__dots i:nth-child(1),
+.dos-themecard__dots i:nth-child(2),
+.dos-themecard__dots i:nth-child(3),
+.dos-toolhub > :nth-child(4n + 2) .dos-icon,
+.dos-toolhub > :nth-child(4n + 3) .dos-icon,
+.dos-toolhub > :nth-child(4n) .dos-icon,
+.dos-tooltile,
+.dos-tooltile .dos-icon,
+.dos-tooltile:focus-visible,
+.dos-tooltile:hover,
+.dos-tooltile:nth-child(4n+2) .dos-icon,
+.dos-tooltile:nth-child(4n+3) .dos-icon,
+.dos-tooltile:nth-child(4n+4) .dos-icon,
+.dos-topbar,
+.dos-topbar [aria-current="page"],
+.dos-vhead,
+.dos-vhead .dos-btn[aria-pressed="true"],
+.dos-vrc__item.arm,
+.dos-vrc__item:focus-visible,
+.dos-vrc__item:hover,
+.dos-vrc__menu,
+.dos-vrc__st,
+.dos-window,
+.dos-window__controls button,
+.dos-window__title,
+.dos-yrow,
+body { --tx-muted: var(--muted); }
+.dos-pagehead { min-height: var(--head-h); }
+.dos-note a { color: var(--accent-press); }
+a.dos-panel, button.dos-panel, .dos-counters__item { color: var(--ink); }
+/* Jalon 9 — surfaces héritées de l'ancien CSS qui utilisaient le fond de page (sombre dans certains thèmes) */
+body.bliss-preview #viewer, .prov-card, .summary-item, .pdf-tool-panel { background-color: var(--bg-solid); color: var(--ink); }
+#toast { color: var(--bg-solid); }
+.summary-item span { color: var(--muted); }
+/* Jalon 9 — texte posé directement sur la scène (hors fenêtre opaque) */
+#view > .dos-pagehead h1, #view > .dos-pagehead p, #view > h2, #view > h3, #view > p, .dos-boards__new, .dos-folderpage h2 { color: var(--page-ink); text-shadow: var(--page-shadow); }
+#view > .dos-pagehead .dos-muted, #view > .dos-muted { color: var(--page-muted); }
+@media (max-width: 600px) {
+  .bliss-preview #view > .dos-window { color: var(--page-ink); --tx-muted: var(--page-muted); }
+  .dos-pagehead h1, .dos-pagehead p, .pn > h2, .dos-folderpage h2, .dos-favrow__main, .dos-favrow__txt strong { color: var(--page-ink); text-shadow: var(--page-shadow); }
+  .dos-pagehead .dos-muted, .dos-favrow .dos-muted, .dos-favlist__foot { color: var(--page-muted); }
+}
+.dos-window__title { color: var(--bar-ink); }
+.dos-window--wip .dos-window__title, .dos-window--done .dos-window__title, .dos-window--wait .dos-window__title { color: var(--ink); }
+.dos-btn--primary { text-shadow: var(--btn-shadow); }
+
+/* ===== Projets : cartes en ligne (maquette retravaillée) ===== */
+.dos-pjsearch { width: 100%; margin-bottom: var(--sp-3); }
+.dos-pcard--row { flex-direction: row; align-items: stretch; gap: 0; padding: 0; overflow: hidden; }
+.dos-pcard--row[hidden] { display: none; }
+.dos-pcard__main { display: flex; gap: var(--sp-3); flex: 1; min-width: 0; padding: var(--sp-3); border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.dos-pcard__thumb { position: relative; flex: none; width: 64px; height: 84px; min-height: 0; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; }
+.dos-pcard__thumb img { width: 100%; height: 100%; object-fit: contain; display: block; background: var(--surface-alt); }
+.dos-pcard__rank { position: absolute; top: 4px; left: 4px; min-width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--ink); color: var(--surface); font: 700 var(--fs-sm) var(--font-body); font-style: normal; }
+.dos-pcard__rank:empty { display: none; }
+.dos-pcard__txt { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; flex: 1; justify-content: center; }
+.dos-pcard__title2 { font: 700 var(--fs-md) var(--font-body); }
+.dos-pcard__txt .dos-muted { font-size: var(--fs-sm); }
+.dos-pcard__quick { flex: none; width: 76px; border: 0; border-left: var(--border); background: var(--accent); color: var(--on-accent); font: 700 var(--fs-lg) var(--font-body); cursor: pointer; }
+.dos-pcard__quick2 { flex: none; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-2); padding: var(--sp-3); border-left: var(--border); }
+.dos-seg--one { display: flex; width: 100%; }
+.dos-seg--one > button { flex: 1; min-width: 0; padding-inline: var(--sp-2); font-size: var(--fs-sm); }
+.dos-pcard__mv { flex: none; display: flex; flex-direction: column; justify-content: center; gap: var(--sp-2); padding: var(--sp-3); border-left: var(--border); }
+.dos-pjsum { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-pjsum__tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: var(--sp-2); }
+.dos-pjsum__tiles > .dos-panel { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }
+.dos-pjsum__tiles .dos-num { font: 700 var(--fs-lg) var(--font-body); }
+.dos-label { display: block; font-weight: 700; font-size: var(--fs-sm); margin-bottom: var(--sp-1); }
+.dos-pjhead__side { flex: none; width: 112px; display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-pjhead__side .dos-pjhead__cover { width: 100%; }
+.dos-pjhead__side .dos-select { width: 100%; }
+.dos-szs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-2); }
+.dos-szbtn { width: 100%; min-width: 0; border-radius: var(--radius-pill); padding-inline: 0; }
+.dos-szbtn[aria-pressed="true"] { background: var(--pink); font-weight: 700; }
+.dos-szbtn:disabled { opacity: .55; }
+.dos-tabs--full { width: 100%; }
+.dos-tabs--full > button { flex: 1; padding-inline: var(--sp-2); }
+.dos-tabs--full > button[aria-selected="true"] { font-weight: 700; }
+.dos-btn--big { width: 100%; min-height: calc(var(--tap) + 8px); }
+.dos-pjstack[data-tab="suivi"] > .dos-pj-journal { display: none; }
+.dos-pjstack[data-tab="notes"] > :not(.dos-pj-journal):not(.dos-pjsum):not(.dos-pjhead):not(.dos-tabs) { display: none; }
+.dos-pjsz { align-self: stretch; }
+.dos-extra { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+.dos-crow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.dos-crow__n { display: flex; flex-direction: column; min-width: 0; font-weight: 700; }
+.dos-step { display: inline-flex; align-items: center; gap: var(--sp-2); }
+.dos-step output { min-width: 32px; text-align: center; font: 700 var(--fs-lg) var(--font-body); }
+.dos-extra .dos-input { flex: 1; min-width: 120px; }
+.dos-szs--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dos-pjmat { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-matlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-matlist li { display: flex; gap: var(--sp-2); align-items: flex-start; }
+.dos-dot { flex: none; width: 14px; height: 14px; margin-top: 3px; border: var(--border); border-radius: 50%; background: transparent; }
+.dos-dot.is-on { background: var(--accent); }
+.dos-mini { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+.dos-minitile { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); border: var(--border); border-radius: var(--radius); background: var(--pink-soft); color: var(--ink); text-align: left; font: inherit; }
+button.dos-minitile { cursor: pointer; }
+.dos-fin { display: flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); }
+.dos-finpanel { display: flex; flex-direction: column; gap: var(--sp-3); margin-top: var(--sp-3); }
+.dos-pjhead { flex-wrap: wrap; }
+.dos-pjhead > .dos-mini { flex: 0 0 100%; }
+.dos-pj-gauge > summary { cursor: pointer; padding: var(--sp-3); min-height: var(--tap); align-items: center; }
+.dos-two { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); padding: 0 var(--sp-3) var(--sp-3); }
+.dos-gc { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.dos-tile-btn { cursor: pointer; text-align: left; color: var(--ink); font: inherit; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-3); }
+.dos-ratepanel { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-btn--sm { min-height: 36px; padding: var(--sp-1) var(--sp-3); font-size: var(--fs-sm); width: 100%; }
+.dos-foldable.is-closed > :not(:first-child):not(.dos-foldtog) { display: none; }
+.dos-foldable > h3 { display: inline-block; margin-right: var(--sp-2); }
+.dos-foldtog { min-width: var(--tap); min-height: var(--tap); padding: 0; flex: none; }
+.dos-foldable > .dos-row .dos-foldtog, .dos-foldable > .row .dos-foldtog { margin-left: auto; }
+.dos-pjmat, .dos-foldable, .dos-pjsum__tiles .dos-panel, .dos-pcard--row, .dos-ratepanel, .dos-pj-gauge { color: var(--ink); --tx-muted: var(--muted); }
+.dos-foldertile { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--sp-2); min-height: 120px; }
+.dos-foldertile .dos-foldertile__txt { align-items: center; }
+.dos-pin__pick { left: auto; right: var(--sp-1); }
+.dos-pin__ph { height: 96px; }
+.dos-pin__more > summary { list-style: none; cursor: pointer; width: 100%; }
+.dos-pin__more[open] > summary { margin-bottom: var(--sp-2); }
+.dos-pin__pick { width: var(--tap); height: var(--tap); border-radius: var(--radius); display: flex; align-items: center; justify-content: center; color: var(--ink); }
+.dos-pin__pick.on { color: var(--on-accent); }
+.dos-minitile--mat { justify-content: center; }
+
+@media (min-width: 901px) { .bliss-preview .dos-selbar { bottom: var(--sp-4); } }
+
+/* Notes vocales du journal (patch 85) : maintenir pour parler, relâcher pour arrêter */
+.dos-aud { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
+.dos-aud audio { flex: 1 1 140px; min-width: 0; max-width: 100%; height: 40px; }
+.dos-aud--entry { margin-top: var(--sp-2); }
+.dos-recbtn { gap: var(--sp-2); min-height: 48px; padding: 0 var(--sp-4); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.dos-recbtn__ico { width: 20px; height: 20px; flex: none; }
+.dos-aud .dos-btn { width: auto; flex: none; }
+.dos-recbtn__on { display: none; }
+.dos-aud .dos-recbtn.is-rec { background: var(--danger); color: var(--on-accent); border-color: var(--danger); }
+.dos-recbtn.is-rec .dos-recbtn__on { display: inline; }
+.dos-recbtn.is-rec .dos-recbtn__off { display: none; }
+.dos-recbtn.is-rec .dos-recbtn__ico { animation: dos-rec-pulse 1s ease-in-out infinite; }
+@keyframes dos-rec-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .dos-recbtn.is-rec .dos-recbtn__ico { animation: none; } }
+
+/* Fiche projet : le nom ne doit jamais être écrasé (patch 86b) — retour + statut sur une ligne, nom en dessous sur toute la largeur */
+.dos-pjbar { flex-wrap: wrap; }
+.dos-pjbar > .dos-btn { order: 1; }
+.dos-pjbar > .dos-pill { order: 2; margin-left: auto; }
+.dos-pagehead.dos-pjbar > .dos-input { order: 3; flex: 1 1 100%; min-width: 0; }
+
+/* Boîte à outils (patch 89) : puces « Récemment utilisés », tuiles compactes sur téléphone, champs avec − / + */
+.dos-chiprow { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-chiprow .dos-icon { width: 20px; height: 20px; }
+.dos-stepper { display: flex; align-items: center; gap: var(--sp-2); width: 100%; }
+.dos-stepper > input { flex: 1 1 auto; min-width: 0; width: auto; text-align: center; }
+.dos-stepper > .dos-btn { flex: none; width: var(--tap); min-height: var(--tap); padding: 0; font-size: var(--fs-lg); }
+.dos-h1 .dos-icon { vertical-align: middle; margin-right: var(--sp-2); }
+@media (max-width: 600px) {
+  .dos-stepper > .dos-btn { width: var(--tap-comfort); min-height: var(--tap-comfort); }
+  .dos-toolhub .dos-tooltile { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "ico t" "ico d"; column-gap: var(--sp-3); row-gap: 0; align-items: center; justify-items: start; text-align: left; }
+  .dos-toolhub .dos-tooltile .dos-icon { grid-area: ico; margin: 0; }
+  .dos-toolhub .dos-tooltile b { grid-area: t; font-size: var(--fs-md); }
+  .dos-toolhub .dos-tooltile span { grid-area: d; }
+}
+
+/* Fiche projet : compteur de rangs en grand, à portée du pouce (patch 89) */
+.dos-counterbar { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.dos-counterbar__mid { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.dos-counterbar__mid .dos-bigcount { font-size: var(--fs-display); line-height: 1; }
+.dos-counterbar__side { flex: none; width: 64px; min-height: 64px; border-radius: 50%; font-size: var(--fs-xl); }
+
+/* Lecteur PDF : zone de défilement, pages zoomables, repères (règles qui manquaient : le zoom ne faisait plus rien) */
+.dos-vscroll { flex: 1 1 auto; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-x pan-y; background: var(--paper); padding: var(--sp-2) 0; }
+.dos-vpage { position: relative; width: calc(var(--z, 1) * 100%); margin: 0 0 var(--sp-2) max(0px, calc((100% - var(--z, 1) * 100%) / 2)); background: var(--surface-alt); border: var(--border); box-shadow: var(--shadow-card); }
+.dos-vpage canvas { display: block; width: 100%; height: 100%; }
+.dos-vov { position: absolute; inset: 0; pointer-events: none; }
+.dos-vov .vhl { position: absolute; display: block; background: var(--yellow); mix-blend-mode: multiply; opacity: 0.6; }
+.dos-vov .vmk { position: absolute; display: block; left: 0; right: 0; height: 0; border-top: 3px solid var(--accent); }
+.dos-vov .vsm { position: absolute; display: block; width: 22px; height: 22px; margin: -11px 0 0 -11px; border: 3px solid var(--danger); border-radius: 50%; background: transparent; }
+
+/* iPhone : page figée (pas d'effet élastique, pas de zoom au toucher d'un champ, fond fixe qui ne saute pas) */
+html { overflow-x: hidden; overscroll-behavior: none; touch-action: manipulation; scroll-behavior: auto; }
+body.bliss-preview { overflow-x: hidden; overscroll-behavior: none; background: transparent; }
+body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1; background-color: var(--bg); background-image: var(--bg-image); background-size: cover; background-position: center; pointer-events: none; }
+@supports (min-height: 100dvh) { html, body.bliss-preview { min-height: 100dvh; } }
+.bliss-preview input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), .bliss-preview select, .bliss-preview textarea { font-size: var(--fs-md); }
+.dos-vscroll.tool { cursor: crosshair; }
+
+/* ===== knittingOS (patch 94) : accueil, éditeur de patron, bureau de rangement ===== */
+.dos-bottomnav > button { min-width: 0; padding: 0 var(--sp-1); }
+.dos-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--sp-3); border: var(--border); border-radius: var(--radius-pill); background: var(--pink-soft); font-size: var(--fs-sm); font-weight: 600; }
+.dos-home { display: grid; gap: var(--sp-6); }
+.dos-home__hello { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; justify-content: space-between; }
+.dos-home__stats { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.dos-home__sec h2 { margin: 0 0 var(--sp-3); font: 400 var(--fs-lg) var(--font-title); }
+.dos-home__sec .dos-between h2 { margin: 0; }
+.dos-home__row { display: flex; gap: var(--sp-3); overflow-x: auto; padding: 0 var(--sp-1) var(--sp-3) 0; scroll-snap-type: x proximity; }
+.dos-homecard { flex: 0 0 148px; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2); min-height: var(--tap); text-align: left; text-decoration: none; cursor: pointer;
+  color: var(--ink); font: inherit; background: var(--surface-alt); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); scroll-snap-align: start; }
+.dos-homecard:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dos-homecard__img { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; background: var(--pink-soft); border: var(--border); border-radius: var(--radius); font-size: var(--fs-sm); color: var(--muted); text-align: center; }
+.dos-homecard__img img { width: 100%; height: 100%; object-fit: cover; }
+.dos-homecard b { font-size: var(--fs-md); overflow-wrap: anywhere; }
+.dos-homecard small { font-size: var(--fs-sm); color: var(--muted); overflow-wrap: anywhere; }
+@media (hover: hover) { .dos-homecard:hover { box-shadow: var(--shadow-hover); } }
+
+.dos-wr { display: grid; gap: var(--sp-3); }
+.dos-wr__meta { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.dos-wr__f { display: grid; gap: var(--sp-1); font-weight: 600; font-size: var(--fs-sm); }
+.dos-wr__bar { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-wr__bar [aria-pressed="true"] { background: var(--pink); }
+.dos-wrpage { border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); background: var(--surface-alt); }
+.dos-wrpage__text { display: block; width: 100%; min-height: 55vh; padding: var(--sp-4) var(--sp-5); border: 0; background: transparent; color: var(--ink); resize: vertical;
+  font: 400 17px/28px var(--font-body); }
+.dos-wrpage__text:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.dos-wrpage--grille { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 28px 28px; }
+.dos-wrpage--ligne { background-image: repeating-linear-gradient(transparent 0 27px, var(--line) 27px 28px); background-position: 0 var(--sp-4); }
+.dos-wrpage--rose { background: var(--pink-soft); }
+.dos-wrpage--menthe { background: var(--green); }
+.dos-wrpage--lilas { background: var(--lilac); }
+
+.dos-sort { display: grid; gap: var(--sp-4); width: 100%; max-width: 520px; margin-inline: auto; }
+.dos-sort__hud { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-3); padding: var(--sp-1) var(--sp-3); background: var(--blue); color: var(--ink); border: var(--border); border-radius: var(--radius); font: 400 var(--fs-md) var(--font-title); }
+.dos-sort__bulletin { display: grid; gap: var(--sp-3); padding: var(--sp-4); background: var(--yellow); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dos-sort__bulletin h2 { margin: 0; font: 400 var(--fs-lg) var(--font-title); overflow-wrap: anywhere; }
+.dos-sort__bulletin p { margin: 0; }
+.dos-sort__miss { color: var(--danger); font-weight: 700; }
+.dos-sort__rank { font: 400 var(--fs-lg) var(--font-title); }
+.dos-sort__sugg { margin: 0; text-align: center; }
+.dos-sort__last { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--sp-2); }
+.dos-sort__actions { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); }
+.dos-sort__folders { display: grid; gap: var(--sp-2); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 40vh; overflow-y: auto; }
+.dos-sort__folder { justify-content: flex-start; gap: var(--sp-2); text-align: left; }
+.dos-sort__folder span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.dos-sort__folder[hidden] { display: none; }
+.dos-swipe { display: flex; justify-content: center; padding: var(--sp-2) 0; }
+.dos-swipe__card { position: relative; height: min(50dvh, 380px); max-width: 100%; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform .2s ease, opacity .2s ease; will-change: transform; }
+.dos-swipe__card.is-drag { transition: none; cursor: grabbing; }
+.dos-swipe__card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.dos-swipe__img { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: var(--fs-sm); text-align: center; }
+.dos-swipe__img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.dos-swipe__cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: var(--sp-1); padding: var(--sp-3); background: var(--surface); color: var(--ink); border-top: var(--border); pointer-events: none; }
+.dos-swipe__cap b { font: 400 var(--fs-md) var(--font-title); overflow-wrap: anywhere; }
+.dos-swipe__cap small { color: var(--muted); }
+.dos-swipe__tag { position: absolute; top: var(--sp-4); padding: var(--sp-1) var(--sp-3); color: var(--ink); border: 4px double var(--ink); border-radius: var(--radius); font: 400 var(--fs-lg) var(--font-title); pointer-events: none; opacity: 0; }
+.dos-swipe__tag--yes { left: var(--sp-4); transform: rotate(-8deg); background: var(--green); opacity: var(--sw-yes, 0); }
+.dos-swipe__tag--no { right: var(--sp-4); transform: rotate(8deg); background: var(--pink); opacity: var(--sw-no, 0); }
+.dos-stamp { display: inline-block; padding: var(--sp-2) var(--sp-5); border: 4px double currentColor; border-radius: var(--radius); font: 400 var(--fs-xl) var(--font-title); letter-spacing: .08em; transform: rotate(-6deg); }
+.dos-stamp--sm { padding: var(--sp-1) var(--sp-3); border-width: 3px; font-size: var(--fs-md); }
+.dos-stamp--ok { color: var(--accent); }
+.dos-stamp--bad { color: var(--danger); }
+@media (prefers-reduced-motion: no-preference) { .dos-stamp { animation: dos-stamp-in .28s ease-out both; } }
+@media (prefers-reduced-motion: reduce) { .dos-swipe__card { transition: none; } }
+@keyframes dos-stamp-in { from { transform: rotate(-6deg) scale(2.2); opacity: 0; } to { transform: rotate(-6deg) scale(1); opacity: 1; } }
+
+/* Bibliothèque (patch 96) : recherche sous le titre, bouton Filtrer, tuile « À classer », bandeau de correction */
+.dos-searchrow { display: flex; gap: var(--sp-2); align-items: stretch; margin-bottom: var(--sp-3); }
+.dos-searchrow .dos-search { flex: 1 1 auto; margin-bottom: 0; }
+.dos-btn--filter { display: inline-flex; align-items: center; gap: var(--sp-2); flex: none; }
+.dos-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 var(--sp-1); background: var(--pink); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); font-size: var(--fs-xs); }
+.dos-dot { display: inline-block; flex: none; width: 14px; height: 14px; margin-right: var(--sp-2); background: var(--pink); border: var(--border); border-radius: 50%; }
+.dos-foldergrid > .dos-foldertile.dos-foldertile--inbox .dos-foldertile__bg path { fill: var(--yellow); stroke-dasharray: 9 5; }
+.dos-foldertile--inbox .dos-dot { position: absolute; top: calc(var(--sp-4) + 4px); right: var(--sp-3); z-index: 1; margin: 0; }
+.dos-libadd { flex: none; }
+.dos-notice .dos-btn { flex: none; }
+@media (max-width: 900px) { .dos-libadd { display: none; } }
+.dos-notice { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-3); margin-bottom: var(--sp-3); background: var(--yellow); color: var(--ink); }
+
+/* ===== Patch 97 : jeu à deux tampons, sets de WIP, wishlist ===== */
+.dos-sort__stamps { display: grid; gap: var(--sp-2); grid-template-columns: 1fr 1fr; }
+.dos-sort__slot { display: grid; gap: var(--sp-2); justify-items: center; padding: var(--sp-3); background: var(--paper); color: var(--ink); border: var(--border); border-radius: var(--radius); text-align: center; }
+.dos-sort__slot b { overflow-wrap: anywhere; }
+.dos-sort__stamp { width: 100%; min-height: var(--tap); justify-content: center; border: var(--border-dashed); background: var(--surface-alt); }
+.dos-sort__stamp[aria-pressed="true"] { border: var(--border); background: var(--paper); }
+.dos-heart { color: var(--accent); font-size: var(--fs-lg); line-height: 1; }
+.dos-set { display: grid; gap: var(--sp-3); margin-block: var(--sp-4); padding: var(--sp-3); border: var(--border-dashed); border-radius: var(--radius-lg); background: var(--surface-alt); }
+.dos-setcard { display: grid; gap: var(--sp-2); align-content: start; }
+.dos-setpanel { display: grid; gap: var(--sp-3); margin-block: var(--sp-3); }
+.dos-setpick { display: grid; gap: var(--sp-2); max-height: 40vh; overflow-y: auto; }
+.dos-check { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); overflow-wrap: anywhere; }
+.dos-yarns { display: grid; gap: var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+.dos-yarn { display: grid; align-content: start; overflow: hidden; background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.dos-yarn__img { display: flex; align-items: center; justify-content: center; min-height: 200px; background: var(--paper); border-bottom: var(--border); }
+.dos-yarn__img img { width: 100%; max-height: 320px; object-fit: contain; }
+.dos-yarn__ph { display: flex; width: 72px; height: 72px; color: var(--muted); }
+.dos-yarn__body { display: grid; gap: var(--sp-3); padding: var(--sp-4); }
+.dos-yarn__brand { color: var(--accent); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.dos-yarn__name { margin: 0; font: 400 var(--fs-xl) var(--font-title); overflow-wrap: anywhere; }
+.dos-yarn__price { color: var(--accent); font: 400 var(--fs-xl) var(--font-title); white-space: nowrap; }
+.dos-yarn__specs { display: grid; gap: var(--sp-3) var(--sp-4); grid-template-columns: 1fr 1fr; margin: 0; padding-block: var(--sp-3); border-block: var(--border); }
+.dos-yarn__specs dt { color: var(--muted); font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; }
+.dos-yarn__specs dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.dos-yarn__h { margin: 0; font: 400 var(--fs-lg) var(--font-title); }
+.dos-yarn__colors { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dos-swatch { display: inline-flex; align-items: center; justify-content: center; flex-direction: column; width: 44px; height: 44px; overflow: hidden; border: var(--border); border-radius: var(--radius-pill); color: var(--accent); text-decoration: none; }
+.dos-swatch img { width: 100%; height: 100%; object-fit: cover; }
+.dos-swatch--more { width: auto; min-width: 72px; padding-inline: var(--sp-2); border-radius: var(--radius); background: var(--pink-soft); line-height: 1.1; }
+.dos-wishform { display: grid; gap: var(--sp-3); margin-block: var(--sp-3); }
+.dos-wishpat { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.dos-wishpat__txt { display: grid; gap: var(--sp-1); min-width: 0; overflow-wrap: anywhere; }
+.dos-wishpat__txt p { margin: 0; }
+.dos-sort .dos-swipe__card { height: min(34dvh, 300px); }
+
+/* ===== Patch 98 : photos du projet (carrousel), chrono + compteur sur une ligne, fenêtres ===== */
+.dos-pj-tools { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); padding: var(--sp-3); }
+.dos-tool { display: grid; gap: var(--sp-2); align-content: start; justify-items: center; text-align: center; min-width: 0; }
+.dos-tool + .dos-tool { border-left: var(--border-dashed); padding-left: var(--sp-3); }
+.dos-tool__val { display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2); font: 400 var(--fs-xl) var(--font-title); line-height: 1.1; }
+.dos-tool__n { font: 400 var(--fs-xl) var(--font-title); min-width: 2ch; text-align: center; }
+.dos-pjpop { display: grid; gap: var(--sp-3); max-height: 85dvh; overflow-y: auto; }
+.pjcw { position: relative; }
+.pjcar { display: flex; gap: var(--sp-2); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pjslide { position: relative; flex: 0 0 100%; scroll-snap-align: center; height: min(46dvh, 340px); background: var(--paper); border: var(--border); border-radius: var(--radius); overflow: hidden; }
+.pjsl-img { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: transparent; }
+.pjsl-img img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pjsl-x, .pjcar-nav { position: absolute; display: inline-flex; align-items: center; justify-content: center; min-width: var(--tap); min-height: var(--tap); background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); font: inherit; }
+.pjsl-x { top: var(--sp-2); right: var(--sp-2); }
+.pjcar-nav { top: 50%; transform: translateY(-50%); z-index: 2; }
+.pjcar-prev { left: var(--sp-2); }
+.pjcar-next { right: var(--sp-2); }
+.pjph { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pjph button { width: 88px; height: 88px; padding: 0; overflow: hidden; border: var(--border); border-radius: var(--radius-sm); background: var(--paper); }
+.pjph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+
+/* Jalon 9 — cartes de thèmes illustrées, micro-interactions douces */
+.dos-pagehead::before,.dos-pagehead::after{content:none!important;display:none!important}
+.dos-theme-panel .dos-themegrid{gap:clamp(10px,2.4vw,16px)}
+.dos-themecard{position:relative;overflow:hidden;isolation:isolate;min-height:112px;justify-content:space-between;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
+.dos-themecard::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.22;background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.9),transparent 34%)}
+.dos-themecard__top{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;position:relative;z-index:1}
+.dos-themecard__motif{width:38px;height:38px;flex:0 0 38px;opacity:.82;transition:transform .35s ease,opacity .25s ease}
+.dos-themecard__dots{position:relative;z-index:1}
+.dos-themecard:active{transform:scale(.975)}
+@media(hover:hover){.dos-themecard:hover{transform:translateY(-3px);box-shadow:0 9px 22px rgba(35,25,30,.13)}.dos-themecard:hover .dos-themecard__motif{transform:rotate(-7deg) scale(1.08)}}
+.dos-themecard[aria-pressed="true"]{outline:2px solid var(--accent);outline-offset:3px}
+.dos-themecard[aria-pressed="true"] .dos-themecard__motif{transform:scale(1.08)}
+.dos-themecard--bliss .dos-themecard__motif{color:#a91f68}
+.dos-themecard--baroque .dos-themecard__motif{color:#e8c66c}
+.dos-themecard--aero .dos-themecard__motif{color:#087ca5}
+.dos-themecard--pearl .dos-themecard__motif{color:#8174a8}
+.dos-themecard--ethereal .dos-themecard__motif{color:#9a83b9}
+.dos-themecard--circus .dos-themecard__motif{color:#f4d36a}
+@media(prefers-reduced-motion:no-preference){.dos-themecard{animation:theme-card-in .42s both}.dos-themecard:nth-child(2){animation-delay:.035s}.dos-themecard:nth-child(3){animation-delay:.07s}.dos-themecard:nth-child(4){animation-delay:.105s}.dos-themecard:nth-child(5){animation-delay:.14s}.dos-themecard:nth-child(6){animation-delay:.175s}@keyframes theme-card-in{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
+@media(prefers-reduced-motion:reduce){.dos-themecard,.dos-themecard *{animation:none!important;transition:none!important}}
+@media(max-width:420px){.dos-themecard{min-height:102px;padding:12px;font-size:clamp(15px,4vw,18px)}.dos-themecard__motif{width:32px;height:32px;flex-basis:32px}}
+
+
+/* Cartes des deux nouveaux univers */
+.dos-themecard--backrooms{background-color:#b7a85d;background-image:repeating-linear-gradient(90deg,rgba(75,65,25,.12) 0 2px,transparent 2px 24px),linear-gradient(145deg,#d0c27b,#9d8d43);color:#38351f;border-color:#82763d;box-shadow:3px 3px 0 #756b36}
+.dos-themecard--backrooms .dos-themecard__motif{color:#665b27;filter:drop-shadow(0 1px 0 rgba(255,255,200,.5))}
+.dos-themecard--backrooms .dos-themecard__dots i:nth-child(1){background:#f0d44e}.dos-themecard--backrooms .dos-themecard__dots i:nth-child(2){background:#eee3a8}.dos-themecard--backrooms .dos-themecard__dots i:nth-child(3){background:#625a31}
+.dos-themecard--gothic{background-color:#28192d;background-image:radial-gradient(ellipse at 85% 20%,rgba(183,139,177,.24),transparent 42%),linear-gradient(145deg,#4a304d,#1d1322);color:#f1e7ef;border-color:#a88ba9;box-shadow:0 5px 16px #100b13a6,inset 0 0 0 2px rgba(185,154,187,.24)}
+.dos-themecard--gothic .dos-themecard__motif{color:#d0b3d2;filter:drop-shadow(0 0 5px rgba(218,180,220,.3))}
+.dos-themecard--gothic .dos-themecard__dots i:nth-child(1){background:#694365}.dos-themecard--gothic .dos-themecard__dots i:nth-child(2){background:#d9b8db}.dos-themecard--gothic .dos-themecard__dots i:nth-child(3){background:#c9ad77}
+[data-theme="backrooms"] .dos-themecard[aria-pressed="true"], [data-theme="gothic"] .dos-themecard[aria-pressed="true"]{outline-color:var(--yellow)}
+@media(prefers-reduced-motion:no-preference){.dos-themecard--backrooms .dos-themecard__motif{animation:backrooms-flicker 5.5s ease-in-out infinite}.dos-themecard--gothic .dos-themecard__motif{animation:gothic-glow 4.5s ease-in-out infinite}}
+@keyframes backrooms-flicker{0%,94%,100%{opacity:.82}95%{opacity:.48}96%{opacity:.9}97%{opacity:.62}}
+@keyframes gothic-glow{0%,100%{filter:drop-shadow(0 0 3px rgba(218,180,220,.18))}50%{filter:drop-shadow(0 0 7px rgba(218,180,220,.5))}}
+
+
+/* PATCH 103 — Navigation illustrée + guichets d'archives */
+.dos-topbar__homeicon{
+  width:42px; min-width:42px; height:42px; padding:0!important;
+  display:inline-flex; align-items:center; justify-content:center;
+  border-radius:14px!important; background:var(--surface-alt)!important;
+  border:var(--border)!important; color:var(--ink);
+}
+.dos-topbar__homeicon .dos-icon{width:25px;height:25px}
+.dos-bottomnav > button .dos-icon{
+  width:27px;height:27px;stroke-width:1.9;
+  transition:transform .18s ease,filter .18s ease;
+}
+.dos-bottomnav > button:hover .dos-icon,
+.dos-bottomnav > button[aria-current="page"] .dos-icon{transform:translateY(-2px)}
+.dos-ideas-head{align-items:center;gap:14px}
+.dos-ideas-archive{white-space:nowrap;flex:none}
+.dos-ideas-archive .dos-icon{width:19px;height:19px}
+.dos-sort{
+  max-width:min(100%,760px);
+  padding:clamp(12px,2vw,22px);
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  border-radius:24px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--surface) 96%,var(--pink-soft)),var(--surface));
+  box-shadow:0 14px 36px color-mix(in srgb,var(--ink) 9%,transparent);
+}
+.dos-sort__bulletin{
+  border-radius:20px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--yellow) 70%,var(--surface)),var(--surface));
+  border:1px solid color-mix(in srgb,var(--line) 75%,transparent);
+  box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 8%,transparent);
+  padding:clamp(16px,2.4vw,24px);
+}
+.dos-sort__hud{
+  border-radius:999px;
+  background:color-mix(in srgb,var(--surface-alt) 86%,var(--blue));
+  border:1px solid var(--line);
+  padding:8px 14px;
+  gap:8px 16px;
+  box-shadow:0 3px 12px color-mix(in srgb,var(--ink) 6%,transparent);
+}
+.dos-swipe__card{
+  border-radius:22px;
+  box-shadow:0 18px 34px color-mix(in srgb,var(--ink) 13%,transparent);
+}
+.dos-sort__actions .dos-btn,.dos-pinpapers__actions .dos-btn{
+  min-height:48px;border-radius:14px;
+}
+.dos-pinpapers__layout{gap:clamp(14px,2vw,24px)}
+.dos-pinpapers__file,.dos-pinpapers__controls{
+  padding:clamp(12px,2vw,18px);
+  border:1px solid var(--line);border-radius:20px;
+  background:color-mix(in srgb,var(--surface) 94%,var(--pink-soft));
+  box-shadow:0 8px 22px color-mix(in srgb,var(--ink) 7%,transparent);
+}
+.dos-pinpapers__media{
+  border:1px solid var(--line);border-radius:16px;
+  background:color-mix(in srgb,var(--surface-alt) 85%,var(--blue));
+}
+.dos-pinpapers__tag{border-radius:999px}
+.dos-pinpapers__launch{
+  border-radius:18px;
+  background:linear-gradient(120deg,color-mix(in srgb,var(--surface) 94%,var(--blue)),color-mix(in srgb,var(--surface) 94%,var(--pink-soft)));
+  border:1px solid var(--line);
+  padding:clamp(14px,2vw,20px);
+}
+@media(max-width:720px){
+  .dos-ideas-head{align-items:stretch;flex-direction:column}
+  .dos-ideas-archive{width:100%;min-height:48px}
+  .dos-sort{padding:10px;border-radius:18px}
+  .dos-pinpapers__file,.dos-pinpapers__controls{padding:12px}
+  .dos-topbar__homeicon{width:38px;min-width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .dos-bottomnav > button .dos-icon{transition:none}
+}
+
+/* Patch 106 : compteur de rangs du lecteur PDF compact (ne masque plus la page). */
+.dos-vrc .dos-rangcounter { width: 148px; height: 44px; border-radius: 10px; }
+.dos-vrc .dos-rangcounter > button { font-size: 17px; }
+.dos-vrc .dos-rangcounter > button:first-child { width: 26%; }
+.dos-vrc .dos-rangcounter > button:last-child { width: 36%; }
+.dos-vrc .dos-rangcounter__value small { font-size: 8px; line-height: 1; }
+.dos-vrc .dos-rangcounter__value b { font-size: 17px; line-height: 1.1; }
+.dos-vrc.min .dos-rangcounter { width: 52px; height: 36px; }
+.dos-vrc__st { font-size: 11px; padding: 2px 8px; }
+.dos-vrc__sub { gap: 4px; }
+.dos-vrc__sub .dos-btn { min-height: 30px; padding: 0 8px; font-size: 11px; }
+
+/* Patch 106 : les boutons d'en-tête (Classer, Lier en set…) restent sur une seule ligne. */
+.dos-pagehead .dos-btn { white-space: nowrap; flex: none; }
+.dos-pagehead.dos-between { flex-wrap: wrap; gap: var(--sp-2); }
+
+/* ===== Patch 107 : bureau de rangement refait (patrons + pins) =====
+   Une seule ligne d'en-tête, la carte et les boutons toujours visibles sans défiler, tampons animés. Couleurs : variables de thème uniquement. */
+.dos-gbar { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); }
+.dos-gbar__btn { flex: none; min-width: var(--tap); min-height: var(--tap); padding: 0 var(--sp-2); justify-content: center; font-size: var(--fs-lg); line-height: 1; }
+.dos-gbar__btn[aria-pressed="false"] { background: var(--surface-alt); opacity: .75; }
+.dos-gbar__prog { flex: 1; min-width: 0; display: grid; gap: var(--sp-1); }
+.dos-gbar__prog b { font: 400 var(--fs-md) var(--font-title); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dos-gbar__bar { display: block; height: 8px; overflow: hidden; background: var(--surface-alt); border: var(--border); border-radius: var(--radius-pill); }
+.dos-gbar__bar i { display: block; height: 100%; background: var(--accent); transition: width .25s ease-out; }
+.dos-gbar__score { flex: none; font: 400 var(--fs-md) var(--font-title); white-space: nowrap; }
+.dos-sort--play { max-width: 560px; gap: var(--sp-2); padding: var(--sp-2); background-image: radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.5px); background-size: 14px 14px; }
+.dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 150px); display: flex; flex-direction: column; gap: var(--sp-2); height: max(var(--desk-h), 440px); min-height: 0; }
+@media (min-width: 901px) { .dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - 150px); } }
+.dos-desk .dos-swipe { position: relative; flex: 1 1 0; min-height: 0; padding: 0; align-items: stretch; }
+.dos-desk .dos-swipe__card { height: 100%; width: auto; max-width: 100%; aspect-ratio: 3 / 4; margin-inline: auto; transition: transform .2s ease-out, opacity .2s ease-out; }
+.dos-desk .dos-swipe__card.is-drag { transition: none; }
+.dos-desk .dos-swipe__card::after { content: ''; position: absolute; z-index: 2; top: 8px; left: 50%; width: 72px; height: 20px; transform: translateX(-50%) rotate(-3deg); background: color-mix(in srgb, var(--pink) 75%, transparent); border: 1px dashed var(--ink); pointer-events: none; }
+.dos-desk .dos-swipe__cap { z-index: 1; }
+.dos-desk .dos-swipe__cap small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dos-desk .dos-swipe__tag { z-index: 3; }
+.dos-desk .dos-swipe .dos-sort__last { position: absolute; z-index: 4; top: 36px; left: 0; right: 0; justify-content: center; pointer-events: none; animation: dos-last-out 1.6s ease-out forwards; }
+@keyframes dos-last-out { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.dos-desk__dest { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); font-size: var(--fs-sm); min-height: 32px; }
+.dos-desk__dest b { overflow-wrap: anywhere; }
+.dos-seg--mini > button { min-height: 32px; padding: 0 var(--sp-3); font-size: var(--fs-sm); }
+.dos-desk .dos-sort__stamps { gap: var(--sp-2); }
+.dos-desk .dos-sort__slot { gap: var(--sp-1); padding: var(--sp-2); justify-items: stretch; text-align: left; }
+.dos-desk .dos-sort__slot small { font-size: var(--fs-xs); letter-spacing: .06em; }
+.dos-desk .dos-sort__slot b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dos-sort__slotbtns { display: flex; gap: var(--sp-1); }
+.dos-desk .dos-sort__stamp { min-height: 40px; flex: 1 1 auto; padding-inline: var(--sp-2); font-size: var(--fs-sm); }
+.dos-sort__chg { flex: none; min-width: 40px; min-height: 40px; justify-content: center; }
+.dos-desk .dos-sort__slot.is-on { background: color-mix(in srgb, var(--green) 55%, var(--paper)); }
+.dos-desk .dos-sort__actions { grid-template-columns: 1fr 1.4fr; gap: var(--sp-3); }
+.dos-desk .dos-sort__actions .dos-btn { min-height: 52px; justify-content: center; font-size: var(--fs-md); }
+/* Pins : image entière dans la carte, catégories et tableaux sur une ligne défilante */
+.dos-pincard__txt { font-size: 64px; }
+.dos-desk--pin .dos-swipe__img { background: var(--paper); }
+.dos-desk--pin .dos-swipe__img img, .dos-desk--pin .dos-swipe__img video { width: 100%; height: 100%; max-height: none; margin: 0; object-fit: contain; border: 0; border-radius: 0; background: none; }
+.dos-chips { display: flex; align-items: center; gap: var(--sp-2); flex: none; overflow-x: auto; padding-bottom: 2px; scroll-snap-type: x proximity; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.dos-chips::-webkit-scrollbar { display: none; }
+.dos-chips__lab { flex: none; font-size: var(--fs-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dos-chipbtn { flex: none; scroll-snap-align: start; min-height: 40px; padding: 0 var(--sp-4); background: var(--surface-alt); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); font: inherit; font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; }
+.dos-chipbtn.is-on { background: var(--pink); font-weight: 700; box-shadow: 0 2px 0 var(--ink); }
+.dos-chipbtn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.dos-chips--boards .dos-chipbtn.is-on { background: var(--green); }
+@media (max-width: 720px) { .dos-sort--play { padding: var(--sp-1); border-radius: 14px; } }
+@media (prefers-reduced-motion: reduce) { .dos-desk .dos-swipe__card, .dos-gbar__bar i { transition: none; } .dos-desk .dos-swipe .dos-sort__last { animation: none; } }
+.dos-sort--play { grid-template-columns: minmax(0, 1fr); }
+.dos-sort--play > *, .dos-desk > *, .dos-sort__stamps > * { min-width: 0; }
+.dos-sort__slotbtns { min-width: 0; }
+.dos-desk .dos-sort__stamp { min-width: 0; overflow: hidden; }
+.dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 128px); }
+@media (min-width: 901px) { .dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - 128px); } }
+.dos-sort__chg { flex: 0 0 40px; width: 40px; padding: 0; }
+.dos-desk .dos-sort__stamp { flex: 1 1 0; width: auto; }
+@media (min-width: 901px) { .dos-desk { --desk-h: calc(100dvh - var(--topbar-h) - 215px); } }
+
+/* ===== Patch 107 : bandeau de fiche projet compact (WIP, En attente, Terminé) + sélection directe des WIP pour un set ===== */
+.dos-pagehead.dos-pjbar { min-height: 0; padding: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); flex-wrap: nowrap; align-items: center; gap: var(--sp-2); }
+.dos-pagehead.dos-pjbar > .dos-btn { order: 0; flex: none; width: 40px; height: 40px; min-width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+.dos-pagehead.dos-pjbar > .dos-input { order: 1; flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0 var(--sp-2); font-size: var(--fs-md); text-overflow: ellipsis; }
+.dos-pagehead.dos-pjbar > .dos-pill { order: 2; flex: none; margin-left: 0; }
+.dos-setsel { position: relative; }
+.dos-setsel__hit { position: absolute; inset: 0; z-index: 5; width: 100%; background: transparent; border: 0; border-radius: var(--radius-lg); cursor: pointer; }
+.dos-setsel__hit:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.dos-setsel__tick { position: absolute; z-index: 6; top: var(--sp-2); right: var(--sp-2); display: flex; align-items: center; justify-content: center; width: 30px; height: 30px; background: var(--surface-alt); color: var(--ink); border: var(--border); border-radius: 50%; font-weight: 700; pointer-events: none; }
+.dos-setsel.is-on > :first-child { outline: 3px solid var(--accent); outline-offset: -3px; border-radius: var(--radius-lg); }
+.dos-setsel.is-on .dos-setsel__tick { background: var(--green); }
+.dos-setbar { z-index: 30; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.dos-setbar p { margin: 0; font-size: var(--fs-sm); }
+.dos-setbar .dos-btn { min-height: 44px; }
+
+/* Patch 108 : sprint tricot */
+.dos-pj-sprint { padding: var(--sp-3); }
+.dos-pj-sprint .dos-tool { width: 100%; }
+.dos-sprhist { text-align: left; font-size: var(--fs-sm, 13px); }
+.dos-sprhist ul { margin: var(--sp-2) 0 0; padding-left: 1.2em; }
+
+/* Patch 109 : sets de WIP réductibles (vignettes cliquables) */
+.dos-setthumbs { display: flex; flex-wrap: wrap; gap: var(--sp-2); padding: var(--sp-2) 0; }
+.dos-setthumb { width: 64px; height: 64px; min-width: 44px; min-height: 44px; padding: 0; overflow: hidden; display: grid; place-items: center; border: var(--border); border-radius: var(--radius-sm, 8px); background: var(--surface-alt); cursor: pointer; }
+.dos-setthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* Patch 111 : pelotes à côté des fils du matériel (WIP) */
+.dos-matlist li { align-items: center; flex-wrap: wrap; }
+.dos-matlist li > span:not(.dos-matstep) { flex: 1 1 8em; min-width: 0; }
+.dos-matstep { display: inline-flex; gap: var(--sp-2); align-items: center; margin-left: auto; }
+
+/* Patch 113 : aiguilles multiples + bouton Modifier de l'en-tête */
+.dos-pjhead__bar { flex: 0 0 100%; display: flex; justify-content: flex-end; }
+.dos-pjneedle { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-needlerow { display: grid; grid-template-columns: 1fr auto; gap: var(--sp-1); }
+.dos-needlerow .dos-select { grid-column: 1 / 2; }
+.dos-needlerow .dos-btn { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+
+.dos-pjhead__bar .dos-btn { width: auto; flex: none; }
+.dos-pjhead__needles { flex: 0 0 100%; }
+.dos-needlerow { grid-template-columns: 1fr 1fr auto; }
+.dos-needlerow .dos-select { grid-column: auto; }
+.dos-needlerow .dos-btn { grid-column: auto; grid-row: auto; }
+
+/* Patch 114 : classer une épingle en un appui */
+.dos-pin__classer { width: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-pinpop { display: grid; gap: var(--sp-3); max-height: 85dvh; overflow-y: auto; }
+.dos-pinpop__list { display: grid; gap: var(--sp-2); }
+.dos-pinpop__b { width: 100%; justify-content: flex-start; text-align: left; }
+.dos-pinpop__b[aria-pressed="true"] { background: var(--surface-alt); font-weight: 700; }

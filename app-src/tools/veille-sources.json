@@ -1,0 +1,9 @@
+[
+  { "nom": "MFTK",                 "type": "shopify", "url": "https://myfavouritethings-knitwear.com" },
+  { "nom": "Moreca Knit",          "type": "shopify", "url": "https://morecaknit.com" },
+  { "nom": "Handmade by Florence", "type": "ravelry", "url": "https://www.ravelry.com/designers/florence-miller/patterns?sort=date_" },
+  { "nom": "PetiteKnit",            "type": "shopify", "url": "https://www.petiteknit.com" },
+  { "nom": "Cupidknits",            "type": "shopify", "url": "https://cupidknits.com" },
+  { "nom": "Tamara Jordan",         "type": "ravelry", "url": "https://www.ravelry.com/designers/tamara-jordan/patterns?sort=date_" },
+  { "nom": "Tuva Sandok",           "type": "shopify", "url": "https://sandok.co" }
+]

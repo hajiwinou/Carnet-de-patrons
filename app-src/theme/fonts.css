@@ -1,0 +1,17 @@
+/* =============================================================
+   dreamOS — fonts.css
+   Pixelify Sans et DM Sans hébergées dans l'application (licence OFL : fonts/OFL-PixelifySans.txt, fonts/OFL-DMSans.txt) :
+   le thème n'a plus besoin d'Internet pour ses polices. Repli système défini dans tokens.css (--font-title, --font-body).
+   ============================================================= */
+@font-face {
+  font-family: 'Pixelify Sans'; font-weight: 500; font-style: normal; font-display: swap;
+  src: local('Pixelify Sans Medium'), local('PixelifySans-Medium'), url('../fonts/PixelifySans-Medium.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Pixelify Sans'; font-weight: 600; font-style: normal; font-display: swap;
+  src: local('Pixelify Sans SemiBold'), local('PixelifySans-SemiBold'), url('../fonts/PixelifySans-SemiBold.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'DM Sans'; font-weight: 400 700; font-style: normal; font-display: swap;
+  src: url('../fonts/DMSans-Variable.ttf') format('truetype');
+}
