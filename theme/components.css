@@ -1008,7 +1008,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 /* ===== knittingOS (patch 94) : accueil, éditeur de patron, bureau de rangement ===== */
 .dos-bottomnav > button { min-width: 0; padding: 0 var(--sp-1); }
 .dos-chip { display: inline-flex; align-items: center; min-height: 28px; padding: 0 var(--sp-3); border: var(--border); border-radius: var(--radius-pill); background: var(--pink-soft); font-size: var(--fs-sm); font-weight: 600; }
-.dos-home { display: grid; gap: var(--sp-6); }
+.dos-home { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
 .dos-home__hello { display: flex; flex-wrap: wrap; gap: var(--sp-4); align-items: flex-end; justify-content: space-between; }
 .dos-home__stats { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
 .dos-home__sec h2 { margin: 0 0 var(--sp-3); font: 400 var(--fs-lg) var(--font-title); }
@@ -1417,3 +1417,16 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-hmspr__img { flex: none; height: 72px; width: auto; image-rendering: pixelated; }
 .dos-hmspr__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .dos-hmspr__bar { width: 100%; }
+
+/* Patch 121 : fenêtre flottante du Sprint (au-dessus du lecteur PDF, sous les dialogues) */
+#sprpop{position:fixed;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:1100;background:var(--card,#fff);color:var(--ink,#222);border:2px solid var(--accent);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.25);text-align:center}
+#sprpop[data-mode=open]{width:210px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#sprpop button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid var(--accent);border-radius:10px;min-height:36px;padding:4px 10px}
+#sprpop img{width:96px;height:96px;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none}
+#sprpop b{font-size:24px;font-variant-numeric:tabular-nums}
+#sprpop .sprpop__head{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;cursor:move;touch-action:none}
+#sprpop .sprpop__head span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sprpop .sprpop__btns{display:flex;gap:6px}
+#sprpop[data-mode=mini] button{display:flex;flex-direction:column;align-items:center;border:0;padding:6px;touch-action:none}
+#sprpop[data-mode=mini] img{width:48px;height:48px}
+#sprpop[data-mode=mini] b{font-size:13px}

@@ -294,6 +294,26 @@
     var names = [n.designer || ''].concat(n.alias || []).map(function(x) { return gkey(normAuthor(x)); }).filter(Boolean);
     return (S.favAuthors || []).some(function(f) { return names.some(function(k) { return kxNameMatch(k, f); }); });
   }
+  /* Une boutique publie souvent un produit par langue (« Isa Vest - Dansk », « Isa Vest - English »). On ne garde que l'anglais
+     et on retire le nom de la langue du titre quand il le termine, pour que la carte n'affiche plus la langue. */
+  var KX_LANG = '(?:english|anglais|norsk|norwegian|norv[ée]gien|dansk|danish|danois|svenska|swedish|su[ée]dois|suomi|finnish|deutsch|german|allemand|fran[çc]ais|french|espa[ñn]ol|spanish|espagnol|italiano|italian|italien|nederlands|dutch|n[ée]erlandais|portugu[êe]s|portuguese|polski|polish|[ií]slenska|icelandic|eesti|estonian|[čc]e[šs]tina|czech|magyar|hungarian|t[üu]rk[çc]e|turkish)';
+  var KX_LANGS = KX_LANG + '(?:(?:\\s*(?:[,/&+·|]|\\band\\b|\\bet\\b|\\bog\\b|\\bund\\b)\\s*|\\s+)' + KX_LANG + ')*';
+  var KX_LANG_TAIL = new RegExp('(?:\\s*[(\\[\\-–—|/:·,]\\s*|\\s+)(' + KX_LANGS + ')(?:\\s+(?:version|edition|pattern))?\\s*[)\\]]?\\s*$', 'i');
+  var KX_LANG_ONE = new RegExp(KX_LANG, 'gi');
+  function kxNewsLang(n) {
+    var t = String(n.titre || ''), m = KX_LANG_TAIL.exec(t);
+    if (!m) return { skip: false, titre: t };
+    var w = (m[1].match(KX_LANG_ONE) || []).map(function(x) { return x.toLowerCase(); });
+    return { skip: w.indexOf('english') < 0 && w.indexOf('anglais') < 0, titre: t.slice(0, m.index).replace(/[\s(\[\-–—|/:·,]+$/, '') || t };
+  }
+  function kxNewsEnglish(list) {
+    var seen = {};
+    return list.map(function(n) { var l = kxNewsLang(n); return l.skip ? null : Object.assign({}, n, { titre: l.titre }); }).filter(function(n) {
+      if (!n) return false;
+      if (!n.titre) return true;
+      var k = gkey(normAuthor(n.designer || '')) + '|' + gkey(n.titre); if (seen[k]) return false; seen[k] = 1; return true;
+    });
+  }
   function kxNewsUncovered() {
     if (!KX.sources || !S.favAuthors || !S.favAuthors.length) return [];
     var cov = []; KX.sources.forEach(function(x) { [x.nom].concat(x.alias || []).forEach(function(y) { var k = gkey(normAuthor(y)); if (k) cov.push(k); }); });
@@ -302,7 +322,7 @@
     });
   }
   function hmNewsHtml() {
-    var all = (KX.news || []).filter(function(n) { return /^https?:\/\//i.test(n.lien || ''); });
+    var all = kxNewsEnglish((KX.news || []).filter(function(n) { return /^https?:\/\//i.test(n.lien || ''); }));
     var favOn = !!(S.favAuthors && S.favAuthors.length);
     var fav = favOn ? all.filter(kxNewsFav) : all;
     var hidden = all.length - fav.length, list = KX.newsAllCre ? all : fav, seen = kxNewsSeenList();
@@ -343,7 +363,7 @@
       var n = (KX.news || []).find(function(x) { return x.lien === v; }); if (!n || !S.wish) return;
       var i = S.wish.patterns.findIndex(function(w) { return w.url === v; });
       if (i >= 0) { S.wish.patterns.splice(i, 1); toast('Retiré de la wishlist.'); }
-      else { S.wish.patterns.push({ id: 'wp' + uid(), title: n.titre || 'Patron', designer: n.designer || '', url: v, note: '' }); toast('Ajouté à la wishlist ♥'); }
+      else { S.wish.patterns.push({ id: 'wp' + uid(), title: kxNewsLang(n).titre || 'Patron', designer: n.designer || '', url: v, note: '' }); toast('Ajouté à la wishlist ♥'); }
       wishSave(); render();
     }
   }
@@ -392,7 +412,8 @@
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
-    else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); render(); } }
+    else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
+    else if (a === 'kxSprWin') { sprWin = 'open'; sprPopSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
     else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
@@ -419,7 +440,7 @@
   function sprHtml(pr) {
     var h = '<section class="dos-panel dos-pj-sprint" aria-label="Sprint tricot">';
     if (SPR && SPR.id === pr.id) {
-      return h + '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" data-hmspr src="assets/companion/' + hmPal() + '-action.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><progress class="dos-hmspr__bar" data-sprbar max="' + SPR.dur + '" value="' + Math.min(SPR.dur, Date.now() - SPR.start) + '" aria-label="Avancement du sprint"></progress><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small></div></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
+      return h + '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" data-hmspr src="assets/companion/' + hmPal() + '-action.png" alt=""><div class="dos-hmspr__txt"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprWin">Fenêtre flottante</button><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><progress class="dos-hmspr__bar" data-sprbar max="' + SPR.dur + '" value="' + Math.min(SPR.dur, Date.now() - SPR.start) + '" aria-label="Avancement du sprint"></progress><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small></div></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
     }
     var l = pr.sprints || [], best = 0; /* compagnon au repos à côté des durées */ l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
     h += '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" src="assets/companion/' + hmPal() + '-idle.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div></div></div>' +
@@ -432,7 +453,7 @@
     pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
   }
   function sprEnd(early) {
-    var s = SPR; if (!s) return; sprSet(null);
+    var s = SPR; if (!s) return; sprSet(null); sprWin = ''; sprPopSync();
     var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) return;
     var ms = early ? Date.now() - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
     render();
@@ -443,7 +464,63 @@
       var n = parseInt(v, 10); rowsApply(pr, n); sprSave(pr, n, ms);
     });
   }
+  /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
+  var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
+  function sprPopSync() {
+    var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
+    if (!pr || !sprWin) { if (el) el.remove(); return; }
+    if (!el) {
+      el = document.createElement('div'); el.id = 'sprpop'; document.body.appendChild(el);
+      el.addEventListener('click', sprPopClick); el.addEventListener('pointerdown', sprPopDrag);
+    }
+    var mini = sprWin === 'mini';
+    if (el.dataset.mode !== sprWin) {
+      el.dataset.mode = sprWin;
+      var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
+      el.innerHTML = mini ? '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>'
+        : '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small>' +
+          '<div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="stop">Arrêter</button></div>';
+    }
+    var src = 'assets/companion/' + hmPal() + '-' + (Date.now() < sprHappyUntil ? 'happy' : 'action') + '.png', im = el.querySelector('img');
+    if (im.getAttribute('src') !== src) im.setAttribute('src', src);
+    el.querySelector('[data-t]').textContent = sprFmt(SPR.end - Date.now());
+    if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint'; }
+    sprPopPlace(el);
+  }
+  function sprPopPlace(el) {
+    if (!sprXY) return;
+    el.style.left = Math.max(4, Math.min(sprXY[0], innerWidth - el.offsetWidth - 4)) + 'px';
+    el.style.top = Math.max(4, Math.min(sprXY[1], innerHeight - el.offsetHeight - 4)) + 'px';
+    el.style.right = el.style.bottom = 'auto';
+  }
+  function sprPopDrag(ev) {
+    var el = ev.currentTarget; sprDragged = false;
+    if (!ev.target.closest('.sprpop__head, [data-sp="open"]') || ev.target.closest('[data-sp="mini"]')) return;
+    var r = el.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+    function move(e) {
+      if (!sprDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return;
+      sprDragged = true; sprXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; sprPopPlace(el);
+    }
+    function up() { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  function sprPopClick(ev) {
+    ev.stopPropagation();
+    var b = ev.target.closest('[data-sp]'); if (!b || sprDragged) { sprDragged = false; return; }
+    var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
+    if (a === 'open' || a === 'mini') sprWin = a;
+    else if (a === 'stop') { sprEnd(true); return; }
+    else if (a === 'row' && pr) {
+      if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
+      else { rowsApply(pr, 1); saveSoonPj(); if (!V.pdf) render(); }
+      sprHappyUntil = Date.now() + 2000;
+    }
+    sprPopSync();
+  }
+  setTimeout(sprPopSync, 1500);
+
   setInterval(function() {
+    sprPopSync();
     if (!SPR) return;
     var left = SPR.end - Date.now();
     if (left <= 0) { sprEnd(false); return; }

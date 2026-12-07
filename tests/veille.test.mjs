@@ -3,7 +3,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const sources = JSON.parse(fs.readFileSync('tools/veille-sources.json', 'utf8'));
-assert.equal(sources.length, 7, 'les sept créatrices configurées sont conservées');
+assert.equal(sources.length, 10, 'les sept créatrices d’origine + Mathilde Knits, madebyrosh et Wool & Beyond (patch 119)');
+for (const nom of ['MFTK', 'Moreca Knit', 'Handmade by Florence', 'PetiteKnit', 'Cupidknits', 'Tamara Jordan', 'Tuva Sandok', 'Mathilde Knits', 'madebyrosh', 'Wool & Beyond']) assert.ok(sources.some((s) => s.nom === nom), `source présente : ${nom}`);
+assert.ok(new Set(sources.map((s) => s.nom)).size === sources.length, 'pas de créatrice en double');
 assert.ok(sources.every((s) => s.url && /^https:\/\//.test(s.url)), 'toutes les sources ont une URL HTTPS');
 assert.ok(sources.some((s) => s.type === 'shopify'));
 assert.ok(sources.some((s) => s.type === 'ravelry'));

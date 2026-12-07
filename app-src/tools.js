@@ -429,6 +429,8 @@
     } else if (t === 'r3') {
       var rr = S.r3, b3 = boxes(['r3A', 'r3B']);
       if (b3.length) body = 'Gauge : ' + (rr.sts ? rr.sts + ' m.' : '') + (rr.sts && rr.rows ? ' et ' : '') + (rr.rows ? rr.rows + ' rgs' : '') + ' pour ' + (rr.per || 10) + ' cm\n' + b3.join('\n');
+    } else if (t === 'eb') {
+      body = window.Ebauche ? window.Ebauche.text() : '';
     } else if (t === 'rag') {
       var rs = S.rg && S.rg.res;
       if (rs) body = (rs.garment ? rs.garment + ' · ' : '') + 'Échantillon : ' + rs.sts + ' m. et ' + rs.rws + ' rgs pour 10 cm\nMontage : ' + rs.cast + ' mailles pour ' + rs.width + ' cm\nHauteur du corps : ' + rs.rows + ' rangs pour ' + rs.height + ' cm';
@@ -613,6 +615,12 @@
 /* @segment 12 */
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
+  /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
+  function viewToolEbauche() {
+    if (window.Ebauche) return window.Ebauche.view();
+    var sc = document.createElement('script'); sc.src = 'tool-ebauche.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+    return '<p class="sub">Chargement…</p>';
+  }
   function toolSteppers(h) {
     return String(h).replace(/<input class="in"([^>]*?)(type="(?:number|text)")([^>]*?inputmode="(?:numeric|decimal)"[^>]*)>/g, function(m) {
       if (m.indexOf('type="color"') >= 0 || m.indexOf('type="file"') >= 0) return m;
@@ -636,7 +644,7 @@
     }
     var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
     return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+      toolSteppers(S.toolSub === 'eb' ? viewToolEbauche() : S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
   }
 /* @segment 13 */
 

@@ -1,11 +1,11 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `2971b7f9e1722478…` · 8560 lignes · 811 déclarations de fonctions (764 de premier niveau)
+- sha256 : `6ca084fd26090a88…` · 8580 lignes · 813 déclarations de fonctions (766 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
-| legacy:bridge | 54 | 1683 | 371 |
+| legacy:bridge | 56 | 1703 | 373 |
 | engine:event-handlers | 87 | 1101 | 138 |
 | projects | 138 | 773 | 65 |
 | pdf-reader | 40 | 596 | 95 |
@@ -54,16 +54,16 @@
 - l.6503 `document` · keydown
 - l.6509 `document` · input
 - l.6932 `document` · input
-- l.7254 `document` · keydown
-- l.7359 `document` · click
-- l.7363 `document` · input
-- l.7555 `document` · change
-- l.7757 `document` · toggle
-- l.7762 `document` · click
-- l.8394 `document` · keydown
-- l.8403 `document` · dragover
-- l.8407 `document` · dragleave
-- l.8411 `document` · drop
+- l.7274 `document` · keydown
+- l.7379 `document` · click
+- l.7383 `document` · input
+- l.7575 `document` · change
+- l.7777 `document` · toggle
+- l.7782 `document` · click
+- l.8414 `document` · keydown
+- l.8423 `document` · dragover
+- l.8427 `document` · dragleave
+- l.8431 `document` · drop
 
 ## Actions du gestionnaire de clic (268 distinctes ; classement heuristique par nom puis par appel, à valider)
 - **patterns** (40) : kxSortYes, kxSortNo, kxSortSound, kxSortStart, kxSortMode, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxSortHistory, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, kxArchiveHistoryBack, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
@@ -132,7 +132,7 @@
 - `carnet.wish` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `pinBoardTog` l.7346 · 1102 lignes · legacy:bridge
+- `pinBoardTog` l.7366 · 1102 lignes · legacy:bridge
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 147 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader

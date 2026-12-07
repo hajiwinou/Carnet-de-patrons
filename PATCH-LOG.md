@@ -189,3 +189,12 @@ Voir PATCH-117-NOUVEAUTES-SPRINT.md. Cache v142.
 
 ## PATCH 118 — Veille : alias des créatrices, favorites reconnues
 Voir PATCH-118-VEILLE-ALIAS.md. Cache v143.
+
+## PATCH 119 — Accueil sans coupure, nouveautés en anglais, Mathilde Knits / madebyrosh / Wool & Beyond
+Voir PATCH-119-ACCUEIL-VEILLE-LANGUE.md. Cache v144.
+
+## PATCH 120 — À partir d’une ébauche (complet)
+Voir PATCH-120-EBAUCHE.md. Cache v145.
+
+## PATCH 121 — Sprint en fenêtre flottante
+Voir PATCH-121-SPRINT-FENETRE.md. Cache v146.

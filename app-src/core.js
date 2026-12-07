@@ -1074,6 +1074,7 @@
   var MODE_NAMES = { color: 'Couleurs', lace: 'Dentelle', cables: 'Torsades' };/* @include app-src/tools.js#10 */
 
   var TOOLS = [
+    ['eb', 'À partir d\'une ébauche', 'Composez votre pull (construction, col, côtes, laine) et obtenez le patron.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Convertisseur d\'échantillon', 'Adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
@@ -1091,7 +1092,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };/* @include app-src/tools.js#12 *//* @include app-src/docs.js#4 *//* @include app-src/patterns.js#21 *//* @include app-src/theme.js#8 *//* @include app-src/patterns.js#22 *//* @include app-src/ideas.js#5 */
 
   /* ===== Plein écran : glisser pour changer de photo, pincer pour zoomer ===== */
   var LB = { ids: [], i: 0, s: 1, x: 0, y: 0, ptrs: new Map(), g: null, lastTap: 0, tok: 0 };/* @include app-src/pdf-reader.js#19 */
