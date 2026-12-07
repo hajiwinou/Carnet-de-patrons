@@ -601,7 +601,7 @@
       return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
   }
   /* Aiguilles multiples (patch 113) : pr.needleList = [{size, type}] ; pr.needles garde la 1re taille (compatibilité). */
-  var NEEDLE_TYPES = ['Circulaires', 'Droites', 'Double-pointes', 'Interchangeables', 'Câble'];
+  var NEEDLE_USES = ['Côtes', 'Corps', 'Jacquard', 'Manches', 'Col', 'Autre']; /* usage, rangé dans le champ « type » ; une ancienne valeur reste proposée */
   function needleListOf(pr) { if (Array.isArray(pr.needleList)) return pr.needleList; return pr.needles ? [{ size: pr.needles, type: '' }] : []; }
   function needleLabel(e) { return e.size + (e.type ? ' · ' + e.type.toLowerCase() : ''); }
   function needleSet(pr, list) { pr.needleList = list; var f = list.filter(function(e) { return e.size; })[0]; pr.needles = f ? f.size : ''; saveSoonPj(); }
@@ -609,7 +609,7 @@
     var l = needleListOf(pr);
     if (!S.pjHeadEdit) return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + (l.filter(function(e) { return e.size; }).map(function(e) { return '<b class="dos-needleline">' + esc(needleLabel(e)) + '</b>'; }).join('') || '<span class="dos-muted">Non renseignées</span>') + '</div>';
     return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + l.map(function(e, i) {
-      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Type"><option value="">Type</option>' + NEEDLE_TYPES.map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
+      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Utilisation"><option value="">Pour…</option>' + (e.type && NEEDLE_USES.indexOf(e.type) < 0 ? NEEDLE_USES.concat(e.type) : NEEDLE_USES).map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
       '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNeedleAdd">+ Ajouter des aiguilles</button></div>';
   }
   function pjTabsHtml(pr, st) {

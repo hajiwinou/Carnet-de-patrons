@@ -21,9 +21,9 @@ for(const t of tabs){
   assert.match(top,/Données locales/);
 }
 // page courante
-const exp={lib:'lib',det:'lib',add:'lib',write:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',doc:'doc',calc:'calc',set:'set'};
+const exp={lib:'lib',det:'lib',add:'lib',write:'lib',fav:'lib',pj:'pj',pjd:'pj',idea:'idea',doc:'doc',calc:'calc',home:'home'};
 for(const [t,e] of Object.entries(exp)){ const {nav}=make(t); assert.deepEqual(cur(nav),[e],'nav courante '+t); }
-assert.deepEqual(cur(make('home').nav),[]); /* Accueil : atteint par le logo, pas par la barre du bas */
+assert.deepEqual(cur(make('set').nav),[]); /* patch 125 : Réglages est en haut, Accueil en bas */
 // aperçu opt-in : rien en mode normal
 assert.match(app,/function tabbar\(\) \{\n    return blissBottomNav\(\);/);
 assert.match(app,/\{ var tpb/);

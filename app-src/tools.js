@@ -1080,14 +1080,14 @@
   var SETCOL = (function() { try { return JSON.parse(localStorage.getItem('knitos.setcol') || '{}') || {}; } catch (e) { return {}; } })();
   function setThumbHtml(x) {
     var cv = pjCoverId(x);
-    return '<button type="button" class="dos-setthumb" data-act="openPj" data-id="' + esc(x.id) + '" aria-label="Ouvrir ' + esc(x.name || 'le WIP') + '" title="' + esc(x.name || '') + '">' + (cv ? blobImg(cv, x.name || 'WIP') : '<span class="dos-muted">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</span>') + '</button>';
+    return '<button type="button" class="dos-setthumb" data-act="openPj" data-id="' + esc(x.id) + '" aria-label="Ouvrir ' + esc(x.name || 'le WIP') + '" title="' + esc(x.name || '') + '">' + (cv ? blobImg(cv, x.name || 'WIP') : '<span class="dos-muted">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</span>') + '<small>' + esc(x.name || 'WIP') + '</small></button>';
   }
   function setSectionsHtml(groups, ix) {
     return groups.map(function(g) {
       var col = !!SETCOL[gkey(g.name)];
-      var head = '<section class="dos-set' + (col ? ' dos-set--col' : '') + '" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
-        '<span class="dos-row"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '">' + (col ? 'Déplier' : 'Réduire') + '</button>' +
-        (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button>') + '</span></div>';
+      var head = '<section class="dos-set' + (col ? ' dos-set--col' : '') + '" aria-label="Set ' + esc(g.name) + '"><div class="dos-sethead"><h2>' + esc(g.name) + ' <small>' + g.items.length + ' WIP</small></h2>' +
+        (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier</button>') +
+        '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '" aria-label="' + (col ? 'Déplier' : 'Réduire') + ' le set">' + (col ? '▸' : '▾') + '</button></div>';
       if (col) { g.items.forEach(function() { ix.n++; }); return head + '<div class="dos-setthumbs">' + g.items.map(setThumbHtml).join('') + '</div></section>'; }
       return head + '<div class="dos-pgrid">' +
         g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardHtml(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';

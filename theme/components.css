@@ -1430,3 +1430,20 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 #sprpop[data-mode=mini] button{display:flex;flex-direction:column;align-items:center;border:0;padding:6px;touch-action:none}
 #sprpop[data-mode=mini] img{width:48px;height:48px}
 #sprpop[data-mode=mini] b{font-size:13px}
+
+/* Patch 123 : sets compacts (une ligne de titre + premières pages cliquables) */
+.dos-set--col { gap: var(--sp-2); margin-block: var(--sp-2); padding: var(--sp-2) var(--sp-3); border: var(--border); background: var(--surface, #fff); }
+.dos-sethead { display: flex; align-items: center; gap: var(--sp-2); }
+.dos-sethead h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-md, 1rem); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dos-sethead h2 small { font-size: var(--fs-sm); opacity: .65; }
+.dos-set--col .dos-setthumbs { flex-wrap: nowrap; overflow-x: auto; padding: 0; }
+.dos-set--col .dos-setthumb { flex: none; width: 72px; height: auto; display: block; border: 0; background: transparent; }
+.dos-set--col .dos-setthumb > :first-child { display: grid; place-items: center; width: 72px; height: 96px; object-fit: cover; object-position: top; border: var(--border); border-radius: var(--radius-sm, 8px); box-sizing: border-box; background: var(--surface-alt); }
+.dos-setthumb small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; line-height: 1.6; }
+.dos-sethead > .dos-btn { flex: none; width: auto !important; min-width: 40px; margin: 0; }
+
+/* Patch 124 : un seul bouton Sprint sur la fiche WIP ; durées dans la fenêtre */
+.dos-sprbtn { width: 100%; }
+#sprpop[data-mode=pick]{width:230px;max-height:70vh;overflow-y:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#sprpop .sprpop__grid{display:grid;grid-template-columns:1fr 1fr;width:100%}
+#sprpop input{width:80px;min-height:36px;box-sizing:border-box;font-size:16px;text-align:center;border:1px solid var(--accent);border-radius:10px}

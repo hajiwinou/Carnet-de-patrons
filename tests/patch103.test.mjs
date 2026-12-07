@@ -5,7 +5,7 @@ import path from 'node:path';
 const root = path.resolve('.');
 const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 test('top bar exposes a home icon that returns to the home tab', () => {
-  assert.match(app, /dos-topbar__homeicon[\s\S]*?data-v="home"[\s\S]*?blissIco\('home'\)/);
+  assert.match(app, /dos-topbar__homeicon[\s\S]*?data-v="set"[\s\S]*?blissIco\('nav-settings'\)/);
 });
 test('bottom navigation uses dedicated theme-specific icon symbols', () => {
   for (const id of ['nav-lib','nav-projects','nav-ideas','nav-journal','nav-tools','nav-settings']) {

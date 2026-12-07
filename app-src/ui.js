@@ -413,7 +413,7 @@
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
-    else if (a === 'kxSprWin') { sprWin = 'open'; sprPopSync(); }
+    else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
     else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
@@ -438,14 +438,20 @@
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
   function sprHtml(pr) {
-    var h = '<section class="dos-panel dos-pj-sprint" aria-label="Sprint tricot">';
-    if (SPR && SPR.id === pr.id) {
-      return h + '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" data-hmspr src="assets/companion/' + hmPal() + '-action.png" alt=""><div class="dos-hmspr__txt"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprWin">Fenêtre flottante</button><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><progress class="dos-hmspr__bar" data-sprbar max="' + SPR.dur + '" value="' + Math.min(SPR.dur, Date.now() - SPR.start) + '" aria-label="Avancement du sprint"></progress><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small></div></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
-    }
-    var l = pr.sprints || [], best = 0; /* compagnon au repos à côté des durées */ l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
-    h += '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" src="assets/companion/' + hmPal() + '-idle.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div></div></div>' +
-      (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
-    return h;
+    var run = SPR && SPR.id === pr.id;
+    return '<section class="dos-pj-sprint" aria-label="Sprint tricot"><button type="button" class="dos-btn dos-sprbtn" data-act="kxSprWin">⏱ Sprint tricot' + (run ? ' · <span data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span>' : '') + '</button></section>';
+  }
+  function sprStart(pr, mn) {
+    if (!pr || SPR || !(mn > 0 && mn <= 600)) return false;
+    var now = Date.now(); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0 }); sprWin = 'open'; render(); sprPopSync(); return true;
+  }
+  /* Choix de la durée, dans la fenêtre flottante */
+  function sprPickHtml(pr) {
+    var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
+    return '<div class="sprpop__head"><span>Sprint tricot</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-idle.png">' +
+      '<div class="sprpop__btns sprpop__grid">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" data-sp="go" data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+      '<div class="sprpop__btns"><input type="number" inputmode="numeric" min="1" max="600" placeholder="min" aria-label="Durée en minutes"><button type="button" data-sp="custom">Lancer</button></div>' +
+      (l.length ? '<small>Record : ' + sprNum(best) + ' rang/min</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '');
   }
   function sprSave(pr, n, ms) {
     if (!(n > 0) || ms < 1000) return;
@@ -468,10 +474,15 @@
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
+    if (sprWin === 'pick') { pr = curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
     if (!pr || !sprWin) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'sprpop'; document.body.appendChild(el);
       el.addEventListener('click', sprPopClick); el.addEventListener('pointerdown', sprPopDrag);
+    }
+    if (sprWin === 'pick') {
+      if (el.dataset.mode !== 'pick' || el.dataset.pj !== pr.id) { el.dataset.mode = 'pick'; el.dataset.pj = pr.id; el.innerHTML = sprPickHtml(pr); sprPopPlace(el); }
+      return;
     }
     var mini = sprWin === 'mini';
     if (el.dataset.mode !== sprWin) {
@@ -509,6 +520,9 @@
     var b = ev.target.closest('[data-sp]'); if (!b || sprDragged) { sprDragged = false; return; }
     var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (a === 'open' || a === 'mini') sprWin = a;
+    else if (a === 'close') sprWin = '';
+    else if (a === 'go') { sprStart(curPj(), parseInt(b.dataset.m, 10)); return; }
+    else if (a === 'custom') { var v = parseInt(b.parentNode.querySelector('input').value, 10); if (!sprStart(curPj(), v)) toast('Entre une durée entre 1 et 600 minutes.'); return; }
     else if (a === 'stop') { sprEnd(true); return; }
     else if (a === 'row' && pr) {
       if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);

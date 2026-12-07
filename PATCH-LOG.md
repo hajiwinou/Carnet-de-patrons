@@ -198,3 +198,15 @@ Voir PATCH-120-EBAUCHE.md. Cache v145.
 
 ## PATCH 121 — Sprint en fenêtre flottante
 Voir PATCH-121-SPRINT-FENETRE.md. Cache v146.
+
+## PATCH 122 — Aiguilles par usage
+Voir PATCH-122-AIGUILLES-USAGE.md. Cache v147.
+
+## PATCH 123 — Sets compacts
+Voir PATCH-123-SETS-COMPACTS.md. Cache v148.
+
+## PATCH 124 — Sprint : un seul bouton
+Voir PATCH-124-SPRINT-BOUTON.md. Cache v149.
+
+## PATCH 125 — Accueil dans la barre du bas
+Voir PATCH-125-ACCUEIL-BARRE.md. Cache v150.

@@ -2673,7 +2673,7 @@
       return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
   }
   /* Aiguilles multiples (patch 113) : pr.needleList = [{size, type}] ; pr.needles garde la 1re taille (compatibilité). */
-  var NEEDLE_TYPES = ['Circulaires', 'Droites', 'Double-pointes', 'Interchangeables', 'Câble'];
+  var NEEDLE_USES = ['Côtes', 'Corps', 'Jacquard', 'Manches', 'Col', 'Autre']; /* usage, rangé dans le champ « type » ; une ancienne valeur reste proposée */
   function needleListOf(pr) { if (Array.isArray(pr.needleList)) return pr.needleList; return pr.needles ? [{ size: pr.needles, type: '' }] : []; }
   function needleLabel(e) { return e.size + (e.type ? ' · ' + e.type.toLowerCase() : ''); }
   function needleSet(pr, list) { pr.needleList = list; var f = list.filter(function(e) { return e.size; })[0]; pr.needles = f ? f.size : ''; saveSoonPj(); }
@@ -2681,7 +2681,7 @@
     var l = needleListOf(pr);
     if (!S.pjHeadEdit) return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + (l.filter(function(e) { return e.size; }).map(function(e) { return '<b class="dos-needleline">' + esc(needleLabel(e)) + '</b>'; }).join('') || '<span class="dos-muted">Non renseignées</span>') + '</div>';
     return '<div class="dos-pjneedle"><span class="dos-label">Aiguilles</span>' + l.map(function(e, i) {
-      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Type"><option value="">Type</option>' + NEEDLE_TYPES.map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
+      return '<div class="dos-needlerow"><select class="dos-select" data-needle="' + i + ':size" aria-label="Taille">' + needleOpts(e.size || '') + '</select><select class="dos-select" data-needle="' + i + ':type" aria-label="Utilisation"><option value="">Pour…</option>' + (e.type && NEEDLE_USES.indexOf(e.type) < 0 ? NEEDLE_USES.concat(e.type) : NEEDLE_USES).map(function(x) { return '<option value="' + esc(x) + '"' + (e.type === x ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="kxNeedleDel" data-v="' + i + '" aria-label="Retirer ces aiguilles">✕</button></div>'; }).join('') +
       '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNeedleAdd">+ Ajouter des aiguilles</button></div>';
   }
   function pjTabsHtml(pr, st) {
@@ -5823,7 +5823,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var bar = '<div class="dos-topbar"><button type="button" class="dos-btn dos-btn--icon dos-topbar__homeicon" data-act="tab" data-v="home" aria-label="Retour à l’accueil" title="Accueil">' + blissIco('home') + '</button><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
+    var bar = '<div class="dos-topbar"><button type="button" class="dos-btn dos-btn--icon dos-topbar__homeicon dos-topbar__narrow" data-act="tab" data-v="set" aria-label="Réglages" title="Réglages"' + (blissOn('set') ? ' aria-current="page"' : '') + '>' + blissIco('nav-settings') + '</button><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="wish" aria-label="Wishlist"' + (S.tab === 'wish' ? ' aria-current="page"' : '') + '>' + blissIco('top-wish') + '</button>' +
@@ -5836,7 +5836,7 @@
     return bar + tabs;
   }
   function blissBottomNav() {
-    var T = [['lib', 'Biblio', 'nav-lib', 'Bibliothèque'], ['pj', 'Projets', 'nav-projects', 'Projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
+    var T = [['lib', 'Biblio', 'nav-lib', 'Bibliothèque'], ['pj', 'Projets', 'nav-projects', 'Projets'], ['home', 'Accueil', 'home', 'Accueil'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
   }
@@ -6602,14 +6602,14 @@
   var SETCOL = (function() { try { return JSON.parse(localStorage.getItem('knitos.setcol') || '{}') || {}; } catch (e) { return {}; } })();
   function setThumbHtml(x) {
     var cv = pjCoverId(x);
-    return '<button type="button" class="dos-setthumb" data-act="openPj" data-id="' + esc(x.id) + '" aria-label="Ouvrir ' + esc(x.name || 'le WIP') + '" title="' + esc(x.name || '') + '">' + (cv ? blobImg(cv, x.name || 'WIP') : '<span class="dos-muted">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</span>') + '</button>';
+    return '<button type="button" class="dos-setthumb" data-act="openPj" data-id="' + esc(x.id) + '" aria-label="Ouvrir ' + esc(x.name || 'le WIP') + '" title="' + esc(x.name || '') + '">' + (cv ? blobImg(cv, x.name || 'WIP') : '<span class="dos-muted">' + esc(String(x.name || '?').charAt(0).toUpperCase()) + '</span>') + '<small>' + esc(x.name || 'WIP') + '</small></button>';
   }
   function setSectionsHtml(groups, ix) {
     return groups.map(function(g) {
       var col = !!SETCOL[gkey(g.name)];
-      var head = '<section class="dos-set' + (col ? ' dos-set--col' : '') + '" aria-label="Set ' + esc(g.name) + '"><div class="dos-row dos-between"><h2 class="dos-h2">▦ ' + esc(g.name) + ' <span class="dos-tag">' + g.items.length + ' WIP</span></h2>' +
-        '<span class="dos-row"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '">' + (col ? 'Déplier' : 'Réduire') + '</button>' +
-        (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier le set</button>') + '</span></div>';
+      var head = '<section class="dos-set' + (col ? ' dos-set--col' : '') + '" aria-label="Set ' + esc(g.name) + '"><div class="dos-sethead"><h2>' + esc(g.name) + ' <small>' + g.items.length + ' WIP</small></h2>' +
+        (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier</button>') +
+        '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '" aria-label="' + (col ? 'Déplier' : 'Réduire') + ' le set">' + (col ? '▸' : '▾') + '</button></div>';
       if (col) { g.items.forEach(function() { ix.n++; }); return head + '<div class="dos-setthumbs">' + g.items.map(setThumbHtml).join('') + '</div></section>'; }
       return head + '<div class="dos-pgrid">' +
         g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardHtml(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
@@ -7294,7 +7294,7 @@
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
-    else if (a === 'kxSprWin') { sprWin = 'open'; sprPopSync(); }
+    else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
     else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
@@ -7319,14 +7319,20 @@
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
   function sprHtml(pr) {
-    var h = '<section class="dos-panel dos-pj-sprint" aria-label="Sprint tricot">';
-    if (SPR && SPR.id === pr.id) {
-      return h + '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" data-hmspr src="assets/companion/' + hmPal() + '-action.png" alt=""><div class="dos-hmspr__txt"><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprWin">Fenêtre flottante</button><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><progress class="dos-hmspr__bar" data-sprbar max="' + SPR.dur + '" value="' + Math.min(SPR.dur, Date.now() - SPR.start) + '" aria-label="Avancement du sprint"></progress><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small></div></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
-    }
-    var l = pr.sprints || [], best = 0; /* compagnon au repos à côté des durées */ l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
-    h += '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" src="assets/companion/' + hmPal() + '-idle.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div></div></div>' +
-      (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
-    return h;
+    var run = SPR && SPR.id === pr.id;
+    return '<section class="dos-pj-sprint" aria-label="Sprint tricot"><button type="button" class="dos-btn dos-sprbtn" data-act="kxSprWin">⏱ Sprint tricot' + (run ? ' · <span data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span>' : '') + '</button></section>';
+  }
+  function sprStart(pr, mn) {
+    if (!pr || SPR || !(mn > 0 && mn <= 600)) return false;
+    var now = Date.now(); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0 }); sprWin = 'open'; render(); sprPopSync(); return true;
+  }
+  /* Choix de la durée, dans la fenêtre flottante */
+  function sprPickHtml(pr) {
+    var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
+    return '<div class="sprpop__head"><span>Sprint tricot</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-idle.png">' +
+      '<div class="sprpop__btns sprpop__grid">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" data-sp="go" data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+      '<div class="sprpop__btns"><input type="number" inputmode="numeric" min="1" max="600" placeholder="min" aria-label="Durée en minutes"><button type="button" data-sp="custom">Lancer</button></div>' +
+      (l.length ? '<small>Record : ' + sprNum(best) + ' rang/min</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '');
   }
   function sprSave(pr, n, ms) {
     if (!(n > 0) || ms < 1000) return;
@@ -7349,10 +7355,15 @@
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
+    if (sprWin === 'pick') { pr = curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
     if (!pr || !sprWin) { if (el) el.remove(); return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'sprpop'; document.body.appendChild(el);
       el.addEventListener('click', sprPopClick); el.addEventListener('pointerdown', sprPopDrag);
+    }
+    if (sprWin === 'pick') {
+      if (el.dataset.mode !== 'pick' || el.dataset.pj !== pr.id) { el.dataset.mode = 'pick'; el.dataset.pj = pr.id; el.innerHTML = sprPickHtml(pr); sprPopPlace(el); }
+      return;
     }
     var mini = sprWin === 'mini';
     if (el.dataset.mode !== sprWin) {
@@ -7390,6 +7401,9 @@
     var b = ev.target.closest('[data-sp]'); if (!b || sprDragged) { sprDragged = false; return; }
     var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (a === 'open' || a === 'mini') sprWin = a;
+    else if (a === 'close') sprWin = '';
+    else if (a === 'go') { sprStart(curPj(), parseInt(b.dataset.m, 10)); return; }
+    else if (a === 'custom') { var v = parseInt(b.parentNode.querySelector('input').value, 10); if (!sprStart(curPj(), v)) toast('Entre une durée entre 1 et 600 minutes.'); return; }
     else if (a === 'stop') { sprEnd(true); return; }
     else if (a === 'row' && pr) {
       if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
