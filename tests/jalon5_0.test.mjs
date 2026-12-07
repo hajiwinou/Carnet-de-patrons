@@ -10,9 +10,9 @@ const icons = fs.readdirSync(path.join(root, 'icones')).filter((f) => f.endsWith
 const sprite = read('icones/icones-sprite.svg'); const symbols = [...sprite.matchAll(/<symbol id="(ic-[^"]+)"/g)].map((m) => m[1].slice(3)).filter((s) => !/^(home|nav-|top-)/.test(s)).sort();
 assert.equal(icons.length, 59); assert.deepEqual(symbols, icons, 'le sprite contient exactement les icônes');
 
-// 2. assets : 61 fichiers (32 icônes PNG + 9 images de l'île + 20 images wishlist), tous listés par le précache, aucun fichier de remplissage
+// 2. assets : 133 fichiers (32 icônes PNG + 9 images de l'île + 20 images wishlist + 72 sprites de compagnons), tous listés par le précache, aucun fichier de remplissage
 const assets = []; const walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(d + '/' + e.name) : assets.push(d + '/' + e.name)));
-walk('assets'); assert.equal(assets.length, 61); assert.equal(assets.filter((f) => /Spaceholder/i.test(f)).length, 0);
+walk('assets'); assert.equal(assets.length, 133); assert.equal(assets.filter((f) => /Spaceholder/i.test(f)).length, 0);
 assert.equal(assets.filter((f) => f.startsWith('assets/island/') && f.endsWith('.webp')).length, 9); assert.equal(assets.filter((f) => f.startsWith('assets/icons/') && f.endsWith('.png')).length, 32);
 assert.deepEqual(assets.slice().sort(), swList.filter((f) => f.startsWith('assets/')).sort(), 'assets/ = précache');
 
@@ -37,7 +37,7 @@ assert.equal((files.fonts.match(/@font-face/g) || []).length, 3); assert.ok(/fon
 // 5. page de test : chaque composant, états, accessibilité, aucun style en ligne sauf largeur dynamique
 const page = read('theme-test.html'); const comps = [...new Set([...files.components.matchAll(/\.(dos-[a-z0-9_-]+)/g)].map((m) => m[1]))];
 const usedClasses = new Set([...page.matchAll(/class="([^"]+)"/g)].flatMap((m) => m[1].split(/\s+/)));
-const LATER = /^dos-(pj-sprint|sprhist|theme|topbar__homeicon|ideas-|pinpapers|gbar|sort--play|desk|seg--mini|sort__|pincard__txt|chips|chipbtn|setsel|setbar|setthumb|matedit|matstep|pjhead__bar|pjhead__needles|pjneedle|needle|pinpop|pin__classer)/; /* composants ajoutés après le jalon 5.0 (patchs 99–108) : pas dans la page d'aperçu */
+const LATER = /^dos-(pj-sprint|sprhist|theme|topbar__homeicon|ideas-|pinpapers|gbar|sort--play|desk|seg--mini|sort__|pincard__txt|chips|chipbtn|setsel|setbar|setthumb|matedit|matstep|pjhead__bar|pjhead__needles|pjneedle|needle|pinpop|pin__classer|chip--btn|home__id|hm(pal|row|wip|sur|pick|empty|spr)|newscard)/; /* composants ajoutés après le jalon 5.0 (patchs 99–108) : pas dans la page d'aperçu */
 assert.deepEqual(comps.filter((c) => !usedClasses.has(c) && !LATER.test(c)), [], 'composants non montrés'); assert.deepEqual([...usedClasses].filter((c) => c.startsWith('dos-') && !comps.includes(c)), [], 'classes dos- inconnues');
 assert.deepEqual((page.match(/style="[^"]*"/g) || []).filter((s) => !/^style="(width:\d+%|background:#[0-9a-f]{6})"$/.test(s)), [], 'styles en ligne');
 for (const m of page.matchAll(/<button[^>]*class="[^"]*dos-btn--icon[^"]*"[^>]*>/g)) assert.ok(/aria-label="[^"]+"/.test(m[0]), 'bouton icône sans nom');

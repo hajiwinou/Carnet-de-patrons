@@ -25,7 +25,7 @@ export const MODULE_MANIFEST = [
     uses: ['notificationManager', 'mediaManager'], notes: 'Instagram → MP4 via une API compatible Cobalt (igRequest, l.4214 de app.js) : existence confirmée par l’audit.' },
   { name: 'tools', title: 'Tools', resources: { storage: ['carnet.grids', 'carnet.chart', 'carnet.r3', 'carnet.rowStep', 'carnet.scratchpad'], media: [], logic: ['stopwatch', 'row-counter'] },
     uses: ['storageManager', 'notificationManager'], notes: 'Compteur, chronomètre et notes deviennent des services à contexte métier explicite.' },
-  { name: 'settings', title: 'Settings', resources: { storage: ['carnet.ui', 'carnet.theme', 'carnet.opts', 'carnet.ai', 'carnet.pwHash', 'carnet.pwFail', 'carnet.lastBackup', 'carnet.toolRecent', 'carnet.a11y', 'carnet.themeId'], media: ['wp_*'], dom: ['appearance'] },
+  { name: 'settings', title: 'Settings', resources: { storage: ['carnet.ui', 'carnet.companion', 'carnet.newsSeen', 'carnet.theme', 'carnet.opts', 'carnet.ai', 'carnet.pwHash', 'carnet.pwFail', 'carnet.lastBackup', 'carnet.toolRecent', 'carnet.a11y', 'carnet.themeId'], media: ['wp_*'], dom: ['appearance'] },
     uses: ['storageManager', 'backupManager', 'aiManager', 'mediaManager', 'dialogManager'],
     notes: 'carnet.ai et carnet.pwHash ne doivent jamais apparaître dans un snapshot ni dans un journal.' }
 ];

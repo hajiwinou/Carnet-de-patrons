@@ -160,7 +160,14 @@
     rows.unshift(Object.assign({ at: Date.now() }, entry));
     keep(key, rows.slice(0, 500));
   }
+  function kxLoadSources() {
+    if (KX.sources || KX.srcBusy) return; KX.srcBusy = true;
+    fetch('tools/veille-sources.json', { cache: 'no-cache' }).then(function(r) { if (!r.ok) throw new Error('absent'); return r.json(); })
+      .then(function(l) { KX.sources = Array.isArray(l) ? l : []; }).catch(function() { KX.sources = null; })
+      .then(function() { KX.srcBusy = false; if (KX.sources && S.tab === 'home') render(); });
+  }
   function kxLoadNews(force) {
+    kxLoadSources();
     if (KX.newsBusy || (KX.news && !force)) return;
     KX.newsBusy = true;
     fetch('nouveautes.json', { cache: 'no-cache' }).then(function(r) { if (!r.ok) throw new Error('absent'); return r.json(); })
@@ -178,16 +185,175 @@
     var u = getBlobUrl(it.mediaId);
     return u ? '<img loading="lazy" src="' + esc(u) + '" alt="' + esc(it.title || 'Épingle') + '">' : '<img loading="lazy" data-blob-id="' + esc(it.mediaId) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="' + esc(it.title || 'Épingle') + '">';
   }
+  /* ============ Patch 116 : accueil vivant (pastilles cliquables, Reprendre, Surprends-moi, compagnon) ============ */
+  var HM = { until: 0, msg: '', t: 0, surprise: null };
+  var HM_NAMES = { ophanim: 'Ophanim', bunny: 'Lemon', cat: 'Fibonacci', turtle: 'Leto', yarn: 'Lovelace', octo: 'Chopard', narwhal: 'Socrate', snail: 'Platon', frog: 'Artemis', sheep: 'Diana', button: 'Avicenne', llama: 'Firnas', starfish: 'Hypatie', giraffe: 'Tesla', dalmatian: 'Newton', koala: 'Galilée', crab: 'Curie', kiwi: 'Kiwi' };
+  function hmPal() {
+    var own = load('carnet.companion', ''); if (HM_NAMES[own]) return own;
+    try { var pf = JSON.parse(localStorage.getItem('wipProfileStudioV3') || '{}'); if (pf && HM_NAMES[pf.pal]) return pf.pal; } catch (e) { /* profil absent : compagnon par défaut */ }
+    return 'bunny';
+  }
+  function hmSpr() { return typeof SPR !== 'undefined' ? SPR : null; }
+  function hmState() {
+    if (Date.now() < HM.until) return 'happy';
+    if (hmSpr()) return 'action';
+    var h = new Date().getHours();
+    return h >= 23 || h < 6 ? 'sleep' : 'idle';
+  }
+  function hmLine() {
+    if (Date.now() < HM.until && HM.msg) return HM.msg;
+    var s = hmState();
+    return s === 'sleep' ? 'Zzz…' : s === 'action' ? 'Sprint en cours, courage !' : S.projects.some(function(p) { return pjStageOf(p) === 'wip'; }) ? 'Coucou ! On reprend un WIP ?' : 'Coucou !';
+  }
+  function hmPalHtml() {
+    var id = hmPal();
+    return '<div class="dos-hmpal"><button type="button" class="dos-hmpal__btn" data-act="kxHmPal" aria-label="Caresser ' + esc(HM_NAMES[id]) + '"><img class="dos-hmpal__img" data-hmpal src="assets/companion/' + id + '-' + hmState() + '.png" alt=""></button>' +
+      '<div class="dos-col"><span class="dos-hmpal__bub" data-hmbub aria-live="polite">' + esc(hmLine()) + '</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxHmPalOpen">Changer</button></div></div>';
+  }
+  function hmPaint(hop) {
+    var im = document.querySelector('[data-hmpal]'); if (!im) return;
+    im.src = 'assets/companion/' + hmPal() + '-' + hmState() + '.png';
+    im.classList.toggle('is-happy', !!hop);
+    var bu = document.querySelector('[data-hmbub]'); if (bu) bu.textContent = hmLine();
+  }
+  function hmCheer(msg) {
+    HM.until = Date.now() + 2200; HM.msg = msg; hmPaint(true);
+    clearTimeout(HM.t); HM.t = setTimeout(function() { HM.msg = ''; HM.until = 0; hmPaint(false); }, 2300);
+  }
+  function hmImg(id, alt) {
+    if (!id) return '<span class="ph">' + esc((alt || 'Projet').slice(0, 24)) + '</span>';
+    var u = getBlobUrl(id);
+    return u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<img loading="lazy" data-blob-id="' + esc(id) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">';
+  }
+  function hmResumeHtml() {
+    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; });
+    if (!w.length) return '';
+    w.sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); });
+    var cards = w.map(function(pr) {
+      var id = esc(pr.id), sp = hmSpr(), run = sp && sp.id === pr.id;
+      return '<article class="dos-panel dos-hmwip"><button type="button" class="dos-hmwip__img" data-act="openPj" data-id="' + id + '" aria-label="Ouvrir ' + esc(pr.name || 'le projet') + '">' + hmImg(pjCoverId(pr), pr.name) + '</button>' +
+        '<b>' + esc(pr.name || 'Projet') + '</b><span class="dos-muted"><span data-hmrow="' + id + '">' + (pr.rows || 0) + '</span> rang' + ((pr.rows || 0) > 1 ? 's' : '') + (pr.rowsTotal > 0 ? ' sur ' + esc(pr.rowsTotal) : '') + '</span>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="kxHmRow" data-id="' + id + '">+1 rang</button>' +
+        (run ? '<span class="dos-tool__val" data-sprleft>' + sprFmt(sp.end - Date.now()) + '</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button>'
+          : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxHmSpr" data-id="' + id + '" data-v="10">Sprint 10 min</button>') + '</div></article>';
+    }).join('');
+    return '<section class="dos-home__sec" aria-labelledby="hmR"><h2 id="hmR">Reprendre</h2><div class="dos-home__row dos-hmrow">' + cards + '</div></section>';
+  }
+  function hmSurpriseHtml() {
+    var s = HM.surprise; if (!s) return '';
+    var more = '<button type="button" class="dos-btn dos-btn--sm" data-act="kxHmRand">Une autre</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHmRandClose">Fermer</button>';
+    if (s.k === 'p') {
+      var p = S.patterns.find(function(x) { return x.id === s.id; }); if (!p) { HM.surprise = null; return ''; }
+      var meta = [p.f && p.f.designer ? normAuthor(p.f.designer) : '', p.f && p.f.garment || ''].filter(Boolean).join(' · ');
+      return '<div class="dos-panel dos-hmsur"><span class="dos-hmsur__img">' + coverImgHtml(p, p.title) + '</span><div class="dos-hmsur__txt"><small class="dos-muted">SURPRISE · PATRON</small><b>' + esc(p.title) + '</b><span class="dos-muted">' + esc(meta) + '</span></div><div class="dos-col"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="open" data-id="' + esc(p.id) + '">Ouvrir</button>' + more + '</div></div>';
+    }
+    var it = (S.ideas || []).find(function(x) { return x.id === s.id; }); if (!it) { HM.surprise = null; return ''; }
+    return '<div class="dos-panel dos-hmsur"><span class="dos-hmsur__img">' + kxPinImg(it) + '</span><div class="dos-hmsur__txt"><small class="dos-muted">SURPRISE · ÉPINGLE</small><b>' + esc(it.title || 'Sans titre') + '</b><span class="dos-muted">' + esc(it.tag || 'Inspiration') + '</span></div><div class="dos-col"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tab" data-v="idea">Voir dans Idées</button>' + more + '</div></div>';
+  }
+  function hmPalOpen() {
+    var el = $('#dlg'), cur = hmPal();
+    el.innerHTML = dz('<div class="box" role="dialog" aria-modal="true" aria-labelledby="hmPT"><h2 id="hmPT">Mon compagnon</h2><p class="sub">Qui t’accompagne sur l’accueil ?</p><div class="dos-hmpick">' +
+      Object.keys(HM_NAMES).map(function(id) { return '<button type="button" class="dos-hmpick__b" data-act="kxHmPick" data-v="' + id + '" aria-pressed="' + (id === cur) + '"><img src="assets/companion/' + id + '-idle.png" alt=""><small>' + esc(HM_NAMES[id]) + '</small></button>'; }).join('') +
+      '</div><button type="button" class="btn" data-act="kxAddClose">Fermer</button></div>');
+    el.hidden = false; var f = el.querySelector('button'); if (f) f.focus();
+  }
+  function kxHmAct(a, b, v) {
+    if (a === 'kxHmGo') {
+      if (v === 'sort' && unfiledPatterns().length) { kxAct('kxGoSort', b, v); return; }
+      S.tab = v === 'pj' ? 'pj' : 'lib'; S.fOpen = ''; render(); window.scrollTo(0, 0);
+    } else if (a === 'kxHmRow') {
+      var pr = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (!pr) return;
+      rowsApply(pr, 1); saveSoonPj();
+      document.querySelectorAll('[data-hmrow]').forEach(function(el) { if (el.dataset.hmrow === pr.id) el.textContent = pr.rows || 0; });
+      hmCheer(['Un rang de plus !', 'Bravo !', 'Ça avance !', 'Maille après maille…'][(pr.rows || 0) % 4]);
+    } else if (a === 'kxHmSpr') {
+      var ps = S.projects.find(function(x) { return x.id === b.dataset.id; }), sm = parseInt(v, 10);
+      if (SPR) { toast('Un sprint est déjà en cours.'); return; }
+      if (ps && sm > 0) { var sn = Date.now(); sprSet({ id: ps.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: ps.rows || 0 }); render(); }
+    } else if (a === 'kxHmPal') {
+      var n = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }).length;
+      hmCheer(SPR ? 'Tu gères !' : ['Coucou ! 💛', 'Un petit rang ?', 'Pause thé ?', n ? 'Tu as ' + n + ' WIP en cours.' : 'On commence un projet ?'][Math.floor(Math.random() * 4)]);
+    } else if (a === 'kxHmPalOpen') hmPalOpen();
+    else if (a === 'kxHmPick') { keep('carnet.companion', v); kxAddClose(); render(); }
+    else if (a === 'kxHmRand') {
+      var pool = S.patterns.map(function(p) { return { k: 'p', id: p.id }; }).concat((S.ideas || []).filter(function(i) { return i.mediaId && i.mediaType !== 'video'; }).map(function(i) { return { k: 'i', id: i.id }; }));
+      if (pool.length > 1 && HM.surprise) pool = pool.filter(function(x) { return x.id !== HM.surprise.id; });
+      if (!pool.length) { toast('Ajoute un patron ou une épingle pour être surpris·e.'); return; }
+      HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
+    } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
+  }
+  /* ============ Patch 117 : Nouveautés interactives + compagnon dans le Sprint ============ */
+  function kxNewsSeenList() { var s = load('carnet.newsSeen', []); return Array.isArray(s) ? s : []; }
+  function kxNewsMark(links) {
+    var s = kxNewsSeenList(); links.forEach(function(u) { if (s.indexOf(u) < 0) s.push(u); });
+    keep('carnet.newsSeen', s.slice(-300));
+  }
+  function hmEmpty(inner) { return '<div class="dos-panel dos-panel--dashed dos-hmempty"><img class="dos-hmempty__img" src="assets/companion/' + hmPal() + '-sleep.png" alt=""><div class="dos-col">' + inner + '</div></div>'; }
+  function kxNameMatch(k, f) { return !!k && !!f && (k === f || (k.length >= 4 && f.length >= 4 && (k.indexOf(f) >= 0 || f.indexOf(k) >= 0))); }
+  function kxNewsFav(n) {
+    var names = [n.designer || ''].concat(n.alias || []).map(function(x) { return gkey(normAuthor(x)); }).filter(Boolean);
+    return (S.favAuthors || []).some(function(f) { return names.some(function(k) { return kxNameMatch(k, f); }); });
+  }
+  function kxNewsUncovered() {
+    if (!KX.sources || !S.favAuthors || !S.favAuthors.length) return [];
+    var cov = []; KX.sources.forEach(function(x) { [x.nom].concat(x.alias || []).forEach(function(y) { var k = gkey(normAuthor(y)); if (k) cov.push(k); }); });
+    return S.favAuthors.filter(function(f) { return !cov.some(function(k) { return kxNameMatch(k, f); }); }).map(function(f) {
+      var p = S.patterns.find(function(x) { return x.f && x.f.designer && gkey(normAuthor(x.f.designer)) === f; }); return p ? normAuthor(p.f.designer) : f;
+    });
+  }
+  function hmNewsHtml() {
+    var all = (KX.news || []).filter(function(n) { return /^https?:\/\//i.test(n.lien || ''); });
+    var favOn = !!(S.favAuthors && S.favAuthors.length);
+    var fav = favOn ? all.filter(kxNewsFav) : all;
+    var hidden = all.length - fav.length, list = KX.newsAllCre ? all : fav, seen = kxNewsSeenList();
+    var names = []; list.forEach(function(n) { var d = n.designer || 'Autres'; if (names.indexOf(d) < 0) names.push(d); });
+    if (KX.newsCre && names.indexOf(KX.newsCre) < 0) KX.newsCre = '';
+    var shown = (KX.newsCre ? list.filter(function(n) { return (n.designer || 'Autres') === KX.newsCre; }) : list).slice(0, 24);
+    var fresh = function(n) { var t = Date.parse(n.date || ''); return seen.indexOf(n.lien) < 0 && (!isFinite(t) || Date.now() - t < 14 * 864e5); };
+    var nNew = list.filter(fresh).length, wp = (S.wish && S.wish.patterns) || [];
+    var head = '<div class="dos-row dos-between dos-wrap"><h2 id="hmN">Nouveautés de mes créatrices' + (nNew ? ' <span class="dos-badge" aria-label="' + nNew + ' à découvrir">' + nNew + '</span>' : '') + '</h2><div class="dos-row dos-wrap">' +
+      (nNew ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNewsSeen">Tout marquer vu</button>' : '') + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNews">Actualiser</button></div></div>';
+    var body;
+    if (KX.newsBusy && !KX.news) body = '<p class="dos-muted">Chargement…</p>';
+    else if (KX.newsErr) body = hmEmpty('<p class="dos-muted">La veille est momentanément indisponible. Réessaie avec « Actualiser » après le prochain déploiement.</p>');
+    else if (!shown.length) body = hmEmpty(hidden && !KX.newsAllCre
+      ? '<p class="dos-muted">Rien de neuf chez tes créatrices favorites.</p><button type="button" class="dos-btn dos-btn--sm" data-act="kxNewsAllCre">Voir les ' + hidden + ' nouveauté' + (hidden > 1 ? 's' : '') + ' des autres créatrices</button>'
+      : '<p class="dos-muted">Rien de neuf pour le moment. La veille se met à jour chaque jour.</p>');
+    else {
+      var chips = names.length > 1 ? '<div class="dos-seg dos-seg--wrap" role="group" aria-label="Filtrer par créatrice"><button type="button" data-act="kxNewsCre" data-v="" aria-pressed="' + !KX.newsCre + '">Toutes</button>' +
+        names.map(function(d) { return '<button type="button" data-act="kxNewsCre" data-v="' + esc(d) + '" aria-pressed="' + (KX.newsCre === d) + '">' + esc(d) + '</button>'; }).join('') + '</div>' : '';
+      var more = favOn && hidden ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNewsAllCre" aria-pressed="' + !!KX.newsAllCre + '">' + (KX.newsAllCre ? 'Seulement mes favorites' : 'Voir aussi les autres créatrices (' + hidden + ')') + '</button>' : '';
+      var cards = shown.map(function(n) {
+        var u = n.lien, im = /^https?:\/\//i.test(n.image || '') ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(n.image) + '" alt="">' : '<span class="ph">Patron</span>';
+        var inW = wp.some(function(w) { return w.url === u; });
+        return '<article class="dos-newscard"><a class="dos-homecard" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" data-act="kxNewsOpen" data-v="' + esc(u) + '"><span class="dos-homecard__img">' + im + (fresh(n) ? '<span class="dos-newscard__new">Nouveau</span>' : '') + '</span><b>' + esc(n.titre || 'Nouveau patron') + '</b><small>' + esc(n.designer || '') + (n.date ? ' · ' + esc(kxAgo(n.date)) : '') + '</small></a>' +
+          '<button type="button" class="dos-btn dos-btn--sm" data-act="kxNewsWish" data-v="' + esc(u) + '" aria-pressed="' + inW + '">' + (inW ? '♥ Dans ma wishlist' : '♡ Wishlist') + '</button></article>';
+      }).join('');
+      body = chips + more + '<div class="dos-home__row">' + cards + '</div>';
+    }
+    var unc = kxNewsUncovered();
+    return '<section class="dos-home__sec dos-col" aria-labelledby="hmN">' + head + body + (unc.length ? '<p class="dos-muted">Pas encore dans la veille : ' + unc.map(esc).join(', ') + '.</p>' : '') + '</section>';
+  }
+  function kxNewsAct(a, b, v) {
+    if (a === 'kxNewsCre') { KX.newsCre = v || ''; render(); }
+    else if (a === 'kxNewsAllCre') { KX.newsAllCre = !KX.newsAllCre; render(); }
+    else if (a === 'kxNewsSeen') { kxNewsMark((KX.news || []).map(function(n) { return n.lien; }).filter(Boolean)); render(); }
+    else if (a === 'kxNewsOpen') { kxNewsMark([v]); var bd = b.querySelector('.dos-newscard__new'); if (bd) bd.remove(); }
+    else if (a === 'kxNewsWish') {
+      var n = (KX.news || []).find(function(x) { return x.lien === v; }); if (!n || !S.wish) return;
+      var i = S.wish.patterns.findIndex(function(w) { return w.url === v; });
+      if (i >= 0) { S.wish.patterns.splice(i, 1); toast('Retiré de la wishlist.'); }
+      else { S.wish.patterns.push({ id: 'wp' + uid(), title: n.titre || 'Patron', designer: n.designer || '', url: v, note: '' }); toast('Ajouté à la wishlist ♥'); }
+      wishSave(); render();
+    }
+  }
   function viewHome() {
     kxLoadNews();
     var pats = S.patterns.slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); }).slice(0, 8);
     var pins = (S.ideas || []).slice(0, 8);
     var toFile = S.patterns.filter(function(p) { return !p.folder; }).length;
     var wip = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; }).length;
-    var newsAll = KX.news || [];
-    var newsFav = S.favAuthors && S.favAuthors.length ? newsAll.filter(function(n) { return isFavA(gkey(normAuthor(n.designer || ''))); }) : newsAll;
-    var news = newsFav.slice(0, 12);
-    var chip = function(n, l) { return '<span class="dos-chip">' + n + ' ' + l + '</span>'; };
+    var chip = function(n, l, v) { return '<button type="button" class="dos-chip dos-chip--btn" data-act="kxHmGo" data-v="' + v + '"><b>' + n + '</b> ' + l + '</button>'; };
     var pc = pats.map(function(p) {
       var meta = [p.f.designer ? normAuthor(p.f.designer) : '', p.f.garment || ''].filter(Boolean).join(' · ');
       return '<button type="button" class="dos-homecard" data-act="open" data-id="' + esc(p.id) + '"><span class="dos-homecard__img">' + coverImgHtml(p, p.title) + '</span><b>' + esc(p.title) + '</b><small>' + esc(meta || kxAgo(p.created)) + '</small></button>';
@@ -195,24 +361,14 @@
     var ic = pins.map(function(it) {
       return '<button type="button" class="dos-homecard" data-act="tab" data-v="idea" aria-label="Épingle : ' + esc(it.title || 'sans titre') + '"><span class="dos-homecard__img">' + kxPinImg(it) + '</span><b>' + esc(it.title || 'Sans titre') + '</b><small>' + esc(it.tag || 'Inspiration') + '</small></button>';
     }).join('');
-    var nc = news.map(function(n) {
-      var u = /^https?:\/\//i.test(n.lien || '') ? n.lien : ''; if (!u) return '';
-      var im = /^https?:\/\//i.test(n.image || '') ? '<img loading="lazy" referrerpolicy="no-referrer" src="' + esc(n.image) + '" alt="">' : '<span class="ph">Patron</span>';
-      return '<a class="dos-homecard" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><span class="dos-homecard__img">' + im + '</span><b>' + esc(n.titre || 'Nouveau patron') + '</b><small>' + esc(n.designer || '') + (n.date ? ' · ' + esc(kxAgo(n.date)) : '') + '</small></a>';
-    }).join('');
-    var newsBody = KX.newsBusy && !KX.news ? '<p class="dos-muted">Chargement…</p>'
-      : nc ? '<div class="dos-home__row">' + nc + '</div>'
-      : KX.newsErr ? '<p class="dos-muted">La veille est momentanément indisponible. Réessayez avec « Actualiser » après le prochain déploiement.</p>'
-      : S.favAuthors && S.favAuthors.length && newsAll.length ? '<p class="dos-muted">Aucune nouveauté récente pour vos créatrices favorites. Les autres créatrices suivies ont des nouveautés, mais elles sont masquées ici.</p>'
-      : '<p class="dos-muted">Aucune nouveauté détectée pour le moment. La veille se met à jour automatiquement chaque jour.</p>';
     return '<div class="dos-home">' +
-      '<header class="dos-home__hello"><div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons') + chip(wip, 'WIP') + chip(toFile, 'à ranger') + '</div></div>' +
-      '<div class="dos-row dos-wrap">' +
+      '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '</div></div></div>' +
+      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxHmRand">🎲 Surprends-moi</button>' +
       (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
-      resumeCardHtml() +
+      hmSurpriseHtml() + hmResumeHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
-      '<section class="dos-home__sec" aria-labelledby="hmN"><div class="dos-row dos-between"><h2 id="hmN">Nouveautés de mes créatrices</h2><button type="button" class="dos-btn dos-btn--sm" data-act="kxNews">Actualiser</button></div>' + newsBody + '</section></div>';
+      hmNewsHtml() + '</div>';
   }
   function kxAddOpen() {
     var el = $('#dlg');
@@ -225,7 +381,9 @@
   function kxAddClose() { if (DLG) return; var el = $('#dlg'); el.hidden = true; el.innerHTML = ''; }
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
   function kxAct(a, b, v) {
-    if (a === 'kxAdd') kxAddOpen();
+    if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
+    else if (a.indexOf('kxNews') === 0 && a !== 'kxNews') kxNewsAct(a, b, v);
+    else if (a === 'kxAdd') kxAddOpen();
     else if (a === 'kxAddClose') kxAddClose();
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
@@ -253,17 +411,18 @@
 
   /* Patch 108 : Sprint tricot (WIP). Durée choisie → compte à rebours ; rangs = différence du compteur, sinon fenêtre « combien de rangs ? ». Historique dans pr.sprints (champ optionnel). */
   var SPR = (function() { try { return JSON.parse(localStorage.getItem('knitos.sprint') || 'null'); } catch (e) { return null; } })();
-  function sprSet(v) { SPR = v; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
+  var sprSeenRows = null, sprHappyUntil = 0;
+  function sprSet(v) { SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
   function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
   function sprHtml(pr) {
     var h = '<section class="dos-panel dos-pj-sprint" aria-label="Sprint tricot">';
     if (SPR && SPR.id === pr.id) {
-      return h + '<div class="dos-tool"><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
+      return h + '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" data-hmspr src="assets/companion/' + hmPal() + '-action.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint en cours</small><span class="dos-tool__val" data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span><progress class="dos-hmspr__bar" data-sprbar max="' + SPR.dur + '" value="' + Math.min(SPR.dur, Date.now() - SPR.start) + '" aria-label="Avancement du sprint"></progress><small class="dos-muted" data-sprrows>' + Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés</small></div></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxSprStop">Arrêter</button></div></section>';
     }
-    var l = pr.sprints || [], best = 0; l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
-    h += '<div class="dos-tool"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
+    var l = pr.sprints || [], best = 0; /* compagnon au repos à côté des durées */ l.forEach(function(e) { best = Math.max(best, e.rows / (e.ms / 60000)); });
+    h += '<div class="dos-tool"><div class="dos-hmspr"><img class="dos-hmspr__img" src="assets/companion/' + hmPal() + '-idle.png" alt=""><div class="dos-hmspr__txt"><small class="dos-muted">Sprint tricot</small><div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSprGo" data-v="' + m + '">' + m + ' min</button>'; }).join('') + '</div></div></div>' +
       (l.length ? '<small class="dos-muted">Record : ' + sprNum(best) + ' rang/min (' + sprNum(best * 60) + '/h)</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + (d.getDate()) + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '') + '</div></section>';
     return h;
   }
@@ -291,6 +450,10 @@
     var a = document.querySelector('[data-sprleft]'); if (a) a.textContent = sprFmt(left);
     var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
     if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
+    var bar = document.querySelector('[data-sprbar]'); if (bar) bar.value = Math.min(SPR.dur, Date.now() - SPR.start);
+    if (pr) { var cr = pr.rows || 0; if (sprSeenRows !== null && cr > sprSeenRows) sprHappyUntil = Date.now() + 2000; sprSeenRows = cr; }
+    var im = document.querySelector('[data-hmspr]');
+    if (im) { var want = 'assets/companion/' + hmPal() + '-' + (Date.now() < sprHappyUntil ? 'happy' : 'action') + '.png'; if (im.getAttribute('src') !== want) im.setAttribute('src', want); }
   }, 1000);
 
   /* Patch 114 : fenêtre « Classer l'épingle » (choisir directement le ou les tableaux) */

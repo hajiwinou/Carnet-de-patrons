@@ -1378,3 +1378,42 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-pinpop__list { display: grid; gap: var(--sp-2); }
 .dos-pinpop__b { width: 100%; justify-content: flex-start; text-align: left; }
 .dos-pinpop__b[aria-pressed="true"] { background: var(--surface-alt); font-weight: 700; }
+
+/* Patch 116 : accueil vivant */
+.dos-chip--btn { font: inherit; color: inherit; cursor: pointer; min-height: var(--tap); text-align: left; }
+.dos-chip--btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+@media (hover: hover) { .dos-chip--btn:hover { box-shadow: var(--shadow-hover); } }
+.dos-home__id { display: flex; align-items: flex-end; gap: var(--sp-3); flex-wrap: wrap; }
+.dos-hmpal { display: flex; align-items: flex-end; gap: var(--sp-2); }
+.dos-hmpal__btn { background: none; border: 0; padding: 0; cursor: pointer; min-width: var(--tap); min-height: var(--tap); }
+.dos-hmpal__btn:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.dos-hmpal__img { display: block; height: 96px; width: auto; image-rendering: pixelated; }
+.dos-hmpal__btn:active .dos-hmpal__img { transform: translateY(2px) scale(.97); }
+.dos-hmpal__bub { align-self: flex-start; max-width: 190px; padding: 6px 10px; font-size: var(--fs-sm); background: var(--pink-soft); border: var(--border); border-radius: var(--radius); overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: no-preference) { .dos-hmpal__img.is-happy { animation: hmHop .5s ease; } }
+@keyframes hmHop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } }
+.dos-hmrow { scroll-snap-type: x mandatory; }
+.dos-hmwip { flex: 0 0 200px; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2); scroll-snap-align: start; }
+.dos-hmwip b { overflow-wrap: anywhere; }
+.dos-hmwip__img { display: flex; align-items: center; justify-content: center; padding: 0; aspect-ratio: 4 / 3; overflow: hidden; cursor: pointer; background: var(--pink-soft); border: var(--border); border-radius: var(--radius); color: var(--muted); font-size: var(--fs-sm); }
+.dos-hmwip__img img { width: 100%; height: 100%; object-fit: cover; }
+.dos-hmsur { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); }
+.dos-hmsur__img { flex: 0 0 72px; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; overflow: hidden; background: var(--pink-soft); border: var(--border); border-radius: var(--radius); }
+.dos-hmsur__img img { width: 100%; height: 100%; object-fit: cover; }
+.dos-hmsur__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.dos-hmpick { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); margin: var(--sp-3) 0; }
+.dos-hmpick__b { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--sp-1); min-height: var(--tap); font: inherit; color: inherit; cursor: pointer; background: var(--pink-soft); border: var(--border); border-radius: var(--radius); }
+.dos-hmpick__b[aria-pressed="true"] { outline: 2px solid var(--focus-ring); box-shadow: var(--shadow-hover); }
+.dos-hmpick__b img { height: 56px; width: auto; image-rendering: pixelated; }
+
+/* Patch 117 : Nouveautés interactives + compagnon dans le Sprint */
+.dos-newscard { flex: 0 0 148px; display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-newscard .dos-homecard { flex: 0 0 auto; width: 100%; }
+.dos-homecard__img { position: relative; }
+.dos-newscard__new { position: absolute; top: 4px; left: 4px; padding: 2px 6px; font-size: var(--fs-xs); color: var(--ink); background: var(--yellow); border: var(--border); border-radius: var(--radius-pill); }
+.dos-hmempty { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3); }
+.dos-hmempty__img { flex: none; height: 72px; width: auto; image-rendering: pixelated; }
+.dos-hmspr { display: flex; align-items: center; gap: var(--sp-3); }
+.dos-hmspr__img { flex: none; height: 72px; width: auto; image-rendering: pixelated; }
+.dos-hmspr__txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-hmspr__bar { width: 100%; }

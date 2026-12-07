@@ -110,6 +110,7 @@ for (const source of SOURCES) {
       item.lien = link;
       item.image = /^https:\/\//i.test(item.image || '') ? item.image : '';
       item.detecte = new Date().toISOString();
+      if (Array.isArray(source.alias) && source.alias.length) item.alias = source.alias;
       discovered.push(item); seen.add(link); added++;
     }
     report.push(`✓ ${source.nom} : ${rows.length} entrée(s), ${added} nouvelle(s)`);

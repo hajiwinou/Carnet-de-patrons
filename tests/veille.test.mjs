@@ -14,6 +14,6 @@ assert.deepEqual(JSON.parse(fs.readFileSync('nouveautes.json', 'utf8')), [], 'le
 const script = fs.readFileSync('tools/veille.mjs', 'utf8');
 for (const token of ['readShopify', 'readRavelry', 'readFeed', 'isPatternProduct', 'AbortSignal.timeout', 'nouveautes.json']) assert.ok(script.includes(token), `adaptateur présent : ${token}`);
 const app = fs.readFileSync('app.js', 'utf8');
-assert.match(app, /newsFav = S\.favAuthors[\s\S]*?isFavA\(gkey\(normAuthor\(n\.designer/);
+assert.match(app, /var fav = favOn \? all\.filter\(kxNewsFav\)/); assert.match(app, /function kxNewsFav\(n\)[\s\S]*?n\.alias/); assert.match(fs.readFileSync('tools/veille.mjs', 'utf8'), /item\.alias = source\.alias/);
 assert.match(app, /La veille est momentanément indisponible/);
 console.log('Veille : configuration, fichier public, adaptateurs et filtre favoris OK');

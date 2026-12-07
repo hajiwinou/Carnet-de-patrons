@@ -11,7 +11,7 @@ const mk = (S) => {
   const norm = (s) => String(s || '').trim(), gkey = (s) => norm(s).toLowerCase();
   const stubs = {
     load: (k, d) => d, keep() {}, S, esc: (x) => String(x == null ? '' : x).replace(/[&<>"]/g, ''), $: (q) => els[q] || null, render() {}, toast: (m) => calls.toast.push(m), getBlobUrl: () => '',
-    coverImgHtml: () => '<span class="ph">x</span>', normAuthor: norm, gkey, pjStageOf: (p) => p.stage, ico: () => '', blissIco: () => '', dz: (h) => h, dzp: (h) => h,
+    coverImgHtml: () => '<span class="ph">x</span>', normAuthor: norm, gkey, pjStageOf: (p) => p.stage, pjCoverId: () => '', lastActivity: () => 0, isFavA: (k) => k === 'mftk', ico: () => '', blissIco: () => '', dz: (h) => h, dzp: (h) => h,
     newPattern: (title, raw, source) => ({ id: 'n' + S.patterns.length, title, raw, source, created: Date.now(), f: {}, ai: {} }),
     patSetFact: (p, k, v) => { p.f[k] = v; }, patternsPrepend: (p) => S.patterns.unshift(p), persist() {}, resumeCardHtml: () => '', openP: (id) => calls.opened.push(id), askConfirm: async () => true,
     unfiledPatterns: () => S.patterns.filter((p) => !p.folder), realAuthor: (p) => (/^copyright/i.test(norm(p.f.designer)) ? '' : norm(p.f.designer)), isFakeAuthor: (x) => /^copyright/i.test(norm(x)),
@@ -30,9 +30,11 @@ const S = () => ({ tab: 'home', projects: [{ stage: 'wip' }, { stage: 'termine' 
 // accueil : derniers patrons (récents d'abord), épingles, nouveautés, compteurs
 { const { api } = mk(S()); api.KX.news = []; const h = api.viewHome();
   assert.ok(h.indexOf('Bonnet B') < h.indexOf('Cardi C') && h.indexOf('Cardi C') < h.indexOf('Pull A'), 'ordre récent → ancien');
-  assert.match(h, /Dernières épingles[\s\S]*Épingle A/); assert.match(h, /Nouveautés de mes créatrices/); assert.match(h, /3 patrons/); assert.match(h, /1 WIP/); assert.match(h, /3 à ranger/);
+  assert.match(h, /Dernières épingles[\s\S]*Épingle A/); assert.match(h, /Nouveautés de mes créatrices/); assert.match(h, /<b>3<\/b> patrons/); assert.match(h, /<b>1<\/b> WIP/); assert.match(h, /<b>3<\/b> à ranger/); assert.match(h, /data-act="kxHmGo" data-v="lib"/); assert.match(h, /kxHmRand/); assert.match(h, /data-hmpal/);
   api.KX.news = [{ designer: 'mftk', titre: 'Nouveau', lien: 'https://x.test/p', image: 'javascript:alert(1)', date: new Date().toISOString() }, { titre: 'Piégé', lien: 'javascript:alert(1)' }];
-  const n = api.viewHome(); assert.match(n, /href="https:\/\/x\.test\/p"/); assert.ok(!/javascript:/.test(n), 'seules les adresses http(s) passent'); assert.ok(!n.includes('Piégé')); }
+  const n = api.viewHome(); assert.match(n, /href="https:\/\/x\.test\/p"/); assert.ok(!/javascript:/.test(n), 'seules les adresses http(s) passent'); assert.ok(!n.includes('Piégé')); assert.match(n, /dos-newscard__new/); assert.match(n, /data-act="kxNewsWish"/); assert.match(n, /data-act="kxNewsOpen"/);
+  api.KX.news = [{ designer: 'Autre', titre: 'Hors favorites', lien: 'https://x.test/q', date: new Date().toISOString() }]; const sf = S(); sf.favAuthors = ['mftk']; const m2 = mk(sf); m2.api.KX.news = api.KX.news; const hf = m2.api.viewHome(); assert.match(hf, /Rien de neuf chez tes créatrices favorites/); assert.match(hf, /data-act="kxNewsAllCre"/);
+  const sa = S(); sa.favAuthors = ['my favourite things knitwear']; const m3 = mk(sa); m3.api.KX.news = [{ designer: 'MFTK', alias: ['My Favourite Things Knitwear'], titre: 'Alias OK', lien: 'https://x.test/a', date: new Date().toISOString() }]; assert.match(m3.api.viewHome(), /Alias OK/); }
 // éditeur : sections, enregistrement, champs pris en compte
 { const s = S(), { api, calls, els } = mk(s); api.kxWrInit(); assert.equal(api.KX.wr.bg, 'papier'); assert.ok(api.WR_SEC.length >= 8 && api.WR_BG.length >= 5);
   assert.match(api.viewWrite(), /Insérer une section/);

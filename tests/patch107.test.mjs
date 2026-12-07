@@ -43,5 +43,5 @@ const S = () => ({ tab: 'idea', folders: [], boards: [{ id: 'b1', name: 'Cols' }
   api.kxPinSortAct('kxPinSound', {}, ''); assert.equal(store['carnet.archiveBureau.sound.enabled'], false); }
 // styles : une seule ligne d'en-tête, la carte occupe la hauteur disponible
 for (const c of ['.dos-gbar', '.dos-desk', '.dos-chipbtn', '.dos-sort--play']) assert.ok(css.includes(c), c);
-assert.match(fs.readFileSync('sw.js', 'utf8'), /atelier-tricot-v13[2-9]/);
+assert.match(fs.readFileSync('sw.js', 'utf8'), /atelier-tricot-v1(3[2-9]|4\d)/);
 console.log('patch107 ok');

@@ -180,3 +180,12 @@ Voir PATCH-106-RESTAURATION.md. Cache Service Worker v130.
 
 ## PATCH 107 — Jeux de rangement refaits (patrons + pins)
 Barre unique compacte, carte et boutons toujours visibles, ranger en un geste (glisser ou bouton), tampons animés, pins en carte glissable, bouton Son réparé. Cache v131. Voir PATCH-107-JEUX.md.
+
+## PATCH 116 — Accueil vivant
+Pastilles cliquables, Reprendre en cartes (+1 rang, Sprint), Surprends-moi, compagnon animé. Cache v141. Voir PATCH-116-ACCUEIL.md.
+
+## PATCH 117 — Nouveautés interactives, compagnon dans le Sprint
+Voir PATCH-117-NOUVEAUTES-SPRINT.md. Cache v142.
+
+## PATCH 118 — Veille : alias des créatrices, favorites reconnues
+Voir PATCH-118-VEILLE-ALIAS.md. Cache v143.

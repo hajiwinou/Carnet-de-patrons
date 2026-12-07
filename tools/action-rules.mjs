@@ -6,7 +6,7 @@ export const ACTION_RULES = [
   [/^kxWr/, 'patterns'],
   [/^kxWish/, 'patterns'],
   [/^kx(Set|PjPop|Spr)/, 'projects'],
-  [/^kx(Add|News)/, 'navigation/engine'],
+  [/^kx(Add|News|Hm)/, 'navigation/engine'],
   [/^(pj|tm|yarn|newPj|newProj|openPj|goPj|stage|devAge|devReset|colorOpen|colorSet|island|rate|pcplan|patPick|inspoDel|inspoPick|inspoFrom|undoPj|setPjStage|needle)/i, 'projects'],
   [/^(v(close|download|zoom|mark|hl|sm|line|tool)|vrc|pdf|rows?|sub)/i, 'pdf-reader'],
   [/^dlg/, 'dialogs'],

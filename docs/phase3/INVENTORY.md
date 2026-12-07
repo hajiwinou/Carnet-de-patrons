@@ -1,11 +1,11 @@
 # Inventaire app.js (généré — Phase 3.0)
 
-- sha256 : `462e6d1debbeb628…` · 8397 lignes · 790 déclarations de fonctions (743 de premier niveau)
+- sha256 : `2971b7f9e1722478…` · 8560 lignes · 811 déclarations de fonctions (764 de premier niveau)
 - Répartition heuristique par plage de lignes (voir `RANGES` dans tools/audit-app.mjs).
 
 | Module cible | Fonctions | Lignes | Appels vers d'autres modules |
 |---|---:|---:|---:|
-| legacy:bridge | 33 | 1520 | 344 |
+| legacy:bridge | 54 | 1683 | 371 |
 | engine:event-handlers | 87 | 1101 | 138 |
 | projects | 138 | 773 | 65 |
 | pdf-reader | 40 | 596 | 95 |
@@ -54,22 +54,22 @@
 - l.6503 `document` · keydown
 - l.6509 `document` · input
 - l.6932 `document` · input
-- l.7098 `document` · keydown
-- l.7196 `document` · click
-- l.7200 `document` · input
-- l.7392 `document` · change
-- l.7594 `document` · toggle
-- l.7599 `document` · click
-- l.8231 `document` · keydown
-- l.8240 `document` · dragover
-- l.8244 `document` · dragleave
-- l.8248 `document` · drop
+- l.7254 `document` · keydown
+- l.7359 `document` · click
+- l.7363 `document` · input
+- l.7555 `document` · change
+- l.7757 `document` · toggle
+- l.7762 `document` · click
+- l.8394 `document` · keydown
+- l.8403 `document` · dragover
+- l.8407 `document` · dragleave
+- l.8411 `document` · drop
 
-## Actions du gestionnaire de clic (255 distinctes ; classement heuristique par nom puis par appel, à valider)
+## Actions du gestionnaire de clic (268 distinctes ; classement heuristique par nom puis par appel, à valider)
 - **patterns** (40) : kxSortYes, kxSortNo, kxSortSound, kxSortStart, kxSortMode, kxSortStamp, kxSortOther, kxSortBack, kxSortFolder, kxSortNew, kxSortUndo, kxSortQuit, kxSortHistory, kxWishTab, kxWishAdd, kxWishCancel, kxWishSave, kxWishDel, kxWrBg, kxWrSec, kxWrClear, kxWrSave, kxGoSort, kxSortOpen, kxFilt, kxFixFake, kxArchiveHistoryBack, undoDel, dupBoth, dupNo, dupBack, dupAllBoth, dupAllNew, dupAllOld, dupKeepOld, dupKeepNew, delF, autoAuthor, autoGarment, delYes
 - **library** (29) : kxPinFile, kxPinLater, kxPinSound, kxPinStart, kxPinQuit, kxPinHistory, kxPinTag, kxPinBoard, kxPinSuggest, kxPinUndo, kxPinPop, kxPinPopClose, ideaBoard, pinMore, pinSelMode, pinPick, pinPickAll, pinPickNone, pinBulk, pinBoards, boardNew, boardRen, boardDel, lightbox, lbClose, lbPrev, lbNext, ideaAdd, ideaDel
 - **projects** (78) : kxSetMode, kxSetTog, kxSetCreate, kxSetOut, kxSetFold, kxSetDissolve, kxPjPop, kxPjPopClose, kxSprGo, kxSprStop, kxHeadEdit, kxNeedleAdd, kxNeedleDel, goPj, pjStage, tmToggle, tmReset, tmLog, islandBack, rate, islandReasonsToggle, colorOpen, colorSet, inspoFromIdeas, inspoPickDone, inspoPickCancel, inspoDel, newPj, newProjFor, openPj, pjCInc, pjCDel, pjCAdd, pjExtra, pjFinTog, pjFin, pjRateTog, pjTag, pjCoverTog, pjFold, pjTabSet, pjSize, pjRedo, pjRank, pjMove, pjQuick, pjStep, undoPj, pjRows, pjGoal, pjXSet, pjGoalDrop, devAge, devReset, islandOpen, islandClose, islandAck, pjEditEntry, pjEditCancel, pjEditSave, yarnInc, yarnAdd, yarnDel, pjAddNote, pjAudRedo, pjAudDel, pjDelEntry, pjDelEntryNo, pjDelEntryYes, pjCar, pjPhotoDel, pjCoverDel, patPickOpen, patPickSet, pjDel, pjDelNo, pjDelYes, stage
-- **navigation/engine** (10) : kxAdd, kxAddClose, kxAddPdf, kxAddWrite, kxNews, tab, open, back, grp, cancel
+- **navigation/engine** (23) : kxHmGo, kxHmRow, kxHmSpr, kxHmPal, kxHmPalOpen, kxHmPick, kxHmRand, kxHmRandClose, kxNewsCre, kxNewsAllCre, kxNewsSeen, kxNewsOpen, kxNewsWish, kxAdd, kxAddClose, kxAddPdf, kxAddWrite, kxNews, tab, open, back, grp, cancel
 - **dialogs** (2) : dlgYes, dlgNo
 - **tools** (12) : stepNum, toolSub, kcKey, gridSave, gridSaveNew, gridNew, gridOpen, gridDel, gridPng, ctool, cclear, resultPhoto
 - **downloads** (6) : igGo, igNew, igDevice, igDoc, igPick, igTest
@@ -98,6 +98,7 @@
 - `carnet.boards` (2 occ.)
 - `carnet.chart` (8 occ.)
 - `carnet.collapsed` (4 occ.)
+- `carnet.companion` (2 occ.)
 - `carnet.docs` (3 occ.)
 - `carnet.favAuthors` (2 occ.)
 - `carnet.folders` (3 occ.)
@@ -107,6 +108,7 @@
 - `carnet.igApi` (2 occ.)
 - `carnet.lastBackup` (2 occ.)
 - `carnet.migPj` (2 occ.)
+- `carnet.newsSeen` (2 occ.)
 - `carnet.opts` (2 occ.)
 - `carnet.patterns` (4 occ.)
 - `carnet.pjStage` (3 occ.)
@@ -130,7 +132,7 @@
 - `carnet.wish` (2 occ.)
 
 ## Fonctions les plus volumineuses
-- `pinBoardTog` l.7183 · 1102 lignes · legacy:bridge
+- `pinBoardTog` l.7346 · 1102 lignes · legacy:bridge
 - `resolveLazyMedia` l.259 · 173 lignes · service:media
 - `keep` l.440 · 147 lignes · service:storage
 - `needZip` l.50 · 145 lignes · core:loader
