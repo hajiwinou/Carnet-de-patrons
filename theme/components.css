@@ -1420,7 +1420,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 
 /* Patch 121 : fenêtre flottante du Sprint (au-dessus du lecteur PDF, sous les dialogues) */
 #sprpop{position:fixed;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:1100;background:var(--card,#fff);color:var(--ink,#222);border:2px solid var(--accent);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.25);text-align:center}
-#sprpop[data-mode=open]{width:210px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+#sprpop[data-mode=open],#sprpop[data-mode=done]{width:210px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
 #sprpop button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid var(--accent);border-radius:10px;min-height:36px;padding:4px 10px}
 #sprpop img{width:96px;height:96px;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none}
 #sprpop b{font-size:24px;font-variant-numeric:tabular-nums}
@@ -1447,3 +1447,21 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 #sprpop[data-mode=pick]{width:230px;max-height:70vh;overflow-y:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px}
 #sprpop .sprpop__grid{display:grid;grid-template-columns:1fr 1fr;width:100%}
 #sprpop input{width:80px;min-height:36px;box-sizing:border-box;font-size:16px;text-align:center;border:1px solid var(--accent);border-radius:10px}
+
+/* Patch 128 : Bibliothèque | Projets (mobile) */
+.dos-atelier{margin-bottom:var(--sp-3)}
+@media (min-width:601px){.dos-atelier{display:none}}
+
+/* Patch 129 : jeu (XP / niveau / pelotes) */
+.dos-game{display:flex;align-items:center;gap:8px;margin:6px 0}
+.dos-game progress{flex:1;min-width:80px;height:12px;accent-color:var(--accent,#c0397a)}
+.dos-game b,.dos-game span{font-size:var(--fs-sm,14px);white-space:nowrap}
+.gamefx{position:fixed;left:50%;bottom:160px;z-index:1200;pointer-events:none;font-weight:700;padding:4px 12px;border:2px solid var(--accent,#c0397a);border-radius:14px;background:var(--card,#fff);color:var(--ink,#222);animation:gamefx 1s ease-out forwards}
+.gamefx--calm{animation:gamefxr 1s forwards}
+@keyframes gamefx{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}15%{opacity:1;transform:translate(-50%,0) scale(1.1)}100%{opacity:0;transform:translate(-50%,-40px) scale(1)}}
+@keyframes gamefxr{0%,70%{opacity:1;transform:translateX(-50%)}100%{opacity:0;transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.gamefx{animation:gamefxr 1s forwards}}
+
+/* Patch 130 : animations compagnons */
+.gamefx img{display:block;height:80px;width:auto;margin:0 auto 2px}
+#sprpop img{width:120px}

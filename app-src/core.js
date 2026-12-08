@@ -1199,10 +1199,10 @@
     var h = '';
     if (S.tab === 'home') h = viewHome();
     else if (S.tab === 'write') h = viewWrite();
-    else if (S.tab === 'lib') h = KX.historyView === 'patterns' ? viewArchiveHistory('patterns') : viewLib();
+    else if (S.tab === 'lib') h = KX.historyView === 'patterns' ? viewArchiveHistory('patterns') : atelierSw() + viewLib();
     else if (S.tab === 'add') h = viewAdd();
     else if (S.tab === 'det') h = viewDet();
-    else if (S.tab === 'pj') h = viewPj();
+    else if (S.tab === 'pj') h = atelierSw() + viewPj();
     else if (S.tab === 'pjd') h = viewPjd();
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();

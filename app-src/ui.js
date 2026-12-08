@@ -207,12 +207,12 @@
   }
   function hmPalHtml() {
     var id = hmPal();
-    return '<div class="dos-hmpal"><button type="button" class="dos-hmpal__btn" data-act="kxHmPal" aria-label="Caresser ' + esc(HM_NAMES[id]) + '"><img class="dos-hmpal__img" data-hmpal src="assets/companion/' + id + '-' + hmState() + '.png" alt=""></button>' +
+    return '<div class="dos-hmpal"><button type="button" class="dos-hmpal__btn" data-act="kxHmPal" aria-label="Caresser ' + esc(HM_NAMES[id]) + '"><img class="dos-hmpal__img" data-hmpal src="' + sprFrameSrc(id, hmState()) + '" alt=""></button>' +
       '<div class="dos-col"><span class="dos-hmpal__bub" data-hmbub aria-live="polite">' + esc(hmLine()) + '</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxHmPalOpen">Changer</button></div></div>';
   }
   function hmPaint(hop) {
     var im = document.querySelector('[data-hmpal]'); if (!im) return;
-    im.src = 'assets/companion/' + hmPal() + '-' + hmState() + '.png';
+    im.src = sprFrameSrc(hmPal(), hmState());
     im.classList.toggle('is-happy', !!hop);
     var bu = document.querySelector('[data-hmbub]'); if (bu) bu.textContent = hmLine();
   }
@@ -382,7 +382,7 @@
       return '<button type="button" class="dos-homecard" data-act="tab" data-v="idea" aria-label="Épingle : ' + esc(it.title || 'sans titre') + '"><span class="dos-homecard__img">' + kxPinImg(it) + '</span><b>' + esc(it.title || 'Sans titre') + '</b><small>' + esc(it.tag || 'Inspiration') + '</small></button>';
     }).join('');
     return '<div class="dos-home">' +
-      '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1><div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '</div></div></div>' +
+      '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '</div></div></div>' +
       '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxHmRand">🎲 Surprends-moi</button>' +
       (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
       hmSurpriseHtml() + hmResumeHtml() +
@@ -433,7 +433,103 @@
   /* Patch 108 : Sprint tricot (WIP). Durée choisie → compte à rebours ; rangs = différence du compteur, sinon fenêtre « combien de rangs ? ». Historique dans pr.sprints (champ optionnel). */
   var SPR = (function() { try { return JSON.parse(localStorage.getItem('knitos.sprint') || 'null'); } catch (e) { return null; } })();
   var sprSeenRows = null, sprHappyUntil = 0;
-  function sprSet(v) { SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
+  /* Patch 130 : animations des compagnons. Images numérotées assets/companion/<id>-<état>-<n>.png ; SPR_ANIM liste celles qui existent. */
+  var SPR_ANIM = { octo: { pret: 2, tricote: 4, encourage: 2, victoire: 2, niveau: 3, fatigue: 2 }, turtle: { pret: 2, tricote: 4, encourage: 2, victoire: 2, niveau: 3, fatigue: 2 } };
+  var SPR_FALL = { pret: 'action', encourage: 'action', victoire: 'happy', niveau: 'happy', fatigue: 'sleep', tricote: 'action' };
+  function sprAnimKey(st) { return st === 'sleep' ? 'fatigue' : st === 'action' ? 'tricote' : st; }
+  function sprHasAnim(id, st) { var m = SPR_ANIM[id]; return !!(m && m[sprAnimKey(st)]); }
+  function sprFrameSrc(id, st) {
+    var k = sprAnimKey(st);
+    if (sprHasAnim(id, st)) { var n = SPR_ANIM[id][k]; return 'assets/companion/' + id + '-' + k + '-' + ((S.a11y && S.a11y.motion) ? 1 : Math.floor(Date.now() / 250) % n + 1) + '.png'; }
+    return 'assets/companion/' + id + '-' + (SPR_FALL[st] && !(st === 'tricote') ? SPR_FALL[st] : st === 'tricote' ? 'action' : st) + '.png';
+  }
+  function sprPopState() {
+    if (sprWin === 'done') return 'victoire';
+    if (!SPR) return 'idle';
+    var el = Date.now() - SPR.start, half = SPR.dur / 2;
+    if (Date.now() < sprHappyUntil) return 'happy';
+    if (el < 5000) return 'pret';
+    if (el >= half && el < half + 6000) return 'encourage';
+    return 'action';
+  }
+  function sprPaint(im, st) {
+    if (!im) return; var id = hmPal(), s = sprFrameSrc(id, st);
+    if (im.getAttribute('src') !== s) im.setAttribute('src', s);
+    im.style.imageRendering = sprHasAnim(id, st) ? 'auto' : '';
+  }
+  setInterval(function() {
+    sprPaint(document.querySelector('[data-hmpal]'), hmState());
+    var pp = document.getElementById('sprpop'); if (pp && pp.dataset.mode !== 'pick') sprPaint(pp.querySelector('img'), sprPopState());
+    var fx = document.querySelector('.gamefx img'); if (fx) sprPaint(fx, fx.dataset.cst);
+    sprPaint(document.querySelector('[data-hmspr]'), Date.now() < sprHappyUntil ? 'happy' : 'action');
+  }, 250);
+  /* Patch 129 : jeu — XP, niveaux, pelotes 🧶. Gagnés en tricotant (rangs comptés, sprints terminés). */
+  var GAME = (function() { var g = null; try { g = JSON.parse(localStorage.getItem('knitos.game') || 'null'); } catch (e) {} return g && typeof g.xp === 'number' ? g : { xp: 0, pel: 0, acc: 0 }; })();
+  function gameNeed(l) { return 40 + 10 * l; }
+  function gameLvl(xp) { var l = 1, r = xp; while (r >= gameNeed(l)) { r -= gameNeed(l); l++; } return [l, r, gameNeed(l)]; }
+  function gameSave() { try { localStorage.setItem('knitos.game', JSON.stringify(GAME)); } catch (e) {} }
+  function gameBarHtml() {
+    var L = gameLvl(GAME.xp);
+    return '<div class="dos-game" role="group" aria-label="Niveau ' + L[0] + ', ' + L[1] + ' sur ' + L[2] + ' XP, ' + GAME.pel + ' pelotes"><b>Niv. ' + L[0] + '</b><progress max="' + L[2] + '" value="' + L[1] + '"></progress><span>🧶 ' + GAME.pel + '</span></div>';
+  }
+  function gameFx(txt, st) {
+    var old = document.querySelector('.gamefx'); if (old) old.remove();
+    var el = document.createElement('div'); el.className = 'gamefx' + (S.a11y && S.a11y.motion ? ' gamefx--calm' : ''); el.setAttribute('aria-hidden', 'true');
+    if (st && sprHasAnim(hmPal(), st)) { var im = document.createElement('img'); im.alt = ''; im.dataset.cst = st; im.setAttribute('src', sprFrameSrc(hmPal(), st)); im.style.imageRendering = 'auto'; el.appendChild(im); el.style.animationDuration = '2.2s'; }
+    var t = document.createElement('div'); t.textContent = txt; el.appendChild(t); document.body.appendChild(el);
+    setTimeout(function() { if (el.parentNode) el.remove(); }, st ? 2300 : 1100);
+  }
+  function gameChime() {
+    if (sprMus === 'none') return;
+    try { var C = window.AudioContext || window.webkitAudioContext, c = new C(); [523, 659, 784].forEach(function(f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.12 + 0.11); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.12); }); setTimeout(function() { c.close(); }, 800); } catch (e) {}
+  }
+  function gameGain(xp, pel) {
+    var before = gameLvl(GAME.xp)[0]; GAME.xp += xp; GAME.pel += pel || 0;
+    var now = gameLvl(GAME.xp)[0], up = now > before;
+    if (up) GAME.pel += 5 * (now - before);
+    gameSave();
+    gameFx(up ? 'Niveau ' + now + ' ! 🎉 +' + 5 * (now - before) + ' 🧶' : '+' + xp + ' XP' + (pel ? ' · +' + pel + ' 🧶' : ''), up ? 'niveau' : '');
+    if (up) { gameChime(); toast('Niveau ' + now + ' atteint ! +' + 5 * (now - before) + ' pelotes 🧶'); }
+    document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); });
+  }
+  function gameRows(d) { GAME.acc = (GAME.acc || 0) + d; var p = Math.floor(GAME.acc / 10); GAME.acc %= 10; gameGain(d, p); }
+  var sprAud = null, sprDone = null;
+  /* Patch 127 : musique de fin au choix (Réglages) : dreams | chopin | none | custom (fichier importé, gardé dans IndexedDB). */
+  var SPR_MUS = { dreams: ['Dreams Beyond Reality', 'assets/sprint-fin.mp3'], chopin: ['Prélude en mi mineur (Chopin)', 'assets/sprint-chopin.mp3'] };
+  var sprMus = (function() { try { return localStorage.getItem('knitos.sprMusic') || 'dreams'; } catch (e) { return 'dreams'; } })();
+  var sprCustomUrl = '', sprCustomName = (function() { try { return localStorage.getItem('knitos.sprMusicName') || ''; } catch (e) { return ''; } })();
+  function sprIdb() { return new Promise(function(res, rej) { var r = indexedDB.open('knitos-sprmus', 1); r.onupgradeneeded = function() { r.result.createObjectStore('f'); }; r.onsuccess = function() { res(r.result); }; r.onerror = function() { rej(r.error); }; }); }
+  function sprIdbPut(b) { return sprIdb().then(function(db) { return new Promise(function(res, rej) { var t = db.transaction('f', 'readwrite'); t.objectStore('f').put(b, 'custom'); t.oncomplete = res; t.onerror = function() { rej(t.error); }; }); }); }
+  function sprIdbGet() { return sprIdb().then(function(db) { return new Promise(function(res) { var q = db.transaction('f').objectStore('f').get('custom'); q.onsuccess = function() { res(q.result || null); }; q.onerror = function() { res(null); }; }); }); }
+  function sprUseBlob(b, name) { if (sprCustomUrl) URL.revokeObjectURL(sprCustomUrl); sprCustomUrl = URL.createObjectURL(b); sprCustomName = name || ''; sprAud = null; try { localStorage.setItem('knitos.sprMusicName', sprCustomName); } catch (e) {} }
+  function sprMusSet(v) { sprAudStop(); sprMus = v; sprAud = null; try { localStorage.setItem('knitos.sprMusic', v); } catch (e) {} }
+  function sprAudUrl() { return sprMus === 'none' ? '' : sprMus === 'custom' ? sprCustomUrl : (SPR_MUS[sprMus] || SPR_MUS.dreams)[1]; }
+  function sprAudMake() { var u = sprAudUrl(); if (!u) { sprAud = null; return null; } if (!sprAud || sprAud._u !== u) { sprAud = new Audio(u); sprAud._u = u; sprAud.preload = 'auto'; } return sprAud; }
+  sprIdbGet().then(function(b) { if (b) sprUseBlob(b, sprCustomName); else if (sprMus === 'custom') sprMusSet('dreams'); }).catch(function() {});
+  function sprMusicPanel() {
+    function chip(v, label) { return '<button type="button" class="dos-btn dos-btn--chip" data-sprmus="' + v + '" aria-pressed="' + (sprMus === v) + '">' + label + '</button>'; }
+    return '<section class="dos-panel" aria-labelledby="sprMusT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="sprMusT">Musique de fin de sprint</h2>' +
+      '<div class="dos-row dos-wrap">' + chip('dreams', SPR_MUS.dreams[0]) + chip('chopin', SPR_MUS.chopin[0]) + chip('custom', 'Ma musique' + (sprCustomName ? ' : ' + esc(sprCustomName) : '')) + chip('none', 'Aucune') + '</div>' +
+      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--chip" data-sprmus="play">▶ Écouter / ⏹ Stop</button>' +
+      '<label class="dos-btn dos-btn--chip">Importer un fichier audio…<input type="file" accept="audio/*" data-sprmusfile hidden></label></div></div></section>';
+  }
+  document.addEventListener('click', function(ev) {
+    var b = ev.target.closest && ev.target.closest('[data-sprmus]'); if (!b) return;
+    var v = b.dataset.sprmus;
+    if (v === 'play') { if (sprAud && !sprAud.paused) { sprAudStop(); return; } var a = sprAudMake(); if (a) { a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } else toast(sprMus === 'none' ? 'Aucune musique choisie.' : 'Importe d\'abord un fichier audio.'); return; }
+    if (v === 'custom' && !sprCustomUrl) { toast('Importe d\'abord un fichier audio.'); return; }
+    sprMusSet(v); render();
+  });
+  document.addEventListener('change', function(ev) {
+    var t = ev.target; if (!t.matches || !t.matches('[data-sprmusfile]')) return;
+    var f = t.files && t.files[0]; if (!f) return;
+    if (f.size > 15e6) { toast('Fichier trop gros (15 Mo max).'); return; }
+    sprIdbPut(f).then(function() { sprUseBlob(f, f.name); sprMusSet('custom'); render(); toast('Musique importée.'); }).catch(function() { toast('Impossible d\'enregistrer ce fichier.'); });
+  });
+  function sprAudStop() { try { if (sprAud) { sprAud.pause(); sprAud.currentTime = 0; } } catch (e) {} }
+  function sprAudUnlock() { try { var a = sprAudMake(); if (!a) return; a.muted = true; var p = a.play(); if (p && p.then) p.then(function() { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function() { a.muted = false; }); } catch (e) {} }
+  function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {} }
+  function sprSet(v) { if (v) sprAudUnlock(); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
   function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
@@ -443,6 +539,7 @@
   }
   function sprStart(pr, mn) {
     if (!pr || SPR || !(mn > 0 && mn <= 600)) return false;
+    sprDone = null; sprAudStop();
     var now = Date.now(); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0 }); sprWin = 'open'; render(); sprPopSync(); return true;
   }
   /* Choix de la durée, dans la fenêtre flottante */
@@ -459,29 +556,36 @@
     pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
   }
   function sprEnd(early) {
-    var s = SPR; if (!s) return; sprSet(null); sprWin = ''; sprPopSync();
-    var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) return;
+    var s = SPR; if (!s) return; sprSet(null); sprWin = early ? '' : 'done'; sprDone = early ? null : { id: s.id, rows: 0 }; if (!early) sprAudPlay(); sprPopSync();
+    var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) { sprWin = ''; sprDone = null; sprPopSync(); return; }
     var ms = early ? Date.now() - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
-    render();
+    if (sprDone) sprDone.rows = Math.max(0, d); if (!early && ms >= 30000) gameGain(25, 3);
+    render(); sprPopSync();
     if (ms < 30000) return;
     if (d > 0) { sprSave(pr, d, ms); return; }
     dlgOpen({ title: early ? 'Sprint arrêté' : 'Sprint terminé ⏱', text: 'Combien de rangs as-tu tricotés ? (ils seront ajoutés au compteur)', input: true, value: '', ok: 'Ranger', placeholder: 'ex. 12', check: function(v) { return /^\d{1,4}$/.test(v) && parseInt(v, 10) > 0 ? '' : 'Entre un nombre de rangs (1 ou plus).'; } }).then(function(v) {
       if (v == null) return;
-      var n = parseInt(v, 10); rowsApply(pr, n); sprSave(pr, n, ms);
+      var n = parseInt(v, 10); rowsApply(pr, n); if (sprDone) sprDone.rows = n; sprSave(pr, n, ms); sprPopSync();
     });
   }
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
-    if (sprWin === 'pick') { pr = curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
-    if (!pr || !sprWin) { if (el) el.remove(); return; }
+    if (sprWin === 'pick') { pr = (sprDone && S.projects.find(function(x) { return x.id === sprDone.id; })) || curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
+    if (sprWin === 'done') { pr = sprDone && S.projects.find(function(x) { return x.id === sprDone.id; }); if (!pr || SPR) { sprWin = SPR ? 'open' : ''; sprDone = null; } }
+    if (!pr || !sprWin) { if (el) el.remove(); if (!sprWin) sprAudStop(); return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'sprpop'; document.body.appendChild(el);
       el.addEventListener('click', sprPopClick); el.addEventListener('pointerdown', sprPopDrag);
     }
     if (sprWin === 'pick') {
       if (el.dataset.mode !== 'pick' || el.dataset.pj !== pr.id) { el.dataset.mode = 'pick'; el.dataset.pj = pr.id; el.innerHTML = sprPickHtml(pr); sprPopPlace(el); }
+      return;
+    }
+    if (sprWin === 'done') {
+      var dh = '<div class="sprpop__head"><span>Sprint terminé 🎉</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-happy.png"><small>' + (sprDone.rows > 0 ? sprDone.rows + ' rang(s) tricoté(s)' : 'Bravo, bien joué !') + '</small><small>Recommencer un sprint ?</small><div class="sprpop__btns"><button type="button" data-sp="again">Recommencer</button><button type="button" data-sp="close">Non merci</button></div>';
+      if (el.dataset.mode !== 'done' || el.dataset.h !== dh) { el.dataset.mode = 'done'; el.dataset.h = dh; el.innerHTML = dh; sprPopPlace(el); }
       return;
     }
     var mini = sprWin === 'mini';
@@ -492,12 +596,13 @@
         : '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small>' +
           '<div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
-    var src = 'assets/companion/' + hmPal() + '-' + (Date.now() < sprHappyUntil ? 'happy' : 'action') + '.png', im = el.querySelector('img');
+    var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
     if (im.getAttribute('src') !== src) im.setAttribute('src', src);
     el.querySelector('[data-t]').textContent = sprFmt(SPR.end - Date.now());
     if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint'; }
     sprPopPlace(el);
   }
+  function sprPickPj() { return (sprDone && S.projects.find(function(x) { return x.id === sprDone.id; })) || curPj(); }
   function sprPopPlace(el) {
     if (!sprXY) return;
     el.style.left = Math.max(4, Math.min(sprXY[0], innerWidth - el.offsetWidth - 4)) + 'px';
@@ -520,9 +625,10 @@
     var b = ev.target.closest('[data-sp]'); if (!b || sprDragged) { sprDragged = false; return; }
     var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (a === 'open' || a === 'mini') sprWin = a;
-    else if (a === 'close') sprWin = '';
-    else if (a === 'go') { sprStart(curPj(), parseInt(b.dataset.m, 10)); return; }
-    else if (a === 'custom') { var v = parseInt(b.parentNode.querySelector('input').value, 10); if (!sprStart(curPj(), v)) toast('Entre une durée entre 1 et 600 minutes.'); return; }
+    else if (a === 'close') { sprWin = ''; sprDone = null; sprAudStop(); }
+    else if (a === 'again') { sprAudStop(); sprWin = 'pick'; }
+    else if (a === 'go') { sprStart(sprPickPj(), parseInt(b.dataset.m, 10)); return; }
+    else if (a === 'custom') { var v = parseInt(b.parentNode.querySelector('input').value, 10); if (!sprStart(sprPickPj(), v)) toast('Entre une durée entre 1 et 600 minutes.'); return; }
     else if (a === 'stop') { sprEnd(true); return; }
     else if (a === 'row' && pr) {
       if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
@@ -544,7 +650,7 @@
     var bar = document.querySelector('[data-sprbar]'); if (bar) bar.value = Math.min(SPR.dur, Date.now() - SPR.start);
     if (pr) { var cr = pr.rows || 0; if (sprSeenRows !== null && cr > sprSeenRows) sprHappyUntil = Date.now() + 2000; sprSeenRows = cr; }
     var im = document.querySelector('[data-hmspr]');
-    if (im) { var want = 'assets/companion/' + hmPal() + '-' + (Date.now() < sprHappyUntil ? 'happy' : 'action') + '.png'; if (im.getAttribute('src') !== want) im.setAttribute('src', want); }
+    if (im) { var want = sprFrameSrc(hmPal(), Date.now() < sprHappyUntil ? 'happy' : 'action'); if (im.getAttribute('src') !== want) im.setAttribute('src', want); }
   }, 1000);
 
   /* Patch 114 : fenêtre « Classer l'épingle » (choisir directement le ou les tableaux) */

@@ -210,3 +210,21 @@ Voir PATCH-124-SPRINT-BOUTON.md. Cache v149.
 
 ## PATCH 125 — Accueil dans la barre du bas
 Voir PATCH-125-ACCUEIL-BARRE.md. Cache v150.
+
+## PATCH 126 — Sprint : musique + fenêtre de fin
+Voir PATCH-126-SPRINT-FIN.md. Cache v151.
+
+## PATCH 127 — Musique de fin au choix (Réglages)
+Voir PATCH-126-SPRINT-FIN.md. Cache v152.
+
+## PATCH 128 — Navigation : Atelier
+Voir PATCH-128-NAV-ATELIER.md. Cache v153.
+
+## PATCH 129 — Jeu : XP, niveaux, pelotes
+Voir PATCH-129-JEU-XP.md. Cache v154.
+
+## PATCH 130 — Animations compagnons (Chopard)
+Voir PATCH-130-ANIM-CHOPARD.md. Cache v155.
+
+## PATCH 131 — Animations compagnons (Leto)
+Voir PATCH-131-ANIM-LETO.md. Cache v156.

@@ -763,7 +763,8 @@
     }
     return false;
   }
-  function rowsApply(pr, n) {
+  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0 && d <= 200) gameRows(d); return r; }
+  function rowsApplyRaw(pr, n) {
     var th = toolsHost(); if (th) return th.counter.apply(pr, n, toolsCtx());
     var was = pr.rows || 0;
     pr.rows = n === 0 ? 0 : Math.max(0, was + n);
