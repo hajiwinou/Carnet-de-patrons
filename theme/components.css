@@ -1466,34 +1466,82 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .gamefx img{display:block;height:80px;width:auto;margin:0 auto 2px}
 #sprpop img{width:120px}
 
-/* ---------- Patch 132 : Mon compagnon (soins + dialogue) ---------- */
-.dos-pal__grid { display: grid; gap: var(--sp-3, 12px); grid-template-columns: 1fr; }
-@media (min-width: 760px) { .dos-pal__grid { grid-template-columns: minmax(240px, 300px) 1fr; } }
-.dos-pal__tama { align-self: start; padding: var(--sp-3, 12px); display: flex; flex-direction: column; gap: var(--sp-2, 8px); }
-.dos-pal__screen { position: relative; display: grid; place-items: end center; height: 150px; padding-bottom: 8px; overflow: hidden;
-  border: var(--border); border-radius: var(--radius); background-color: var(--pink-soft);
-  background-image: radial-gradient(circle, rgba(255, 255, 255, .6) 2px, transparent 2.5px); background-size: 16px 16px; }
-.dos-pal__img { display: block; height: 112px; width: auto; max-width: 90%; object-fit: contain; image-rendering: pixelated; }
-.dos-pal__fx { position: absolute; top: 28%; left: 50%; font-size: 28px; opacity: 0; pointer-events: none; }
+/* ---------- Patch 132 : Mon compagnon (console tamagotchi + fenêtre de dialogue) ---------- */
+.dos-pal { --pal-c: var(--pink-soft); }
+.dos-pal__grid { display: grid; gap: var(--sp-4, 16px); grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 820px) { .dos-pal__grid { grid-template-columns: minmax(280px, 340px) 1fr; } }
+/* la console */
+.dos-pal__dev { display: flex; flex-direction: column; gap: var(--sp-2, 8px); padding: 14px; border: 3px solid var(--ink); border-radius: 22px;
+  background: linear-gradient(180deg, var(--pink-soft), var(--surface-alt)); box-shadow: 0 4px 0 var(--ink), inset 0 0 0 4px var(--surface-alt), inset 0 0 0 6px color-mix(in srgb, var(--accent, #c0397a) 35%, transparent); }
+.dos-pal__bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 6px; font-weight: 700; font-size: var(--fs-sm, 14px); }
+.dos-pal__nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-pal__clk { font-variant-numeric: tabular-nums; padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface-alt); }
+.dos-pal__lv { padding: 1px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow, #ffe9a6); white-space: nowrap; }
+.dos-pal__screen { position: relative; display: grid; place-items: end center; height: 230px; padding-bottom: 12px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px;
+  background-color: var(--pal-c); background-image: radial-gradient(circle, rgba(255, 255, 255, .65) 2px, transparent 2.6px); background-size: 18px 18px; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55); }
+.dos-pal__screen::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26px; background: rgba(43, 31, 38, .13); border-top: 2px dashed rgba(43, 31, 38, .25); }
+.dos-pal__screen.is-night { background-color: #2b2f5e; background-image: radial-gradient(circle, #fff7c2 1.2px, transparent 1.6px), radial-gradient(circle, rgba(255, 255, 255, .6) 1px, transparent 1.4px); background-size: 46px 46px, 27px 27px; background-position: 0 0, 13px 17px; }
+.dos-pal__vil { position: absolute; top: 8px; left: 8px; z-index: 2; max-width: 60%; padding: 2px 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-xs, 12px); font-weight: 700; background: rgba(255, 255, 255, .85); border: 2px solid var(--ink); border-radius: 999px; }
+.dos-pal__img { position: relative; z-index: 1; display: block; height: 124px; width: auto; max-width: 90%; object-fit: contain; image-rendering: pixelated; }
+@media (prefers-reduced-motion: no-preference) {
+  .dos-pal__img { animation: palBob 1.4s steps(2, jump-none) infinite; }
+  .dos-pal__screen.is-night .dos-pal__img { animation: palBreathe 3.2s ease-in-out infinite; }
+  .dos-pal__screen.is-hop .dos-pal__img { animation: palHop .5s ease-in-out infinite; }
+}
+@keyframes palBob { 0% { transform: translateY(0); } 100% { transform: translateY(-4px); } }
+@keyframes palBreathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes palHop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-14px); } }
+.dos-pal__say { position: absolute; top: 34px; left: 50%; z-index: 3; width: max-content; max-width: 88%; transform: translateX(-50%); padding: 6px 10px; text-align: center; font-size: 13px; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+  background: #fff; color: var(--ink); border: 2px solid var(--ink); border-radius: 12px; box-shadow: 0 2px 0 var(--ink); }
+.dos-pal__say[hidden] { display: none; }
+.dos-pal__fx { position: absolute; z-index: 3; top: 48%; left: 50%; font-size: 30px; opacity: 0; pointer-events: none; }
 .dos-pal__fx.is-on { animation: palFx 1.3s ease-out forwards; }
-@keyframes palFx { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+@keyframes palFx { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.7); } 20% { opacity: 1; transform: translate(-50%, 0) scale(1.15); } 100% { opacity: 0; transform: translate(-50%, -50px) scale(1); } }
 @keyframes palFxr { 0%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .dos-pal__fx.is-on { animation: palFxr 1.3s forwards; } }
 .dos-pal__mood { margin: 0; text-align: center; font-weight: 700; font-size: var(--fs-sm, 14px); }
-.dos-pal__g { display: grid; grid-template-columns: 96px 1fr 28px; align-items: center; gap: 8px; font-size: var(--fs-sm, 14px); }
-.dos-pal__g progress { width: 100%; height: 12px; accent-color: var(--accent, #c0397a); }
+/* jauges en blocs pixel */
+.dos-pal__g { display: grid; grid-template-columns: 104px 1fr 28px; align-items: center; gap: 8px; font-size: var(--fs-sm, 14px); }
+.dos-pal__gl { white-space: nowrap; }
 .dos-pal__g b { text-align: right; }
-.dos-pal__btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2, 8px); margin-top: 4px; }
-.dos-pal__btns .dos-btn { padding: 0 4px; white-space: nowrap; }
-.dos-pal__chat { display: flex; flex-direction: column; min-height: 300px; }
-.dos-pal__who { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--pink-soft); border-bottom: var(--border); }
-.dos-pal__av { display: grid; place-items: center; width: 44px; height: 44px; flex: none; overflow: hidden; border: var(--border); border-radius: var(--radius); background: var(--surface-alt); }
-.dos-pal__av img { height: 38px; width: auto; image-rendering: pixelated; }
-.dos-pal__log { flex: 1; min-height: 180px; max-height: 300px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); }
-.dos-pal__m { margin: 0; max-width: 85%; padding: 6px 10px; border: var(--border); border-radius: var(--radius); overflow-wrap: anywhere; }
-.dos-pal__m--pal { align-self: flex-start; background: var(--pink-soft); }
-.dos-pal__m--me { align-self: flex-end; background: var(--surface-alt); }
-.dos-pal__m--sys { align-self: center; max-width: 100%; border: 0; padding: 0; background: none; font-size: var(--fs-xs, 12px); color: var(--tx-muted); }
-.dos-pal__form { display: flex; gap: 8px; padding: 8px; border-top: var(--border); }
+.dos-pal__seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; padding: 2px; height: 16px; border: 2px solid var(--ink); border-radius: 4px; background: var(--surface-alt); }
+.dos-pal__seg i { display: block; background: rgba(43, 31, 38, .1); }
+.dos-pal__seg i.on { background: var(--accent, #c0397a); }
+.dos-pal__seg.is-low i.on { background: #e0562f; }
+/* gros boutons */
+.dos-pal__btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 4px; }
+.dos-pal__b { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 68px; padding: 6px 2px; cursor: pointer; font: 700 var(--fs-sm, 14px) var(--font-body, system-ui); color: var(--ink);
+  border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+.dos-pal__b span { font-size: 26px; line-height: 1; }
+.dos-pal__b--food { background: #cdeed2; } .dos-pal__b--play { background: #cfe3fb; } .dos-pal__b--love { background: #e3d3f7; }
+.dos-pal__b:hover { filter: brightness(1.04); }
+.dos-pal__b:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.dos-pal__b:focus-visible, .dos-pal__sw:focus-visible, .dos-pal__chip:focus-visible { outline: 3px solid var(--focus-ring, #7a3cff); outline-offset: 2px; }
+/* sélecteur de compagnon */
+.dos-pal__sws { display: flex; gap: 6px; overflow-x: auto; padding: 6px 2px 4px; margin-top: 2px; border-top: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent); scrollbar-width: thin; }
+.dos-pal__sw { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; cursor: pointer; border: 2px solid transparent; border-radius: 10px; background: rgba(255, 255, 255, .55); }
+.dos-pal__sw img { height: 28px; width: auto; max-width: 34px; object-fit: contain; image-rendering: pixelated; }
+.dos-pal__sw.is-cur { border-color: var(--ink); background: #fff; box-shadow: 0 2px 0 var(--ink); }
+/* fenêtre de dialogue */
+.dos-pal__win { display: flex; flex-direction: column; min-height: 380px; overflow: hidden; border: 3px solid var(--ink); border-radius: 14px; background: var(--surface-alt); box-shadow: 0 4px 0 var(--ink); }
+.dos-pal__title { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; font-weight: 700; font-size: var(--fs-sm, 14px); background: var(--pal-c); border-bottom: 3px solid var(--ink); }
+.dos-pal__dots { display: flex; gap: 4px; }
+.dos-pal__dots i { width: 12px; height: 12px; border: 2px solid var(--ink); border-radius: 3px; background: #fff; }
+.dos-pal__who { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 2px dotted color-mix(in srgb, var(--ink) 35%, transparent); }
+.dos-pal__av { display: grid; place-items: center; width: 48px; height: 48px; flex: none; overflow: hidden; border: 3px solid var(--ink); border-radius: 10px; background: var(--pal-c); }
+.dos-pal__av img { height: 40px; width: auto; image-rendering: pixelated; }
+.dos-pal__log { flex: 1; min-height: 200px; max-height: 320px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; background-color: var(--surface); background-image: linear-gradient(rgba(43, 31, 38, .05) 1px, transparent 1px); background-size: 100% 28px; }
+.dos-pal__m { margin: 0; max-width: 85%; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 12px; overflow-wrap: anywhere; box-shadow: 0 2px 0 var(--ink); }
+.dos-pal__m--pal { align-self: flex-start; border-bottom-left-radius: 3px; background: var(--pal-c); }
+.dos-pal__m--me { align-self: flex-end; border-bottom-right-radius: 3px; background: #fff; }
+.dos-pal__m--sys { align-self: center; max-width: 100%; padding: 0; border: 0; box-shadow: none; background: none; font-size: var(--fs-xs, 12px); color: var(--tx-muted); }
+.dos-pal__m--typing { display: flex; gap: 4px; }
+.dos-pal__m--typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); opacity: .35; }
+@media (prefers-reduced-motion: no-preference) { .dos-pal__m--typing i { animation: palDot 1s infinite; } .dos-pal__m--typing i:nth-child(2) { animation-delay: .15s; } .dos-pal__m--typing i:nth-child(3) { animation-delay: .3s; } }
+@keyframes palDot { 0%, 60%, 100% { opacity: .3; } 30% { opacity: 1; } }
+.dos-pal__chips { display: flex; gap: 6px; padding: 8px 10px 0; overflow-x: auto; scrollbar-width: thin; }
+.dos-pal__chip { flex: none; padding: 5px 10px; cursor: pointer; font: 600 var(--fs-xs, 12px) var(--font-body, system-ui); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 999px; }
+.dos-pal__chip:hover { background: var(--pal-c); }
+.dos-pal__form { display: flex; gap: 8px; padding: 8px 10px 10px; }
 .dos-pal__form .dos-input { flex: 1; min-width: 0; }
 

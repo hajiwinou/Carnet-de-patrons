@@ -1,6 +1,8 @@
-# Patch 132 — Mon compagnon : soins + dialogue (cache v157)
-- Accueil, section « Mon compagnon » : écran avec le compagnon, 3 jauges (Repas, Joie, Tendresse) et boutons Manger / Jouer / Câlin. Chaque soin donne +30 sur sa jauge, le compagnon réagit (animation, emoji, phrase).
-- Les jauges baissent avec le temps (repas −4/h, joie −3/h, tendresse −2/h, max 48 h d'absence comptées) mais ne descendent jamais sous 10 : il boude, il ne risque rien. Jouer demande de ne pas avoir trop faim ; manger/jouer/câlin refusés gentiment si la jauge est pleine. La nuit (23 h–6 h) il dort.
-- Boîte de dialogue à côté : un historique par compagnon (40 derniers messages), réponses selon des mots-clés, plainte de temps en temps si une jauge est basse, phrases « dodo » la nuit.
-- Personnalités : `assets/companion/personnalites.json` (mode d'emploi dans `_aide`). Section `defaut` pour tous, une section par compagnon qui la complète. Une liste vide = on utilise `defaut`. Un repli est aussi intégré dans le code si le fichier est introuvable. Chopard est un EXEMPLE à remplacer.
-- Stockage : localStorage `knitos.pal`. Code : `app-src/ui.js` (bloc Patch 132) et `app.js`. Styles : `theme/components.css`.
+# Patch 132 — Mon compagnon : console tamagotchi + dialogue (cache v157)
+**Accueil, section « Mon compagnon »**
+- Console façon tamagotchi : barre (nom, heure, niveau), écran aux couleurs du village du compagnon (fond étoilé la nuit), bulle de parole sur l'écran, humeur, 3 jauges en blocs pixel (Repas, Joie, Tendresse), 3 gros boutons Manger / Jouer / Câlin, et une rangée des 18 compagnons pour en changer d'un tap.
+- Chaque soin donne +30 sur sa jauge : animation du compagnon, emoji qui flotte, phrase dans sa voix. Refus gentil si la jauge est pleine, ou s'il a trop faim pour jouer.
+- Les jauges baissent avec le temps (repas −4/h, joie −3/h, tendresse −2/h, 48 h d'absence comptées au maximum) mais jamais sous 10 : il boude, il ne risque rien. La nuit (23 h–6 h) il dort.
+- Fenêtre de discussion rétro : historique par compagnon (40 derniers messages), 4 questions rapides (ça va, village, histoire, tricot), réponses selon des mots-clés, plainte de temps en temps si une jauge est basse, « dodo » la nuit.
+**Personnalités** : `assets/companion/personnalites.json`, écrit d'après la bible narrative WIP Island. Pour chacun des 18 : titre, espèce, village, couleur d'écran, 11 listes de phrases d'état et 6 règles de réponses (village, histoire, tricot, amis, 2 propres à sa personnalité). Section `defaut` pour les repli. Modifiable à la main (mode d'emploi dans `_aide`). Variables : {moi} {niveau} {projet} {village}. Un repli est intégré au code si le fichier est introuvable.
+**Technique** : localStorage `knitos.pal`. Code : `app-src/ui.js` (bloc Patch 132) et `app.js`. Styles : `theme/components.css` (fin du fichier). `sw.js` : cache v157 + personnalites.json.

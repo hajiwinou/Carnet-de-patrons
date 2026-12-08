@@ -7168,6 +7168,8 @@
       HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
     } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
     else if (a === 'kxHmCare') palCare(v);
+    else if (a === 'kxHmSwitch') palSwitch(v);
+    else if (a === 'kxHmSay') palSend(v);
   }
   /* ============ Patch 117 : Nouveautés interactives + compagnon dans le Sprint ============ */
   function kxNewsSeenList() { var s = load('carnet.newsSeen', []); return Array.isArray(s) ? s : []; }
@@ -7380,11 +7382,17 @@
     document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); });
   }
   function gameRows(d) { GAME.acc = (GAME.acc || 0) + d; var p = Math.floor(GAME.acc / 10); GAME.acc %= 10; gameGain(d, p); }
-  /* Patch 132 : Mon compagnon — soins (manger, jouer, câlin) + dialogue. Personnalités : assets/companion/personnalites.json (repli intégré ci-dessous). */
+  /* Patch 132 : Mon compagnon — console tamagotchi (soins, humeur, village) + dialogue. Personnalités : assets/companion/personnalites.json (repli intégré ci-dessous). */
   var PAL_KEY = 'knitos.pal', PAL_FLOOR = 10, PAL_RATE = { hun: 4, joy: 3, love: 2 }; /* points perdus par heure ; jamais sous PAL_FLOOR : il boude, il ne risque rien */
-  var PAL_BASE = {"salutations":["Coucou ! Tu m'as manqué 💛","Te revoilà ! On tricote un peu ?","Hello ! Quoi de neuf côté mailles ?"],"manger":["Miam ! 🍙 Merci !","Délicieux ! J'en reprendrais bien un peu.","Ça fait du bien, merci !"],"jouer":["Youpi, on joue ! 🎾","Encore, encore !","Haha, trop bien !"],"calin":["Oh… des câlins… 💗","Ça fait un bien fou.","Reste encore un peu, s'il te plaît."],"rassasie":["Je n'ai plus faim, merci !","Pas maintenant, je n'ai plus de place… 🍙"],"comble":["Je suis déjà aux anges, merci !","Mon cœur déborde, là. 💗"],"trop_faim":["J'ai trop faim pour jouer… à manger d'abord ?","Mon ventre gargouille, on joue après ?"],"faim":["Mon ventre gargouille… 🍙","Je mangerais bien quelque chose…"],"triste":["Je m'ennuie un peu… un câlin ?","On joue un peu ? J'ai besoin d'attention. 🥺"],"dodo":["Zzz… encore cinq minutes…","Il est tard… on tricote demain ?","Chuut, je rêve de pelotes… 🧶"],"inconnu":["Hmm, raconte-m'en plus !","Je ne comprends pas tout, mais j'aime t'écouter.","Intéressant… et sinon, ça avance, ce tricot ?","Oh ? 💭"],"reponses":[{"mots":["bonjour","coucou","salut","hello","hey"],"dits":["Coucou ! 💛","Salut ! Ça va bien ?"]},{"mots":["ca va","comment vas","la forme"],"dits":["Ça va bien, merci de demander ! Et toi ?","Je suis là, avec toi : ça va ! 💛"]},{"mots":["merci"],"dits":["Avec plaisir !","De rien 💛"]},{"mots":["je t aime","t adore","love"],"dits":["Moi aussi, tu sais… 💗","Je t'aime fort, fort, fort."]},{"mots":["qui es tu","ton nom","t appelles","tu es qui"],"dits":["Moi, c'est {moi}, ton compagnon de tricot !"]},{"mots":["projet","wip"],"dits":["Ton projet « {projet} » avance bien, je crois !","On s'y remet, à « {projet} » ?"]},{"mots":["tricot","maille","rang","laine","pelote","aiguille","crochet"],"dits":["Le tricot, c'est ma passion ! Tu en es où ?","Chaque maille compte. Courage !","Niveau {niveau} déjà ! On est une super équipe."]},{"mots":["bonne nuit","dodo","dormir","fatigue"],"dits":["Fais de beaux rêves 🌙","Repose-toi bien, les mailles attendront."]},{"mots":["triste","nul","decourag","galere","pas envie"],"dits":["Oh… viens, je reste avec toi. Une petite pause thé ? 🍵","Ce n'est pas grave, on défait et on recommence ensemble."]},{"mots":["blague"],"dits":["Que dit une pelote qui a peur ? « Je vais me dérouler ! »"]},{"mots":["manger","faim"],"dits":["Un petit snack ? Le bouton Manger est juste là 😋"]}]};
-  var PAL_FX = { id: '', until: 0, st: '' }, PAL_TYPING = '', PAL_DRAFT = '', PAL_PERSO = null, PAL_READY = false, PAL_CACHE = null, PAL_LAST = {};
-  function palReady() { PAL_READY = true; try { palWake(hmPal()); } catch (e) {} palPaint(); }
+  var PAL_BASE = {"salutations":["Coucou ! Tu m'as manqué 💛","Te revoilà ! On tricote un peu ?","Hello ! Quoi de neuf côté mailles ?"],"manger":["Miam ! 🍙 Merci !","Délicieux ! J'en reprendrais bien un peu.","Ça fait du bien, merci !"],"jouer":["Youpi, on joue ! 🎾","Encore, encore !","Haha, trop bien !"],"calin":["Oh… des câlins… 💗","Ça fait un bien fou.","Reste encore un peu, s'il te plaît."],"rassasie":["Je n'ai plus faim, merci !","Pas maintenant, je n'ai plus de place… 🍙"],"comble":["Je suis déjà aux anges, merci !","Mon cœur déborde, là. 💗"],"trop_faim":["J'ai trop faim pour jouer… à manger d'abord ?","Mon ventre gargouille, on joue après ?"],"faim":["Mon ventre gargouille… 🍙","Je mangerais bien quelque chose…"],"triste":["Je m'ennuie un peu… un câlin ?","On joue un peu ? J'ai besoin d'attention. 🥺"],"dodo":["Zzz… encore cinq minutes…","Il est tard… on tricote demain ?","Chuut, je rêve de pelotes… 🧶"],"inconnu":["Hmm, raconte-m'en plus !","Je ne comprends pas tout, mais j'aime t'écouter.","Intéressant… et sinon, ça avance, ce tricot ?","Oh ? 💭"],"reponses":[{"mots":["bonjour","coucou","salut","hello","hey"],"dits":["Coucou ! 💛","Salut ! Ça va bien ?"]},{"mots":["ca va","comment vas","la forme"],"dits":["Ça va bien, merci de demander ! Et toi ?","Je suis là, avec toi : ça va ! 💛"]},{"mots":["merci"],"dits":["Avec plaisir !","De rien 💛"]},{"mots":["je t aime","t adore","love"],"dits":["Moi aussi, tu sais… 💗","Je t'aime fort, fort, fort."]},{"mots":["qui es tu","ton nom","t appelles","tu es qui"],"dits":["Moi, c'est {moi}, ton compagnon de tricot !"]},{"mots":["projet","wip"],"dits":["Ton projet « {projet} » avance bien, je crois !","On s'y remet, à « {projet} » ?"]},{"mots":["tricot","maille","rang","laine","pelote","aiguille","crochet"],"dits":["Le tricot, c'est ma passion ! Tu en es où ?","Chaque maille compte. Courage !","Niveau {niveau} déjà ! On est une super équipe."]},{"mots":["bonne nuit","dodo","dormir","fatigue"],"dits":["Fais de beaux rêves 🌙","Repose-toi bien, les mailles attendront."]},{"mots":["triste","nul","decourag","galere","pas envie"],"dits":["Oh… viens, je reste avec toi. Une petite pause thé ? 🍵","Ce n'est pas grave, on défait et on recommence ensemble."]},{"mots":["blague"],"dits":["Que dit une pelote qui a peur ? « Je vais me dérouler ! »"]},{"mots":["village","habites","d ou viens","origine"],"dits":["Mon village, c'est {village}. J'y repense souvent.","{village}, c'est chez moi. Un jour, je t'y emmène."]},{"mots":["raconte","histoire","anecdote","quoi de neuf"],"dits":["Hier, une maille s'est sauvée… je l'ai rattrapée de justesse !","Ce matin j'ai vu un fil faire un nœud tout seul. Magique !"]},{"mots":["manger","faim"],"dits":["Un petit snack ? Le bouton Manger est juste là 😋"]}]};
+  var PAL_FX = { id: '', until: 0, st: '' }, PAL_SAY = { id: '', until: 0, text: '' }, PAL_TYPING = '', PAL_DRAFT = '', PAL_PERSO = null, PAL_READY = false, PAL_CACHE = null, PAL_LAST = {};
+  var PAL_CHIPS = ['Comment ça va ?', 'Parle-moi de ton village', 'Raconte-moi une histoire', 'On tricote ?'];
+  function palReady() {
+    PAL_READY = true; try { palWake(hmPal()); } catch (e) {}
+    var r = document.querySelector('[data-pal]'); /* les personnalités viennent d'arriver : on redessine la section (couleur, village, titre) sauf si on est en train d'écrire */
+    if (r && !(document.activeElement && r.contains(document.activeElement))) { try { r.outerHTML = palHtml(); } catch (e) {} }
+    palPaint();
+  }
   try {
     fetch('assets/companion/personnalites.json').then(function(r) { return r.ok ? r.json() : null; }).then(function(j) { if (j && typeof j === 'object') PAL_PERSO = j; palReady(); }).catch(palReady);
   } catch (e) { PAL_READY = true; }
@@ -7414,8 +7422,10 @@
   }
   function palNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
   function palList(v) { return Array.isArray(v) && v.length ? v : null; }
+  function palStr(v) { return typeof v === 'string' ? v : ''; }
   function palPerso(id) {
-    var J = PAL_PERSO || {}, me = J[id] || {}, df = J.defaut || {}, out = { titre: typeof me.titre === 'string' ? me.titre : '', propres: palList(me.reponses) ? me.reponses.length : 0 };
+    var J = PAL_PERSO || {}, me = J[id] || {}, df = J.defaut || {},
+      out = { titre: palStr(me.titre), village: palStr(me.village), espece: palStr(me.espece), couleur: /^#[0-9a-f]{6}$/i.test(me.couleur || '') ? me.couleur : '#f8d7e8', propres: palList(me.reponses) ? me.reponses.length : 0 };
     Object.keys(PAL_BASE).forEach(function(k) {
       if (k === 'reponses') out[k] = (palList(me[k]) || []).concat(palList(df[k]) || PAL_BASE[k]);
       else out[k] = palList(me[k]) || palList(df[k]) || PAL_BASE[k];
@@ -7427,15 +7437,16 @@
     PAL_LAST[key] = r; return r;
   }
   function palFill(t, id) {
-    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }).sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); });
-    return String(t).replace(/\{moi\}/g, HM_NAMES[id]).replace(/\{niveau\}/g, gameLvl(GAME.xp)[0]).replace(/\{projet\}/g, w.length && w[0].name ? w[0].name : 'ton prochain projet');
+    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }).sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); }), me = (PAL_PERSO || {})[id] || {};
+    return String(t).replace(/\{moi\}/g, HM_NAMES[id]).replace(/\{niveau\}/g, gameLvl(GAME.xp)[0]).replace(/\{village\}/g, palStr(me.village) || 'un coin de WIP Island').replace(/\{projet\}/g, w.length && w[0].name ? w[0].name : 'ton prochain projet');
   }
   function palAdd(p, who, text) { p.log.push([who, text]); if (p.log.length > 40) p.log = p.log.slice(-40); }
+  function palSay(id, text) { PAL_SAY = { id: id, until: Date.now() + 5000, text: text }; }
   function palWake(id) {
     var p = palGet(id), now = Date.now();
     if (!p.log.length || now - (p.seen || 0) > 3 * 3600000) {
-      var P = palPerso(id);
-      palAdd(p, 'pal', palFill(palPick(palNight() ? P.dodo : p.hun < 25 ? P.faim : (p.joy < 25 || p.love < 25) ? P.triste : P.salutations, id + 'g'), id));
+      var P = palPerso(id), line = palFill(palPick(palNight() ? P.dodo : p.hun < 25 ? P.faim : (p.joy < 25 || p.love < 25) ? P.triste : P.salutations, id + 'g'), id);
+      palAdd(p, 'pal', line); palSay(id, line);
     }
     p.seen = now; palPut(id, p); return p;
   }
@@ -7459,10 +7470,11 @@
     text = String(text || '').trim().slice(0, 200); if (!text) return;
     var id = hmPal(), p = palWake(id); palAdd(p, 'me', text); palPut(id, p); PAL_DRAFT = ''; PAL_TYPING = id; palPaint();
     setTimeout(function() {
-      var q = palGet(id); palAdd(q, 'pal', palReply(id, text, q)); palPut(id, q);
+      var q = palGet(id), line = palReply(id, text, q); palAdd(q, 'pal', line); palPut(id, q); palSay(id, line);
       if (PAL_TYPING === id) PAL_TYPING = ''; palPaint();
     }, S.a11y && S.a11y.motion ? 150 : 700);
   }
+  function palSwitch(id) { if (!HM_NAMES[id]) return; var y = window.scrollY; keep('carnet.companion', id); PAL_TYPING = ''; PAL_DRAFT = ''; render(); window.scrollTo(0, y); }
   var PAL_CARE = {
     manger: { key: 'hun', emo: '🍙', st: 'happy', sys: '🍙 Tu donnes à manger.' },
     jouer: { key: 'joy', emo: '🎾', st: 'niveau', sys: '🎾 Vous jouez ensemble.' },
@@ -7485,37 +7497,66 @@
       var fx = document.querySelector('[data-palfx]');
       if (fx) { fx.classList.remove('is-on'); fx.textContent = c.emo; void fx.offsetWidth; fx.classList.add('is-on'); }
     }
-    palPaint(); hmCheer(line);
+    palSay(id, line); palPaint(); hmCheer(line);
   }
   function palLogHtml(p, id) {
     var h = p.log.map(function(m) { return '<p class="dos-pal__m dos-pal__m--' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'pal') + '">' + esc(m[1]) + '</p>'; }).join('');
-    if (PAL_TYPING === id || (!p.log.length && !PAL_READY)) h += '<p class="dos-pal__m dos-pal__m--pal" aria-label="écrit…">…</p>';
+    if (PAL_TYPING === id || (!p.log.length && !PAL_READY)) h += '<p class="dos-pal__m dos-pal__m--pal dos-pal__m--typing" aria-label="écrit…"><i></i><i></i><i></i></p>';
     return h;
   }
+  function palSegHtml(k, label, v) {
+    var on = Math.ceil(v / 10), s = '', i;
+    for (i = 0; i < 10; i++) s += '<i' + (i < on ? ' class="on"' : '') + '></i>';
+    return '<span class="dos-pal__seg' + (v < 25 ? ' is-low' : '') + '" data-palg="' + k + '" role="img" aria-label="' + label + ' : ' + v + ' sur 100">' + s + '</span>';
+  }
+  function palClock() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
   function palHtml() {
-    var id = hmPal(), nm = HM_NAMES[id], P = palPerso(id), p = PAL_READY ? palWake(id) : palGet(id), m = palMood(p);
+    var id = hmPal(), nm = HM_NAMES[id], P = palPerso(id), p = PAL_READY ? palWake(id) : palGet(id), m = palMood(p), L = gameLvl(GAME.xp)[0];
     var gs = [['hun', '🍙', 'Repas'], ['joy', '🎾', 'Joie'], ['love', '💗', 'Tendresse']].map(function(g) {
       var v = Math.round(p[g[0]]);
-      return '<div class="dos-pal__g"><span>' + g[1] + ' ' + g[2] + '</span><progress max="100" value="' + v + '" data-palg="' + g[0] + '" aria-label="' + g[2] + ' : ' + v + ' sur 100"></progress><b data-palgv="' + g[0] + '">' + v + '</b></div>';
+      return '<div class="dos-pal__g"><span class="dos-pal__gl">' + g[1] + ' ' + g[2] + '</span>' + palSegHtml(g[0], g[2], v) + '<b data-palgv="' + g[0] + '">' + v + '</b></div>';
     }).join('');
-    return '<section class="dos-home__sec dos-pal" data-pal aria-labelledby="palT"><h2 id="palT">Mon compagnon</h2><div class="dos-pal__grid">' +
-      '<div class="dos-panel dos-pal__tama"><div class="dos-pal__screen"><img class="dos-pal__img" data-palimg src="' + sprFrameSrc(id, m.st) + '" alt="' + esc(nm) + '"><span class="dos-pal__fx" data-palfx aria-hidden="true"></span></div>' +
-      '<p class="dos-pal__mood" data-palmood aria-live="polite">' + m.txt + '</p>' + gs +
-      '<div class="dos-pal__btns"><button type="button" class="dos-btn" data-act="kxHmCare" data-v="manger">🍙 Manger</button><button type="button" class="dos-btn" data-act="kxHmCare" data-v="jouer">🎾 Jouer</button><button type="button" class="dos-btn" data-act="kxHmCare" data-v="calin">💗 Câlin</button></div></div>' +
-      '<div class="dos-panel dos-pal__chat"><div class="dos-pal__who"><span class="dos-pal__av"><img src="assets/companion/' + id + '-idle.png" alt=""></span><span class="dos-col"><b>' + esc(nm) + '</b><small class="dos-muted">' + esc(P.titre) + '</small></span></div>' +
-      '<div class="dos-pal__log" data-pallog role="log" aria-live="polite" tabindex="0">' + palLogHtml(p, id) + '</div>' +
-      '<form class="dos-pal__form" data-palform autocomplete="off"><input class="dos-input" type="text" maxlength="200" data-palin placeholder="Dis quelque chose à ' + esc(nm) + '…" aria-label="Message pour ' + esc(nm) + '" value="' + esc(PAL_DRAFT) + '"><button type="submit" class="dos-btn dos-btn--primary">Envoyer</button></form></div>' +
+    var sw = Object.keys(HM_NAMES).map(function(k) {
+      return '<button type="button" class="dos-pal__sw' + (k === id ? ' is-cur' : '') + '" data-act="kxHmSwitch" data-v="' + k + '" aria-pressed="' + (k === id) + '" aria-label="' + esc(HM_NAMES[k]) + '" title="' + esc(HM_NAMES[k]) + '"><img src="assets/companion/' + k + '-idle.png" alt=""></button>';
+    }).join('');
+    var chips = PAL_CHIPS.map(function(c) { return '<button type="button" class="dos-pal__chip" data-act="kxHmSay" data-v="' + esc(c) + '">' + esc(c) + '</button>'; }).join('');
+    var sub = [P.espece, P.village].filter(Boolean).join(' · ');
+    return '<section class="dos-home__sec dos-pal" data-pal style="--pal-c:' + P.couleur + '" aria-labelledby="palT"><h2 id="palT">Mon compagnon</h2><div class="dos-pal__grid">' +
+      '<div class="dos-pal__dev">' +
+        '<div class="dos-pal__bar"><span class="dos-pal__nm">♥ ' + esc(nm) + '</span><span class="dos-pal__clk" data-palclk>' + palClock() + '</span><span class="dos-pal__lv" data-pallv>Niv. ' + L + '</span></div>' +
+        '<div class="dos-pal__screen' + (palNight() ? ' is-night' : '') + '" data-palscreen>' + (P.village ? '<span class="dos-pal__vil">📍 ' + esc(P.village) + '</span>' : '') +
+          '<span class="dos-pal__say" data-palsay hidden></span><img class="dos-pal__img" data-palimg src="' + sprFrameSrc(id, m.st) + '" alt="' + esc(nm) + '"><span class="dos-pal__fx" data-palfx aria-hidden="true"></span></div>' +
+        '<p class="dos-pal__mood" data-palmood aria-live="polite">' + m.txt + '</p>' + gs +
+        '<div class="dos-pal__btns"><button type="button" class="dos-pal__b dos-pal__b--food" data-act="kxHmCare" data-v="manger"><span aria-hidden="true">🍙</span>Manger</button>' +
+          '<button type="button" class="dos-pal__b dos-pal__b--play" data-act="kxHmCare" data-v="jouer"><span aria-hidden="true">🎾</span>Jouer</button>' +
+          '<button type="button" class="dos-pal__b dos-pal__b--love" data-act="kxHmCare" data-v="calin"><span aria-hidden="true">💗</span>Câlin</button></div>' +
+        '<div class="dos-pal__sws" role="group" aria-label="Changer de compagnon">' + sw + '</div></div>' +
+      '<div class="dos-pal__win"><div class="dos-pal__title"><span>💬 Discussion avec ' + esc(nm) + '</span><span class="dos-pal__dots" aria-hidden="true"><i></i><i></i><i></i></span></div>' +
+        '<div class="dos-pal__who"><span class="dos-pal__av"><img src="assets/companion/' + id + '-idle.png" alt=""></span><span class="dos-col"><b>' + esc(nm) + '</b><small class="dos-muted">' + esc(P.titre || sub) + '</small></span></div>' +
+        '<div class="dos-pal__log" data-pallog role="log" aria-live="polite" tabindex="0">' + palLogHtml(p, id) + '</div>' +
+        '<div class="dos-pal__chips">' + chips + '</div>' +
+        '<form class="dos-pal__form" data-palform autocomplete="off"><input class="dos-input" type="text" maxlength="200" data-palin placeholder="Dis quelque chose à ' + esc(nm) + '…" aria-label="Message pour ' + esc(nm) + '" value="' + esc(PAL_DRAFT) + '"><button type="submit" class="dos-btn dos-btn--primary">Envoyer</button></form></div>' +
       '</div></section>';
   }
   function palPaint() {
     var root = document.querySelector('[data-pal]'); if (!root) return;
-    var id = hmPal(), p = palGet(id), m = palMood(p), st = palFxOn(id) ? PAL_FX.st : m.st, im = root.querySelector('[data-palimg]');
+    var id = hmPal(), p = palGet(id), m = palMood(p), st = palFxOn(id) ? PAL_FX.st : m.st, im = root.querySelector('[data-palimg]'), now = Date.now();
     if (im) { var s = sprFrameSrc(id, st); if (im.getAttribute('src') !== s) im.setAttribute('src', s); im.style.imageRendering = sprHasAnim(id, st) ? 'auto' : ''; }
     ['hun', 'joy', 'love'].forEach(function(k) {
-      var pg = root.querySelector('[data-palg="' + k + '"]'), v = Math.round(p[k]);
-      if (pg && pg.value !== v) { pg.value = v; pg.setAttribute('aria-label', pg.getAttribute('aria-label').replace(/\d+ sur/, v + ' sur')); var nv = root.querySelector('[data-palgv="' + k + '"]'); if (nv) nv.textContent = v; }
+      var sg = root.querySelector('[data-palg="' + k + '"]'), v = Math.round(p[k]);
+      if (sg && sg.dataset.v !== String(v)) {
+        sg.dataset.v = v; var on = Math.ceil(v / 10);
+        for (var i = 0; i < sg.children.length; i++) sg.children[i].className = i < on ? 'on' : '';
+        sg.classList.toggle('is-low', v < 25); sg.setAttribute('aria-label', sg.getAttribute('aria-label').replace(/\d+ sur/, v + ' sur'));
+        var nv = root.querySelector('[data-palgv="' + k + '"]'); if (nv) nv.textContent = v;
+      }
     });
     var mo = root.querySelector('[data-palmood]'); if (mo && mo.textContent !== m.txt) mo.textContent = m.txt;
+    var ck = root.querySelector('[data-palclk]'), c = palClock(); if (ck && ck.textContent !== c) ck.textContent = c;
+    var lv = root.querySelector('[data-pallv]'), L = 'Niv. ' + gameLvl(GAME.xp)[0]; if (lv && lv.textContent !== L) lv.textContent = L;
+    var sc = root.querySelector('[data-palscreen]'); if (sc) { sc.classList.toggle('is-night', palNight()); sc.classList.toggle('is-hop', palFxOn(id)); }
+    var sy = root.querySelector('[data-palsay]');
+    if (sy) { var on2 = PAL_SAY.id === id && now < PAL_SAY.until && !!PAL_SAY.text; if (on2) { if (sy.textContent !== PAL_SAY.text) sy.textContent = PAL_SAY.text; } sy.hidden = !on2; }
     var lg = root.querySelector('[data-pallog]'), sig = id + '|' + p.log.length + '|' + (PAL_TYPING === id) + '|' + PAL_READY;
     if (lg && lg.dataset.sig !== sig) { lg.dataset.sig = sig; lg.innerHTML = palLogHtml(p, id); lg.scrollTop = lg.scrollHeight; }
   }
