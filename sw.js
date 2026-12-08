@@ -1,5 +1,5 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
-var CACHE = 'atelier-tricot-v156';
+var CACHE = 'atelier-tricot-v157';
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -139,6 +139,7 @@ var LOCAL = [
   'assets/icons/sweater.png',
   'assets/icons/yarn.png',
   'assets/island/chat.webp',
+  'assets/companion/personnalites.json',
   'assets/companion/octo-encourage-1.png',
   'assets/companion/octo-encourage-2.png',
   'assets/companion/octo-fatigue-1.png',

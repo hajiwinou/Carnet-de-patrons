@@ -1,0 +1,496 @@
+{
+ "_aide": [
+  "Fichier des personnalités des compagnons. Chaque compagnon a sa section (son identifiant : bunny, cat, turtle, octo…).",
+  "Une liste vide [] ou un texte vide \"\" = le compagnon utilise la section « defaut ». Remplis ce que tu veux, quand tu veux : rien ne casse.",
+  "titre : petite phrase sous le nom (ex. « Timide et rêveuse »).",
+  "salutations : quand tu ouvres l'accueil après un moment. manger / jouer / calin : réaction après chaque soin.",
+  "rassasie : il n'a plus faim. comble : joie ou tendresse déjà au maximum. trop_faim : trop faim pour jouer. faim / triste : il se plaint (jauge basse). dodo : la nuit. inconnu : phrase qu'il ne comprend pas.",
+  "reponses : liste de règles { mots: [...], dits: [...] }. Si ton message contient un des mots (sans accents, en minuscules), il répond une des phrases. Les règles du compagnon passent avant celles de « defaut ».",
+  "Dans les phrases tu peux écrire {moi} (son prénom), {niveau} (ton niveau) et {projet} (ton projet en cours).",
+  "Chopard (octo) ci-dessous n'est qu'un EXEMPLE pour montrer le format : remplace-le par sa vraie personnalité."
+ ],
+ "defaut": {
+  "salutations": [
+   "Coucou ! Tu m'as manqué 💛",
+   "Te revoilà ! On tricote un peu ?",
+   "Hello ! Quoi de neuf côté mailles ?"
+  ],
+  "manger": [
+   "Miam ! 🍙 Merci !",
+   "Délicieux ! J'en reprendrais bien un peu.",
+   "Ça fait du bien, merci !"
+  ],
+  "jouer": [
+   "Youpi, on joue ! 🎾",
+   "Encore, encore !",
+   "Haha, trop bien !"
+  ],
+  "calin": [
+   "Oh… des câlins… 💗",
+   "Ça fait un bien fou.",
+   "Reste encore un peu, s'il te plaît."
+  ],
+  "rassasie": [
+   "Je n'ai plus faim, merci !",
+   "Pas maintenant, je n'ai plus de place… 🍙"
+  ],
+  "comble": [
+   "Je suis déjà aux anges, merci !",
+   "Mon cœur déborde, là. 💗"
+  ],
+  "trop_faim": [
+   "J'ai trop faim pour jouer… à manger d'abord ?",
+   "Mon ventre gargouille, on joue après ?"
+  ],
+  "faim": [
+   "Mon ventre gargouille… 🍙",
+   "Je mangerais bien quelque chose…"
+  ],
+  "triste": [
+   "Je m'ennuie un peu… un câlin ?",
+   "On joue un peu ? J'ai besoin d'attention. 🥺"
+  ],
+  "dodo": [
+   "Zzz… encore cinq minutes…",
+   "Il est tard… on tricote demain ?",
+   "Chuut, je rêve de pelotes… 🧶"
+  ],
+  "inconnu": [
+   "Hmm, raconte-m'en plus !",
+   "Je ne comprends pas tout, mais j'aime t'écouter.",
+   "Intéressant… et sinon, ça avance, ce tricot ?",
+   "Oh ? 💭"
+  ],
+  "reponses": [
+   {
+    "mots": [
+     "bonjour",
+     "coucou",
+     "salut",
+     "hello",
+     "hey"
+    ],
+    "dits": [
+     "Coucou ! 💛",
+     "Salut ! Ça va bien ?"
+    ]
+   },
+   {
+    "mots": [
+     "ca va",
+     "comment vas",
+     "la forme"
+    ],
+    "dits": [
+     "Ça va bien, merci de demander ! Et toi ?",
+     "Je suis là, avec toi : ça va ! 💛"
+    ]
+   },
+   {
+    "mots": [
+     "merci"
+    ],
+    "dits": [
+     "Avec plaisir !",
+     "De rien 💛"
+    ]
+   },
+   {
+    "mots": [
+     "je t aime",
+     "t adore",
+     "love"
+    ],
+    "dits": [
+     "Moi aussi, tu sais… 💗",
+     "Je t'aime fort, fort, fort."
+    ]
+   },
+   {
+    "mots": [
+     "qui es tu",
+     "ton nom",
+     "t appelles",
+     "tu es qui"
+    ],
+    "dits": [
+     "Moi, c'est {moi}, ton compagnon de tricot !"
+    ]
+   },
+   {
+    "mots": [
+     "projet",
+     "wip"
+    ],
+    "dits": [
+     "Ton projet « {projet} » avance bien, je crois !",
+     "On s'y remet, à « {projet} » ?"
+    ]
+   },
+   {
+    "mots": [
+     "tricot",
+     "maille",
+     "rang",
+     "laine",
+     "pelote",
+     "aiguille",
+     "crochet"
+    ],
+    "dits": [
+     "Le tricot, c'est ma passion ! Tu en es où ?",
+     "Chaque maille compte. Courage !",
+     "Niveau {niveau} déjà ! On est une super équipe."
+    ]
+   },
+   {
+    "mots": [
+     "bonne nuit",
+     "dodo",
+     "dormir",
+     "fatigue"
+    ],
+    "dits": [
+     "Fais de beaux rêves 🌙",
+     "Repose-toi bien, les mailles attendront."
+    ]
+   },
+   {
+    "mots": [
+     "triste",
+     "nul",
+     "decourag",
+     "galere",
+     "pas envie"
+    ],
+    "dits": [
+     "Oh… viens, je reste avec toi. Une petite pause thé ? 🍵",
+     "Ce n'est pas grave, on défait et on recommence ensemble."
+    ]
+   },
+   {
+    "mots": [
+     "blague"
+    ],
+    "dits": [
+     "Que dit une pelote qui a peur ? « Je vais me dérouler ! »"
+    ]
+   },
+   {
+    "mots": [
+     "manger",
+     "faim"
+    ],
+    "dits": [
+     "Un petit snack ? Le bouton Manger est juste là 😋"
+    ]
+   }
+  ]
+ },
+ "ophanim": {
+  "nom": "Ophanim",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "bunny": {
+  "nom": "Lemon",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "cat": {
+  "nom": "Fibonacci",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "turtle": {
+  "nom": "Leto",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "yarn": {
+  "nom": "Lovelace",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "octo": {
+  "nom": "Chopard",
+  "titre": "",
+  "salutations": [
+   "Huit bras, zéro excuse : on tricote ? 🐙"
+  ],
+  "manger": [
+   "Miam ! Mes huit bras disent merci. 🐙"
+  ],
+  "jouer": [
+   "Je jongle avec huit pelotes !"
+  ],
+  "calin": [
+   "Un câlin à huit bras, ça compte double 🐙💗"
+  ],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": [
+   {
+    "mots": [
+     "bras",
+     "aiguille"
+    ],
+    "dits": [
+     "Avec huit bras je tiens huit aiguilles… mais je m'emmêle un peu."
+    ]
+   }
+  ]
+ },
+ "narwhal": {
+  "nom": "Socrate",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "snail": {
+  "nom": "Platon",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "frog": {
+  "nom": "Artemis",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "sheep": {
+  "nom": "Diana",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "button": {
+  "nom": "Avicenne",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "llama": {
+  "nom": "Firnas",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "starfish": {
+  "nom": "Hypatie",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "giraffe": {
+  "nom": "Tesla",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "dalmatian": {
+  "nom": "Newton",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "koala": {
+  "nom": "Galilée",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "crab": {
+  "nom": "Curie",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ },
+ "kiwi": {
+  "nom": "Kiwi",
+  "titre": "",
+  "salutations": [],
+  "manger": [],
+  "jouer": [],
+  "calin": [],
+  "rassasie": [],
+  "comble": [],
+  "trop_faim": [],
+  "faim": [],
+  "triste": [],
+  "dodo": [],
+  "inconnu": [],
+  "reponses": []
+ }
+}

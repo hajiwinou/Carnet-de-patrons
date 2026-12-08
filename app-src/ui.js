@@ -281,6 +281,7 @@
       if (!pool.length) { toast('Ajoute un patron ou une épingle pour être surpris·e.'); return; }
       HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
     } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
+    else if (a === 'kxHmCare') palCare(v);
   }
   /* ============ Patch 117 : Nouveautés interactives + compagnon dans le Sprint ============ */
   function kxNewsSeenList() { var s = load('carnet.newsSeen', []); return Array.isArray(s) ? s : []; }
@@ -385,7 +386,7 @@
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '</div></div></div>' +
       '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxHmRand">🎲 Surprends-moi</button>' +
       (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() +
+      hmSurpriseHtml() + palHtml() + hmResumeHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -493,6 +494,152 @@
     document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); });
   }
   function gameRows(d) { GAME.acc = (GAME.acc || 0) + d; var p = Math.floor(GAME.acc / 10); GAME.acc %= 10; gameGain(d, p); }
+  /* Patch 132 : Mon compagnon — soins (manger, jouer, câlin) + dialogue. Personnalités : assets/companion/personnalites.json (repli intégré ci-dessous). */
+  var PAL_KEY = 'knitos.pal', PAL_FLOOR = 10, PAL_RATE = { hun: 4, joy: 3, love: 2 }; /* points perdus par heure ; jamais sous PAL_FLOOR : il boude, il ne risque rien */
+  var PAL_BASE = {"salutations":["Coucou ! Tu m'as manqué 💛","Te revoilà ! On tricote un peu ?","Hello ! Quoi de neuf côté mailles ?"],"manger":["Miam ! 🍙 Merci !","Délicieux ! J'en reprendrais bien un peu.","Ça fait du bien, merci !"],"jouer":["Youpi, on joue ! 🎾","Encore, encore !","Haha, trop bien !"],"calin":["Oh… des câlins… 💗","Ça fait un bien fou.","Reste encore un peu, s'il te plaît."],"rassasie":["Je n'ai plus faim, merci !","Pas maintenant, je n'ai plus de place… 🍙"],"comble":["Je suis déjà aux anges, merci !","Mon cœur déborde, là. 💗"],"trop_faim":["J'ai trop faim pour jouer… à manger d'abord ?","Mon ventre gargouille, on joue après ?"],"faim":["Mon ventre gargouille… 🍙","Je mangerais bien quelque chose…"],"triste":["Je m'ennuie un peu… un câlin ?","On joue un peu ? J'ai besoin d'attention. 🥺"],"dodo":["Zzz… encore cinq minutes…","Il est tard… on tricote demain ?","Chuut, je rêve de pelotes… 🧶"],"inconnu":["Hmm, raconte-m'en plus !","Je ne comprends pas tout, mais j'aime t'écouter.","Intéressant… et sinon, ça avance, ce tricot ?","Oh ? 💭"],"reponses":[{"mots":["bonjour","coucou","salut","hello","hey"],"dits":["Coucou ! 💛","Salut ! Ça va bien ?"]},{"mots":["ca va","comment vas","la forme"],"dits":["Ça va bien, merci de demander ! Et toi ?","Je suis là, avec toi : ça va ! 💛"]},{"mots":["merci"],"dits":["Avec plaisir !","De rien 💛"]},{"mots":["je t aime","t adore","love"],"dits":["Moi aussi, tu sais… 💗","Je t'aime fort, fort, fort."]},{"mots":["qui es tu","ton nom","t appelles","tu es qui"],"dits":["Moi, c'est {moi}, ton compagnon de tricot !"]},{"mots":["projet","wip"],"dits":["Ton projet « {projet} » avance bien, je crois !","On s'y remet, à « {projet} » ?"]},{"mots":["tricot","maille","rang","laine","pelote","aiguille","crochet"],"dits":["Le tricot, c'est ma passion ! Tu en es où ?","Chaque maille compte. Courage !","Niveau {niveau} déjà ! On est une super équipe."]},{"mots":["bonne nuit","dodo","dormir","fatigue"],"dits":["Fais de beaux rêves 🌙","Repose-toi bien, les mailles attendront."]},{"mots":["triste","nul","decourag","galere","pas envie"],"dits":["Oh… viens, je reste avec toi. Une petite pause thé ? 🍵","Ce n'est pas grave, on défait et on recommence ensemble."]},{"mots":["blague"],"dits":["Que dit une pelote qui a peur ? « Je vais me dérouler ! »"]},{"mots":["manger","faim"],"dits":["Un petit snack ? Le bouton Manger est juste là 😋"]}]};
+  var PAL_FX = { id: '', until: 0, st: '' }, PAL_TYPING = '', PAL_DRAFT = '', PAL_PERSO = null, PAL_READY = false, PAL_CACHE = null, PAL_LAST = {};
+  function palReady() { PAL_READY = true; try { palWake(hmPal()); } catch (e) {} palPaint(); }
+  try {
+    fetch('assets/companion/personnalites.json').then(function(r) { return r.ok ? r.json() : null; }).then(function(j) { if (j && typeof j === 'object') PAL_PERSO = j; palReady(); }).catch(palReady);
+  } catch (e) { PAL_READY = true; }
+  function palAll() {
+    if (PAL_CACHE) return PAL_CACHE;
+    try { var o = JSON.parse(localStorage.getItem(PAL_KEY) || 'null'); PAL_CACHE = o && typeof o === 'object' ? o : {}; } catch (e) { PAL_CACHE = {}; }
+    return PAL_CACHE;
+  }
+  function palPut(id, p) { var all = palAll(); all[id] = p; try { localStorage.setItem(PAL_KEY, JSON.stringify(all)); } catch (e) { /* stockage plein : le jeu continue en mémoire */ } }
+  function palGet(id) {
+    var p = palAll()[id], now = Date.now();
+    if (!p || typeof p.hun !== 'number') p = { hun: 70, joy: 70, love: 70, t: now, seen: 0, log: [], n: {} };
+    var h = Math.min(48, Math.max(0, (now - (p.t || now)) / 3600000));
+    if (h > 0) ['hun', 'joy', 'love'].forEach(function(k) { p[k] = Math.max(Math.min(p[k], PAL_FLOOR), p[k] - PAL_RATE[k] * h); });
+    p.t = now; if (!Array.isArray(p.log)) p.log = []; if (!p.n) p.n = {};
+    return p;
+  }
+  function palNight() { var h = new Date().getHours(); return h >= 23 || h < 6; }
+  function palFxOn(id) { return PAL_FX.id === id && Date.now() < PAL_FX.until; }
+  function palMood(p) {
+    var m = Math.min(p.hun, p.joy, p.love);
+    if (palNight()) return { st: 'sleep', txt: '😴 Dodo' };
+    if (m < 25) return { st: 'idle', txt: '🥺 Besoin d’attention' };
+    if (m < 50) return { st: 'idle', txt: '😕 Un peu bof' };
+    if (m >= 75) return { st: 'happy', txt: '😊 Au top' };
+    return { st: 'idle', txt: '🙂 Ça va' };
+  }
+  function palNorm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function palList(v) { return Array.isArray(v) && v.length ? v : null; }
+  function palPerso(id) {
+    var J = PAL_PERSO || {}, me = J[id] || {}, df = J.defaut || {}, out = { titre: typeof me.titre === 'string' ? me.titre : '', propres: palList(me.reponses) ? me.reponses.length : 0 };
+    Object.keys(PAL_BASE).forEach(function(k) {
+      if (k === 'reponses') out[k] = (palList(me[k]) || []).concat(palList(df[k]) || PAL_BASE[k]);
+      else out[k] = palList(me[k]) || palList(df[k]) || PAL_BASE[k];
+    });
+    return out;
+  }
+  function palPick(pool, key) {
+    var c = pool.length > 1 ? pool.filter(function(x) { return x !== PAL_LAST[key]; }) : pool, r = c[Math.floor(Math.random() * c.length)];
+    PAL_LAST[key] = r; return r;
+  }
+  function palFill(t, id) {
+    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }).sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); });
+    return String(t).replace(/\{moi\}/g, HM_NAMES[id]).replace(/\{niveau\}/g, gameLvl(GAME.xp)[0]).replace(/\{projet\}/g, w.length && w[0].name ? w[0].name : 'ton prochain projet');
+  }
+  function palAdd(p, who, text) { p.log.push([who, text]); if (p.log.length > 40) p.log = p.log.slice(-40); }
+  function palWake(id) {
+    var p = palGet(id), now = Date.now();
+    if (!p.log.length || now - (p.seen || 0) > 3 * 3600000) {
+      var P = palPerso(id);
+      palAdd(p, 'pal', palFill(palPick(palNight() ? P.dodo : p.hun < 25 ? P.faim : (p.joy < 25 || p.love < 25) ? P.triste : P.salutations, id + 'g'), id));
+    }
+    p.seen = now; palPut(id, p); return p;
+  }
+  function palMatch(t, k) { k = palNorm(k); if (!k) return false; return k.length >= 5 ? t.indexOf(k) >= 0 : t.indexOf(' ' + k + ' ') >= 0; }
+  function palReply(id, text, p) {
+    var P = palPerso(id), t = ' ' + palNorm(text) + ' ', i, j, r;
+    if (Math.random() < 0.34) {
+      if (p.hun < 25) return palFill(palPick(P.faim, id + 'f'), id);
+      if (p.joy < 25 || p.love < 25) return palFill(palPick(P.triste, id + 't'), id);
+    }
+    if (palNight() && Math.random() < 0.5) return palFill(palPick(P.dodo, id + 'd'), id);
+    var best = null, bs = 0;
+    for (i = 0; i < P.reponses.length; i++) { /* la règle au mot le plus long gagne ; celles du compagnon ont un petit bonus */
+      r = P.reponses[i]; if (!r || !Array.isArray(r.mots) || !palList(r.dits)) continue;
+      for (j = 0; j < r.mots.length; j++) if (palMatch(t, r.mots[j])) { var sc = palNorm(r.mots[j]).length + (i < P.propres ? 3 : 0); if (sc > bs) { bs = sc; best = [r, i]; } }
+    }
+    if (best) return palFill(palPick(best[0].dits, id + 'r' + best[1]), id);
+    return palFill(palPick(P.inconnu, id + 'u'), id);
+  }
+  function palSend(text) {
+    text = String(text || '').trim().slice(0, 200); if (!text) return;
+    var id = hmPal(), p = palWake(id); palAdd(p, 'me', text); palPut(id, p); PAL_DRAFT = ''; PAL_TYPING = id; palPaint();
+    setTimeout(function() {
+      var q = palGet(id); palAdd(q, 'pal', palReply(id, text, q)); palPut(id, q);
+      if (PAL_TYPING === id) PAL_TYPING = ''; palPaint();
+    }, S.a11y && S.a11y.motion ? 150 : 700);
+  }
+  var PAL_CARE = {
+    manger: { key: 'hun', emo: '🍙', st: 'happy', sys: '🍙 Tu donnes à manger.' },
+    jouer: { key: 'joy', emo: '🎾', st: 'niveau', sys: '🎾 Vous jouez ensemble.' },
+    calin: { key: 'love', emo: '💗', st: 'victoire', sys: '💗 Tu fais un câlin.' }
+  };
+  function palCare(kind) {
+    var c = PAL_CARE[kind]; if (!c) return;
+    var id = hmPal(), P = palPerso(id), p = palWake(id), refuse = '', line;
+    if (p[c.key] >= 95) refuse = kind === 'manger' ? 'rassasie' : 'comble';
+    else if (kind === 'jouer' && p.hun < 15) refuse = 'trop_faim';
+    if (refuse) {
+      line = palFill(palPick(P[refuse], id + refuse), id); palAdd(p, 'pal', line); palPut(id, p);
+      PAL_FX = { id: id, until: Date.now() + 1500, st: 'idle' };
+    } else {
+      p[c.key] = Math.min(100, p[c.key] + 30);
+      if (kind === 'jouer') { p.hun = Math.max(PAL_FLOOR, p.hun - 6); p.love = Math.min(100, p.love + 3); } else p.joy = Math.min(100, p.joy + 3);
+      p.n[kind] = (p.n[kind] || 0) + 1;
+      line = palFill(palPick(P[kind], id + kind), id); palAdd(p, 'sys', c.sys); palAdd(p, 'pal', line); palPut(id, p);
+      PAL_FX = { id: id, until: Date.now() + 2600, st: c.st };
+      var fx = document.querySelector('[data-palfx]');
+      if (fx) { fx.classList.remove('is-on'); fx.textContent = c.emo; void fx.offsetWidth; fx.classList.add('is-on'); }
+    }
+    palPaint(); hmCheer(line);
+  }
+  function palLogHtml(p, id) {
+    var h = p.log.map(function(m) { return '<p class="dos-pal__m dos-pal__m--' + (m[0] === 'me' ? 'me' : m[0] === 'sys' ? 'sys' : 'pal') + '">' + esc(m[1]) + '</p>'; }).join('');
+    if (PAL_TYPING === id || (!p.log.length && !PAL_READY)) h += '<p class="dos-pal__m dos-pal__m--pal" aria-label="écrit…">…</p>';
+    return h;
+  }
+  function palHtml() {
+    var id = hmPal(), nm = HM_NAMES[id], P = palPerso(id), p = PAL_READY ? palWake(id) : palGet(id), m = palMood(p);
+    var gs = [['hun', '🍙', 'Repas'], ['joy', '🎾', 'Joie'], ['love', '💗', 'Tendresse']].map(function(g) {
+      var v = Math.round(p[g[0]]);
+      return '<div class="dos-pal__g"><span>' + g[1] + ' ' + g[2] + '</span><progress max="100" value="' + v + '" data-palg="' + g[0] + '" aria-label="' + g[2] + ' : ' + v + ' sur 100"></progress><b data-palgv="' + g[0] + '">' + v + '</b></div>';
+    }).join('');
+    return '<section class="dos-home__sec dos-pal" data-pal aria-labelledby="palT"><h2 id="palT">Mon compagnon</h2><div class="dos-pal__grid">' +
+      '<div class="dos-panel dos-pal__tama"><div class="dos-pal__screen"><img class="dos-pal__img" data-palimg src="' + sprFrameSrc(id, m.st) + '" alt="' + esc(nm) + '"><span class="dos-pal__fx" data-palfx aria-hidden="true"></span></div>' +
+      '<p class="dos-pal__mood" data-palmood aria-live="polite">' + m.txt + '</p>' + gs +
+      '<div class="dos-pal__btns"><button type="button" class="dos-btn" data-act="kxHmCare" data-v="manger">🍙 Manger</button><button type="button" class="dos-btn" data-act="kxHmCare" data-v="jouer">🎾 Jouer</button><button type="button" class="dos-btn" data-act="kxHmCare" data-v="calin">💗 Câlin</button></div></div>' +
+      '<div class="dos-panel dos-pal__chat"><div class="dos-pal__who"><span class="dos-pal__av"><img src="assets/companion/' + id + '-idle.png" alt=""></span><span class="dos-col"><b>' + esc(nm) + '</b><small class="dos-muted">' + esc(P.titre) + '</small></span></div>' +
+      '<div class="dos-pal__log" data-pallog role="log" aria-live="polite" tabindex="0">' + palLogHtml(p, id) + '</div>' +
+      '<form class="dos-pal__form" data-palform autocomplete="off"><input class="dos-input" type="text" maxlength="200" data-palin placeholder="Dis quelque chose à ' + esc(nm) + '…" aria-label="Message pour ' + esc(nm) + '" value="' + esc(PAL_DRAFT) + '"><button type="submit" class="dos-btn dos-btn--primary">Envoyer</button></form></div>' +
+      '</div></section>';
+  }
+  function palPaint() {
+    var root = document.querySelector('[data-pal]'); if (!root) return;
+    var id = hmPal(), p = palGet(id), m = palMood(p), st = palFxOn(id) ? PAL_FX.st : m.st, im = root.querySelector('[data-palimg]');
+    if (im) { var s = sprFrameSrc(id, st); if (im.getAttribute('src') !== s) im.setAttribute('src', s); im.style.imageRendering = sprHasAnim(id, st) ? 'auto' : ''; }
+    ['hun', 'joy', 'love'].forEach(function(k) {
+      var pg = root.querySelector('[data-palg="' + k + '"]'), v = Math.round(p[k]);
+      if (pg && pg.value !== v) { pg.value = v; pg.setAttribute('aria-label', pg.getAttribute('aria-label').replace(/\d+ sur/, v + ' sur')); var nv = root.querySelector('[data-palgv="' + k + '"]'); if (nv) nv.textContent = v; }
+    });
+    var mo = root.querySelector('[data-palmood]'); if (mo && mo.textContent !== m.txt) mo.textContent = m.txt;
+    var lg = root.querySelector('[data-pallog]'), sig = id + '|' + p.log.length + '|' + (PAL_TYPING === id) + '|' + PAL_READY;
+    if (lg && lg.dataset.sig !== sig) { lg.dataset.sig = sig; lg.innerHTML = palLogHtml(p, id); lg.scrollTop = lg.scrollHeight; }
+  }
+  setInterval(palPaint, 250);
+  document.addEventListener('submit', function(e) {
+    var f = e.target && e.target.closest && e.target.closest('[data-palform]'); if (!f) return;
+    e.preventDefault(); var inp = f.querySelector('[data-palin]'); if (!inp) return;
+    var v = inp.value; inp.value = ''; palSend(v);
+  });
+  document.addEventListener('input', function(e) { if (e.target && e.target.matches && e.target.matches('[data-palin]')) PAL_DRAFT = e.target.value; });
   var sprAud = null, sprDone = null;
   /* Patch 127 : musique de fin au choix (Réglages) : dreams | chopin | none | custom (fichier importé, gardé dans IndexedDB). */
   var SPR_MUS = { dreams: ['Dreams Beyond Reality', 'assets/sprint-fin.mp3'], chopin: ['Prélude en mi mineur (Chopin)', 'assets/sprint-chopin.mp3'] };

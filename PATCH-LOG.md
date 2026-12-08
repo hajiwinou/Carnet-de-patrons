@@ -228,3 +228,6 @@ Voir PATCH-130-ANIM-CHOPARD.md. Cache v155.
 
 ## PATCH 131 — Animations compagnons (Leto)
 Voir PATCH-131-ANIM-LETO.md. Cache v156.
+
+## PATCH 132 — Mon compagnon (soins + dialogue)
+Voir PATCH-132-MON-COMPAGNON.md. Cache v157.
