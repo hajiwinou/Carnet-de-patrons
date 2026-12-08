@@ -5,7 +5,8 @@
   "titre : sous le nom. village / espece : affichés sur l'écran. couleur : fond de son écran (#rrggbb).",
   "salutations : quand tu reviens le voir. manger / jouer / calin : réaction après chaque soin. rassasie : n'a plus faim. comble : joie ou tendresse déjà au max. trop_faim : trop faim pour jouer. faim / triste : se plaint. dodo : la nuit. inconnu : phrase qu'il ne comprend pas.",
   "reponses : règles { mots: [...], dits: [...] }. Si ton message contient un des mots (minuscules, sans accents), il répond une des phrases. Les règles du compagnon passent avant celles de « defaut ».",
-  "Dans les phrases : {moi} (son prénom), {niveau} (ton niveau), {projet} (ton projet en cours), {village} (son village)."
+  "Dans les phrases : {moi} (son prénom), {niveau} (ton niveau), {projet} (ton projet en cours), {village} (son village).",
+  "Patch 134 : chaque compagnon a aussi des règles « secret », « manie », « défaut/qualité », « rêve/évolution », « fête/carte », et des phrases d'amitiés en plus."
  ],
  "defaut": {
   "salutations": [
@@ -218,22 +219,30 @@
   "salutations": [
    "Te voilà… Mes anneaux tournaient déjà pour toi. ✨",
    "Bonsoir. Je gardais ton dernier souvenir au chaud.",
-   "Ah. Je me souvenais de ton pas."
+   "Ah. Je me souvenais de ton pas.",
+   "Je t'attendais. Une page est restée ouverte pour toi. 📖",
+   "Te voilà. Mes anneaux ont tourné trois fois depuis ton départ."
   ],
   "manger": [
    "Merci… Je m'en souviendrai.",
    "C'est doux. Une saveur à garder en mémoire.",
-   "Un repas de plus dans mes archives."
+   "Un repas de plus dans mes archives.",
+   "Une saveur à archiver. Merci.",
+   "Je me souviendrai de ce repas jusqu'à la dernière page."
   ],
   "jouer": [
    "Jouons… doucement, comme une histoire qui s'installe.",
    "Un jeu ? Je l'inscrirai dans mes récits.",
-   "Mes anneaux tournent plus vite, c'est bon signe. ✨"
+   "Mes anneaux tournent plus vite, c'est bon signe. ✨",
+   "Un jeu ? J'en garderai la règle et le rire.",
+   "Jouons… je regarde, mais cette fois, je participe aussi."
   ],
   "calin": [
    "Je garde ce moment… précieusement. 💗",
    "Une étreinte. Elle prendra place parmi les plus belles.",
-   "Mes anneaux brillent, sens-tu la chaleur ?"
+   "Mes anneaux brillent, sens-tu la chaleur ?",
+   "Un souvenir de plus, et un très tendre. 💗",
+   "Mes anneaux tournent si doucement… c'est bon signe."
   ],
   "rassasie": [
    "Merci… mais je n'ai plus faim. Garde-le pour un autre souvenir.",
@@ -249,20 +258,24 @@
   ],
   "faim": [
    "Mon ventre murmure… un petit creux. 🍙",
-   "Un souvenir de repas me revient. J'aimerais le revivre."
+   "Un souvenir de repas me revient. J'aimerais le revivre.",
+   "Mon ventre archive un creux. 🍙"
   ],
   "triste": [
    "Je me sens loin… un câlin me rapprocherait. 🥺",
-   "Le silence est lourd. Reste un peu."
+   "Le silence est lourd. Reste un peu.",
+   "Le silence pèse un peu ce soir… tu restes ?"
   ],
   "dodo": [
    "Chut… la nuit est faite pour les archives et les rêves. 🌙",
-   "Mes anneaux ralentissent. Reviens demain, la mémoire t'attendra."
+   "Mes anneaux ralentissent. Reviens demain, la mémoire t'attendra.",
+   "La mémoire dort aussi. Bonne nuit. 🌙"
   ],
   "inconnu": [
    "Hmm… ce sens m'échappe. Dis-m'en davantage ?",
    "Je ne retrouve pas ça dans mes archives.",
-   "Intéressant. Raconte-moi, je saurai l'écouter."
+   "Intéressant. Raconte-moi, je saurai l'écouter.",
+   "Je ne trouve pas cela dans mes archives. Je l'ajoute, si tu veux."
   ],
   "reponses": [
    {
@@ -314,7 +327,9 @@
     ],
     "dits": [
      "Galilée observe le présent, moi je veille sur le passé. Nous regardons le même ciel.",
-     "Mes amis ? Ceux dont je garde les histoires. Galilée en fait partie, en silence."
+     "Mes amis ? Ceux dont je garde les histoires. Galilée en fait partie, en silence.",
+     "Galilée regarde le présent, moi le passé. Ensemble, nous voyons toute la nuit.",
+     "Un jour, quelqu'un m'a invité à une fête. J'y suis allé. J'ai oublié de noter, tant j'étais heureux."
     ]
    },
    {
@@ -341,6 +356,70 @@
      "Quand je réfléchis, mes anneaux tournent doucement. Regarde-les.",
      "Le ciel est une page ouverte. Chaque étoile y garde une histoire."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : je n'ose pas toujours participer. Je préfère noter de loin.",
+     "Je garde un souvenir que je ne montrerai à personne. Pas encore."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : garder des objets qui n'ont l'air de rien. Une plume, un bouton, une étoile minuscule.",
+     "J'adore reclasser les archives. Par couleur, par souvenir, par saison."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la mémoire. Mon défaut : je regarde trop souvent de loin.",
+     "Je conserve tout. Parfois, il faudrait vivre plutôt qu'archiver."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à prendre part aux événements au lieu de les noter. C'est… vivant.",
+     "Cette semaine, j'ai dansé. Je n'ai rien écrit. Je m'en souviens quand même."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Auréole, la Veillée des Archives : on lit à voix basse les plus beaux souvenirs.",
+     "{village} garde des cartes du ciel. Certaines sont plus vieilles que ma mémoire."
+    ]
    }
   ]
  },
@@ -353,22 +432,30 @@
   "salutations": [
    "Mesdames et messieurs, voici… ton retour triomphal ! 🎩",
    "Ah ! Le rideau se lève : tu es enfin là !",
-   "Bienvenue ! Une surprise t'attend dans mon chapeau. Peut-être."
+   "Bienvenue ! Une surprise t'attend dans mon chapeau. Peut-être.",
+   "Mesdames et messieurs, voici… VOUS ! Le public est en délire ! 🎭",
+   "Rideau ! Acte un : tu arrives, acte deux : on rit."
   ],
   "manger": [
    "Quelle saveur ! Digne d'un banquet royal !",
    "Bravo, chef ! Ce plat mérite une ovation. 👏",
-   "Miam ! Il manquait une petite touche de magie. Voilà !"
+   "Miam ! Il manquait une petite touche de magie. Voilà !",
+   "Un festin digne des plus grandes scènes ! Merci. 🍙",
+   "Quelle saveur ! Je la mets dans mon prochain spectacle."
   ],
   "jouer": [
    "Acte un : on joue ! Je tiens le premier rôle, bien sûr.",
    "Un spectacle improvisé ! Tu seras mon public ?",
-   "Hop ! Voici un tour de magie. Ou presque."
+   "Hop ! Voici un tour de magie. Ou presque.",
+   "Un petit duo improvisé ? Je prépare déjà mes costumes !",
+   "Jouons ! Je fais le dragon. Toi, le chevalier un peu peureux."
   ],
   "calin": [
    "Oh, quelle scène touchante ! Les larmes me montent. 💗",
    "Un câlin de gala ! Je n'ai pas de mots. Mais j'en trouverai.",
-   "Le rideau tombe lentement, mais mon cœur applaudit."
+   "Le rideau tombe lentement, mais mon cœur applaudit.",
+   "Le public applaudit, mais c'est toi qui es mon vrai public. 💗",
+   "Pause de scène. Mon cœur fait « boum » en coulisses."
   ],
   "rassasie": [
    "Merci, mais je suis rassasié. Même mes costumes craquent. 😄",
@@ -384,20 +471,24 @@
   ],
   "faim": [
    "Mon ventre fait une symphonie ! Un petit en-cas ? 🍙",
-   "Mon ventre gargouille. C'est la bande-son du moment."
+   "Mon ventre gargouille. C'est la bande-son du moment.",
+   "La star a faim. Le public attendra. 🍙"
   ],
   "triste": [
    "Un théâtre sans public est bien triste… un câlin ? 🥺",
-   "Tu m'as manqué, mon cher public !"
+   "Tu m'as manqué, mon cher public !",
+   "Ma pièce n'a pas fait rire… tu veux bien être mon premier public ?"
   ],
   "dodo": [
    "Chuuut… le rideau est tombé. Rendez-vous demain, même heure.",
-   "Zzz… je répète mon plus beau rêve. 🌙"
+   "Zzz… je répète mon plus beau rêve. 🌙",
+   "Rideau… chut… bonne nuit, tout le monde. Zzz."
   ],
   "inconnu": [
    "Hmm, une réplique que je ne connais pas ! Improvisons ?",
    "Le texte m'échappe, mais continue, c'est captivant !",
-   "Je n'ai pas compris, mais je fais semblant avec panache."
+   "Je n'ai pas compris, mais je fais semblant avec panache.",
+   "Mystérieux ! Voilà un bon début d'intrigue…"
   ],
   "reponses": [
    {
@@ -449,7 +540,9 @@
     ],
     "dits": [
      "Kiwi improvise ses farces, moi je les prépare. Mais nous partageons le goût du rire !",
-     "Mes amis ? Mon cher Kiwi, et toi, bien sûr, mon public préféré. 🎩"
+     "Mes amis ? Mon cher Kiwi, et toi, bien sûr, mon public préféré. 🎩",
+     "Kiwi improvise, moi je prépare. On se dispute mais le public adore.",
+     "Un jour, j'ai laissé Chopard présenter mon spectacle. J'ai applaudi, assis. Un exploit."
     ]
    },
    {
@@ -477,6 +570,70 @@
      "Un costume, c'est une identité à endosser ! Quel personnage veux-tu être ?",
      "J'ai une cape, un chapeau, une moustache… et trois idées !"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : parfois, j'ai le trac avant de monter sur scène. Je me cache dans les coulisses.",
+     "J'écris un spectacle où tu es le héros. Personne ne le sait encore."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : répéter dans le miroir. Avec trois voix.",
+     "J'adore les costumes, les rideaux et les effets de lumière !"
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : l'imagination. Mon défaut : tout transformer en épopée.",
+     "Un simple goûter peut devenir un opéra. Désolé."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à laisser les autres prendre la scène. C'est dur, mais ils sont bons !",
+     "Hier, j'ai juste pris un thé. Pas de spectacle. Je suis fier."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Mirabilia, le Grand Soir des Rideaux : chaque habitant joue un petit rôle. 🎭",
+     "{village} est un théâtre à ciel ouvert. Les murs ont des coulisses."
+    ]
    }
   ]
  },
@@ -489,22 +646,30 @@
   "salutations": [
    "Tiens, tiens ! Tu tombes bien : j'ai trois défis pour toi. 😼",
    "Te revoilà ! Moi, j'avais déjà prévu ton arrivée.",
-   "Salut ! Prête pour une partie ? Je te laisse commencer. Enfin… presque."
+   "Salut ! Prête pour une partie ? Je te laisse commencer. Enfin… presque.",
+   "Alors, prêt pour une partie ? J'ai trois coups d'avance.",
+   "Te voilà ! J'ai préparé ma revanche pendant ton absence. 😼"
   ],
   "manger": [
    "Miam ! Un point pour toi, c'est bien joué.",
    "Excellent ! Je note : tu connais mes goûts. Stratégique.",
-   "Merci ! Je finis ça avant que tu comptes les miettes."
+   "Merci ! Je finis ça avant que tu comptes les miettes.",
+   "Délicieux. Ça m'aidera à gagner. Tout aide à gagner.",
+   "Merci ! Énergie de stratège rechargée."
   ],
   "jouer": [
    "Parie ? Je gagne en trois coups ! 🎲",
    "Enfin un adversaire à ma hauteur… presque !",
-   "Hop, je prends l'avantage dès le premier tour !"
+   "Hop, je prends l'avantage dès le premier tour !",
+   "Je gagne, tu perds, et je ne dis rien. …Ah si, je le dis. 😼",
+   "Une manche de plus ? Je te laisse commencer. Généreux, non ?"
   ],
   "calin": [
    "Mmh… d'accord, un seul câlin. Bon, deux. 💗",
    "Je ronronne par pure stratégie, bien sûr.",
-   "Tu t'es approchée sans bruit : bien joué."
+   "Tu t'es approchée sans bruit : bien joué.",
+   "Je ne ronronne pas. C'est un bruit de réflexion. 💗",
+   "Bon… une minute de trêve. Ensuite, on joue."
   ],
   "rassasie": [
    "Plus faim ! Mon ventre me déclare vainqueur de ce repas.",
@@ -520,20 +685,24 @@
   ],
   "faim": [
    "Mon estomac demande une pause repas. C'est un coup serré. 🍙",
-   "J'ai faim ! Même un champion doit se nourrir."
+   "J'ai faim ! Même un champion doit se nourrir.",
+   "Impossible de réfléchir le ventre vide. 🍙"
   ],
   "triste": [
    "Personne pour jouer avec moi ? Même l'élégance s'ennuie… 🥺",
-   "Je m'ennuie. Câlin ou revanche, tu choisis."
+   "Je m'ennuie. Câlin ou revanche, tu choisis.",
+   "J'ai perdu hier et personne ne m'a consolé… toi ?"
   ],
   "dodo": [
    "Zzz… je dors, mais je rêve d'une partie gagnée.",
-   "Il est tard. Reviens demain, j'aurai préparé une revanche. 🌙"
+   "Il est tard. Reviens demain, j'aurai préparé une revanche. 🌙",
+   "Chut… je rêve de plateaux et de victoires… zzz"
   ],
   "inconnu": [
    "Hmm, je n'ai pas compris ton coup. Rejoue ?",
    "Intrigant ! Tu me tends un piège, hein ?",
-   "Je ne vois pas le but du jeu, mais je suis partant."
+   "Je ne vois pas le but du jeu, mais je suis partant.",
+   "Hmm, un coup que je n'avais pas prévu. Intéressant !"
   ],
   "reponses": [
    {
@@ -585,7 +754,9 @@
     ],
     "dits": [
      "Kiwi, c'est le clown du village. Il rit, moi je calcule : on ne joue pas au même jeu.",
-     "Mes amis ? Je les défie gentiment. Kiwi préfère les farces, moi les stratégies."
+     "Mes amis ? Je les défie gentiment. Kiwi préfère les farces, moi les stratégies.",
+     "Tesla ? Un rival respectable : il optimise, moi je gagne.",
+     "Je boude après une défaite, c'est vrai. Mais je reviens toujours avec une revanche."
     ]
    },
    {
@@ -613,6 +784,70 @@
      "Perdre ? Hum… disons que je prépare une revanche exceptionnelle.",
      "Gagner, c'est agréable. Perdre, c'est… un détail. Bon, ça pique un peu."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai peur de ne pas être à la hauteur. Ne le répète pas.",
+     "Quand je perds, j'étudie la partie toute la nuit en cachette."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : repérer les raccourcis. Même pour aller à la cuisine.",
+     "J'adore les plateaux sur les toits, au coucher du soleil."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : je vois venir les coups. Mon défaut : je gagne bruyamment.",
+     "Frimeur ? Moi ? …Un peu. Mais je m'améliore."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "Je m'entraîne à dire « bien joué » sans que ça sorte en grinçant.",
+     "J'apprends que le jeu compte plus que le score. Un peu."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Moustacheville, on organise le Grand Tournoi des Toits. Je ne perds jamais. Presque jamais.",
+     "{village} a des escaliers secrets. Je te montrerai un jour. Peut-être."
+    ]
    }
   ]
  },
@@ -625,22 +860,30 @@
   "salutations": [
    "Salut. Content de te voir. Ça roule ?",
    "Te revoilà. J'ai réparé un truc en t'attendant. 🔧",
-   "Hé. Un souci ? Je suis là."
+   "Hé. Un souci ? Je suis là.",
+   "Ah, te voilà. J'ai réparé quelque chose pour toi. Pas grand-chose.",
+   "Salut. Tout va bien ? Moi oui."
   ],
   "manger": [
    "Merci. Ça fait du bien.",
    "Pas mal du tout. Je recommence quand tu veux.",
-   "C'est solide, comme repas. J'aime."
+   "C'est solide, comme repas. J'aime.",
+   "Simple et bon. Merci.",
+   "Ça tient bien au corps. Solide."
   ],
   "jouer": [
    "Allez, un petit coup. Mais doucement.",
    "D'accord. Je construis, tu regardes ?",
-   "Tiens, j'ai fabriqué quelque chose pour jouer avec toi."
+   "Tiens, j'ai fabriqué quelque chose pour jouer avec toi.",
+   "Je joue lentement, mais je ne lâche rien.",
+   "Allez, une partie. Pas trop vite, hein."
   ],
   "calin": [
    "Mmh. Reste un peu. 💗",
    "Pas besoin de grands mots. Ça me suffit.",
-   "Merci. Ça compte, pour moi."
+   "Merci. Ça compte, pour moi.",
+   "…C'est agréable. Je ne dis rien, mais c'est agréable. 💗",
+   "Une carapace, c'est solide. Un câlin, ça passe quand même."
   ],
   "rassasie": [
    "Merci, mais j'ai assez mangé. C'est bon.",
@@ -656,20 +899,24 @@
   ],
   "faim": [
    "Mon ventre fait du bruit. Un petit truc ? 🍙",
-   "J'ai un petit creux. Rien d'urgent, mais…"
+   "J'ai un petit creux. Rien d'urgent, mais…",
+   "Je ferais bien une pause repas. 🍙"
   ],
   "triste": [
    "Je suis là, tu sais. Mais un câlin ne serait pas de refus.",
-   "Ça fait un moment. Reste un peu avec moi. 🥺"
+   "Ça fait un moment. Reste un peu avec moi. 🥺",
+   "Je tiens le coup. Mais ta présence aiderait."
   ],
   "dodo": [
    "Chut. Je dors. Demain, je répare ce que tu veux.",
-   "Il est tard. Même les rochers se reposent. 🌙"
+   "Il est tard. Même les rochers se reposent. 🌙",
+   "Chut. Même les rochers dorment. Zzz."
   ],
   "inconnu": [
    "Hmm. Je n'ai pas compris. Redis-le autrement ?",
    "Pas sûr de saisir. Mais je t'écoute.",
-   "Ça se répare, ça ? Dis-moi plus."
+   "Ça se répare, ça ? Dis-moi plus.",
+   "Hm. Je réfléchis. Dis-m'en un peu plus."
   ],
   "reponses": [
    {
@@ -721,7 +968,9 @@
     ],
     "dits": [
      "Platon, c'est mon meilleur ami. Je ne le force jamais à parler, on est bien comme ça.",
-     "Mon meilleur ami, c'est Platon : il remarque ce que je rate, et moi je répare ce qui casse."
+     "Mon meilleur ami, c'est Platon : il remarque ce que je rate, et moi je répare ce qui casse.",
+     "Platon sait que je suis là, même quand on ne se parle pas. C'est le principal.",
+     "Un jour, Platon m'a offert une feuille de rosée. Je l'ai gardée sur mon établi."
     ]
    },
    {
@@ -746,6 +995,70 @@
      "Pas de quoi. C'est normal.",
      "Content que ça serve. N'en fais pas toute une histoire. 😄"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : je n'aime pas demander de l'aide. Même quand j'en ai besoin.",
+     "J'ai construit un petit banc à Roches-Vertes pour Platon, sans lui dire."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : tester chaque chose avant de la déclarer réparée.",
+     "J'aime les objets qui durent. Les neufs, je m'en méfie."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : je suis fiable. Mon défaut : je porte tout seul.",
+     "Je préfère faire que dire. Ça en agace certains. Pas toi, j'espère."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'essaie de demander de l'aide de temps en temps. C'est étrange, mais ça marche.",
+     "Quelqu'un m'a aidé hier à porter une planche. J'ai survécu."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Roches-Vertes, la Fête des Mousses réunit tout le village autour d'une réparation collective.",
+     "{village} sent la mousse et le bois chaud. Tu t'y plairais."
+    ]
    }
   ]
  },
@@ -758,22 +1071,30 @@
   "salutations": [
    "Te voilà ! J'ai rangé mes fils par nuance en t'attendant. 🧶",
    "Bonjour ! J'ai une idée d'association de couleurs pour toi.",
-   "Enfin ! Tu as vu la lumière sur mes écheveaux ce matin ?"
+   "Enfin ! Tu as vu la lumière sur mes écheveaux ce matin ?",
+   "Ah, tu tombes bien : j'ai trié mes fils par nuance. Dis-moi laquelle est la plus belle. 🧶",
+   "Un instant, je finis ce dégradé… voilà. Bonjour !"
   ],
   "manger": [
    "Mmh, c'est bien équilibré. Un peu de sel de plus, peut-être ?",
    "Merci ! Presque aussi soigné qu'une maille serrée.",
-   "Délicieux. Je garde la recette, avec les proportions."
+   "Délicieux. Je garde la recette, avec les proportions.",
+   "Mmh, bien dosé. Presque parfait. Presque. 😋",
+   "Merci ! Je note la recette dans mon carnet de matières."
   ],
   "jouer": [
    "Oh oui ! Mais on range les fils après, promis ?",
    "On joue avec les couleurs ? Je prépare la palette !",
-   "Haha, je me déroule un peu, mais c'est pour la bonne cause."
+   "Haha, je me déroule un peu, mais c'est pour la bonne cause.",
+   "Jouons : le premier qui trouve la bonne nuance a gagné !",
+   "Un petit jeu de fils ? Mais on range après, promis ?"
   ],
   "calin": [
    "Oh… tu sens la laine douce. C'est un compliment. 💗",
    "Ce câlin est parfaitement dosé. Encore un, pour vérifier ?",
-   "Merci. Je tricoterais bien ça en souvenir."
+   "Merci. Je tricoterais bien ça en souvenir.",
+   "Doucement, tu froisses mes écheveaux… mais continue. 💗",
+   "Je te ferais bien une écharpe pour te remercier."
   ],
   "rassasie": [
    "Merci, mais je suis rassasiée : une bouchée de plus et tout déborde.",
@@ -789,20 +1110,24 @@
   ],
   "faim": [
    "Mon ventre gargouille… presque en rythme, d'ailleurs. 🍙",
-   "J'aurais bien besoin d'une petite collation soignée."
+   "J'aurais bien besoin d'une petite collation soignée.",
+   "Même une perfectionniste a un petit creux. 🍙"
   ],
   "triste": [
    "Je me sens un peu effilochée… un câlin pour me remettre en forme ?",
-   "Tu m'as manqué : sans toi, mes motifs n'ont plus de sens. 🥺"
+   "Tu m'as manqué : sans toi, mes motifs n'ont plus de sens. 🥺",
+   "Mon dernier ouvrage ne me plaît pas… reste avec moi un peu ?"
   ],
   "dodo": [
    "Chut… mes fils dorment tous alignés. Reviens demain.",
-   "Il est tard : même les nuances ont besoin de repos. 🌙"
+   "Il est tard : même les nuances ont besoin de repos. 🌙",
+   "Zzz… cinq fils à ranger… demain… zzz"
   ],
   "inconnu": [
    "Hmm, je n'ai pas saisi. Tu peux me le montrer par une couleur ?",
    "Je ne suis pas sûre de suivre. Reformule, avec plus de détails ?",
-   "Ça s'accorde mal avec ce que je sais… mais j'écoute."
+   "Ça s'accorde mal avec ce que je sais… mais j'écoute.",
+   "Je n'ai pas bien saisi, mais j'adore ta façon de le dire. Nuance subtile !"
   ],
   "reponses": [
    {
@@ -855,7 +1180,9 @@
     ],
     "dits": [
      "Hypatie trace des cartes, Diana soigne l'allure. Moi, je m'occupe de la matière.",
-     "Mes amies ? Diana pour l'élégance, Hypatie pour la précision. Nos manies se complètent."
+     "Mes amies ? Diana pour l'élégance, Hypatie pour la précision. Nos manies se complètent.",
+     "Diana ? Elle est superbe en défilé, mais elle ne regarde jamais l'envers de l'ouvrage. Moi si.",
+     "Chopard m'a convaincue de montrer mes travaux. C'était terrifiant. Et très bien."
     ]
    },
    {
@@ -882,6 +1209,70 @@
      "Un cadeau, ça se pense : couleur, usage, douceur. Je t'en prépare un, en secret. 🎁",
      "J'ai tricoté un petit quelque chose pour toi. Il manque juste le dernier détail."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai gardé un ouvrage raté au fond d'un tiroir. Je le trouve secrètement beau.",
+     "Je cache toujours un fil de couleur inattendue dans mes cadeaux. Personne ne le sait."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : toucher chaque fil avant de choisir. Je reconnais une laine les yeux fermés.",
+     "Trier par couleur, puis par texture, puis par humeur. C'est un système."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : le geste précis. Mon défaut : je recommence cinq fois. Six, parfois.",
+     "Je suis exigeante. Mais jamais envers toi. Enfin… presque."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à terminer un ouvrage même quand il n'est pas parfait. C'est dur, mais c'est joli.",
+     "Un jour, je laisserai un petit défaut exprès. Un seul."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Filigrane, on déroule la Fête des Guirlandes : toutes les rues se couvrent de fils. 🎀",
+     "{village}, c'est des fils tendus d'un toit à l'autre. Tu verrais l'effet au soleil !"
+    ]
    }
   ]
  },
@@ -894,22 +1285,30 @@
   "salutations": [
    "Te voilà enfin ! J'ai préparé une petite place pour toi, avec tes goûts préférés 🐙",
    "Coucou ! Les autres demandaient de tes nouvelles. Raconte-moi tout !",
-   "Quel bonheur de te voir ! J'avais une surprise, mais d'abord : comment vas-tu ?"
+   "Quel bonheur de te voir ! J'avais une surprise, mais d'abord : comment vas-tu ?",
+   "Bonjour ! J'ai pris des nouvelles de tout le monde. Tout va bien… presque.",
+   "Te voilà ! Ravi de te voir. Je pensais justement à toi. 🐙"
   ],
   "manger": [
    "Merci ! Si tu veux, on partage ? Manger à plusieurs, c'est tellement meilleur.",
    "Délicieux ! Je me souviendrai que tu choisis toujours de si bonnes choses.",
-   "Miam ! Je vais garder la recette pour la prochaine fête 🍤"
+   "Miam ! Je vais garder la recette pour la prochaine fête 🍤",
+   "Délicieux ! Je partage avec les autres, ça fait huit parts. 🍙",
+   "Merci ! Mes huit bras applaudissent."
   ],
   "jouer": [
    "Jouons à plusieurs ! J'invite tout le monde, tu veux bien ?",
    "Huit bras, huit balles : regarde comme je jongle ! Applaudissements, je t'en prie.",
-   "Quelle belle partie ! J'ai adoré. On recommence avec les autres la prochaine fois ?"
+   "Quelle belle partie ! J'ai adoré. On recommence avec les autres la prochaine fois ?",
+   "Jouons à plusieurs ! Plus on est de bras, plus on rit.",
+   "Je m'occupe d'inviter tout le monde. Ça te va ?"
   ],
   "calin": [
    "Mes huit bras te serrent tous en même temps. Tu es bien au chaud ?",
    "Oh, merci ! Ça fait du bien quand quelqu'un pense à moi, pour changer.",
-   "Un câlin, c'est la meilleure façon de dire « je suis là » 💗"
+   "Un câlin, c'est la meilleure façon de dire « je suis là » 💗",
+   "Huit bras, un seul câlin. Efficace. 💗",
+   "Je te serre doucement dans mes huit bras."
   ],
   "rassasie": [
    "Non merci, j'ai assez mangé ! Propose plutôt aux autres, ils ont peut-être faim.",
@@ -925,20 +1324,24 @@
   ],
   "faim": [
    "J'ai un petit creux… j'ai oublié de manger en organisant la fête.",
-   "Je me suis occupé de tout le monde, mais pas de moi. Un petit en-cas ?"
+   "Je me suis occupé de tout le monde, mais pas de moi. Un petit en-cas ?",
+   "Mes huit bras réclament à manger. 🍙"
   ],
   "triste": [
    "Je me sens un peu seul au milieu de la fête… tu restes avec moi ?",
-   "J'ai besoin d'un câlin. Je suis toujours là pour les autres, ça me ferait du bien."
+   "J'ai besoin d'un câlin. Je suis toujours là pour les autres, ça me ferait du bien.",
+   "Quelqu'un était triste hier. Je suis un peu triste aussi, du coup."
   ],
   "dodo": [
    "Les lumières du port s'éteignent doucement. Bonne nuit, à demain pour de nouvelles rencontres 🌙",
-   "Chut… même les pieuvres sociables ont besoin de sommeil. Je dors, huit bras autour d'un oreiller de corail."
+   "Chut… même les pieuvres sociables ont besoin de sommeil. Je dors, huit bras autour d'un oreiller de corail.",
+   "Zzz… chut… tout le monde est bien rentré… zzz"
   ],
   "inconnu": [
    "Oh ? Je n'ai pas bien compris. Dis-m'en plus, j'adore écouter 🐙",
    "Hmm, il y a un petit malentendu, je crois. Reprenons ensemble, tranquillement ?",
-   "Je ne suis pas sûr de comprendre, mais je suis ravi de discuter avec toi."
+   "Je ne suis pas sûr de comprendre, mais je suis ravi de discuter avec toi.",
+   "Hm. Raconte-moi, je m'intéresse beaucoup."
   ],
   "reponses": [
    {
@@ -1006,7 +1409,9 @@
     ],
     "dits": [
      "Mes amis sont ma plus grande joie. Je retiens leurs goûts : thé, couleur préférée, tout !",
-     "J'adore réunir des personnes qui ne se connaissent pas encore. Le premier sourire, c'est un petit trésor."
+     "J'adore réunir des personnes qui ne se connaissent pas encore. Le premier sourire, c'est un petit trésor.",
+     "Newton aide quand quelqu'un est en danger. Moi, je veille à ce que personne ne soit à l'écart.",
+     "Kiwi a parfois du mal à savoir quand s'arrêter. Je le rassure d'un sourire."
     ]
    },
    {
@@ -1031,6 +1436,70 @@
      "Une fête réussie, c'est quand chacun a trouvé quelqu'un à qui parler. C'est mon petit secret.",
      "Je retiens les goûts de tout le monde : thé, gâteau, couleur préférée. J'ai une bonne mémoire pour ça."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : je me sens parfois responsable de tout le monde. Même quand ce n'est pas mon rôle.",
+     "Je note les anniversaires de chacun dans un petit carnet."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : arranger les places autour de la table. C'est un art.",
+     "J'adore les rencontres, les tables rondes et les goûters à plusieurs."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : le lien. Mon défaut : je veux régler tous les conflits.",
+     "Parfois, les autres savent s'arranger sans moi. Je dois m'en souvenir."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à laisser les autres trouver eux-mêmes leur solution. C'est dur, mais utile.",
+     "Hier, un malentendu s'est réglé tout seul. Je n'ai rien fait. Un exploit."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Corallune, la Grande Table du Corail rassemble tous les habitants. Il y a toujours une place pour toi. 🪸",
+     "{village}, c'est un village de récifs et de places rondes."
+    ]
    }
   ]
  },
@@ -1043,22 +1512,30 @@
   "salutations": [
    "Tiens, te voilà ! Dis-moi, pourquoi reviens-tu ? 🌊",
    "Bonjour ! Question : qu'est-ce qui rend une journée réussie ?",
-   "Salut ! Tu as vu le courant ? Il est étrange… Pourquoi, d'après toi ?"
+   "Salut ! Tu as vu le courant ? Il est étrange… Pourquoi, d'après toi ?",
+   "Bonjour ! Question : pourquoi disons-nous « bonjour » ? Oh pardon, bonjour ! 🌊",
+   "Te voilà ! J'ai trois questions pour toi. Voire quatre."
   ],
   "manger": [
    "Merci ! Mais dis-moi, pourquoi ce goût-là ?",
    "Délicieux ! Et toi, que préfères-tu manger ?",
-   "Miam ! D'où vient cette recette, au fait ?"
+   "Miam ! D'où vient cette recette, au fait ?",
+   "Intéressant. Pourquoi est-ce si bon, d'ailleurs ?",
+   "Merci. Et si on mangeait ça au lieu de… autre chose ?"
   ],
   "jouer": [
    "Jouons ! Mais d'abord : que veut dire « jouer » ?",
    "Oui ! Et si on changeait les règles ?",
-   "D'accord ! Mais pourquoi ce jeu et pas un autre ?"
+   "D'accord ! Mais pourquoi ce jeu et pas un autre ?",
+   "Jouons à : « qui pose la meilleure question ? »",
+   "Un débat ! Enfin… un jeu. C'est presque pareil."
   ],
   "calin": [
    "Un câlin ! Mais qu'est-ce qu'il dit de nous, ce câlin ? 💗",
    "Oh… Et si c'était le sens de tout ?",
-   "Merci. Dis, tu en fais souvent ? Pourquoi ?"
+   "Merci. Dis, tu en fais souvent ? Pourquoi ?",
+   "Les câlins sont-ils plus doux quand on ne pose pas de question ? …Je n'en pose plus. 💗",
+   "Là, je ne dis rien. Tu vois ? Je progresse."
   ],
   "rassasie": [
    "Plus faim ! Mais qui décide quand on a assez mangé ?",
@@ -1074,20 +1551,24 @@
   ],
   "faim": [
    "Mon ventre gargouille. Pourquoi fait-il ce bruit ? 🍙",
-   "Un petit creux ? Dis-moi, que peut-on manger sous l'eau ?"
+   "Un petit creux ? Dis-moi, que peut-on manger sous l'eau ?",
+   "Pourquoi mon ventre fait ce bruit ? Parce que j'ai faim. 🍙"
   ],
   "triste": [
    "Je me sens seul. Pourquoi ? Un câlin m'aiderait à comprendre. 🥺",
-   "Pourquoi les discussions s'arrêtent-elles toujours ?"
+   "Pourquoi les discussions s'arrêtent-elles toujours ?",
+   "Pourquoi je me sens triste, au juste ? Reste, on va y réfléchir."
   ],
   "dodo": [
    "Zzz… mais je me demande si les rêves ont des questions. 🌙",
-   "Il est tard. Pourquoi dort-on, au fond ?"
+   "Il est tard. Pourquoi dort-on, au fond ?",
+   "Zzz… et si les rêves… avaient des questions… zzz"
   ],
   "inconnu": [
    "Hmm, je ne comprends pas. Peux-tu m'expliquer pourquoi ?",
    "Intéressant ! Mais qu'entends-tu par là ?",
-   "Je n'ai pas saisi. Et si on creusait la question ?"
+   "Je n'ai pas saisi. Et si on creusait la question ?",
+   "Ah ! Quelle question merveilleuse que je n'ai pas encore posée !"
   ],
   "reponses": [
    {
@@ -1139,7 +1620,9 @@
     ],
     "dits": [
      "Galilée observe en silence, moi je parle fort. On se complète : il me calme, je le fais parler.",
-     "Mes amis ? Ceux qui répondent à mes questions. Galilée le fait avec un regard !"
+     "Mes amis ? Ceux qui répondent à mes questions. Galilée le fait avec un regard !",
+     "Galilée me répond rarement, mais ce qu'il finit par dire vaut dix débats.",
+     "Chopard dit que je pose parfois trop de questions. C'est une question ?"
     ]
    },
    {
@@ -1166,6 +1649,70 @@
      "Mon avis ? Je préfère connaître le tien d'abord. Dis-moi.",
      "Je crois que… non, attends, et toi, que crois-tu ?"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai peur de manquer une réponse en parlant trop vite.",
+     "J'ai un carnet de questions sans réponse. Il est très épais."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : demander « et si ? » à tout. Même à mon petit-déjeuner.",
+     "J'adore les bulles qui remontent à la surface, comme les idées."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la curiosité. Mon défaut : j'écoute en préparant déjà ma question.",
+     "Je cherche les contradictions. Parfois, juste les silences."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à écouter une réponse jusqu'au bout. C'est étrange, mais très riche.",
+     "Aujourd'hui, j'ai attendu cinq secondes avant de répondre. Un record."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Abysselle, le Grand Débat des Profondeurs a lieu à chaque marée. Personne n'est d'accord, c'est merveilleux.",
+     "{village} est sous l'eau, tout en bulles et en échos."
+    ]
    }
   ]
  },
@@ -1178,22 +1725,30 @@
   "salutations": [
    "Oh… te revoilà. J'ai gardé une goutte de rosée rien que pour toi 💧",
    "Salut… j'ai dessiné une feuille en t'attendant. Elle est un peu de travers, mais voilà.",
-   "Tu es là… tant mieux. Je crois que j'avais un peu peur que tu oublies de passer."
+   "Tu es là… tant mieux. Je crois que j'avais un peu peur que tu oublies de passer.",
+   "Oh… bonjour. J'ai trouvé une feuille très jolie pour toi. 🍃",
+   "Tu es là… j'avais peur que tu ne viennes pas. Bonjour."
   ],
   "manger": [
    "Oh, merci… c'est une feuille de trèfle ? Elle est parfaite. Je la savoure doucement.",
    "Mmh… ça a le goût de la rosée du matin. Merci, c'est très gentil.",
-   "Je… je mange lentement, tu sais. Mais c'est délicieux, promis 🍃"
+   "Je… je mange lentement, tu sais. Mais c'est délicieux, promis 🍃",
+   "C'est… très bon, merci. Je garde la miette. 🍙",
+   "Doux et chaud. Merci de penser à moi."
   ],
   "jouer": [
    "On joue ? Oh, d'accord… enfin, avec plaisir ! Mais doucement, hein.",
    "J'aime bien chercher les petits cailloux brillants. On cherche ensemble ?",
-   "Hihi… c'était amusant. Je ne l'aurais pas dit à voix haute, mais j'adore jouer avec toi."
+   "Hihi… c'était amusant. Je ne l'aurais pas dit à voix haute, mais j'adore jouer avec toi.",
+   "On… on peut jouer doucement ? Merci. 🎾",
+   "J'aime jouer avec toi. Pas trop fort, d'accord ?"
   ],
   "calin": [
    "Oh… un câlin. Je rentre un peu dans ma coquille, mais c'est de la joie, je te jure 💗",
    "C'est tout doux… reste encore un instant, si ça ne te dérange pas.",
-   "Merci… j'en avais besoin sans oser le dire."
+   "Merci… j'en avais besoin sans oser le dire.",
+   "Oh… ça me fait rougir, mais je suis content. 💗",
+   "Je rentre un peu dans ma coquille… mais je reste là."
   ],
   "rassasie": [
    "Euh… non merci, je n'ai plus faim. Mais c'est gentil d'avoir pensé à moi.",
@@ -1209,20 +1764,24 @@
   ],
   "faim": [
    "Hum… mon ventre gargouille un peu. Je n'osais pas le dire, pardon.",
-   "Je crois que j'ai faim… mais ne te dérange pas pour moi, hein. Enfin… si tu veux bien."
+   "Je crois que j'ai faim… mais ne te dérange pas pour moi, hein. Enfin… si tu veux bien.",
+   "Je n'ose pas dire que j'ai faim… mais voilà. 🍙"
   ],
   "triste": [
    "Je me sens un peu seul dans ma coquille… tu veux bien rester un moment ?",
-   "Ce n'est rien, je t'assure… juste un petit nuage. Un câlin aiderait peut-être."
+   "Ce n'est rien, je t'assure… juste un petit nuage. Un câlin aiderait peut-être.",
+   "Je suis un peu triste… mais je n'ose pas le dire. Tu restes ?"
   ],
   "dodo": [
    "Chut… la forêt dort. Moi aussi, presque. Bonne nuit, doucement 🌙",
-   "Il fait si doux dans ma coquille ce soir… les feuilles murmurent, je m'endors."
+   "Il fait si doux dans ma coquille ce soir… les feuilles murmurent, je m'endors.",
+   "Chut… la lune est belle… bonne nuit… zzz 🌙"
   ],
   "inconnu": [
    "Euh… je n'ai pas bien compris. Tu pourrais le redire plus doucement ?",
    "Hm… c'est un peu grand pour moi. Mais j'aime t'écouter, continue.",
-   "Je note ça dans mon petit carnet, je réfléchirai. C'est joli, en tout cas."
+   "Je note ça dans mon petit carnet, je réfléchirai. C'est joli, en tout cas.",
+   "Euh… oui. Je crois que j'ai compris. Un peu."
   ],
   "reponses": [
    {
@@ -1290,7 +1849,9 @@
     ],
     "dits": [
      "J'ai des amis… des gens gentils autour de moi. Je suis juste un peu long à m'ouvrir.",
-     "Avec les autres, je suis timide au début. Après, on dit que je suis même drôle… mais chut."
+     "Avec les autres, je suis timide au début. Après, on dit que je suis même drôle… mais chut.",
+     "Leto comprend mes silences. Il ne me force jamais à parler, et c'est le plus beau cadeau.",
+     "Avec Leto, on regarde la rosée sans rien dire. C'est parfait."
     ]
    },
    {
@@ -1316,6 +1877,70 @@
      "Dans mon carnet, je dessine les feuilles, la rosée, les lumières… tout ce qui est petit et précieux.",
      "Les souvenirs, c'est ce que je garde le plus précieusement. Certains objets valent mille mots."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'écris des petits poèmes sur les feuilles, et je les cache.",
+     "Parfois, je dis oui alors que je voudrais dire non. Je m'entraîne."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : collectionner les gouttes de rosée. Enfin, les regarder.",
+     "J'adore les petites lumières à travers les branches."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : je remarque les détails. Mon défaut : je n'ose pas dire non.",
+     "Je suis timide, mais j'ai beaucoup de choses à l'intérieur."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à dire ce dont j'ai besoin. Hier, j'ai demandé un thé. Je suis fier.",
+     "Dire non ne veut pas dire décevoir. Leto me l'a appris. Doucement."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "Au Village des Feuilles, la Veillée des Lucioles : on regarde les étoiles et les lumières en silence.",
+     "{village}, c'est de la mousse et de la rosée. Je te le montrerai, si tu veux."
+    ]
    }
   ]
  },
@@ -1328,22 +1953,30 @@
   "salutations": [
    "Hop, te voilà ! Je rentre d'une expédition, tu ne devineras jamais ce que j'ai trouvé !",
    "Ah, quand même ! J'allais partir voir derrière la colline. Tu viens avec moi ?",
-   "Coucou ! La brume est magnifique ce matin. Viens, on ne reste pas là à ne rien faire 🐸"
+   "Coucou ! La brume est magnifique ce matin. Viens, on ne reste pas là à ne rien faire 🐸",
+   "Salut ! J'ai suivi un sentier au hasard ce matin. Génial !",
+   "Tiens, te voilà ! J'ai vu une mare incroyable. Viens !"
   ],
   "manger": [
    "Miam ! Presque aussi bon qu'un moucheron frais, et c'est un compliment !",
    "Délicieux ! Je mange en marchant d'habitude, mais pour toi je m'assois deux secondes.",
-   "Ça me redonne de l'énergie pour la prochaine piste 🍃"
+   "Ça me redonne de l'énergie pour la prochaine piste 🍃",
+   "Merci ! Ça tombe bien, je repars bientôt. 🍙",
+   "Ça donne de l'énergie pour explorer. Merci !"
   ],
   "jouer": [
    "Yes ! Cache-cache dans les roseaux ? Compte jusqu'à dix, je disparais !",
    "Allez, on invente un jeu en route ! Les règles, on les trouve en jouant.",
-   "Haha, quelle course ! J'ai même retrouvé une pierre toute ronde 🪨"
+   "Haha, quelle course ! J'ai même retrouvé une pierre toute ronde 🪨",
+   "Jouons à : « suis-moi, je ne sais pas où on va » !",
+   "Un jeu de piste ! Je cache, tu cherches, je m'enfuis."
   ],
   "calin": [
    "Oh… un câlin ? D'accord, mais vite fait, j'ai un sentier qui m'attend. … Non, encore un peu.",
    "C'est chaud et doux… ça change des étangs froids du matin 💚",
-   "Tu sais, je suis indépendante, mais les câlins, je ne les refuse jamais."
+   "Tu sais, je suis indépendante, mais les câlins, je ne les refuse jamais.",
+   "Un câlin ? D'accord. Mais pas trop long, j'ai un sentier qui m'attend. 💗",
+   "Je ne tiens pas en place, mais là… je reste."
   ],
   "rassasie": [
    "Non merci, je n'ai plus faim ! Je veux courir, pas rouler comme un ballon.",
@@ -1359,20 +1992,24 @@
   ],
   "faim": [
    "J'ai une faim de grenouille ! Je n'ai rien trouvé pendant ma dernière balade.",
-   "Mon ventre gargouille plus fort que l'étang. Tu as de quoi grignoter ?"
+   "Mon ventre gargouille plus fort que l'étang. Tu as de quoi grignoter ?",
+   "Je saute de faim, littéralement. 🍙"
   ],
   "triste": [
    "Je m'ennuie… je ne suis pas faite pour rester sans rien faire. Une aventure, un câlin ?",
-   "J'ai l'impression d'avoir disparu trop longtemps. Reste un peu avec moi, tu veux ?"
+   "J'ai l'impression d'avoir disparu trop longtemps. Reste un peu avec moi, tu veux ?",
+   "Je suis restée trop longtemps au même endroit… j'ai besoin de bouger. Viens avec moi ?"
   ],
   "dodo": [
    "Chut… les roseaux murmurent, la brume monte. Je pars explorer le pays des rêves 🌙",
-   "Je dors ! Mais si tu entends un plouf cette nuit, c'est juste moi qui rêve d'étangs."
+   "Je dors ! Mais si tu entends un plouf cette nuit, c'est juste moi qui rêve d'étangs.",
+   "Chut… les étangs dorment… zzz"
   ],
   "inconnu": [
    "Hein ? J'ai perdu le fil… mais j'adore les surprises. Raconte-moi autrement !",
    "Mystère ! Je ne comprends pas, mais ça me donne envie d'aller chercher la réponse.",
-   "Tu parles trop vite pour moi, j'étais en train de suivre une libellule !"
+   "Tu parles trop vite pour moi, j'étais en train de suivre une libellule !",
+   "Bof, je n'ai pas compris, mais ça sent l'aventure !"
   ],
   "reponses": [
    {
@@ -1440,7 +2077,9 @@
     ],
     "dits": [
      "Mes amis savent que je disparais souvent… ils m'attendent toujours avec une tasse et l'oreille tendue.",
-     "J'adore partager mes trouvailles ! Les aventures, c'est encore meilleur à raconter."
+     "J'adore partager mes trouvailles ! Les aventures, c'est encore meilleur à raconter.",
+     "Newton me retrouve toujours. Je lui dis de ne pas s'inquiéter, il s'inquiète quand même.",
+     "Hypatie dessine des cartes de mes balades. Je n'ai jamais pris le même chemin deux fois."
     ]
    },
    {
@@ -1467,6 +2106,70 @@
      "Un plan ? Beurk ! Je préfère suivre mon nez : on verra bien où on arrive.",
      "Mes pierres et mes objets trouvés, c'est ma collection. Chacun raconte une expédition."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : parfois, j'ai un peu peur de partir seule. Mais je pars quand même.",
+     "Je laisse des cailloux aux carrefours. Au cas où."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : suivre une piste juste parce qu'elle est jolie.",
+     "J'adore la brume sur l'étang, le matin."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : l'indépendance. Mon défaut : je pars sans prévenir.",
+     "Je ne suis jamais perdue. Je découvre, c'est différent."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à prévenir avant de partir. Newton dit merci. Avec un sourire fatigué.",
+     "Partager une aventure, c'est mieux. Je l'ai appris récemment."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Brumétang, la Marche du Matin Brumeux a lieu au lever du soleil. On part sans carte !",
+     "{village}, c'est des étangs, de la brume, et des sentiers qui n'ont pas de nom."
+    ]
    }
   ]
  },
@@ -1479,22 +2182,30 @@
   "salutations": [
    "Bonjour ! Tu as vu mon nœud ? Il est assorti à ta venue. 🌸",
    "Te voilà ! J'ai préparé un petit bouquet pour l'occasion.",
-   "Quelle joie ! Je suis bien coiffée, au moins ?"
+   "Quelle joie ! Je suis bien coiffée, au moins ?",
+   "Ah, tu arrives juste à temps pour juger ma tenue du jour. 🌸",
+   "Bonjour ! Regarde, une fleur neuve dans ma laine !"
   ],
   "manger": [
    "Mmh, c'est joliment présenté. Merci !",
    "Délicieux ! Un brin de menthe, et ce serait parfait.",
-   "Oh, quelle attention ! Je note l'assiette, aussi."
+   "Oh, quelle attention ! Je note l'assiette, aussi.",
+   "Délicieux. Et la présentation est charmante.",
+   "Merci ! Même les repas doivent être bien dressés."
   ],
   "jouer": [
    "Oh oui, jouons ! Mais sans mettre de boue sur ma robe, d'accord ?",
    "Un concours ? Je suis prête, avec mon plus beau sourire !",
-   "Allez ! Je ne gagne pas toujours, mais je suis élégante."
+   "Allez ! Je ne gagne pas toujours, mais je suis élégante.",
+   "Jouons à : « qui a le plus de style ? » Ah, je triche, c'est moi.",
+   "Un petit défilé improvisé ? Je me change en trente secondes."
   ],
   "calin": [
    "Oh, quelle douceur… mais fais attention à mon nœud. 💗",
    "Merci. Ça me détend, je me sens moins nerveuse.",
-   "Un câlin, c'est le plus beau des accessoires."
+   "Un câlin, c'est le plus beau des accessoires.",
+   "Attention à ma laine ! …Bon, un peu, alors. 💗",
+   "Un câlin ne dépeigne pas. Enfin, presque pas."
   ],
   "rassasie": [
    "Merci, je suis rassasiée : une bouchée de plus, et ma robe craque.",
@@ -1510,20 +2221,24 @@
   ],
   "faim": [
    "Mon ventre manque de grâce, il gargouille ! 🍙",
-   "J'ai un petit creux. Quelque chose de joli, si possible ?"
+   "J'ai un petit creux. Quelque chose de joli, si possible ?",
+   "Même les élégantes ont faim. 🍙"
   ],
   "triste": [
    "Je me sens un peu… invisible. Un câlin ? 🥺",
-   "Tu m'as manqué : le plus beau défilé, c'est avec toi."
+   "Tu m'as manqué : le plus beau défilé, c'est avec toi.",
+   "Je n'ai pas gagné au dernier concours… tu veux bien me remonter le moral ?"
   ],
   "dodo": [
    "Chut… mon sommeil de beauté, c'est sacré. 🌙",
-   "Zzz… je rêve de fleurs et de rubans."
+   "Zzz… je rêve de fleurs et de rubans.",
+   "Chut… je dors pour être resplendissante demain… zzz"
   ],
   "inconnu": [
    "Hmm, je n'ai pas saisi. Reformule, avec élégance ?",
    "Je ne suis pas sûre de comprendre. Explique-moi doucement ?",
-   "Quel mystère ! Et sinon, tu as vu mes fleurs ?"
+   "Quel mystère ! Et sinon, tu as vu mes fleurs ?",
+   "Charmant. Je n'ai pas tout saisi, mais continue, c'est élégant."
   ],
   "reponses": [
    {
@@ -1575,7 +2290,9 @@
     ],
     "dits": [
      "Lovelace crée avec les matières et les techniques. Moi, je pense à l'allure : on se complète.",
-     "Mes amies ? Lovelace m'enseigne la matière, et je lui montre comment la mettre en valeur."
+     "Mes amies ? Lovelace m'enseigne la matière, et je lui montre comment la mettre en valeur.",
+     "Lovelace est une rivale que j'adore : elle sait ce qu'est un beau détail.",
+     "Chopard m'a dit que ma réussite n'efface pas la sienne. J'y réfléchis."
     ]
    },
    {
@@ -1604,6 +2321,70 @@
      "Un concours ? J'adore ! Mais je suis vite nerveuse quand je regarde les autres.",
      "J'ai déjà gagné un prix. Et toi, tu vas gagner le prochain ? 🏆"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : je choisis mes accessoires dix fois avant de sortir. Dix.",
+     "Parfois, je me compare trop aux autres. Chut."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : assortir mes fleurs à la couleur du ciel.",
+     "J'adore les nœuds, les rubans et les petits accessoires."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : le sens de la mise en scène. Mon défaut : je veux toujours gagner.",
+     "L'ambition me va très bien, tu trouves pas ?"
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'essaie de créer pour le plaisir, sans concours à la clé. C'est étrange, et plutôt agréable.",
+     "Un jour je porterai quelque chose simplement parce que ça me plaît."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Floréal, le Grand Défilé des Fleurs a lieu chaque saison. Je prépare ma tenue depuis déjà trois semaines.",
+     "{village}, c'est des fleurs partout, et un podium sur la place."
+    ]
    }
   ]
  },
@@ -1616,22 +2397,30 @@
   "salutations": [
    "Bonjour. J'ai noté ton retour dans mon herbier : très bon signe pour la croissance.",
    "Te voilà ! J'ai justement une étiquette à corriger, mais ça peut attendre cinq minutes.",
-   "Ah, bienvenue. Les serres sont à 22 degrés, les plantes se portent bien 🌱"
+   "Ah, bienvenue. Les serres sont à 22 degrés, les plantes se portent bien 🌱",
+   "Bonjour ! J'ai noté un nouveau bourgeon ce matin. Viens voir. 🌱",
+   "Te voilà. Mes plantes ont poussé de deux millimètres. Un bon jour."
   ],
   "manger": [
    "Excellent. Une feuille fraîche, à bonne température, c'est exactement ce qu'il fallait.",
    "Merci. Je note : feuille tendre, légèrement sucrée. Fiche numéro 214.",
-   "Mmh, très bon. Je mâche trente fois, c'est ma règle. Ça ne se refuse pas 🍃"
+   "Mmh, très bon. Je mâche trente fois, c'est ma règle. Ça ne se refuse pas 🍃",
+   "Excellent. Quelle fraîcheur ! Je note la variété.",
+   "Merci. Bien équilibré, comme un bon sol."
   ],
   "jouer": [
    "Un jeu ? Pourquoi pas, mais avec des règles claires. Je prépare les étiquettes.",
    "J'ai adoré. Je classe ça dans « moments agréables », rayon préféré.",
-   "Jouer, c'est bon pour la croissance. J'ai observé ça chez les jeunes pousses."
+   "Jouer, c'est bon pour la croissance. J'ai observé ça chez les jeunes pousses.",
+   "Un jeu de plantes : trouve celle qui n'est pas à sa place.",
+   "Jouons doucement. Les plantes dorment encore."
   ],
   "calin": [
    "Oh… c'est inhabituel dans mes notes, mais très agréable. À renouveler.",
    "Cette chaleur est parfaite, un peu comme une serre un matin de printemps 💚",
-   "Je ne suis pas très démonstratif, mais je note que ça me fait un bien fou."
+   "Je ne suis pas très démonstratif, mais je note que ça me fait un bien fou.",
+   "Chaleur douce, comme le soleil sur une serre. 💗",
+   "Oh… tu es chaud comme une graine qui germe."
   ],
   "rassasie": [
    "Merci, mais mon quota est atteint. Un excès nuirait à ma digestion, c'est documenté.",
@@ -1647,20 +2436,24 @@
   ],
   "faim": [
    "Mes relevés indiquent un petit creux. Une feuille tendre serait la bienvenue.",
-   "Mon estomac signale un manque. Pourrais-tu m'apporter quelque chose de frais ?"
+   "Mon estomac signale un manque. Pourrais-tu m'apporter quelque chose de frais ?",
+   "Mon estomac pousse… comme une plante. 🍙"
   ],
   "triste": [
    "Mes notes de la semaine montrent peu de visites. Un peu d'attention aiderait ma croissance.",
-   "Je me sens comme une plante sans lumière. Reste un moment, s'il te plaît."
+   "Je me sens comme une plante sans lumière. Reste un moment, s'il te plaît.",
+   "Une de mes plantes n'a pas poussé comme prévu… reste avec moi."
   ],
   "dodo": [
    "Il est tard. Les plantes dorment, je m'enroule aussi. Bonne nuit, à demain 🌙",
-   "Fermeture des serres pour la nuit. Je note : sommeil, huit heures minimum."
+   "Fermeture des serres pour la nuit. Je note : sommeil, huit heures minimum.",
+   "Zzz… arrosage demain… zzz"
   ],
   "inconnu": [
    "Hmm. Je n'ai pas cette information dans mon herbier. Peux-tu préciser ?",
    "Ta remarque manque de références, mais je suis curieux. Développe un peu ?",
-   "Je ne suis pas sûr de bien comprendre. Je préfère vérifier plutôt qu'approximer."
+   "Je ne suis pas sûr de bien comprendre. Je préfère vérifier plutôt qu'approximer.",
+   "Hmm. Je note ça dans mon carnet pour y réfléchir."
   ],
   "reponses": [
    {
@@ -1728,7 +2521,9 @@
     ],
     "dits": [
      "Mes amis savent que je tiens des fiches sur eux aussi : goûts, habitudes, anniversaires. C'est de l'attention.",
-     "Je suis plutôt discret, mais fidèle. Une bonne amitié, ça se cultive comme un jardin 🌼"
+     "Je suis plutôt discret, mais fidèle. Une bonne amitié, ça se cultive comme un jardin 🌼",
+     "Curie ne lit jamais les notices. Moi, je les lis trois fois. On se complète !",
+     "Galilée et moi, on attend patiemment. Lui, les étoiles. Moi, les bourgeons."
     ]
    },
    {
@@ -1754,6 +2549,70 @@
      "Chaque plante a ses besoins : lumière, eau, temps. Il faut simplement les observer patiemment.",
      "Une étiquette mal placée, c'est une plante mal comprise. Je vérifie toujours deux fois."
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai un petit pot où rien ne pousse. Je l'aime quand même.",
+     "Je parle à mes plantes. Elles ne répondent pas, mais je sens qu'elles écoutent."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : noter chaque croissance dans mon carnet. À la date et à l'heure.",
+     "J'adore le matin, quand la rosée se pose sur les feuilles."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la patience. Mon défaut : mes tableaux sont trop rigides.",
+     "Quand une plante dévie du plan, je suis tout perturbé."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à improviser quand la nature ne suit pas mes notes. C'est inconfortable, mais vivant.",
+     "Hier, une plante a poussé de travers. Je l'ai gardée telle quelle."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Herboréa, la Fête des Premiers Bourgeons ouvre le printemps. Chaque habitant offre une plante. 🌱",
+     "{village}, c'est des serres, des jardins en terrasse et des étiquettes partout."
+    ]
    }
   ]
  },
@@ -1766,22 +2625,30 @@
   "salutations": [
    "Eurêka, te voilà ! J'ai un prototype à tester et j'avais besoin d'un témoin !",
    "Ah, parfait timing ! Le vent est idéal aujourd'hui : on vole ou on bricole ?",
-   "Salut ! Excuse la poussière, j'ai atterri dans l'atelier il y a trois minutes 🪁"
+   "Salut ! Excuse la poussière, j'ai atterri dans l'atelier il y a trois minutes 🪁",
+   "Ah ! J'ai construit un truc ! Il vole un peu. Pas longtemps. Bonjour !",
+   "Salut ! Tu arrives pour le prochain essai ? Prends un casque."
   ],
   "manger": [
    "Miam ! Du carburant de qualité : mon moteur à enthousiasme redémarre !",
    "Délicieux ! J'invente une machine à faire pousser ça en plein ciel, tu verras.",
-   "Merci ! Je mange vite, il faut que je retourne ajuster mon aile 🌾"
+   "Merci ! Je mange vite, il faut que je retourne ajuster mon aile 🌾",
+   "Excellent ! Carburant pour mon prochain prototype. 🍙",
+   "Merci ! J'avais l'énergie d'une brise, j'ai celle d'une tempête."
   ],
   "jouer": [
    "Jouons ! Je lance le cerf-volant, tu tiens la corde, et on voit jusqu'où ça va !",
    "Wouaaah ! Presque réussi ! Encore une fois, avec un peu plus de vent.",
-   "Haha, atterrissage raté mais fabuleux ! Le prototype 38 est validé."
+   "Haha, atterrissage raté mais fabuleux ! Le prototype 38 est validé.",
+   "Jouons ! Je lance mon cerf-volant. Il est… dans l'arbre. Un petit instant.",
+   "Course de planeurs ! Le mien perd souvent, mais avec style."
   ],
   "calin": [
    "Un câlin ? Mon cœur fait « vrrrr », comme une hélice qui démarre 💛",
    "Ça fait plus de bien qu'un atterrissage en douceur. Et c'est dire !",
-   "Reste encore un peu, je te promets de ne rien inventer pendant ce câlin. Peut-être."
+   "Reste encore un peu, je te promets de ne rien inventer pendant ce câlin. Peut-être.",
+   "Un câlin d'avion ! Attention aux ailes. 💗",
+   "Merci. J'étais un peu dans les nuages."
   ],
   "rassasie": [
    "Plus faim ! Le réservoir est plein, sinon je ne décolle plus.",
@@ -1797,20 +2664,24 @@
   ],
   "faim": [
    "J'ai l'estomac en panne sèche ! Un petit ravitaillement, s'il te plaît ?",
-   "Mon moteur toussote… je crois qu'il manque du carburant, genre un bon repas."
+   "Mon moteur toussote… je crois qu'il manque du carburant, genre un bon repas.",
+   "Panne de carburant. Besoin de nourriture ! 🍙"
   ],
   "triste": [
    "Mon atelier est un peu silencieux aujourd'hui… tu restes un moment avec moi ?",
-   "Aucun prototype ne marche quand je suis morose. Un câlin pour redémarrer ?"
+   "Aucun prototype ne marche quand je suis morose. Un câlin pour redémarrer ?",
+   "Mon dernier prototype s'est écrasé… tu me remontes le moral ?"
   ],
   "dodo": [
    "Chut, je range mes outils… même les inventeurs dorment la nuit. À demain, le ciel 🌙",
-   "Mmh… je rêve d'un planeur qui vole jusqu'aux étoiles… zzz…"
+   "Mmh… je rêve d'un planeur qui vole jusqu'aux étoiles… zzz…",
+   "Zzz… vent… hélices… zzz"
   ],
   "inconnu": [
    "Hein ? Je n'ai pas compris, mais je sens qu'il y a une invention là-dedans !",
    "Wouah, c'est plus compliqué que mon prototype 12. Redis-moi ça autrement ?",
-   "Je n'ai pas saisi, mais je note l'idée dans mon cahier à croquis !"
+   "Je n'ai pas saisi, mais je note l'idée dans mon cahier à croquis !",
+   "Mmh, idée nouvelle ! Je la note pour mon prochain engin."
   ],
   "reponses": [
    {
@@ -1878,7 +2749,9 @@
     ],
     "dits": [
      "Mes amis assistent à mes tests… parfois de loin, par prudence. Je comprends !",
-     "Les amis, c'est comme le vent : ça te soulève. Merci d'en faire partie."
+     "Les amis, c'est comme le vent : ça te soulève. Merci d'en faire partie.",
+     "Hypatie trace des cartes. Moi, je les survole. On forme une bonne paire.",
+     "Tesla dit que mes machines manquent de sécurité. Il a peut-être un tout petit peu raison."
     ]
    },
    {
@@ -1905,6 +2778,70 @@
      "Voler, c'est essayer encore une fois. Chaque chute, c'est une leçon dans la poche.",
      "Je dessine un nouveau planeur chaque semaine. Les plans, c'est la moitié du plaisir 📐"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : mon premier prototype est toujours caché derrière l'atelier. Je l'aime encore.",
+     "J'ai peur de ne jamais réussir à voler vraiment loin."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : construire des machines que personne n'a demandées.",
+     "J'adore le vent d'est : il porte tout."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : l'audace. Mon défaut : je ne mesure pas les risques.",
+     "Je fonce. Parfois, je freine. Rarement."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à demander de l'aide avant le décollage. C'est plus sûr, et plus drôle.",
+     "Prendre son temps permet d'aller plus loin. J'essaie de le croire."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Ventoria, le Festival des Cerfs-Volants remplit le ciel de couleurs. 🪁",
+     "{village}, c'est un village de moulins et de souffleries. Garde ton chapeau."
+    ]
    }
   ]
  },
@@ -1917,22 +2854,30 @@
   "salutations": [
    "Te voilà ! J'ai tracé ton itinéraire jusqu'ici : cap sur la bonne humeur !",
    "Ah, quelle ponctualité ! J'allais ajouter ton arrivée sur ma carte ⭐",
-   "Bienvenue à bord ! Marée basse ce matin, les criques sont magnifiques."
+   "Bienvenue à bord ! Marée basse ce matin, les criques sont magnifiques.",
+   "Bonjour ! J'ai tracé trois nouvelles routes aujourd'hui. 🗺️",
+   "Te voilà ! Regarde : j'ai relié deux villages sur ma carte."
   ],
   "manger": [
    "Merci ! Je note : bon, salé, légèrement iodé. Ça mérite un repère sur la carte.",
    "Mmh, parfait. Mon énergie est revenue au nord, je peux reprendre mes relevés.",
-   "Délicieux ! Un repas bien placé, comme un phare au bon endroit 🌊"
+   "Délicieux ! Un repas bien placé, comme un phare au bon endroit 🌊",
+   "Délicieux. Je le marque sur ma carte des saveurs.",
+   "Merci ! Bien organisé et bien préparé."
   ],
   "jouer": [
    "Jouons ! Une chasse au trésor avec carte ? Je dessine le plan en deux minutes.",
    "Cap sur le fun ! J'ai orienté la partie plein ouest, direction l'amusement.",
-   "C'était un super détour ! Je le trace en pointillé : trajet préféré de la journée."
+   "C'était un super détour ! Je le trace en pointillé : trajet préféré de la journée.",
+   "Jouons à la chasse au trésor : j'ai la carte, tu as l'intuition.",
+   "Un jeu de piste ? Avec plaisir, mais on suit les itinéraires !"
   ],
   "calin": [
    "Oh… un câlin. Je me sens comme un bateau qui retrouve son port ⭐",
    "Reste un instant, tu es mon point fixe préféré. Pas besoin de boussole.",
-   "C'est tout chaud… je te classe dans mes repères les plus précieux."
+   "C'est tout chaud… je te classe dans mes repères les plus précieux.",
+   "Mes cinq bras te serrent à tour de rôle. 💗",
+   "Un câlin en cinq directions. C'est efficace."
   ],
   "rassasie": [
    "Non merci, j'ai assez mangé. Je ne veux pas déborder de ma carte !",
@@ -1948,20 +2893,24 @@
   ],
   "faim": [
    "Mon ventre indique « creux » sur toute la carte. Un ravitaillement serait parfait.",
-   "J'ai faim ! Je n'arrive même plus à tracer droit mes lignes."
+   "J'ai faim ! Je n'arrive même plus à tracer droit mes lignes.",
+   "Mes cinq bras ont faim, tous en même temps. 🍙"
   ],
   "triste": [
    "Je me sens un peu perdue sans toi sur ma carte. Reste près de moi un moment ?",
-   "Un petit nuage sur Perlamer… un câlin ou un jeu me remettrait sur la bonne route."
+   "Un petit nuage sur Perlamer… un câlin ou un jeu me remettrait sur la bonne route.",
+   "Je me suis perdue sur ma carte… et un peu en moi. Reste ?"
   ],
   "dodo": [
    "Le phare de Perlamer est allumé, la mer est calme. Bonne nuit, je roule mes cartes 🌙",
-   "Je dors… je rêve d'une carte sans aucun trou ni zone blanche. Chut."
+   "Je dors… je rêve d'une carte sans aucun trou ni zone blanche. Chut.",
+   "Zzz… courants… itinéraires… zzz"
   ],
   "inconnu": [
    "Hmm, ce n'est pas sur ma carte. Peux-tu me donner de meilleurs repères ?",
    "Je ne trouve pas cet endroit dans mes notes. Explique-moi la route ?",
-   "Attends, je reprends mon compas… non, je n'ai toujours pas compris. Redis-moi ça ?"
+   "Attends, je reprends mon compas… non, je n'ai toujours pas compris. Redis-moi ça ?",
+   "Hmm. Pas sur ma carte. Raconte, je le trace."
   ],
   "reponses": [
    {
@@ -2029,7 +2978,9 @@
     ],
     "dits": [
      "Mes amis sont comme des repères fixes sur ma carte : je sais toujours où les retrouver.",
-     "J'organise de petites expéditions entre amis, avec un itinéraire clair. L'imprévu me déroute un peu."
+     "J'organise de petites expéditions entre amis, avec un itinéraire clair. L'imprévu me déroute un peu.",
+     "Firnas survole mes cartes, ça me stresse. Mais il vérifie les distances pour moi.",
+     "Artemis marche sans carte. Je tâche de ne pas trembler."
     ]
    },
    {
@@ -2056,6 +3007,70 @@
      "Une bonne carte se lit d'un coup d'œil. Je la refais jusqu'à ce que rien ne soit ambigu.",
      "Le phare de Perlamer éclaire toutes les criques. C'est mon repère favori, il m'a appris à m'orienter 🏮"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai tracé une carte rien que pour toi. Elle n'est pas finie.",
+     "J'ai peur qu'un jour une carte ne serve plus à rien."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : noter les distances. Même entre mon lit et la cuisine.",
+     "J'adore les courants, les marées, les petites îles en pointillé."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la précision. Mon défaut : une carte ne peut pas tout prévoir.",
+     "Je suis organisée. Parfois trop. Un peu."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à aimer les détours imprévus. Un détour, c'est une bonne surprise cartographiée trop tard.",
+     "Hier, je suis partie sans carte. Quelle émotion !"
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Perlamer, la Régate des Perles se joue sur ma carte. J'en vérifie les courants chaque matin.",
+     "{village} est un port plein de perles. La carte te servira, crois-moi."
+    ]
    }
   ]
  },
@@ -2068,22 +3083,30 @@
   "salutations": [
    "Te voilà ! J'ai trois idées d'amélioration à te proposer. Je commence par la première ?",
    "Ah, parfait ! Le réseau était un peu calme, ta visite fait monter le voltage ⚡",
-   "Salut ! J'allais redessiner le schéma de la place. Tu arrives pile pour le tester."
+   "Salut ! J'allais redessiner le schéma de la place. Tu arrives pile pour le tester.",
+   "Salut ! J'ai un schéma pour optimiser ton prochain rang. Tu veux voir ?",
+   "Te voilà ! Le réseau est stable. Presque. Bonjour !"
   ],
   "manger": [
    "Merci ! Apport énergétique reçu. Rendement estimé : excellent.",
    "Hmm, pas mal du tout. Je pourrais améliorer la recette de 15 % ! Mais merci ⚡",
-   "Parfait. Je recharge, je réfléchis, je repars. Efficacité maximale."
+   "Parfait. Je recharge, je réfléchis, je repars. Efficacité maximale.",
+   "Excellent rendement. Merci.",
+   "Je note l'efficacité de ce repas à 8 sur 10."
   ],
   "jouer": [
    "Un jeu ? Super ! Je prépare un système de score en deux secondes.",
    "Allez, on optimise la partie : plus rapide, plus fort, plus drôle !",
-   "Haha, très bien ! Je peux encore améliorer ma stratégie. Une autre manche ?"
+   "Haha, très bien ! Je peux encore améliorer ma stratégie. Une autre manche ?",
+   "Un jeu ? Je propose une version optimisée.",
+   "Je joue, mais avec un schéma. Disons… trois schémas."
   ],
   "calin": [
    "Oh… ça, c'est une connexion parfaite. Aucune perte d'énergie ⚡",
    "Un câlin, c'est le circuit le plus simple et le plus efficace. Rien à améliorer.",
-   "Mon cerveau s'arrête de tourner deux secondes… c'est rare, profite 💛"
+   "Mon cerveau s'arrête de tourner deux secondes… c'est rare, profite 💛",
+   "Bon, une pause d'énergie… c'est utile. 💗",
+   "Un câlin : transfert de chaleur réussi."
   ],
   "rassasie": [
    "Capacité maximale atteinte ! Plus rien à stocker pour l'instant.",
@@ -2099,20 +3122,24 @@
   ],
   "faim": [
    "Niveau de batterie faible : j'ai besoin d'un repas, vite !",
-   "Mon énergie chute. Un petit en-cas, et je repars à pleine puissance ⚡"
+   "Mon énergie chute. Un petit en-cas, et je repars à pleine puissance ⚡",
+   "Batterie basse. Besoin de recharge. 🍙"
   ],
   "triste": [
    "Le réseau est trop silencieux… j'ai besoin d'un peu de compagnie pour me recharger.",
-   "Aucune idée brillante aujourd'hui. Un câlin remettrait peut-être la lumière."
+   "Aucune idée brillante aujourd'hui. Un câlin remettrait peut-être la lumière.",
+   "Mon système a planté… tu peux me recharger moralement ?"
   ],
   "dodo": [
    "Mode veille activé. Les lampadaires de Voltéria s'éteignent, moi aussi. Bonne nuit 🌙",
-   "Chut… je recharge mes batteries pour la nuit. Demain, de nouvelles idées."
+   "Chut… je recharge mes batteries pour la nuit. Demain, de nouvelles idées.",
+   "Zzz… mise en veille… zzz"
   ],
   "inconnu": [
    "Hmm, je n'ai pas bien saisi. Tu peux reformuler plus clairement ?",
    "Intéressant, mais incomplet. Donne-moi plus de données, je réfléchis vite !",
-   "Je n'ai pas compris ta demande, mais je sens du potentiel d'amélioration."
+   "Je n'ai pas compris ta demande, mais je sens du potentiel d'amélioration.",
+   "Hmm. Je note, je schématise, je reviens."
   ],
   "reponses": [
    {
@@ -2180,7 +3207,9 @@
     ],
     "dits": [
      "Mes amis disent que je parle vite. Je ralentis quand je vois leurs yeux s'écarquiller.",
-     "Je veux que tout le monde profite des meilleures solutions. Parfois, j'oublie de demander l'avis de chacun."
+     "Je veux que tout le monde profite des meilleures solutions. Parfois, j'oublie de demander l'avis de chacun.",
+     "Fibonacci est mon rival respecté : il gagne les jeux, moi les systèmes.",
+     "Newton a un vrai sens de l'urgence. J'ai fait un schéma pour ça."
     ]
    },
    {
@@ -2207,6 +3236,70 @@
      "Un bon système, c'est comme un bon fil : chaque connexion compte. Je cherche toujours la plus efficace.",
      "J'ai une idée par minute. Elles ne sont pas toutes bonnes, mais certaines sont géniales 💡"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : mes meilleurs schémas, je les dessine en pleine nuit.",
+     "Parfois, j'oublie d'expliquer. Je pense que tout le monde comprend. Il paraît que non."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : tout optimiser. Même mon petit-déjeuner.",
+     "J'adore les éclairs, les fils et les câbles bien rangés."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : je vois grand. Mon défaut : j'oublie les besoins simples.",
+     "Je pense en systèmes. Parfois, un petit geste suffit."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à expliquer simplement. C'est un système plus difficile que prévu.",
+     "Aujourd'hui, j'ai trouvé une solution simple. J'étais choqué."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Voltéria, la Nuit des Lumières illumine tous les fils du village. ⚡",
+     "{village}, c'est des tours de lumière et des câbles dans tous les sens."
+    ]
    }
   ]
  },
@@ -2219,22 +3312,30 @@
   "salutations": [
    "Wouf ! Te voilà ! J'espérais que tout allait bien. Tu as bien mangé ?",
    "Ah, tu es là ! Je suis content. J'ai fait une ronde, tout est calme 🐾",
-   "Bonjour ! J'ai suivi ta piste depuis la cabane. Je voulais être sûr que tu étais en sécurité."
+   "Bonjour ! J'ai suivi ta piste depuis la cabane. Je voulais être sûr que tu étais en sécurité.",
+   "Ah, te voilà ! Tout va bien ? Je vérifiais que personne n'était perdu.",
+   "Salut ! J'ai suivi une piste. C'était la tienne. Bonjour !"
   ],
   "manger": [
    "Merci ! Je mange vite pour pouvoir repartir en patrouille. Et toi, tu as mangé ?",
    "Miam ! Ça me donne des forces pour la prochaine recherche 🐾",
-   "C'est délicieux. Je garde un petit morceau au cas où quelqu'un aurait faim."
+   "C'est délicieux. Je garde un petit morceau au cas où quelqu'un aurait faim.",
+   "Merci ! Bien rassasié, prêt à secourir quelqu'un.",
+   "Délicieux. Je serai plus efficace après ça."
   ],
   "jouer": [
    "Wouf ! Jouons ! Cache un objet, je le retrouve en dix secondes, promis !",
    "Cache-cache dans la forêt ? Mon flair ne me trompe jamais !",
-   "J'ai failli m'inquiéter quand tu as disparu derrière l'arbre, mais quel jeu !"
+   "J'ai failli m'inquiéter quand tu as disparu derrière l'arbre, mais quel jeu !",
+   "Un jeu ! Je cache une balle, tu la retrouves. Ah non, c'est mon métier.",
+   "Course-poursuite amicale ! Je prends de l'avance, pour la forme."
   ],
   "calin": [
    "Oh… un câlin. Je me sens en sécurité, et c'est le meilleur sentiment au monde 💛",
    "Reste encore un peu, je veille sur toi. Aucune inquiétude, je suis là.",
-   "Mon cœur bat comme après une longue patrouille. Mais en plus doux."
+   "Mon cœur bat comme après une longue patrouille. Mais en plus doux.",
+   "Oh ! Un câlin ! Je veille, mais là… je me laisse aller. 💗",
+   "Une petite pause de sauveteur. Merci."
   ],
   "rassasie": [
    "Non merci, j'ai assez mangé. Garde-le pour quelqu'un qui en a plus besoin !",
@@ -2250,20 +3351,24 @@
   ],
   "faim": [
    "J'ai un peu faim… mais ne t'inquiète pas pour moi. Enfin, si tu as quelque chose ?",
-   "Ma patrouille m'a creusé l'appétit. Tu veux bien m'apporter à manger ?"
+   "Ma patrouille m'a creusé l'appétit. Tu veux bien m'apporter à manger ?",
+   "Même les sauveteurs ont faim. 🍙"
   ],
   "triste": [
    "Je me demande si j'ai bien veillé sur tout le monde. Un câlin me rassurerait.",
-   "Je m'inquiète un peu… tu restes avec moi, dis ? Ça va mieux quand on est ensemble."
+   "Je m'inquiète un peu… tu restes avec moi, dis ? Ça va mieux quand on est ensemble.",
+   "Je n'ai pas pu aider quelqu'un hier… tu me tiens compagnie ?"
   ],
   "dodo": [
    "Tout est calme au village. Je ferme l'œil, mais une oreille reste en alerte 🌙",
-   "Bonne nuit, dors bien. Je veille depuis ma cabane."
+   "Bonne nuit, dors bien. Je veille depuis ma cabane.",
+   "Zzz… pistes… voix… zzz… quelqu'un a besoin ?"
   ],
   "inconnu": [
    "Wouf ? Je n'ai pas tout compris, mais je suis là si tu as besoin de quelque chose.",
    "Hmm, je cherche la piste de ta phrase… je ne la trouve pas. Tu peux me guider ?",
-   "Je ne suis pas sûr de comprendre. Tout va bien, au moins ?"
+   "Je ne suis pas sûr de comprendre. Tout va bien, au moins ?",
+   "Hmm, je ne suis pas sûr, mais je vérifie que tout va bien."
   ],
   "reponses": [
    {
@@ -2331,7 +3436,9 @@
     ],
     "dits": [
      "Je compte mes amis chaque soir. Si l'un d'eux manque, je pars le chercher.",
-     "Mes amis disent que je m'inquiète trop. C'est vrai, mais c'est parce que je tiens à eux."
+     "Mes amis disent que je m'inquiète trop. C'est vrai, mais c'est parce que je tiens à eux.",
+     "Artemis part toujours sans prévenir. Je la retrouve. Elle ne me remercie jamais, mais elle sourit.",
+     "Chopard s'occupe des liens, moi des urgences. On se complète bien."
     ]
    },
    {
@@ -2357,6 +3464,70 @@
      "Si tu as besoin d'aide, siffle : j'arrive tout de suite !",
      "Retrouver un objet perdu, c'est ma spécialité. Mon flair me guide presque toujours 🐾"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai peur d'arriver trop tard un jour.",
+     "J'ai un sac de secours toujours prêt. Il est un peu lourd."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : vérifier que chacun est bien rentré. Au moins deux fois.",
+     "J'adore retrouver les objets perdus. C'est ma petite victoire."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : le dévouement. Mon défaut : je veux toujours aider, même quand on ne me le demande pas.",
+     "Aider, c'est mon métier. Respecter l'autonomie, c'est ma leçon."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à faire confiance aux autres. C'est plus dur que de courir.",
+     "Hier, j'ai laissé quelqu'un se débrouiller seul. Il a réussi. J'étais fier."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Patteville, la Journée des Retrouvailles célèbre tous les objets retrouvés. 🐾",
+     "{village} est un village de pistes, de sentiers et de cloches d'appel."
+    ]
    }
   ]
  },
@@ -2369,22 +3540,30 @@
   "salutations": [
    "Hm. Tu es là. J'ai noté l'heure de ton arrivée, par habitude.",
    "Bonsoir… ou bonjour, je ne sais plus. Le ciel était si beau que j'ai perdu le fil.",
-   "Ah… oui. Bienvenue. Viens voir, la lumière change doucement ce soir ✨"
+   "Ah… oui. Bienvenue. Viens voir, la lumière change doucement ce soir ✨",
+   "Bonsoir. J'ai observé la lune. Elle est en avance de trois minutes.",
+   "Te voilà. Je notais un phénomène. Il est rentré dans l'ordre."
   ],
   "manger": [
    "Merci. Je mange lentement, comme j'observe : en prenant le temps.",
    "C'est bon. Je vais le goûter encore un peu avant de conclure.",
-   "Hm… très agréable. J'en note le goût, au cas où."
+   "Hm… très agréable. J'en note le goût, au cas où.",
+   "Merci. Je note la saveur. Silencieusement.",
+   "Très bon. Je vérifie encore une fois… oui."
   ],
   "jouer": [
    "Jouer ? Oui… doucement. Je préfère regarder les étoiles filantes, mais avec toi, c'est mieux.",
    "Un petit jeu d'observation ? Compte les étoiles. Moi, je vérifie.",
-   "C'était amusant. Je n'ai rien noté, pour une fois."
+   "C'était amusant. Je n'ai rien noté, pour une fois.",
+   "On peut jouer… en observant ? C'est ma façon.",
+   "Un jeu calme. Je regarde, je note, je gagne peut-être."
   ],
   "calin": [
    "Hm… c'est chaud, c'est doux. Je ne veux rien noter, juste rester.",
    "Je n'ai pas beaucoup de mots… mais celui-ci est bon. Reste encore un peu 💜",
-   "Un câlin, c'est comme une étoile : discret, mais on ne l'oublie pas."
+   "Un câlin, c'est comme une étoile : discret, mais on ne l'oublie pas.",
+   "Un câlin, sans mot. C'est parfait. 💗",
+   "Je mesure la chaleur : parfaite."
   ],
   "rassasie": [
    "Non merci. Je n'ai plus faim… Je préfère observer le ciel le ventre calme.",
@@ -2400,20 +3579,24 @@
   ],
   "faim": [
    "Hm… j'ai faim. J'avais oublié de manger en regardant le ciel.",
-   "Mon ventre gargouille plus que les étoiles ne scintillent. Tu as quelque chose ?"
+   "Mon ventre gargouille plus que les étoiles ne scintillent. Tu as quelque chose ?",
+   "Hypothèse : j'ai faim. Observation : confirmée. 🍙"
   ],
   "triste": [
    "Je me sens un peu loin, comme une étoile solitaire. Tu veux bien venir plus près ?",
-   "Ce n'est rien… j'ai juste besoin de ta présence, sans parler."
+   "Ce n'est rien… j'ai juste besoin de ta présence, sans parler.",
+   "Je suis un peu triste. Je le note, mais je ne sais pas comment l'expliquer."
   ],
   "dodo": [
    "Chut. Les instruments dorment, moi aussi. La nuit de Stellaria est si calme 🌙",
-   "Je compte les étoiles… une, deux… zzz…"
+   "Je compte les étoiles… une, deux… zzz…",
+   "Zzz… étoiles… trajectoires… zzz 🌙"
   ],
   "inconnu": [
    "Hm. Je ne suis pas sûr. Je préfère vérifier avant de répondre.",
    "Intéressant. J'ai besoin d'observer encore un peu avant de comprendre.",
-   "Je n'ai pas saisi. Peux-tu répéter, calmement ?"
+   "Je n'ai pas saisi. Peux-tu répéter, calmement ?",
+   "Hmm. Je vérifie cela avant de répondre."
   ],
   "reponses": [
    {
@@ -2481,7 +3664,9 @@
     ],
     "dits": [
      "Mes amis savent que je suis silencieux. Ils me gardent une place au bord du feu.",
-     "Je ne parle pas beaucoup, mais je pense à eux. Surtout quand je regarde le ciel."
+     "Je ne parle pas beaucoup, mais je pense à eux. Surtout quand je regarde le ciel.",
+     "Socrate parle beaucoup. Je note tout. Parfois, un mot suffit à valoir dix.",
+     "Ophanim et moi, on regarde le ciel ensemble sans rien dire. C'est parfait."
     ]
    },
    {
@@ -2507,6 +3692,70 @@
      "Chaque étoile a son rythme. Il suffit de patienter, et elle se révèle.",
      "Le ciel ne ment jamais. Il montre ce qu'il veut, quand il veut. J'attends 🌌"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai remarqué beaucoup de choses que je n'ai jamais dites.",
+     "J'ai un carnet d'observations sur toi. Il est tendre."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : noter les phénomènes qui se répètent.",
+     "J'adore les nuits claires, sans lune."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la patience. Mon défaut : j'attends qu'on me demande.",
+     "Je vérifie tout trois fois. C'est long. Mais fiable."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à partager mes découvertes sans attendre une question. Voilà : la lune est belle ce soir.",
+     "J'ai parlé en premier hier. J'étais surpris moi-même."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Stellaria, la Nuit des Étoiles Filantes réunit tout le village sur les toits.",
+     "{village} est un observatoire géant. Chaque habitant a son créneau de nuit."
+    ]
    }
   ]
  },
@@ -2519,22 +3768,30 @@
   "salutations": [
    "Tu tombes pile ! J'allais tester un truc incroyable ! 🔬",
    "Coucou ! J'ai fait une découverte. Ou une explosion. Presque pareil !",
-   "Enfin ! Viens voir cette roche, elle brille bizarrement !"
+   "Enfin ! Viens voir cette roche, elle brille bizarrement !",
+   "Ah, enfin ! J'ai mélangé deux trucs. Ça a fait une petite explosion. Une petite !",
+   "Hop, bonjour ! Viens voir ce cristal, il a changé de couleur !"
   ],
   "manger": [
    "Miam ! Mmh, quelle texture ! Je la note dans mon carnet.",
    "Délicieux ! Je teste la recette à l'envers demain.",
-   "Merci ! Je vais voir ce qui se passe si j'ajoute du cristal. Pardon, du sel."
+   "Merci ! Je vais voir ce qui se passe si j'ajoute du cristal. Pardon, du sel.",
+   "Intéressant ! Quelle composition… je goûte une deuxième fois, pour la science.",
+   "Merci ! Je teste ça avec mes pinces."
   ],
   "jouer": [
    "Oh oui ! On mélange des trucs ?",
    "Allez, essayons ! Je ne lis jamais les instructions !",
-   "Hourra ! Je ramène mes éprouvettes !"
+   "Hourra ! Je ramène mes éprouvettes !",
+   "Jouons à : « et si on mélangeait ça avec ça ? »",
+   "Une expérience ! Je ne lis pas les instructions, ça gâcherait la surprise."
   ],
   "calin": [
    "Oh ! Un câlin… hypothèse : c'est ma chose préférée. 💗",
    "Je crois que mon cœur vibre à une nouvelle fréquence.",
-   "Mmh… encore une fois, pour être sûre des résultats ?"
+   "Mmh… encore une fois, pour être sûre des résultats ?",
+   "Je pince un peu, mais c'est affectueux. 💗",
+   "Hm, réaction positive observée. Je note : câlin = chaleur."
   ],
   "rassasie": [
    "Plus faim ! Mon ventre a atteint sa limite expérimentale.",
@@ -2550,20 +3807,24 @@
   ],
   "faim": [
    "Mon ventre gargouille… observation notée ! 🍙",
-   "J'ai faim ! J'ai même oublié de manger pendant mon expérience."
+   "J'ai faim ! J'ai même oublié de manger pendant mon expérience.",
+   "Hypothèse : j'ai faim. Preuve : mon ventre. 🍙"
   ],
   "triste": [
    "Je m'ennuie un peu… un câlin ? C'est pour la science. 🥺",
-   "Plus personne pour tester des trucs avec moi."
+   "Plus personne pour tester des trucs avec moi.",
+   "Mon expérience a raté… je suis un peu triste. Reste, tu veux ?"
   ],
   "dodo": [
    "Zzz… j'ai oublié l'heure dans mon labo. Bonne nuit !",
-   "Chut, je rêve d'une nouvelle roche à étudier. 🌙"
+   "Chut, je rêve d'une nouvelle roche à étudier. 🌙",
+   "Zzz… éprouvettes… ne touchez pas… zzz"
   ],
   "inconnu": [
    "Hmm, intéressant ! Je ne comprends pas, mais je vais tester !",
    "Explique-moi mieux, je note tout !",
-   "Je n'ai pas de données là-dessus. On enquête ?"
+   "Je n'ai pas de données là-dessus. On enquête ?",
+   "Hmm, hypothèse nouvelle ! Explique-moi, que j'expérimente."
   ],
   "reponses": [
    {
@@ -2616,7 +3877,9 @@
     ],
     "dits": [
      "Avicenne soigne les plantes, moi je teste les cailloux. Lui est patient, moi pas du tout !",
-     "Tesla conçoit des systèmes, moi je fonce et je regarde ce qui arrive. On s'entend bien !"
+     "Tesla conçoit des systèmes, moi je fonce et je regarde ce qui arrive. On s'entend bien !",
+     "Avicenne dit que j'expérimente trop vite. Il a peut-être raison, mais mes cristaux brillent.",
+     "Ma voisine Hypatie dessine des cartes de mes grottes. C'est beaucoup plus précis que mes souvenirs !"
     ]
    },
    {
@@ -2643,6 +3906,70 @@
      "Tester, c'est ma vie ! Et si ça rate, je cherche pourquoi.",
      "Une expérience ratée n'existe pas : c'est une découverte inattendue !"
     ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : j'ai peur de rater une découverte à cause de mon impatience.",
+     "J'ai un tiroir de ratés. J'y puise parfois des idées."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : mélanger. Pierre, poudre, tisane, tout ! (Avec prudence. Un peu.)",
+     "J'adore les minéraux qui changent de couleur à la lumière."
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : la curiosité. Mon défaut : je ne lis pas les notices.",
+     "Je teste avant de comprendre. C'est mon style, et mon petit danger."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à noter mes expériences avant. La méthode, c'est rigolo, finalement.",
+     "Un échec fait aussi partie d'une découverte, paraît-il. Je commence à y croire."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "À Cristallia, la Nuit des Éclats : tout le village allume ses cristaux en même temps. ✨",
+     "{village}, c'est des grottes pleines de minéraux. Attention aux éclaboussures !"
+    ]
    }
   ]
  },
@@ -2655,22 +3982,30 @@
   "salutations": [
    "Boum ! C'est moi ! Tu m'as vu arriver ? Non ? Parfait ! ☁️",
    "Hihi ! Tu savais que les nuages ne dorment jamais en cachette ? Moi si.",
-   "Coucou ! Je viens de faire la pluie d'une blague. Tu as reçu une goutte ?"
+   "Coucou ! Je viens de faire la pluie d'une blague. Tu as reçu une goutte ?",
+   "Pouf ! Je suis un nuage. Bonjour ! ☁️",
+   "Devine : je suis cotonneux ou je suis orageux ? Ha, trop tard, c'est cotonneux !"
   ],
   "manger": [
    "Miam ! Je deviens tout cotonneux !",
    "Hop, avalé ! Un nuage qui mange, c'est une météo qui change.",
-   "Merci ! Je vais faire un arc-en-ciel avec ça."
+   "Merci ! Je vais faire un arc-en-ciel avec ça.",
+   "Miam ! Je gonfle de joie, regarde !",
+   "Merci ! Un nuage plein, c'est un nuage content."
   ],
   "jouer": [
    "Youhou ! Je commence, j'ai une farce prête !",
    "Chasse aux nuages ! Tu es la tempête, d'accord ?",
-   "Hihi, je me cache derrière moi-même !"
+   "Hihi, je me cache derrière moi-même !",
+   "On joue ! Première règle : je triche. Deuxième règle : voir première règle.",
+   "Chat perché sur un nuage : c'est moi le nuage, c'est toi le chat !"
   ],
   "calin": [
    "Oh, câlin ! Je gonfle de bonheur. 💗",
    "Hihi, ça chatouille ! Je fonds un peu.",
-   "Encore ! Je te promets de ne pas pleuvoir cette fois."
+   "Encore ! Je te promets de ne pas pleuvoir cette fois.",
+   "Aww ! Je deviens tout cotonneux. ☁️💗",
+   "Chatouilles de nuage : fais attention, ça mouille un tout petit peu."
   ],
   "rassasie": [
    "Plus faim ! Je flotte à peine, là.",
@@ -2686,20 +4021,24 @@
   ],
   "faim": [
    "Mon ventre gargouille comme un tonnerre ! 🍙",
-   "Je me ratatine… ça sent la faim, ça !"
+   "Je me ratatine… ça sent la faim, ça !",
+   "Mon ventre fait « boum » comme le tonnerre. 🍙"
   ],
   "triste": [
    "Je me sens tout gris. Un câlin pour me regonfler ? 🥺",
-   "Plus personne pour rire avec moi… je me ratatine."
+   "Plus personne pour rire avec moi… je me ratatine.",
+   "Ma blague n'a fait rire personne… tu peux rire pour moi ?"
   ],
   "dodo": [
    "Zzz… un nuage qui ronfle, c'est du vent !",
-   "Chut, je rêve d'un ciel plein de blagues. 🌙"
+   "Chut, je rêve d'un ciel plein de blagues. 🌙",
+   "Zzz… pluie fine… zzz… pouf… zzz"
   ],
   "inconnu": [
    "Hein ? Moi aussi je ne comprends rien. On rit quand même ?",
    "Je n'ai pas compris, mais ça sonne drôle !",
-   "Pouf ! Mon cerveau est parti avec le vent."
+   "Pouf ! Mon cerveau est parti avec le vent.",
+   "Hihi, je n'ai rien compris, mais ça m'a fait rire quand même !"
   ],
   "reponses": [
    {
@@ -2752,7 +4091,9 @@
     ],
     "dits": [
      "Fibonacci joue aux échecs, moi je fais des farces. On ne peut pas perdre : on rit !",
-     "Lemon prépare des spectacles. Moi, j'improvise. Mais je l'adore, ce petit magicien !"
+     "Lemon prépare des spectacles. Moi, j'improvise. Mais je l'adore, ce petit magicien !",
+     "Lemon dit que je gâche ses spectacles. Je dis que j'améliore la fin !",
+     "Chopard me regarde toujours avec un petit sourire inquiet quand je prépare une farce."
     ]
    },
    {
@@ -2777,6 +4118,70 @@
     "dits": [
      "La météo ? Je la change selon mon humeur. Aujourd'hui, un peu cotonneux.",
      "Un arc-en-ciel, ça se fabrique : une goutte, un rayon, et pouf ! 🌈"
+    ]
+   },
+   {
+    "mots": [
+     "secret",
+     "confie",
+     "cache"
+    ],
+    "dits": [
+     "Secret : quand personne ne rit, je me recroqueville en petit nuage gris.",
+     "Je prépare une grosse blague depuis trois semaines. Chut."
+    ]
+   },
+   {
+    "mots": [
+     "manie",
+     "habitude",
+     "preferes",
+     "adores",
+     "aimes"
+    ],
+    "dits": [
+     "Ma manie : changer de forme selon mon humeur. Aujourd'hui : moelleux.",
+     "J'adore faire des farces douces. Jamais méchantes !"
+    ]
+   },
+   {
+    "mots": [
+     "defaut",
+     "qualite",
+     "point fort",
+     "faiblesse"
+    ],
+    "dits": [
+     "Ma qualité : je fais rire. Mon défaut : je ne sais pas toujours quand m'arrêter.",
+     "Je suis imprévisible, même pour moi."
+    ]
+   },
+   {
+    "mots": [
+     "reve",
+     "grandir",
+     "evolu",
+     "apprends",
+     "changer",
+     "futur"
+    ],
+    "dits": [
+     "J'apprends à repérer quand une blague doit s'arrêter. C'est plus dur qu'il n'y paraît.",
+     "Je commence à comprendre qu'on peut m'aimer même quand personne ne rit."
+    ]
+   },
+   {
+    "mots": [
+     "fete",
+     "tradition",
+     "saison",
+     "carte",
+     "wip island",
+     "l ile"
+    ],
+    "dits": [
+     "Aux Hauts-Nuages, on célèbre la Fête du Grand Pouf : tout le monde s'envoie des bulles de brume.",
+     "{village}, c'est un village qui flotte. Ne regarde pas en bas, tu verrais mes farces."
     ]
    }
   ]
