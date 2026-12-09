@@ -1678,3 +1678,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-pjhead__confirm { flex: 0 0 100%; display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); border: 1px solid var(--danger); border-radius: var(--radius-md, 12px); background: var(--surface); }
 .dos-pjhead__confbtns { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
 .dos-pjhead__confbtns .dos-btn { width: auto; flex: none; }
+
+/* Patch 141 : le compagnon (Mon compagnon) ne passe plus par-dessus la barre du bas / du haut au défilement.
+   L'écran du compagnon devient son propre contexte d'empilement : ses z-index internes (1 à 3) ne fuient plus au-dessus de la navigation. */
+.dos-pal__screen { isolation: isolate; }
