@@ -3674,7 +3674,9 @@
     }
     return false;
   }
-  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0 && d <= 200) gameRows(d); return r; }
+  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0 && d <= 200) gameRows(d);
+    try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (e) {}
+    return r; }
   function rowsApplyRaw(pr, n) {
     var th = toolsHost(); if (th) return th.counter.apply(pr, n, toolsCtx());
     var was = pr.rows || 0;
@@ -7303,6 +7305,7 @@
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
     else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
+    else if (a === 'kxRepWin') { repWin = REP ? 'open' : 'pick'; repSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
     else if (a === 'kxPinPopClose') { S.pinPop = ''; render(); }
@@ -7335,7 +7338,8 @@
   function sprPopState() {
     if (sprWin === 'done') return 'victoire';
     if (!SPR) return 'idle';
-    var el = Date.now() - SPR.start, half = SPR.dur / 2;
+    if (SPR.pauseAt) return 'sleep';
+    var el = sprEl(), half = SPR.dur / 2;
     if (Date.now() < sprHappyUntil) return 'happy';
     if (el < 5000) return 'pret';
     if (el >= half && el < half + 6000) return 'encourage';
@@ -7605,11 +7609,20 @@
   function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {} }
   function sprSet(v) { if (v) sprAudUnlock(); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
   function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
+  function sprLeft() { return SPR.pauseAt ? SPR.end - SPR.pauseAt : SPR.end - Date.now(); }
+  function sprEl() { return SPR.dur - sprLeft(); }
+  function sprPersist() { try { localStorage.setItem('knitos.sprint', JSON.stringify(SPR)); } catch (e) {} }
+  function sprHms(ms) { var t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); t %= 60; return h + ':' + (m < 10 ? '0' : '') + m + ':' + (t < 10 ? '0' : '') + t; }
+  function sprClock(ts) { var d = new Date(ts), p = function(x) { return (x < 10 ? '0' : '') + x; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
+  function sprPauseToggle() { if (!SPR) return; var n = Date.now(); if (SPR.pauseAt) { var g = n - SPR.pauseAt; SPR.start += g; SPR.end += g; SPR.pauseAt = 0; } else SPR.pauseAt = n; sprPersist(); }
+  function sprLogLi(log, max) { return (log || []).slice(-max).reverse().map(function(x) { return '<li>' + sprClock(x.t) + ' · +' + x.n + ' · ' + sprHms(x.e) + '</li>'; }).join(''); }
+  var sprWL = null, sprWLp = false;
+  function sprWake(on) { try { if (on && !sprWL && !sprWLp && navigator.wakeLock) { sprWLp = true; navigator.wakeLock.request('screen').then(function(l) { sprWL = l; sprWLp = false; l.addEventListener('release', function() { sprWL = null; }); }).catch(function() { sprWLp = false; }); } else if (!on && sprWL) { sprWL.release(); sprWL = null; } } catch (e) { sprWLp = false; } }
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
   function sprPhrase(e) { var mn = e.ms / 60000, r = e.rows / mn; return e.rows + ' rang' + (e.rows > 1 ? 's' : '') + ' en ' + sprNum(mn) + ' min · ' + sprNum(r) + ' rang/min · ' + sprNum(r * 60) + ' rangs/h'; }
   function sprHtml(pr) {
     var run = SPR && SPR.id === pr.id;
-    return '<section class="dos-pj-sprint" aria-label="Sprint tricot"><button type="button" class="dos-btn dos-sprbtn" data-act="kxSprWin">⏱ Sprint tricot' + (run ? ' · <span data-sprleft>' + sprFmt(SPR.end - Date.now()) + '</span>' : '') + '</button></section>';
+    return '<section class="dos-pj-sprint" aria-label="Sprint tricot"><button type="button" class="dos-btn dos-sprbtn" data-act="kxSprWin" data-tip="Chrono de tricot : choisis une durée, compte tes rangs, mets en pause, plein écran possible." title="Sprint tricot">⏱ Sprint' + (run ? ' · <span data-sprleft>' + sprFmt(sprLeft()) + '</span>' : '') + '</button><button type="button" class="dos-btn dos-sprbtn" data-act="kxRepWin" data-tip="Suivi de répétitions (câbles, diminutions, dentelle) : touche chaque rang fait, le tableau se colore et compte tes répétitions." title="Répétitions">🧶 Répét.' + (REP ? ' ×' + REP.reps : '') + '</button></section>';
   }
   function sprStart(pr, mn) {
     if (!pr || SPR || !(mn > 0 && mn <= 600)) return false;
@@ -7624,22 +7637,22 @@
       '<div class="sprpop__btns"><input type="number" inputmode="numeric" min="1" max="600" placeholder="min" aria-label="Durée en minutes"><button type="button" data-sp="custom">Lancer</button></div>' +
       (l.length ? '<small>Record : ' + sprNum(best) + ' rang/min</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '');
   }
-  function sprSave(pr, n, ms) {
+  function sprSave(pr, n, ms, log) {
     if (!(n > 0) || ms < 1000) return;
-    (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n }); if (pr.sprints.length > 50) pr.sprints.length = 50;
+    (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n, log: (log && log.length) ? log.slice(-200) : undefined }); if (pr.sprints.length > 50) pr.sprints.length = 50;
     pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
   }
   function sprEnd(early) {
-    var s = SPR; if (!s) return; sprSet(null); sprWin = early ? '' : 'done'; sprDone = early ? null : { id: s.id, rows: 0 }; if (!early) sprAudPlay(); sprPopSync();
+    var s = SPR; if (!s) return; sprSet(null); sprWin = early ? '' : 'done'; sprDone = early ? null : { id: s.id, rows: 0, log: s.log || [], ms: s.dur }; if (!early) sprAudPlay(); sprPopSync();
     var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) { sprWin = ''; sprDone = null; sprPopSync(); return; }
-    var ms = early ? Date.now() - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
+    var ms = early ? (s.pauseAt || Date.now()) - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
     if (sprDone) sprDone.rows = Math.max(0, d); if (!early && ms >= 30000) gameGain(25, 3);
     render(); sprPopSync();
     if (ms < 30000) return;
-    if (d > 0) { sprSave(pr, d, ms); return; }
+    if (d > 0) { sprSave(pr, d, ms, s.log); return; }
     dlgOpen({ title: early ? 'Sprint arrêté' : 'Sprint terminé ⏱', text: 'Combien de rangs as-tu tricotés ? (ils seront ajoutés au compteur)', input: true, value: '', ok: 'Ranger', placeholder: 'ex. 12', check: function(v) { return /^\d{1,4}$/.test(v) && parseInt(v, 10) > 0 ? '' : 'Entre un nombre de rangs (1 ou plus).'; } }).then(function(v) {
       if (v == null) return;
-      var n = parseInt(v, 10); rowsApply(pr, n); if (sprDone) sprDone.rows = n; sprSave(pr, n, ms); sprPopSync();
+      var n = parseInt(v, 10); rowsApply(pr, n); if (sprDone) sprDone.rows = n; sprSave(pr, n, ms, s.log); sprPopSync();
     });
   }
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
@@ -7648,7 +7661,7 @@
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (sprWin === 'pick') { pr = (sprDone && S.projects.find(function(x) { return x.id === sprDone.id; })) || curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
     if (sprWin === 'done') { pr = sprDone && S.projects.find(function(x) { return x.id === sprDone.id; }); if (!pr || SPR) { sprWin = SPR ? 'open' : ''; sprDone = null; } }
-    if (!pr || !sprWin) { if (el) el.remove(); if (!sprWin) sprAudStop(); return; }
+    if (!pr || !sprWin) { sprWake(repWin === 'full'); if (el) el.remove(); if (!sprWin) sprAudStop(); return; }
     if (!el) {
       el = document.createElement('div'); el.id = 'sprpop'; document.body.appendChild(el);
       el.addEventListener('click', sprPopClick); el.addEventListener('pointerdown', sprPopDrag);
@@ -7658,26 +7671,34 @@
       return;
     }
     if (sprWin === 'done') {
-      var dh = '<div class="sprpop__head"><span>Sprint terminé 🎉</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-happy.png"><small>' + (sprDone.rows > 0 ? sprDone.rows + ' rang(s) tricoté(s)' : 'Bravo, bien joué !') + '</small><small>Recommencer un sprint ?</small><div class="sprpop__btns"><button type="button" data-sp="again">Recommencer</button><button type="button" data-sp="close">Non merci</button></div>';
+      var dh = '<div class="sprpop__head"><span>Sprint terminé 🎉</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-happy.png"><small>' + (sprDone.rows > 0 ? sprDone.rows + ' rang(s) tricoté(s)' : 'Bravo, bien joué !') + '</small>' + (sprDone.log && sprDone.log.length ? '<small>⏱ ' + sprHms(sprDone.ms) + ' · ' + sprDone.log.length + ' appui(s) sur +1</small><ul class="sprpop__log">' + sprLogLi(sprDone.log, 30) + '</ul>' : '') + '<small>Recommencer un sprint ?</small><div class="sprpop__btns"><button type="button" data-sp="again">Recommencer</button><button type="button" data-sp="close">Non merci</button></div>';
       if (el.dataset.mode !== 'done' || el.dataset.h !== dh) { el.dataset.mode = 'done'; el.dataset.h = dh; el.innerHTML = dh; sprPopPlace(el); }
       return;
     }
-    var mini = sprWin === 'mini';
+    var mini = sprWin === 'mini', full = sprWin === 'full', left = sprLeft(), pz = !!SPR.pauseAt;
+    sprWake(full || repWin === 'full');
     if (el.dataset.mode !== sprWin) {
-      el.dataset.mode = sprWin;
+      el.dataset.mode = sprWin; el.dataset.ln = '';
       var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
-      el.innerHTML = mini ? '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>'
-        : '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small>' +
-          '<div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="stop">Arrêter</button></div>';
+      if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
+      else if (full) el.innerHTML = '<div class="sprfull__top"><span data-name></span><button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' + img + time + '<small data-el></small><small data-r></small><ul class="sprpop__log" data-log></ul><div class="sprfull__btns"><button type="button" class="sprfull__row" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
     if (im.getAttribute('src') !== src) im.setAttribute('src', src);
-    el.querySelector('[data-t]').textContent = sprFmt(SPR.end - Date.now());
-    if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint'; }
+    el.querySelector('[data-t]').textContent = (full ? sprHms(Math.ceil(left / 1000) * 1000) : sprFmt(left)) + (pz && mini ? ' ⏸' : '');
+    var pb = el.querySelector('[data-pz]'); if (pb) { pb.textContent = pz ? (full ? '▶ Reprendre' : '▶') : (full ? '⏸ Pause' : '⏸'); pb.setAttribute('aria-label', pz ? 'Reprendre' : 'Pause'); }
+    if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint' + (pz && !full ? ' · en pause' : ''); }
+    if (full) {
+      el.querySelector('[data-el]').textContent = 'Écoulé ' + sprHms(sprEl()) + (pz ? ' · en pause' : '');
+      var lg = el.querySelector('[data-log]'), k = (SPR.log || []).length + ':' + SPR.start;
+      if (el.dataset.ln !== k) { el.dataset.ln = k; lg.innerHTML = sprLogLi(SPR.log, 40) || '<li>Chaque appui sur +1 est daté ici (heure · rangs · temps écoulé).</li>'; }
+    }
     sprPopPlace(el);
   }
   function sprPickPj() { return (sprDone && S.projects.find(function(x) { return x.id === sprDone.id; })) || curPj(); }
   function sprPopPlace(el) {
+    if (el.dataset.mode === 'full') { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; return; }
     if (!sprXY) return;
     el.style.left = Math.max(4, Math.min(sprXY[0], innerWidth - el.offsetWidth - 4)) + 'px';
     el.style.top = Math.max(4, Math.min(sprXY[1], innerHeight - el.offsetHeight - 4)) + 'px';
@@ -7698,7 +7719,8 @@
     ev.stopPropagation();
     var b = ev.target.closest('[data-sp]'); if (!b || sprDragged) { sprDragged = false; return; }
     var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
-    if (a === 'open' || a === 'mini') sprWin = a;
+    if (a === 'open' || a === 'mini' || a === 'full') sprWin = a;
+    else if (a === 'pause') sprPauseToggle();
     else if (a === 'close') { sprWin = ''; sprDone = null; sprAudStop(); }
     else if (a === 'again') { sprAudStop(); sprWin = 'pick'; }
     else if (a === 'go') { sprStart(sprPickPj(), parseInt(b.dataset.m, 10)); return; }
@@ -7707,21 +7729,117 @@
     else if (a === 'row' && pr) {
       if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
       else { rowsApply(pr, 1); saveSoonPj(); if (!V.pdf) render(); }
-      sprHappyUntil = Date.now() + 2000;
+      sprHappyUntil = Date.now() + 2000; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
     }
     sprPopSync();
   }
   setTimeout(sprPopSync, 1500);
 
+  /* Patch 136 : jeu « Répétitions » (câbles, diminutions/augmentations, dentelle). Fenêtre flottante comme le Sprint ; données dans localStorage 'knitos.rep' (aucun champ projet). */
+  var REP = (function() { try { return JSON.parse(localStorage.getItem('knitos.rep') || 'null'); } catch (e) { return null; } })();
+  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0;
+  function repSave() { try { if (REP) localStorage.setItem('knitos.rep', JSON.stringify(REP)); else localStorage.removeItem('knitos.rep'); } catch (e) {} }
+  function repVib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  function repTap() {
+    REP.row++; repPopI = REP.row - 1; repAnim = Math.min(REP.n - 1, REP.row + 1);
+    if (REP.row >= REP.n) { REP.reps++; REP.row = 0; repPopI = -1; repAnim = 0; repMsg = Date.now() + 1800; repVib([20, 40, 20]); setTimeout(repSync, 1900); } else repVib(15);
+    repSave();
+  }
+  function repUndo() { if (REP.row > 0) REP.row--; else if (REP.reps > 0) { REP.reps--; REP.row = REP.n - 1; } else return; repMsg = 0; repAnim = repPopI = -1; repSave(); }
+  function repRows() {
+    var n = REP.n, top = Math.min(n - 1, REP.row + 1), h = '';
+    if (top < n - 1) h += '<div class="rep__more">… encore ' + (n - 1 - top) + ' rang(s)</div>';
+    for (var i = top; i >= 0; i--) {
+      var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', cab = REP.cable && i === n - 1, tg = st === 'cur' ? 'button type="button" data-rp="tap" aria-label="Rang ' + (i + 1) + ' fait"' : 'div';
+      h += '<' + tg + ' class="rep__r rep__r--' + st + (cab ? ' rep__r--cab' : '') + (i === repAnim ? ' rep__new' : '') + (i === repPopI ? ' rep__pop' : '') + '"><span class="rep__n">' + (i + 1) + '</span><i></i>' + (cab ? '<em>câble</em>' : '') + '</' + (st === 'cur' ? 'button' : 'div') + '>';
+    }
+    repAnim = repPopI = -1; return h;
+  }
+  function repPickHtml() {
+    var bf = REP ? REP.n - (REP.cable ? 1 : 0) : '', lb = REP ? esc(REP.label || '') : '';
+    return '<div class="sprpop__head"><span>Répétitions</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
+      '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + lb + '" placeholder="ex. Câble 6/6"></label>' +
+      '<label>Rangs avant le câble<input data-f="n" type="number" inputmode="numeric" min="1" max="60" value="' + bf + '" placeholder="ex. 7"></label>' +
+      '<label class="rep__chk"><input data-f="cab" type="checkbox"' + (!REP || REP.cable ? ' checked' : '') + '> + 1 rang câble à la fin</label>' +
+      '<small>Décoche pour une dentelle ou des diminutions : la répétition fait juste ce nombre de rangs.</small>' +
+      '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' +
+      (REP ? '<div class="sprpop__btns"><button type="button" data-rp="zero">Remettre à 0</button><button type="button" data-rp="del">Supprimer</button></div>' : '');
+  }
+  function repSync() {
+    var el = document.getElementById('reppop');
+    if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); }
+    el.dataset.mode = repWin;
+    if (repWin === 'pick') el.innerHTML = repPickHtml();
+    else if (repWin === 'mini') el.innerHTML = '<button type="button" data-rp="open" aria-label="Agrandir les répétitions"><b>' + REP.row + '/' + REP.n + '</b><small>× ' + REP.reps + '</small></button>';
+    else {
+      var full = repWin === 'full', ok = Date.now() < repMsg;
+      el.innerHTML = '<div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span>' + esc(REP.label || 'Répétitions') + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+        '<div class="rep__info"><b>Répétition ' + (REP.reps + 1) + '</b><small>rang ' + (REP.row + 1) + '/' + REP.n + ' · ✔ ' + REP.reps + ' faite(s)</small></div>' +
+        (ok ? '<div class="rep__ok" role="status">Répétition ' + REP.reps + ' terminée ✨</div>' : '') +
+        '<div class="rep__tbl">' + repRows() + '</div>' +
+        '<div class="sprpop__btns rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="set" aria-label="Réglages">⚙</button></div>';
+    }
+    sprWake(repWin === 'full' || sprWin === 'full'); repPlace(el);
+  }
+  function repPlace(el) {
+    if (el.dataset.mode === 'full') { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; return; }
+    if (!repXY) return;
+    el.style.left = Math.max(4, Math.min(repXY[0], innerWidth - el.offsetWidth - 4)) + 'px';
+    el.style.top = Math.max(4, Math.min(repXY[1], innerHeight - el.offsetHeight - 4)) + 'px';
+    el.style.right = el.style.bottom = 'auto';
+  }
+  function repDrag(ev) {
+    var el = ev.currentTarget; repDragged = false;
+    if (!ev.target.closest('.sprpop__head, [data-rp="open"]') || ev.target.closest('[data-rp="mini"], [data-rp="full"]')) return;
+    var r = el.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
+    function move(e) { if (!repDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return; repDragged = true; repXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; repPlace(el); }
+    function up() { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+  function repClick(ev) {
+    ev.stopPropagation();
+    var b = ev.target.closest('[data-rp]'); if (!b || repDragged) { repDragged = false; return; }
+    var a = b.dataset.rp, el = ev.currentTarget;
+    if (a === 'tap') repTap();
+    else if (a === 'undo') repUndo();
+    else if (a === 'open' || a === 'mini' || a === 'full') repWin = a;
+    else if (a === 'set') repWin = 'pick';
+    else if (a === 'x') repWin = '';
+    else if (a === 'zero') { REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
+    else if (a === 'del') { REP = null; repSave(); repWin = ''; }
+    else if (a === 'ok') {
+      var q = function(f) { return el.querySelector('[data-f="' + f + '"]'); }, nb = parseInt(q('n').value, 10), cab = q('cab').checked;
+      if (!(nb >= 1 && nb <= 60)) { toast('Entre un nombre de rangs entre 1 et 60.'); return; }
+      var nn = nb + (cab ? 1 : 0), lab = q('label').value.trim().slice(0, 30);
+      if (REP && REP.n === nn && !!REP.cable === cab) { REP.label = lab; } else REP = { n: nn, cable: cab, label: lab, row: 0, reps: REP ? REP.reps : 0 };
+      repSave(); repWin = 'open';
+    }
+    repSync();
+  }
+  setTimeout(repSync, 1500);
+  /* Appui long (iPhone) ou survol : bulle d'aide des boutons [data-tip] */
+  (function() {
+    var t = 0, on = null, swallow = 0;
+    function hide() { clearTimeout(t); if (on) { on.classList.remove('tip-on'); on = null; } }
+    document.addEventListener('pointerdown', function(e) {
+      var b = e.target.closest && e.target.closest('[data-tip]'); if (!b || e.pointerType === 'mouse') return;
+      hide(); t = setTimeout(function() { on = b; b.classList.add('tip-on'); swallow = Date.now() + 1500; try { navigator.vibrate && navigator.vibrate(10); } catch (x) {} setTimeout(hide, 2600); }, 450);
+    }, true);
+    ['pointerup', 'pointercancel', 'pointermove'].forEach(function(n) { document.addEventListener(n, function() { clearTimeout(t); }, true); });
+    document.addEventListener('click', function(e) { if (Date.now() < swallow && e.target.closest && e.target.closest('[data-tip]')) { e.stopPropagation(); e.preventDefault(); swallow = 0; } }, true);
+    document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('[data-tip]')) e.preventDefault(); });
+  })();
+
   setInterval(function() {
     sprPopSync();
     if (!SPR) return;
-    var left = SPR.end - Date.now();
-    if (left <= 0) { sprEnd(false); return; }
+    var left = sprLeft();
+    if (left <= 0 && !SPR.pauseAt) { sprEnd(false); return; }
     var a = document.querySelector('[data-sprleft]'); if (a) a.textContent = sprFmt(left);
     var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
     if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
-    var bar = document.querySelector('[data-sprbar]'); if (bar) bar.value = Math.min(SPR.dur, Date.now() - SPR.start);
+    var bar = document.querySelector('[data-sprbar]'); if (bar) bar.value = Math.min(SPR.dur, sprEl());
     if (pr) { var cr = pr.rows || 0; if (sprSeenRows !== null && cr > sprSeenRows) sprHappyUntil = Date.now() + 2000; sprSeenRows = cr; }
     var im = document.querySelector('[data-hmspr]');
     if (im) { var want = sprFrameSrc(hmPal(), Date.now() < sprHappyUntil ? 'happy' : 'action'); if (im.getAttribute('src') !== want) im.setAttribute('src', want); }
