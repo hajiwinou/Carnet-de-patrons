@@ -2005,9 +2005,6 @@
     if (cols.length) cols.forEach(function(c) { sync(c, { color: c.name, hex: c.hex }); });
     else if (pr.plannedSkeins > 0) { var hold = { planned: pr.plannedSkeins, yarnId: pr.plannedYarnId }; sync(hold, {}); pr.plannedYarnId = hold.yarnId; }
   }
-  function pjDeleteCardHtml(pr) {
-    return '<div class="card stack"><h3>Supprimer</h3>' + (S.pjDel ? '<p class="sub">Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</p><div class="row"><button class="btn danger small" data-act="pjDelYes">Oui, supprimer</button><button class="btn small" data-act="pjDelNo">Annuler</button></div>' : '<button class="btn danger small" data-act="pjDel" style="align-self:flex-start">Supprimer ce projet</button>') + '</div>';
-  }
   function blobImg(id, alt) {
     var url = getBlobUrl(id);
     if (url) return '<img alt="' + esc(alt) + '" loading="lazy" decoding="async" src="' + esc(url) + '">';
@@ -2736,7 +2733,7 @@
     var h = ('<header class="dos-pagehead dos-row dos-pjbar" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '"><button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="pj" aria-label="Retour aux projets">' + blissIco('back') + '</button><input class="dos-input" id="pjName" data-pj="name" value="' + esc(pr.name) + '" aria-label="Nom du projet"><span class="dos-pill" data-status="' + (st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done') + '">' + esc(STAGE_ONE[st] || st) + '</span></header>');
     var cv = pjCoverId(pr);
     var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
-    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div><div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
+    var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
@@ -2749,7 +2746,7 @@
       dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
     if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
     if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);
-    if (st === 'attente') return h + pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true) + pjFold('inspo', inspoHtml(pr), '</h3>', false) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' + dz(pjDeleteCardHtml(pr)) + '</div>';
+    if (st === 'attente') return h + pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true) + pjFold('inspo', inspoHtml(pr), '</h3>', false) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' + '</div>';
     if (inspoItems(pr).length) h += pjFold('inspo', inspoHtml(pr), '</h3>', false);
     /* 3. photos : carrousel */
     var phs = []; if (pjLegacyCover(pr)) phs.push(pr.cover); (pr.photos || []).forEach(function(id) { if (phs.indexOf(id) < 0) phs.push(id); });
@@ -2788,7 +2785,7 @@
           ((en.photos || []).length ? '<div class="pjph">' + en.photos.map(function(id) { return '<button type="button" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Progression') + '</button>'; }).join('') + '</div>' : '') + '</div></section>';
       });
     }
-    h += dz(pjDeleteCardHtml(pr)) + '</div>';
+    h += '</div>';
     return h;
   }
   function projectsBlock(p, noNew) {
