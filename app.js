@@ -502,6 +502,8 @@
     a11y: (function(o) { o = o && typeof o === 'object' ? o : {}; return { size: (o.size === 's' || o.size === 'l') ? o.size : 'm', motion: o.motion === true, contrast: o.contrast === true, shadows: o.shadows !== false }; })(load('carnet.a11y', {})),
     fOpen: '',
     toolRecent: (function(r) { return Array.isArray(r) ? r.filter(function(x) { return typeof x === 'string'; }).slice(0, 3) : []; })(load('carnet.toolRecent', [])),
+    toolSheet: null,
+    toolFav: null,
     docSearch: false,
     ig: { url: '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false },
     igCfg: Object.assign({ endpoint: '', key: '' }, load('carnet.igApi', {})),
@@ -560,7 +562,7 @@
       method: 'gSR',
       dir: 'topdown'
     },
-    r3: Object.assign({ sts: '', rows: '', per: '10', cm: '', nSts: '', nRows: '' }, load('carnet.r3', {})),
+    r3: Object.assign({ sts: '', rows: '', per: '10', cm: '', nSts: '', nRows: '', tab: 'cm', pSts: '', pRows: '', aSts: '', aRows: '', even: false }, load('carnet.r3', {})),
     gaugeCalc: {
       patSts: 20,
       patRows: 28,
@@ -2784,7 +2786,7 @@
       h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Compléter</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + sprHtml(pr);
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
     }
     /* journal */
     {
@@ -3860,6 +3862,7 @@
   if (window.visualViewport) { window.visualViewport.addEventListener('resize', sheetKeyboard); window.visualViewport.addEventListener('scroll', sheetKeyboard); }
   function openPdfSheet(mode) {
     if (!V.pdf) return;
+    if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
     if (document.getElementById('pdfToolSheet') && SHEET.mode === mode) { returnToPdf(); return; }
     vrcFlush(); var pr = VRC.pr;
     if (mode === 'note' && !pr) { toast('Ouvrez le PDF depuis un projet en cours pour écrire dans son journal.'); return; }
@@ -4702,7 +4705,7 @@
       '</div>' +
       '<div id="srRes">' + (res.error ? '<div class="note bad">' + esc(res.error) + '</div>' :
         '<div class="card stack">' +
-        '<div class="row"><h2 class="grow">Répartition calculée</h2><button class="btn small" data-act="copySr">Copier les instructions</button></div>' +
+        '<div class="row"><h2 class="grow">Répartition calculée</h2><button class="btn small" data-act="copySr">Copier les instructions</button>' + (S.toolSheet && S.toolSheet.projectId ? '<button class="btn small primary" data-act="tsNote">Ajouter aux notes du projet</button>' : '') + '</div>' +
         '<div class="chips">' +
         '<span class="chip">Centre : ' + res.centre + ' m.</span>' +
         '<span class="chip">Chaque côté : ' + res.sideEach + ' m.</span>' +
@@ -4724,85 +4727,56 @@
   }
 
   function viewToolGauge() {
-    var gc = S.gaugeCalc;
-    var pSts = parseFloat(gc.patSts) || 0;
-    var pRows = parseFloat(gc.patRows) || 0;
-    var mSts = parseFloat(gc.mySts) || 0;
-    var mRows = parseFloat(gc.myRows) || 0;
-    var val = parseFloat(gc.val) || 0;
-
-    var resHtml = '';
-    if (gc.mode === 'sts') {
-      if (pSts > 0 && mSts > 0 && val > 0) {
-        var cm = (val / pSts) * 10;
-        var adjSts = Math.round((val * mSts) / pSts);
-        var diffPct = Math.round(((mSts - pSts) / pSts) * 100);
-        resHtml = '<div class="calc-res">' +
-          '<span class="sub" style="color:var(--ink)">Nombre de mailles ajusté pour votre échantillon :</span>' +
-          '<div class="big">' + adjSts + ' mailles <span class="sub" style="font-weight:400">(au lieu de ' + val + ' m.)</span></div>' +
-          '<span class="sub">Largeur correspondante : <b>' + cm.toFixed(1) + ' cm</b> · Écart d\'échantillon : ' + (diffPct > 0 ? '+' : '') + diffPct + ' %</span>' +
-          '</div>';
-      } else {
-        resHtml = '<div class="note info">Saisissez les mailles pour 10 cm des deux échantillons et le nombre de mailles du patron.</div>';
+    var r = S.r3, tab = r.tab || 'cm', per = r3Num(r.per) || 10, ps = r3Num(r.sts), pr = r3Num(r.rows);
+    var ev = !!r.even;
+    function nS(x) { return ev ? Math.round(x / 2) * 2 : Math.round(x); }
+    function box(label, big, small) { return '<div class="calc-res"><span class="sub" style="color:var(--ink)">' + label + '</span><div class="big">' + big + '</div>' + (small ? '<span class="sub">' + small + '</span>' : '') + '</div>'; }
+    function note(t) { return '<div class="note info">' + t + '</div>'; }
+    function inp(k, ph, st) { return '<input class="in" data-r3="' + k + '" type="text" inputmode="decimal" step="' + (st || 1) + '" autocomplete="off" placeholder="' + ph + '" value="' + esc(r[k]) + '">'; }
+    function chips(k, vals) { return '<div class="row" style="flex-wrap:wrap;gap:6px">' + vals.map(function(v) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="gaSet" data-k="' + k + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
+    var res = '';
+    if (!ps && !pr) res = note('Renseignez d’abord votre gauge ci-dessus.');
+    else if (tab === 'cm') {
+      var cm = r3Num(r.cm);
+      if (!cm) res = note('Entrez une mesure en cm (ou touchez un raccourci).');
+      else {
+        if (ps) { var s = cm * ps / per; res += box(r3Fmt(cm) + ' cm = ', nS(s) + ' mailles', 'Valeur exacte : ' + r3Fmt(s)); }
+        if (pr) { var w = cm * pr / per; res += box(r3Fmt(cm) + ' cm = ', Math.round(w) + ' rangs', 'Valeur exacte : ' + r3Fmt(w)); }
       }
-    } else if (gc.mode === 'rows') {
-      if (pRows > 0 && mRows > 0 && val > 0) {
-        var cmR = (val / pRows) * 10;
-        var adjRows = Math.round((val * mRows) / pRows);
-        var diffPctR = Math.round(((mRows - pRows) / pRows) * 100);
-        resHtml = '<div class="calc-res">' +
-          '<span class="sub" style="color:var(--ink)">Nombre de rangs ajusté pour votre échantillon :</span>' +
-          '<div class="big">' + adjRows + ' rangs <span class="sub" style="font-weight:400">(au lieu de ' + val + ' rgs)</span></div>' +
-          '<span class="sub">Hauteur correspondante : <b>' + cmR.toFixed(1) + ' cm</b> · Écart d\'échantillon : ' + (diffPctR > 0 ? '+' : '') + diffPctR + ' %</span>' +
-          '</div>';
-      } else {
-        resHtml = '<div class="note info">Saisissez les rangs pour 10 cm des deux échantillons et le nombre de rangs du patron.</div>';
+    } else if (tab === 'tocm') {
+      var a = r3Num(r.nSts), b = r3Num(r.nRows);
+      if (!a && !b) res = note('Entrez un nombre de mailles et/ou de rangs.');
+      else {
+        if (a && ps) res += box(r3Fmt(a) + ' mailles = ', r3Fmt(a * per / ps) + ' cm', '');
+        if (b && pr) res += box(r3Fmt(b) + ' rangs = ', r3Fmt(b * per / pr) + ' cm', '');
+        if (!res) res = note('Il manque la gauge correspondante (mailles ou rangs).');
       }
     } else {
-      if (mSts > 0 && val > 0) {
-        var targetSts = Math.round((val * mSts) / 10);
-        var targetRows = mRows > 0 ? Math.round((val * mRows) / 10) : 0;
-        resHtml = '<div class="calc-res">' +
-          '<span class="sub" style="color:var(--ink)">Pour obtenir <b>' + val + ' cm</b> avec votre échantillon :</span>' +
-          '<div class="big">' + targetSts + ' mailles' + (targetRows ? ' · ' + targetRows + ' rangs' : '') + '</div>' +
-          (pSts > 0 ? '<span class="sub">À titre comparatif, le patron prévoit ' + Math.round((val * pSts) / 10) + ' mailles pour cette mesure.</span>' : '') +
-          '</div>';
-      } else {
-        resHtml = '<div class="note info">Saisissez votre échantillon et la mesure souhaitée en centimètres.</div>';
+      var qs = r3Num(r.pSts), qr = r3Num(r.pRows), as = r3Num(r.aSts), ar = r3Num(r.aRows);
+      if (!qs && !qr) res = note('Entrez la gauge du patron (ci-dessus).');
+      else if (!as && !ar) res = note('Entrez les mailles et/ou rangs du patron à adapter.');
+      else {
+        if (as && qs && ps) res += box(as + ' mailles du patron → ', nS(as * ps / qs) + ' mailles', 'Écart de gauge : ' + (ps >= qs ? '+' : '') + Math.round((ps - qs) / qs * 100) + ' %');
+        if (ar && qr && pr) res += box(ar + ' rangs du patron → ', Math.round(ar * pr / qr) + ' rangs', 'Écart de gauge : ' + (pr >= qr ? '+' : '') + Math.round((pr - qr) / qr * 100) + ' %');
+        if (!res) res = note('Il manque la gauge (patron et vôtre) correspondante.');
       }
     }
-
-    var modeLabels = {
-      sts: 'Mailles du patron à convertir',
-      rows: 'Rangs du patron à convertir',
-      cm: 'Mesure souhaitée (en cm)'
-    };
-
+    var unit = (ps || pr) ? '<span class="sub">' + (ps ? '1 maille ≈ ' + r3Fmt(per / ps * 10).replace(/,0$/, '') + ' mm' : '') + (ps && pr ? ' · ' : '') + (pr ? '1 rang ≈ ' + r3Fmt(per / pr * 10).replace(/,0$/, '') + ' mm' : '') + '</span>' : '<span class="sub">Ex. : 22 mailles et 30 rangs pour 10 cm. Un seul des deux suffit.</span>';
+    var tabs = [['cm', 'cm → mailles'], ['tocm', 'mailles → cm'], ['adapt', 'Adapter un patron']];
+    var body = '';
+    if (tab === 'cm') body = '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48', 0.5) + '</label>' + chips('cm', [[20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [80, '80']]);
+    else if (tab === 'tocm') body = '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('nSts', 'ex. 106') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('nRows', 'ex. 140') + '</label></div>';
+    else body = '<div class="stack" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px"><h3>Gauge du patron</h3><div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('pSts', 'ex. 20') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('pRows', 'ex. 28') + '</label></div></div>' +
+      '<div class="row"><label class="fl grow"><span class="n">Mailles du patron</span>' + inp('aSts', 'ex. 100') + '</label><label class="fl grow"><span class="n">Rangs du patron</span>' + inp('aRows', 'ex. 140') + '</label></div>';
     return '<div class="stack">' +
-      '<div class="card stack">' +
-      '<p class="sub">Adaptez n\'importe quel patron à votre propre échantillon (multi-gauge) ou calculez le nombre de mailles et de rangs pour une mesure donnée.</p>' +
-      '<div class="row">' +
-      '<div class="stack grow" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)">' +
-      '<h3>Échantillon du patron (10×10 cm)</h3>' +
-      '<div class="row">' +
-      '<label class="fl grow"><span class="n">Mailles</span><input class="in" type="number" inputmode="decimal" step="any" data-gc="patSts" value="' + gc.patSts + '"></label>' +
-      '<label class="fl grow"><span class="n">Rangs</span><input class="in" type="number" inputmode="decimal" step="any" data-gc="patRows" value="' + gc.patRows + '"></label>' +
-      '</div></div>' +
-      '<div class="stack grow" style="gap:8px;padding:10px;border:1px solid var(--accent);border-radius:12px;background:var(--bg)">' +
-      '<h3>Votre échantillon (10×10 cm)</h3>' +
-      '<div class="row">' +
-      '<label class="fl grow"><span class="n">Mailles</span><input class="in" type="number" inputmode="decimal" step="any" data-gc="mySts" value="' + gc.mySts + '"></label>' +
-      '<label class="fl grow"><span class="n">Rangs</span><input class="in" type="number" inputmode="decimal" step="any" data-gc="myRows" value="' + gc.myRows + '"></label>' +
-      '</div></div>' +
-      '</div>' +
-      '<label class="fl"><span class="n">Que souhaitez-vous calculer ?</span><select class="in" data-gc="mode">' +
-      '<option value="sts"' + (gc.mode === 'sts' ? ' selected' : '') + '>Convertir un nombre de mailles du patron</option>' +
-      '<option value="rows"' + (gc.mode === 'rows' ? ' selected' : '') + '>Convertir un nombre de rangs du patron</option>' +
-      '<option value="cm"' + (gc.mode === 'cm' ? ' selected' : '') + '>Calculer mailles / rangs depuis une mesure en cm</option>' +
-      '</select></label>' +
-      '<label class="fl"><span class="n">' + modeLabels[gc.mode] + '</span><input class="in" type="number" inputmode="decimal" step="any" data-gc="val" value="' + gc.val + '"></label>' +
-      '<div id="gcRes">' + resHtml + '</div>' +
-      '</div></div>';
+      '<div class="card stack"><h2>Ma gauge</h2>' +
+      '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('sts', 'ex. 22', 0.5) + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('rows', 'ex. 30', 0.5) + '</label></div>' +
+      '<label class="fl"><span class="n">pour combien de cm ?</span>' + inp('per', '10') + '</label>' + chips('per', [[10, '10 cm'], [5, '5 cm'], ['10,16', '4 po']]) +
+      '<div id="gaUnit">' + unit + '</div></div>' +
+      '<div class="card stack"><div class="dos-seg" role="group" aria-label="Que calculer ?" style="width:100%">' + tabs.map(function(t) { return '<button type="button" style="flex:1" data-act="gaTab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      body +
+      '<div class="row"><button type="button" class="dos-btn dos-btn--sm" data-act="gaEven" aria-pressed="' + ev + '">' + (ev ? '☑' : '☐') + ' Mailles paires</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaClear">Effacer</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaCopy">Copier</button></div>' +
+      '<div id="gaRes" class="stack">' + res + '</div></div></div>';
   }
 
   /* ---- Outil : patron sur mesure depuis une photo ---- */
@@ -4928,9 +4902,8 @@
   var TOOLS = [
     ['eb', 'À partir d\'une ébauche', 'Composez votre pull (construction, col, côtes, laine) et obtenez le patron.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
-    ['gauge', 'Convertisseur d\'échantillon', 'Adaptez un patron à votre échantillon.'],
+    ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
-    ['r3', 'Règle de 3', 'Entrez une gauge : convertissez des cm en mailles ou rangs, et inversement.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
     ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
     ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
@@ -5071,38 +5044,6 @@
   }
   function r3Num(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
   function r3Fmt(n) { return (Math.round(n * 10) / 10).toString().replace('.', ','); }
-  function viewToolR3() {
-    var r = S.r3, ps = r3Num(r.sts), pr = r3Num(r.rows), per = r3Num(r.per) || 10;
-    var cm = r3Num(r.cm), nS = r3Num(r.nSts), nR = r3Num(r.nRows);
-    function box(label, big, small) {
-      return '<div class="calc-res"><span class="sub" style="color:var(--ink)">' + label + '</span><div class="big">' + big + '</div>' + (small ? '<span class="sub">' + small + '</span>' : '') + '</div>';
-    }
-    var a = '';
-    if (!ps && !pr) a = '<div class="note info">Renseignez d’abord votre gauge ci-dessus.</div>';
-    else if (!cm) a = '<div class="note info">Entrez une mesure en cm.</div>';
-    else {
-      if (ps) { var s = cm * ps / per; a += box(r3Fmt(cm) + ' cm = ', Math.round(s) + ' mailles', 'Valeur exacte : ' + r3Fmt(s)); }
-      if (pr) { var w = cm * pr / per; a += box(r3Fmt(cm) + ' cm = ', Math.round(w) + ' rangs', 'Valeur exacte : ' + r3Fmt(w)); }
-    }
-    var b = '';
-    if (!ps && !pr) b = '<div class="note info">Renseignez d’abord votre gauge ci-dessus.</div>';
-    else if (!nS && !nR) b = '<div class="note info">Entrez un nombre de mailles et/ou de rangs.</div>';
-    else {
-      if (nS && ps) b += box(r3Fmt(nS) + ' mailles = ', r3Fmt(nS * per / ps) + ' cm', '');
-      if (nR && pr) b += box(r3Fmt(nR) + ' rangs = ', r3Fmt(nR * per / pr) + ' cm', '');
-      if (!b) b = '<div class="note info">Il manque la gauge correspondante (mailles ou rangs).</div>';
-    }
-    function inp(k, ph) { return '<input class="in" data-r3="' + k + '" type="text" inputmode="decimal" autocomplete="off" placeholder="' + ph + '" value="' + esc(r[k]) + '">'; }
-    return '<div class="stack">' +
-      '<div class="card stack"><h2>Ma gauge</h2>' +
-      '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('sts', 'ex. 22') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('rows', 'ex. 30') + '</label></div>' +
-      '<label class="fl"><span class="n">pour combien de cm ?</span>' + inp('per', '10') + '</label>' +
-      '<span class="sub">Ex. : 22 mailles et 30 rangs pour 10 cm. Vous pouvez ne remplir que l’un des deux.</span></div>' +
-      '<div class="card stack"><h2>cm → mailles / rangs</h2>' + '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48') + '</label><div id="r3A" class="stack">' + a + '</div></div>' +
-      '<div class="card stack"><h2>Mailles / rangs → cm</h2>' +
-      '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('nSts', 'ex. 106') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('nRows', 'ex. 140') + '</label></div><div id="r3B" class="stack">' + b + '</div></div>' +
-      '</div>';
-  }
   /* ===== Notes de WIP depuis les outils ===== */
   function toolNoteText() {
     var t = S.toolSub, tt = TOOLS.find(function(x) { return x[0] === t; }), body = '';
@@ -5116,13 +5057,10 @@
     }
     if (t === 'sr') {
       var r = computeShortRows();
-      if (!r.error) body = r.methodName + '\nTotal : ' + r.total + ' m. · Centre : ' + r.centre + ' m. · Chaque côté : ' + r.sideEach + ' m. · Segments : ' + r.segments.join(' - ') + ' m.\n' + r.steps.join('\n');
+      if (!r.error) body = (S.srAdvNote ? S.srAdvNote + '\n' : '') + r.methodName + '\nTotal : ' + r.total + ' m. · Centre : ' + r.centre + ' m. · Chaque côté : ' + r.sideEach + ' m. · Segments : ' + r.segments.join(' - ') + ' m.\n' + r.steps.join('\n');
     } else if (t === 'gauge') {
-      var gc = S.gaugeCalc, b = boxes(['gcRes']);
-      if (b.length) body = 'Gauge patron : ' + gc.patSts + ' m. / ' + gc.patRows + ' rgs · Mon échantillon : ' + gc.mySts + ' m. / ' + gc.myRows + ' rgs (10 cm)\n' + b.join('\n');
-    } else if (t === 'r3') {
-      var rr = S.r3, b3 = boxes(['r3A', 'r3B']);
-      if (b3.length) body = 'Gauge : ' + (rr.sts ? rr.sts + ' m.' : '') + (rr.sts && rr.rows ? ' et ' : '') + (rr.rows ? rr.rows + ' rgs' : '') + ' pour ' + (rr.per || 10) + ' cm\n' + b3.join('\n');
+      var rr = S.r3, b3 = boxes(['gaRes']);
+      if (b3.length) body = 'Gauge : ' + (rr.sts ? rr.sts + ' m.' : '') + (rr.sts && rr.rows ? ' et ' : '') + (rr.rows ? rr.rows + ' rgs' : '') + ' pour ' + (rr.per || 10) + ' cm' + (rr.tab === 'adapt' ? ' · Patron : ' + (rr.pSts || '?') + ' m. / ' + (rr.pRows || '?') + ' rgs' : '') + '\n' + b3.join('\n');
     } else if (t === 'eb') {
       body = window.Ebauche ? window.Ebauche.text() : '';
     } else if (t === 'rag') {
@@ -5332,22 +5270,172 @@
       return '<span class="dos-stepper"><button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="-1" aria-label="Diminuer">−</button>' + m + '<button type="button" class="dos-btn dos-btn--icon" data-act="stepNum" data-d="1" aria-label="Augmenter">+</button></span>';
     });
   }
+  /* ===== Patch 146 : outils en feuille, raccourcis du projet, notes du projet, hub par intention =====
+     Un outil s'ouvre en feuille PAR-DESSUS la page (S.toolSheet) : la page dessous n'est pas rechargée, on la retrouve où on l'a laissée.
+     Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
+  var TOOL_GROUPS = [
+    ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
+    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme.', 'pencil', ['eb', 'rag', 'chart']],
+    ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
+  ];
+  var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr'];
+  var TOOL_SHORT = ['calc', 'sr', 'gauge'];
+  var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
+  function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
+  function toolWithSub(sub, fn) { var o = S.toolSub; S.toolSub = sub || ''; try { return fn(); } finally { S.toolSub = o; } }
+  function toolFavs() {
+    if (!Array.isArray(S.toolFav)) { var f = load('carnet.toolFav', []); if (Array.isArray(f)) f = f.map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolFav = Array.isArray(f) ? f.filter(function(x, i) { return typeof x === 'string' && toolById(x) && f.indexOf(x) === i; }) : []; }
+    return S.toolFav;
+  }
+  function toolFavToggle(id) {
+    if (!toolById(id)) return;
+    var f = toolFavs(), i = f.indexOf(id);
+    if (i >= 0) f.splice(i, 1); else f.push(id);
+    setKeep('carnet.toolFav', f);
+    toast(i >= 0 ? 'Retiré des favoris' : 'Épinglé en haut des outils ★');
+  }
+  function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
+  function toolBodyFor(id) {
+    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+  }
+
+  /* --- Échantillon du projet → outils --- */
+  function toolNum(v) { var n = parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) && n > 0 ? n : 0; }
+  function toolFmtN(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function toolPjGauge(pr) {
+    var p = patternOf(pr);
+    return { meSt: toolNum(pjGaugeVal(pr, p, 'me', 'st')), meR: toolNum(pjGaugeVal(pr, p, 'me', 'r')), patSt: toolNum(pjGaugeVal(pr, p, 'pat', 'st')), patR: toolNum(pjGaugeVal(pr, p, 'pat', 'r')) };
+  }
+  /* Remplit l'outil avec la gauge du projet (la mienne d'abord, à défaut celle du patron). Renvoie ce qui a été rempli, pour l'afficher. */
+  function toolPrefill(id, pr) {
+    var g = toolPjGauge(pr), out = [];
+    var st = g.meSt || g.patSt, rw = g.meR || g.patR;
+    var tag = function(own) { return own ? '' : ' (gauge du patron)'; };
+    if (id === 'sr') {
+      if (rw) { var a = srAdvState(); a.r10 = srClamp(Math.round(rw), 10, 80); out.push('rangs pour 10 cm : ' + a.r10 + tag(!!g.meR)); }
+    } else if (id === 'gauge' || id === 'r3') {
+      if (st) S.r3.sts = String(st);
+      if (rw) S.r3.rows = String(rw);
+      if (st || rw) { S.r3.per = '10'; out.push('échantillon pour 10 cm' + tag(!!(g.meSt || g.meR))); }
+      if (g.patSt) S.r3.pSts = String(g.patSt);
+      if (g.patR) S.r3.pRows = String(g.patR);
+      if (g.patSt || g.patR) out.push('gauge du patron');
+    } else if (id === 'rag') {
+      if (st) S.rg.sts = st;
+      if (rw) S.rg.rows = rw;
+      if (st || rw) out.push('échantillon' + tag(!!(g.meSt || g.meR)));
+    }
+    return out;
+  }
+  function toolShortcutsHtml(pr) {
+    return '<section class="dos-panel dos-pj-shortcuts" aria-label="Outils rapides"><div class="dos-pj-shortcuts__row">' + TOOL_SHORT.map(function(id) {
+      var t = toolById(id); if (!t) return '';
+      return '<button type="button" class="dos-pj-shortcut" data-act="toolOpen" data-v="' + id + '" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + ' : s’ouvre par-dessus le projet">' + blissIco(TOOL_ICO[id] || 'flask') + '<span>' + esc(TOOL_SHORT_LBL[id] || t[1]) + '</span></button>';
+    }).join('') + '</div></section>';
+  }
+
+  /* --- Feuille d'outil --- */
+  function toolSheetProject() { var ts = S.toolSheet; return ts && ts.projectId ? (S.projects.find(function(x) { return x.id === ts.projectId; }) || null) : null; }
+  function toolSheetOpen(id) {
+    if (!toolById(id)) return;
+    var pr = S.tab === 'pjd' ? curPj() : null, old = S.toolSheet;
+    S.toolSheet = { id: id, prevSub: old ? old.prevSub : S.toolSub, projectId: pr ? pr.id : '', tab: S.tab, snap: TOOL_BIG.indexOf(id) >= 0 ? 'full' : 'half', filled: [] };
+    if (pr) S.toolSheet.filled = toolPrefill(id, pr);
+    S.toolSub = id;
+    toolRecentPush(id);
+    toolSheetSync();
+  }
+  function toolSheetClose() {
+    var ts = S.toolSheet; if (!ts) return;
+    S.toolSheet = null; S.toolSub = ts.prevSub || '';
+    toolSheetSync();
+    if (S.tab === 'calc') render();
+  }
+  function toolSheetHeadHtml(ts, t) {
+    var fav = toolFavs().indexOf(t[0]) >= 0;
+    return '<button type="button" class="dos-tsheet__grip" data-act="toolSnap" aria-label="' + (ts.snap === 'full' ? 'Réduire la feuille' : 'Agrandir la feuille') + '"></button>' +
+      '<div class="dos-tsheet__head"><h2 class="dos-h3 dos-grow">' + blissIco(TOOL_ICO[t[0]] || 'flask') + '<span>' + esc(t[1]) + '</span></h2>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="toolFav" data-v="' + t[0] + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Retirer cet outil des favoris' : 'Épingler cet outil en haut de la liste') + '">' + (fav ? '★' : '☆') + '</button>' +
+      '<button type="button" class="dos-btn" data-act="toolClose" aria-label="Fermer l’outil et revenir à la page">Fermer ' + blissIco('close') + '</button></div>';
+  }
+  function toolSheetCtxHtml(ts, pr) {
+    var g = toolPjGauge(pr), gt;
+    if (g.meSt || g.meR) gt = 'échantillon ' + (g.meSt ? toolFmtN(g.meSt) : '?') + ' m. × ' + (g.meR ? toolFmtN(g.meR) : '?') + ' rgs / 10 cm';
+    else if (g.patSt || g.patR) gt = 'gauge du patron ' + (g.patSt ? toolFmtN(g.patSt) : '?') + ' m. × ' + (g.patR ? toolFmtN(g.patR) : '?') + ' rgs / 10 cm (ajoute la tienne dans « Gauge »)';
+    else gt = 'pas encore d’échantillon (à saisir dans « Gauge » sur la page du projet)';
+    return '<div class="dos-tsheet__ctx"><div><b>' + esc(pr.name) + '</b>' + (pr.size ? ' · taille ' + esc(pr.size) : '') + ' · ' + esc(gt) + '</div>' +
+      (ts.filled && ts.filled.length ? '<div class="dos-tsheet__filled">✓ Rempli avec ton projet : ' + esc(ts.filled.join(' · ')) + '</div>' : '') + '</div>';
+  }
+  function toolSheetBodyHtml(ts, t, pr) {
+    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr ? '' : toolNoteHtml());
+  }
+  function toolSheetFootHtml(pr) {
+    if (!pr) return '';
+    return '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="tsNote" title="Ajoute le résultat affiché au journal de « ' + esc(pr.name) + ' »">Ajouter aux notes du projet</button>';
+  }
+  function toolSheetSync() {
+    var ts = S.toolSheet, el = document.getElementById('toolSheet');
+    if (!ts || !toolById(ts.id)) {
+      if (ts) { S.toolSheet = null; S.toolSub = ts.prevSub || ''; }
+      if (el) el.remove();
+      document.body.classList.remove('dos-tsheet-open');
+      return;
+    }
+    var t = toolById(ts.id), pr = toolSheetProject(), fresh = !el;
+    if (fresh) {
+      el = document.createElement('div'); el.id = 'toolSheet'; el.className = 'dos-tsheet';
+      el.innerHTML = '<div class="dos-tsheet__scrim" data-act="toolClose"></div><section class="dos-tsheet__panel" role="dialog" aria-modal="true" tabindex="-1"><div class="dos-tsheet__top"></div><div class="dos-tsheet__body" id="toolSheetBody"></div><div class="dos-tsheet__foot" id="toolSheetFoot"></div></section>';
+      document.body.appendChild(el);
+    }
+    document.body.classList.add('dos-tsheet-open');
+    el.dataset.snap = ts.snap;
+    var panel = el.querySelector('.dos-tsheet__panel'), top = el.querySelector('.dos-tsheet__top'), body = el.querySelector('#toolSheetBody'), foot = el.querySelector('#toolSheetFoot');
+    var same = el.dataset.tool === ts.id, st = body.scrollTop;
+    panel.setAttribute('aria-label', t[1]);
+    top.innerHTML = dz(toolSheetHeadHtml(ts, t));
+    body.innerHTML = dz(toolSheetBodyHtml(ts, t, pr));
+    foot.innerHTML = dz(toolSheetFootHtml(pr)); foot.hidden = !pr;
+    el.dataset.tool = ts.id;
+    body.scrollTop = same ? st : 0;
+    if (fresh) { try { panel.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && S.toolSheet && !DLG && !($('#dlg') && !$('#dlg').hidden)) { e.preventDefault(); toolSheetClose(); }
+  });
+
+  /* --- Hub « Outils » : grandes cartes par intention, favoris épinglés en haut --- */
+  function toolHubHtml() {
+    var tq = gkey(S.toolQ || ''), act = S.pdfToolReturn ? 'toolSub' : 'toolOpen', favs = toolFavs();
+    function row(t) {
+      var fav = favs.indexOf(t[0]) >= 0;
+      return '<div class="dos-toolrow"><button type="button" class="dos-toolrow__open" data-act="' + act + '" data-v="' + t[0] + '">' + blissIco(TOOL_ICO[t[0]] || 'flask') + '<span class="dos-toolrow__txt"><b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small></span></button>' +
+        '<button type="button" class="dos-toolrow__fav" data-act="toolFav" data-v="' + t[0] + '" aria-pressed="' + fav + '" aria-label="' + (fav ? 'Retirer « ' + esc(t[1]) + ' » des favoris' : 'Épingler « ' + esc(t[1]) + ' » en haut') + '">' + (fav ? '★' : '☆') + '</button></div>';
+    }
+    function sec(key, title, sub, ic, rows) {
+      return '<section class="dos-intent" data-intent="' + key + '" aria-label="' + esc(title) + '"><header class="dos-intent__head">' + blissIco(ic) + '<div><h2 class="dos-h2">' + esc(title) + '</h2><p>' + esc(sub) + '</p></div></header><div class="dos-intent__list">' + rows + '</div></section>';
+    }
+    if (tq) {
+      var tl = TOOLS.filter(function(t) { return gkey(t[1] + ' ' + t[2]).indexOf(tq) >= 0; });
+      return tl.length ? sec('find', 'Résultats', tl.length + (tl.length > 1 ? ' outils correspondent' : ' outil correspond'), 'filter', tl.map(row).join('')) : '<p class="dos-muted">Aucun outil ne correspond.</p>';
+    }
+    var out = '', fl = favs.map(toolById).filter(Boolean), rec = S.toolRecent.map(toolById).filter(Boolean);
+    if (fl.length) out += sec('fav', 'Mes favoris', 'Épinglés ici pour les retrouver d’un appui.', 'pin', fl.map(row).join(''));
+    if (rec.length) out += '<div class="dos-intent__recent"><h2 class="dos-h2">Récemment utilisés</h2><div class="dos-chiprow" id="toolRecent">' + rec.map(function(t) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="' + act + '" data-v="' + t[0] + '">' + blissIco(TOOL_ICO[t[0]] || 'flask') + esc(t[1]) + '</button>'; }).join('') + '</div></div>';
+    TOOL_GROUPS.forEach(function(g) { out += sec(g[0], g[1], g[2], g[3], g[4].map(toolById).filter(Boolean).map(row).join('')); });
+    return out;
+  }
+
   function viewTools() { return ((!S.toolSub) ? '<div class="dos-pagehead"><h1 class="dos-h1">Ma boîte à outils</h1></div>' : '') + dz(viewToolsRaw()).replace(/<h1 class="dos-grow">/g, '<h1 class="dos-h1 dos-grow">'); }
   function viewToolsRaw() {
     if (S.toolSub && !TOOLS.some(function(t) { return t[0] === S.toolSub; })) S.toolSub = '';
     var lock = S.pwHash ? '<button class="icon-btn" data-act="lockNow" title="Verrouiller l\'application">' + ico('lock') + '</button>' : '';
     if (!S.toolSub) {
-      var tq = (gkey(S.toolQ || ''));
-      var tl = TOOLS.filter(function(t) { return !tq || gkey(t[1] + ' ' + t[2]).indexOf(tq) >= 0; });
-      var tRec = ((!tq)) ? S.toolRecent.map(function(id) { return TOOLS.find(function(t) { return t[0] === id; }); }).filter(Boolean) : [];
-      function tChip(t) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="toolSub" data-v="' + t[0] + '">' + blissIco(TOOL_ICO[t[0]] || 'flask') + esc(t[1]) + '</button>'; }
-      function tTile(t) { return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }
-      return (('<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '">')) + (!tq && !tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><p class="dos-muted">Les outils que vous ouvrez apparaîtront ici.</p>' : '') + (tRec.length ? '<h2 class="dos-h2">Récemment utilisés</h2><div class="dos-chiprow" id="toolRecent">' + tRec.map(tChip).join('') + '</div><h2 class="dos-h2">Tous les outils</h2>' : '') + '<div class="hub" id="toolHub">' +
-        (tl.length ? tl : [null]).map(function(t) { if (!t) return '<p class="dos-muted">Aucun outil ne correspond.</p>'; return '<button type="button" class="hubt" data-act="toolSub" data-v="' + t[0] + '">' + ((blissIco(TOOL_ICO[t[0]] || 'flask'))) + '<b>' + esc(t[1]) + '</b><span>' + esc(t[2]) + '</span></button>'; }).join('') + '</div>';
+      return '<input type="search" class="dos-input dos-search" id="toolQ" placeholder="Rechercher un outil…" autocomplete="off" value="' + esc(S.toolQ) + '"><div class="dos-intents" id="toolHub">' + toolHubHtml() + '</div>';
     }
-    var cur = TOOLS.find(function(t) { return t[0] === S.toolSub; }) || TOOLS[0];
-    return '<div class="top"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolSteppers(S.toolSub === 'eb' ? viewToolEbauche() : S.toolSub === 'gauge' ? viewToolGauge() : S.toolSub === 'r3' ? viewToolR3() : S.toolSub === 'rag' ? viewToolRag() : S.toolSub === 'chart' ? viewToolChart() : S.toolSub === 'ig' ? viewToolIg() : S.toolSub === 'calc' ? viewToolCalc() : viewToolShortRows()) + toolNoteHtml();
+    var cur = toolById(S.toolSub) || TOOLS[0];
+    /* Patch 146 : en-tête collant, le retour reste visible quand on fait défiler l'outil */
+    return '<div class="top dos-toolbar"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
+      toolBodyFor(S.toolSub) + toolNoteHtml();
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
@@ -7032,10 +7120,13 @@
   var lastTabs = '';
   function render() {
     if (S.pwHash && !S.unlocked) {
+      if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
       syncLockScreen();
       return;
     }
-    var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + S.toolSub, sy = vk === lastView ? window.scrollY : 0;
+    /* Patch 146 : la feuille d'outil ne survit pas à un changement de page ni à la disparition de son projet */
+    if (S.toolSheet && (S.tab !== S.toolSheet.tab || (S.toolSheet.projectId && !S.projects.some(function(x) { return x.id === S.toolSheet.projectId; })))) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; }
+    var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + (S.toolSheet ? S.toolSheet.prevSub : S.toolSub), sy = vk === lastView ? window.scrollY : 0;
     var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
     var h = '';
     if (S.tab === 'home') h = viewHome();
@@ -7048,7 +7139,7 @@
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();
     else if (S.tab === 'wish') h = viewWish();
-    else if (S.tab === 'calc') h = viewTools();
+    else if (S.tab === 'calc') h = S.toolSheet ? toolWithSub(S.toolSheet.prevSub, viewTools) : viewTools();
     else if (S.tab === 'doc') h = viewDocs();
     else if (S.tab === 'idea') h = KX.historyView === 'pins' ? viewArchiveHistory('pins') : viewIdeas();
     else h = viewSettings();
@@ -7072,6 +7163,7 @@
     lastView = vk;
     pjPopSync();
     pinPopSync();
+    toolSheetSync();
     if (sy) window.scrollTo(0, sy);
     if (keepId) {
       var e = document.getElementById(keepId);
@@ -8174,23 +8266,17 @@
     /* Calculateur rangs raccourcis */
     if (t.dataset.sr) {
       S.sr[t.dataset.sr] = t.value;
+      if (t.dataset.sr === 'turns') S.srAdvNote = '';
       if (t.tagName === 'SELECT') render(); else patchFrom(viewToolShortRows(), 'srRes');
       return;
     }
 
     if (t.dataset.tn !== undefined) { S.tnPj = t.value; return; }
 
-    /* Règle de 3 */
+    /* Échantillon & règle de 3 */
     if (t.dataset.r3 !== undefined) {
       S.r3[t.dataset.r3] = t.value; toolsSave('carnet.r3', S.r3);
-      var r3v = viewToolR3(); patchFrom(r3v, 'r3A'); patchFrom(r3v, 'r3B');
-      return;
-    }
-
-    /* Convertisseur d'échantillon */
-    if (t.dataset.gc) {
-      S.gaugeCalc[t.dataset.gc] = t.value;
-      if (t.tagName === 'SELECT') render(); else patchFrom(viewToolGauge(), 'gcRes');
+      var gv = viewToolGauge(); patchFrom(gv, 'gaRes'); patchFrom(gv, 'gaUnit');
       return;
     }
 
@@ -8520,6 +8606,7 @@
     if (a === 'tab') {
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
+      if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
       S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = !!load('carnet.archiveBureau.patterns.active', false); if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
@@ -8533,7 +8620,29 @@
         si.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }
-    else if (a === 'toolSub') { S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
+    else if (a === 'gaTab') { S.r3.tab = v; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaSet') { S.r3[b.dataset.k] = v; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaEven') { S.r3.even = !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaCopy') { var gr = document.getElementById('gaRes'), gt = gr ? gr.innerText.replace(/\s*\n\s*/g, ' ').trim() : ''; if (gt && navigator.clipboard) navigator.clipboard.writeText(gt).then(function() { toast('Résultat copié !'); }); }
+    else if (a === 'toolOpen') { toolSheetOpen(v === 'r3' ? 'gauge' : v); }
+    else if (a === 'toolClose') { toolSheetClose(); }
+    else if (a === 'toolSnap') { if (S.toolSheet) { S.toolSheet.snap = S.toolSheet.snap === 'full' ? 'half' : 'full'; toolSheetSync(); } }
+    else if (a === 'toolFav') { toolFavToggle(v); render(); }
+    else if (a === 'tsNote') {
+      var tsPr = toolSheetProject(), tsTxt = toolNoteText();
+      if (!tsPr) toast('Ce projet n’est plus disponible.');
+      else if (!tsTxt) toast('Rien à ajouter : calcule d’abord un résultat avec l’outil.');
+      else {
+        if (!Array.isArray(tsPr.log)) tsPr.log = [];
+        if (tsPr.size) tsTxt = tsTxt.replace(/^— (.*?) —/, function(m, n) { return '— ' + n + ' · taille ' + tsPr.size + ' —'; });
+        pjAddEntry(tsPr, tsTxt, []);
+        saveProjectsQuiet();
+        toast('Ajouté aux notes de « ' + tsPr.name + ' » ✓');
+        render();
+      }
+    }
+    else if (a === 'toolSub') { if (v === 'r3') v = 'gauge'; S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
     else if (a === 'kcKey') kcKey(v);
     else if (a === 'igGo') igGo();
     else if (a === 'igNew') { igReset(false); render(); }
@@ -8882,7 +8991,9 @@
       keep('carnet.srAdv', sra); srAdvState(); patchFrom(viewToolShortRows(), 'srAdv');
     }
     else if (a === 'srApply') {
-      var src = srAdvCalc(), sry = window.scrollY; S.sr.turns = src.turns; S.sr.dir = src.z.dir; render(); window.scrollTo(0, sry);
+      var src = srAdvCalc(), sry = window.scrollY; S.sr.turns = src.turns; S.sr.dir = src.z.dir;
+      S.srAdvNote = 'Assistant : ' + SR_PIECES[src.a.p][0] + ' · ' + src.z.l + ' · ' + src.L[0] + ' → +' + srN(src.cm) + ' cm ≈ ' + src.rows + ' rangs (' + src.a.r10 + ' rgs pour 10 cm) → ' + src.turns + ' aller' + (src.turns > 1 ? 's' : '') + '-retour' + (src.turns > 1 ? 's' : '') + ' par côté';
+      render(); window.scrollTo(0, sry);
       var srr = document.getElementById('srRes'); if (srr && srr.scrollIntoView) srr.scrollIntoView({ behavior: 'smooth', block: 'start' });
       toast(src.turns + ' aller' + (src.turns > 1 ? 's' : '') + '-retour' + (src.turns > 1 ? 's' : '') + ' appliqué' + (src.turns > 1 ? 's' : '') + ' au calculateur.');
     }
