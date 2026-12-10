@@ -270,6 +270,8 @@
 
   /* ============ Schéma des données Patrons ============ */
   var SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+  /* Patch 142 : toutes les tailles proposables (lettres + numéros des patrons « taille 1, 2, 3… ») */
+  var SIZES_ALL = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
   var KINDS = [['modele', 'Photo du patron'], ['fini', 'Résultat tricoté'], ['croquis', 'Croquis']];
   var MEASURES = [
     ['bust', 'Tour de poitrine fini'], ['waist', 'Tour de taille'], ['hip', 'Tour de hanches'],
@@ -328,7 +330,7 @@
       id: 'sizes', t: 'Tailles et mesures',
       why: 'La base du patron multi-tailles. Les tableaux relient chaque taille à des mesures finies et à des nombres de mailles.',
       f: [
-        { k: 'sizes', l: 'Tailles proposées', t: 'multi', o: SIZES, core: 1 },
+        { k: 'sizes', l: 'Tailles proposées', t: 'multi', o: SIZES_ALL, core: 1 },
         { k: 'size_system', l: 'Système de tailles du patron', t: 'select', o: ['Tailles vêtement (XS à 3XL)', 'Tour de poitrine (cm)', 'Âge enfant'] },
         { k: 'model_size', l: 'Taille portée sur la photo', t: 'text', core: 1 },
         { k: 'model_info', l: 'Mensurations du modèle', t: 'text', h: 'Taille, tour de poitrine…' },
@@ -2663,11 +2665,30 @@
     html = html.slice(0, i + anchor.length) + btn + html.slice(i + anchor.length);
     return html.replace(/^<div class="/, '<div data-fold="' + id + '" class="dos-foldable' + (o ? '' : ' is-closed') + ' ');
   }
+  /* Patch 142 : sélecteur de taille à onglets (Patron / Lettres / Numéros / Âge / Autre) + saisie libre, sur toute la largeur de la carte */
+  var PJ_SZ = [
+    ['abc', 'Lettres', ['XXS', 'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']],
+    ['num', 'Numéros', ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']],
+    ['age', 'Âge', ['Naissance', '1 mois', '3 mois', '6 mois', '12 mois', '18 mois', '2 ans', '3 ans', '4 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans']],
+    ['aut', 'Autre', ['Taille unique', 'Sur mesure']]
+  ];
+  var SZ_ALIAS = { XXL: '2XL', XXXL: '3XL', XXXXL: '4XL', XXXXXL: '5XL' };
+  function szNorm(z) { var u = String(z == null ? '' : z).trim().toUpperCase(); return SZ_ALIAS[u] || u; }
   function pjSizeChips(pr, p) {
-    var cur = pr.size || '', l = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes.slice() : ['XS', 'S', 'M', 'L', 'XL', '2XL'];
-    if (cur && l.indexOf(cur) < 0) l.unshift(cur);
-    return '<div class="dos-pjsz"><span class="dos-label">Taille tricotée</span><div class="dos-szs">' + l.map(function(z) {
-      return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (cur === z) + '">' + esc(z) + '</button>'; }).join('') + '</div></div>';
+    var cur = pr.size || '', cn = szNorm(cur), ps = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes.slice() : null;
+    var grps = (ps ? [['pat', 'Patron', ps]] : []).concat(PJ_SZ), gi = -1, has = function(x) { return x[2].some(function(z) { return szNorm(z) === cn; }); };
+    S.pjSzGrp = S.pjSzGrp || {};
+    grps.forEach(function(x, i) { if (x[0] === S.pjSzGrp[pr.id]) gi = i; });
+    if (gi < 0 && cn) grps.forEach(function(x, i) { if (gi < 0 && has(x)) gi = i; });
+    if (gi < 0 && cn) grps.forEach(function(x, i) { if (x[0] === 'aut') gi = i; });
+    if (gi < 0) gi = 0;
+    var g = grps[gi], list = g[2].slice();
+    if (cur && g[0] === 'aut' && !list.some(function(z) { return szNorm(z) === cn; })) list.unshift(cur);
+    return '<div class="dos-pjsz"><div class="dos-pjsz__head"><span class="dos-label">Taille tricotée</span>' + (cur ? '<b class="dos-pjsz__cur">' + esc(cur) + '</b>' : '<span class="dos-muted">à choisir</span>') + '</div>' +
+      '<div class="dos-pjsz__grp" role="tablist" aria-label="Type de taille">' + grps.map(function(x, i) { return '<button type="button" role="tab" data-act="pjSzGrp" data-v="' + x[0] + '" aria-selected="' + (i === gi) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-szs' + (g[0] === 'age' || g[0] === 'aut' ? ' dos-szs--wide' : '') + '">' + list.map(function(z) {
+        return '<button type="button" class="dos-btn dos-szbtn" data-act="pjSize" data-v="' + esc(z) + '" aria-pressed="' + (szNorm(z) === cn) + '">' + esc(z) + '</button>'; }).join('') + '</div>' +
+      (g[0] === 'aut' ? '<div class="dos-pjsz__free"><input class="dos-input" id="pjSzFree" type="text" maxlength="16" placeholder="Autre (ex. 38, 4-5 ans…)" aria-label="Taille personnalisée"><button type="button" class="dos-btn" data-act="pjSizeFree">OK</button></div>' : '') + '</div>';
   }
   /* Aiguilles multiples (patch 113) : pr.needleList = [{size, type}] ; pr.needles garde la 1re taille (compatibilité). */
   var NEEDLE_USES = ['Côtes', 'Corps', 'Jacquard', 'Manches', 'Col', 'Autre']; /* usage, rangé dans le champ « type » ; une ancienne valeur reste proposée */
@@ -2735,7 +2756,7 @@
     var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
     var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
-        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + dz(pjSizeChips(pr, p)) + '</div>' + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
@@ -3049,7 +3070,7 @@
       if (q) p.ev[f.k] = String(q).slice(0, 160);
       n++;
     });
-    if (p.f.sizes) p.f.sizes.sort(function(a, b) { return SIZES.indexOf(a) - SIZES.indexOf(b); });
+    if (p.f.sizes) p.f.sizes.sort(function(a, b) { return SIZES_ALL.indexOf(a) - SIZES_ALL.indexOf(b); });
     if (!keys && res.size_map && typeof res.size_map === 'object' && (!filled(p.f.size_map) || (over && p.ai.size_map))) {
       var sm = Object.keys(res.size_map).filter(function(s) { return SIZES.indexOf(s) >= 0; }).map(function(s) { return s + ' = ' + res.size_map[s]; }).join(', ');
       if (sm) { p.f.size_map = sm; p.ai.size_map = 1; n++; }
@@ -4593,10 +4614,73 @@
     };
   }
 
+  /* ===== Patch 145 : assistant « normes » des rangs raccourcis =====
+     pièce → zone → effet recherché → hauteur à ajouter (cm, ajustable) → rangs → allers-retours, puis envoi au calculateur.
+     Les valeurs sont des repères courants (top-down), à ajuster avec l'échantillon et un essayage. */
+  var SR_PIECES = { top: ['Haut / pull', ['neck', 'back', 'shoulder', 'bust']], dress: ['Robe', ['neck', 'back', 'shoulder', 'bust', 'rear', 'belly']], skirt: ['Jupe', ['rear', 'belly']], pants: ['Pantalon', ['rear', 'belly']] };
+  /* lv : [libellé, cm conseillés, repère mini, repère maxi] */
+  var SR_ZONES = {
+    neck: { l: 'Encolure dos', dir: 'topdown', h: 'Rehausse l’arrière de l’encolure pour que le col ne tire pas sur la nuque.', w: 'Centrés sur le milieu du dos, tout au début du haut (sous l’encolure).',
+      lv: [['Col plat, nuque fine', 1.5, 1, 2], ['Standard', 2.5, 2, 3.5], ['Col haut ou dos très rond', 4, 3.5, 5]] },
+    back: { l: 'Dos (omoplates)', dir: 'topdown', h: 'Ajoute de la hauteur au dos pour que le pull ne remonte pas derrière.', w: 'Centrés sur le dos, entre les marqueurs d’emmanchures, avant de continuer le corps.',
+      lv: [['Dos plutôt droit', 1.5, 1, 2], ['Dos légèrement rond', 2.5, 2, 3.5], ['Dos rond ou forte carrure', 4, 3.5, 5]] },
+    shoulder: { l: 'Épaules (pente)', dir: 'bottomup', h: 'Forme la pente des épaules : plus il y a de hauteur, plus la pente est marquée.', w: 'De chaque côté, de l’emmanchure vers l’encolure, avant de fermer les épaules.',
+      lv: [['Épaules droites', 1.5, 1, 2], ['Pente standard', 3, 2.5, 3.5], ['Épaules très tombantes', 4.5, 4, 5.5]] },
+    bust: { l: 'Poitrine', dir: 'topdown', h: 'Ajoute de la longueur devant pour que l’ourlet reste droit sur la poitrine. Repère : environ la moitié de l’écart entre le tour de poitrine et le haut de poitrine.', w: 'Devant seulement, centrés sur la poitrine, sous les emmanchures.',
+      lv: [['Petite poitrine (écart ≈ 5 cm)', 2.5, 2, 3], ['Poitrine moyenne (écart ≈ 8–10 cm)', 4, 3.5, 5], ['Poitrine forte (écart ≥ 12 cm)', 6, 5.5, 8]] },
+    rear: { l: 'Bas du dos / fessiers', dir: 'topdown', h: 'Ajoute de la longueur derrière pour que l’ourlet reste droit sur les fessiers au lieu de remonter.', hp: 'Rehausse le haut du dos de la ceinture (fond du pantalon) pour qu’il ne descende pas derrière.', w: 'Au dos seulement, centrés, sous la taille puis en descendant vers les fessiers.',
+      lv: [['Fessiers plats', 2, 1.5, 2.5], ['Fessiers moyens', 3.5, 3, 4], ['Fessiers généreux ou dos cambré', 5, 4.5, 6]],
+      pants: [['Fessiers plats', 3, 2.5, 3.5], ['Fessiers moyens', 4.5, 4, 5], ['Fessiers généreux ou dos cambré', 6, 5.5, 7]] },
+    belly: { l: 'Ventre (devant)', dir: 'topdown', h: 'Ajoute de la longueur devant pour que l’ourlet ne remonte pas sur le ventre.', w: 'Devant seulement, centrés, sous la taille.',
+      lv: [['Ventre plat', 2, 1.5, 2.5], ['Léger arrondi', 3.5, 3, 4], ['Ventre marqué', 5, 4.5, 6.5]] }
+  };
+  function srN(n) { return String(n).replace('.', ','); }
+  function srClamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+  function srAdvState() {
+    var a = S.srAdv; if (!a) a = S.srAdv = load('carnet.srAdv', null) || {};
+    if (!SR_PIECES[a.p]) a.p = 'top';
+    if (SR_PIECES[a.p][1].indexOf(a.z) < 0) a.z = SR_PIECES[a.p][1][0];
+    if (a.lv !== 0 && a.lv !== 1 && a.lv !== 2) a.lv = 1;
+    a.r10 = srClamp(parseInt(a.r10, 10) || 30, 10, 80); a.ec = srClamp(parseInt(a.ec, 10) || 10, 2, 30);
+    if (!(a.cm > 0)) a.cm = null;
+    return a;
+  }
+  function srAdvCalc() {
+    var a = srAdvState(), z = SR_ZONES[a.z], lvs = (a.p === 'pants' && z.pants) ? z.pants : z.lv, L = lvs[a.lv], cm = a.cm != null ? a.cm : L[1];
+    var rows = Math.max(2, Math.round(cm * a.r10 / 10)), turns = srClamp(Math.round(rows / 2), 1, 30);
+    return { a: a, z: z, lvs: lvs, L: L, cm: cm, rows: rows, turns: turns, real: Math.round(turns * 200 / a.r10) / 10 };
+  }
+  function srAdvHtml() {
+    var c = srAdvCalc(), a = c.a, z = c.z, pc = a.p === 'pants';
+    var seg = function(k, v, txt, on) { return '<button type="button" class="sra__b" data-act="srAdv" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + !!on + '">' + txt + '</button>'; };
+    var stp = function(act, d, lab) { return '<button type="button" class="sra__s" data-act="' + act + '" data-v="' + d + '" aria-label="' + lab + '">' + (d < 0 ? '−' : '+') + '</button>'; };
+    var pcs = Object.keys(SR_PIECES).map(function(k) { return seg('p', k, SR_PIECES[k][0], a.p === k); }).join('');
+    var zns = SR_PIECES[a.p][1].map(function(k) { return seg('z', k, SR_ZONES[k].l, a.z === k); }).join('');
+    var lvs = c.lvs.map(function(L, i) { return '<button type="button" class="sra__lv" data-act="srAdv" data-k="lv" data-v="' + i + '" aria-pressed="' + (a.cm == null && a.lv === i) + '"><b>' + esc(L[0]) + '</b><small>' + srN(L[1]) + ' cm · repère ' + srN(L[2]) + '–' + srN(L[3]) + ' cm</small></button>'; }).join('');
+    var out = c.cm < c.L[2] || c.cm > c.L[3];
+    return '<div id="srAdv"><div class="card stack sra">' +
+      '<h2>Combien de rangs raccourcis ?</h2>' +
+      '<p class="sub">Choisis la pièce, la zone et l’effet : tu obtiens la hauteur à ajouter, le nombre de rangs et d’allers-retours.</p>' +
+      '<div class="sra__lbl">1 · Pièce</div><div class="sra__seg">' + pcs + '</div>' +
+      '<div class="sra__lbl">2 · Zone</div><div class="sra__seg">' + zns + '</div>' +
+      '<p class="sra__hint">' + esc(pc && z.hp ? z.hp : z.h) + '</p>' +
+      '<div class="sra__lbl">3 · Effet recherché</div><div class="sra__lvs">' + lvs + '</div>' +
+      (a.z === 'bust' ? '<div class="sra__row"><span>Je connais mon écart (tour de poitrine − haut de poitrine)</span><span class="sra__stp">' + stp('srEc', -1, 'Moins 1 cm') + '<b>' + a.ec + ' cm</b>' + stp('srEc', 1, 'Plus 1 cm') + '</span></div>' : '') +
+      '<div class="sra__res"><div class="sra__big">' + stp('srCm', -0.5, 'Moins 0,5 cm') + '<span><b>+' + srN(c.cm) + ' cm</b><small>' + (a.cm != null ? 'valeur ajustée' : 'norme conseillée') + '</small></span>' + stp('srCm', 0.5, 'Plus 0,5 cm') + '</div>' +
+        (a.cm != null ? '<button type="button" class="sra__lnk" data-act="srReset">↺ Revenir à la norme (' + srN(c.L[1]) + ' cm)</button>' : '') +
+        (out ? '<small class="sra__warn">En dehors du repère (' + srN(c.L[2]) + '–' + srN(c.L[3]) + ' cm) : à vérifier sur un essayage.</small>' : '') + '</div>' +
+      '<div class="sra__row"><span>Mon échantillon : rangs pour 10 cm</span><span class="sra__stp">' + stp('srRg', -1, 'Moins un rang') + '<b>' + a.r10 + '</b>' + stp('srRg', 1, 'Plus un rang') + '</span></div>' +
+      '<div class="sra__out"><b>≈ ' + c.rows + ' rangs</b> de hauteur → <b>' + c.turns + ' aller' + (c.turns > 1 ? 's' : '') + '-retour' + (c.turns > 1 ? 's' : '') + '</b> par côté (' + (c.turns * 2) + ' rangs, soit ≈ ' + srN(c.real) + ' cm)</div>' +
+      '<p class="sra__where">📍 ' + esc(z.w) + '</p>' +
+      '<button type="button" class="sra__go" data-act="srApply">Utiliser ' + c.turns + ' aller' + (c.turns > 1 ? 's' : '') + '-retour' + (c.turns > 1 ? 's' : '') + ' dans le calculateur ↓</button>' +
+      '<small class="sub">Repères indicatifs courants en tricot top-down : ajuste avec ton échantillon et un essayage (− / + pour modifier la hauteur).</small>' +
+      '</div></div>';
+  }
+
   function viewToolShortRows() {
     var res = computeShortRows();
     var sr = S.sr;
-    return '<div class="stack">' +
+    return '<div class="stack">' + srAdvHtml() +
       '<div class="card stack">' +
       '<p class="sub">Calculez automatiquement la répartition symétrique de vos rangs raccourcis (encolure dos, épaules tombantes, bas du dos) avec instructions rang par rang.</p>' +
       '<div class="row">' +
@@ -7166,6 +7250,7 @@
       if (!pool.length) { toast('Ajoute un patron ou une épingle pour être surpris·e.'); return; }
       HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
     } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
+    else if (a === 'kxHmPalFold') { var wy = window.scrollY; keep('carnet.palOpen', !palFoldOn()); render(); window.scrollTo(0, wy); }
     else if (a === 'kxHmCare') palCare(v);
     else if (a === 'kxHmSwitch') palSwitch(v);
     else if (a === 'kxHmSay') palSend(v);
@@ -7255,6 +7340,12 @@
       wishSave(); render();
     }
   }
+  /* Patch 143 : accueil allégé — « Reprendre » juste sous l'en-tête, « Mon compagnon » replié (un appui l'ouvre ; l'état est gardé) */
+  function palFoldOn() { return load('carnet.palOpen', false) === true; }
+  function palFoldHtml() {
+    var id = hmPal(), nm = HM_NAMES[id], on = palFoldOn(), m = palMood(palGet(id));
+    return '<section class="dos-home__sec dos-palfold' + (on ? ' is-open' : '') + '"><button type="button" class="dos-palfold__btn" data-act="kxHmPalFold" aria-expanded="' + on + '"><img src="assets/companion/' + id + '-idle.png" alt=""><span class="dos-col"><b>Mon compagnon · ' + esc(nm) + '</b><small class="dos-muted">' + esc(on ? 'Toucher pour replier' : m.txt) + '</small></span><span class="dos-palfold__chev" aria-hidden="true">' + (on ? '▴' : '▾') + '</span></button>' + (on ? palHtml() : '') + '</section>';
+  }
   function viewHome() {
     kxLoadNews();
     var pats = S.patterns.slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); }).slice(0, 8);
@@ -7270,10 +7361,8 @@
       return '<button type="button" class="dos-homecard" data-act="tab" data-v="idea" aria-label="Épingle : ' + esc(it.title || 'sans titre') + '"><span class="dos-homecard__img">' + kxPinImg(it) + '</span><b>' + esc(it.title || 'Sans titre') + '</b><small>' + esc(it.tag || 'Inspiration') + '</small></button>';
     }).join('');
     return '<div class="dos-home">' +
-      '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '</div></div></div>' +
-      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxHmRand">🎲 Surprends-moi</button>' +
-      (toFile ? '<button type="button" class="dos-btn" data-act="kxGoSort">Ranger mes patrons</button>' : '') + '</div></header>' +
-      hmSurpriseHtml() + palHtml() + hmResumeHtml() +
+      '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
+      hmSurpriseHtml() + hmResumeHtml() + palFoldHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -7746,7 +7835,33 @@
   function repStripe(a) { var p = 100 / a.length; return 'background:linear-gradient(to bottom,' + a.map(function(k, j) { return REP_COL[k] + ' ' + (j * p) + '% ' + ((j + 1) * p) + '%'; }).join(',') + ')'; }
   function repSave() { try { if (REP) localStorage.setItem('knitos.rep', JSON.stringify(REP)); else localStorage.removeItem('knitos.rep'); } catch (e) {} }
   function repVib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  /* Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP.pj : absent = automatique (projet ouvert, sinon le seul WIP), '' = aucun, sinon l'id du projet choisi dans ⚙ */
+  function repPj() {
+    if (!REP || REP.pj === '') return null;
+    var all = S.projects || [];
+    if (REP.pj) { var f = all.find(function(x) { return x.id === REP.pj; }); return f && pjStageOf(f) !== 'termine' ? f : null; }
+    var op = S.tab === 'pjd' ? curPj() : null;
+    if (op && pjStageOf(op) !== 'termine') return op;
+    var w = all.filter(function(x) { return pjStageOf(x) === 'wip'; });
+    return w.length === 1 ? w[0] : null;
+  }
+  function repPjAdd(n) {
+    var pr = repPj(); if (!pr) return;
+    try {
+      rowsApply(pr, n); saveSoonPj();
+      document.querySelectorAll('[data-hmrow]').forEach(function(el) { if (el.dataset.hmrow === pr.id) el.textContent = pr.rows || 0; });
+      if (S.tab === 'pjd' || S.tab === 'pj') render();
+    } catch (e) { /* le jeu continue même si le projet ne peut pas être mis à jour */ }
+  }
+  function repLinkTxt() { var pr = repPj(); return pr ? '🔗 Compte aussi dans « ' + esc(pr.name || 'Projet') + ' »' : 'Rangs non comptés dans un projet (⚙ pour en lier un)'; }
+  function repPjSel(d) {
+    var cur = d.pj === undefined ? 'auto' : d.pj, list = (S.projects || []).filter(function(x) { return pjStageOf(x) !== 'termine'; });
+    list.sort(function(a, b) { return (pjStageOf(a) === 'wip' ? 0 : 1) - (pjStageOf(b) === 'wip' ? 0 : 1); });
+    var o = function(v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + '</option>'; };
+    return '<label>Compter aussi les rangs dans…<select data-f="pj" aria-label="Projet lié">' + o('auto', 'Automatique (projet ouvert ou seul WIP)') + o('', 'Aucun projet') + list.map(function(x) { return o(x.id, x.name || 'Projet'); }).join('') + '</select></label>';
+  }
   function repTap() {
+    repPjAdd(1);
     REP.row++; repPopI = REP.row - 1; repAnim = Math.min(REP.n - 1, REP.row + 1);
     if (REP.row >= REP.n) {
       REP.reps++; REP.row = 0; repPopI = -1; repAnim = 0;
@@ -7757,27 +7872,37 @@
     } else repVib(repSpec(REP.row) ? [10, 40, 10] : 15);
     repSave();
   }
-  function repUndo() { if (REP.row > 0) REP.row--; else if (REP.reps > 0) { REP.reps--; REP.row = REP.n - 1; } else return; repMsg = 0; repAnim = repPopI = -1; repSave(); }
-  /* Prochain rang spécial (dans cette répétition ou la suivante) */
-  function repNext() {
-    var n = REP.n, r = REP.row, j, d;
-    for (j = r; j < n; j++) if (repSpec(j)) break;
-    if (j < n) d = j - r;
-    else { for (j = 0; j < r; j++) if (repSpec(j)) break; if (j >= r) return ''; d = n - r + j; }
+  function repUndo() { if (REP.row > 0) REP.row--; else if (REP.reps > 0) { REP.reps--; REP.row = REP.n - 1; } else return; repPjAdd(-1); repMsg = 0; repAnim = repPopI = -1; repSave(); }
+  /* Prochain rang spécial (skip = 1 : on ne regarde pas le rang en cours) */
+  function repNext(skip) {
+    var n = REP.n, r = REP.row, st = skip ? 1 : 0, k, j;
+    for (k = st; k < n + st; k++) { j = (r + k) % n; if (repSpec(j)) break; }
+    if (k >= n + st) return '';
     var a = repArr(REP.marks, j), t = repNom(a, REP.notes[j]), ic = a.length ? repIco(a) + ' ' : '✎ ';
-    return d === 0 ? '⚠ Rang ' + t + ' maintenant !' : ic + t + ' dans ' + d + ' rang' + (d > 1 ? 's' : '');
+    return k === 0 ? '⚠ Rang ' + t + ' maintenant !' : 'Ensuite : ' + ic + t + ' ' + (k === 1 ? 'au prochain rang' : 'dans ' + k + ' rangs');
   }
-  function repRows() {
-    var n = REP.n, top = Math.min(n - 1, REP.row + 1), h = '';
-    if (top < n - 1) h += '<div class="rep__more">… encore ' + (n - 1 - top) + ' rang(s)</div>';
-    for (var i = top; i >= 0; i--) {
-      var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '', sp = a.length > 0 || !!nt, nom = repNom(a, nt),
-        tg = st === 'cur' ? 'button type="button" data-rp="tap" aria-label="Rang ' + (i + 1) + ' fait' + (nom ? ' (' + esc(nom) + ')' : '') + '"' : 'div';
-      h += '<' + tg + ' class="rep__r rep__r--' + st + (a.indexOf('c') >= 0 ? ' rep__r--cab' : '') + (i === repAnim ? ' rep__new' : '') + (i === repPopI ? ' rep__pop' : '') + '"><span class="rep__n">' + (i + 1) + '</span><i></i>' +
-        (a.length ? '<u class="rep__st" style="' + repStripe(a) + '"></u>' : sp ? '<u class="rep__st rep__st--note"></u>' : '') +
-        (sp ? '<em>' + (a.length ? repIco(a) : '✎') + ' ' + esc(nt || repNom(a, '')) + '</em>' : '') + '</' + (st === 'cur' ? 'button' : 'div') + '>';
+  /* Ce qu'il faut faire sur un rang : pastilles lisibles (câble, aug., dim., dentelle, note) */
+  function repTags(a, nt) {
+    var h = a.map(function(k) { return '<span class="rep__tag rep__tag--' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</span>'; }).join('');
+    if (nt) h += '<span class="rep__tag rep__tag--n">✎ ' + esc(nt) + '</span>';
+    return h || '<span class="rep__tag rep__tag--0">Rang normal</span>';
+  }
+  /* Vue d'ensemble de la répétition : une case par rang (faits, en cours, à venir) avec une pastille de couleur pour les rangs spéciaux */
+  function repCells() {
+    var h = '';
+    for (var i = 0; i < REP.n; i++) {
+      var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
+      h += '<span class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + (i + 1) +
+        (a.length ? '<u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : nt ? '<u class="rep__un"></u>' : '') + '</span>';
     }
     repAnim = repPopI = -1; return h;
+  }
+  function repLegend() {
+    var used = {}, any = false, nts = false;
+    Object.keys(REP.marks).forEach(function(k) { if (+k < REP.n) repArr(REP.marks, k).forEach(function(c) { used[c] = 1; any = true; }); });
+    Object.keys(REP.notes).forEach(function(k) { if (+k < REP.n && REP.notes[k]) nts = true; });
+    if (!any && !nts) return '';
+    return '<div class="rep__leg">' + REP_ORD.filter(function(k) { return used[k]; }).map(function(k) { return '<span><i style="background:' + REP_COL[k] + '"></i>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</span>'; }).join('') + (nts ? '<span><i style="background:#e0a100"></i>✎ note</span>' : '') + '</div>';
   }
   function repChips() {
     var h = '', d = repDraft;
@@ -7797,22 +7922,23 @@
   }
   function repPickBlock() { return '<div class="rep__chips">' + repChips() + '</div>' + repEdit(); }
   function repPickHtml() {
-    if (!repDraft) repDraft = REP ? { n: REP.n, marks: JSON.parse(JSON.stringify(REP.marks)), notes: JSON.parse(JSON.stringify(REP.notes || {})), label: REP.label || '', goal: REP.goal || 0 } : { n: 8, marks: { 7: ['c'] }, notes: {}, label: '', goal: 0 };
+    if (!repDraft) repDraft = REP ? { n: REP.n, marks: JSON.parse(JSON.stringify(REP.marks)), notes: JSON.parse(JSON.stringify(REP.notes || {})), label: REP.label || '', goal: REP.goal || 0, pj: REP.pj } : { n: 8, marks: { 7: ['c'] }, notes: {}, label: '', goal: 0 };
     var d = repDraft;
     return '<div class="sprpop__head"><span>Répétitions</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
       '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + esc(d.label) + '" placeholder="ex. Câble 6/6"></label>' +
       '<label>Nombre de rangs de la répétition<input data-f="n" type="number" inputmode="numeric" min="1" max="60" value="' + d.n + '" placeholder="ex. 8"></label>' +
       '<div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
       '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small>' +
-      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' +
+      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' + repPjSel(d) +
       '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' +
       (REP ? '<div class="sprpop__btns"><button type="button" data-rp="zero">Remettre à 0</button><button type="button" data-rp="del">Supprimer</button></div>' : '');
   }
   function repReadDraft(el) {
     var d = repDraft; if (!d) return;
-    var q = function(f) { return el.querySelector('[data-f="' + f + '"]'); }, l = q('label'), n = q('n'), g = q('goal'), nt = q('note');
+    var q = function(f) { return el.querySelector('[data-f="' + f + '"]'); }, l = q('label'), n = q('n'), g = q('goal'), nt = q('note'), pjs = q('pj');
     if (nt && repSel >= 0 && repSel < d.n) { if (nt.value) d.notes[repSel] = nt.value.slice(0, 24); else delete d.notes[repSel]; }
     if (l) d.label = l.value.slice(0, 30);
+    if (pjs) { if (pjs.value === 'auto') delete d.pj; else d.pj = pjs.value; }
     if (g) d.goal = Math.max(0, Math.min(999, parseInt(g.value, 10) || 0));
     if (n) { var nb = parseInt(n.value, 10); if (nb >= 1 && nb <= 60 && nb !== d.n) { d.n = nb; Object.keys(d.marks).forEach(function(k) { if (+k >= nb) delete d.marks[k]; }); Object.keys(d.notes).forEach(function(k) { if (+k >= nb) delete d.notes[k]; }); if (repSel >= nb) repSel = -1; } }
   }
@@ -7832,16 +7958,22 @@
       var sc = el.scrollTop; el.innerHTML = repPickHtml(); el.scrollTop = sc;
       if (repEdView) { repEdView = false; var ed = el.querySelector('.rep__ed'); if (ed && ed.scrollIntoView) ed.scrollIntoView({ block: 'nearest' }); }
     }
-    else if (repWin === 'mini') { var nt0 = REP.notes[REP.row] || ''; el.innerHTML = '<button type="button" data-rp="open" aria-label="Agrandir les répétitions"><b>' + REP.row + '/' + REP.n + '</b><small>× ' + REP.reps + (REP.goal ? ' / ' + REP.goal : '') + '</small>' + (a1.length || nt0 ? '<small class="rep__mkm">' + (a1.length ? repIco(a1) : '✎') + (nt0 ? ' ' + esc(nt0) : '') + '</small>' : '') + '</button>'; }
+    else if (repWin === 'mini') {
+      var nt0 = REP.notes[REP.row] || '', dn = Date.now() < repMsg;
+      el.innerHTML = '<div class="rep__mini"><button type="button" class="rep__mmain" data-rp="open" aria-label="Agrandir les répétitions"><span class="rep__mring" style="--p:' + Math.round(REP.row / REP.n * 100) + '"><b>' + (REP.row + 1) + '</b></span><span class="rep__mtxt"><b>' + (dn ? '✨ Terminé !' : 'Rang ' + (REP.row + 1) + '/' + REP.n) + '</b><small>× ' + REP.reps + (REP.goal ? ' / ' + REP.goal : '') + '</small>' +
+        (!dn && (a1.length || nt0) ? '<small class="rep__mkm">' + (a1.length ? repIco(a1) : '✎') + (nt0 ? ' ' + esc(nt0) : '') + '</small>' : '') + '</span></button><button type="button" class="rep__mgo" data-rp="tap" aria-label="Rang fait">✓</button></div>';
+    }
     else {
-      var full = repWin === 'full', ok = Date.now() < repMsg, sp = repSpec(REP.row), nx = repNext(), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
+      var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span>' + esc(REP.label || 'Répétitions') + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
-        '<div class="rep__info"><b>Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' / ' + REP.goal) : '') + '</b><small>rang ' + (REP.row + 1) + '/' + REP.n + ' · ✔ ' + REP.reps + ' faite(s)</small><small>' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + ' au total</small>' +
+        '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + (REP.row + 1) + '</b><span>sur ' + REP.n + '</span></div>' +
+        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small><div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
-        (nx ? '<small class="rep__next' + (sp ? ' rep__next--now' : '') + '">' + esc(nx) + '</small>' : '') + '</div>' +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        '<div class="rep__tbl">' + repRows() + '</div>' +
-        '<div class="sprpop__btns rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="set" aria-label="Réglages">⚙</button></div>';
+        '<div class="rep__cells">' + repCells() + '</div>' + repLegend() +
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="set" aria-label="Réglages">⚙</button></div>' +
+        '<small class="rep__lk">' + repLinkTxt() + '</small>' +
+        '<small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
     sprWake(repWin === 'full' || sprWin === 'full'); repPlace(el);
   }
@@ -7888,8 +8020,8 @@
       if (!(nb >= 1 && nb <= 60)) { toast('Entre un nombre de rangs entre 1 et 60.'); return; }
       var dr = repDraft, nts = {};
       Object.keys(dr.notes).forEach(function(k) { var t = (dr.notes[k] || '').trim(); if (t && +k < dr.n) nts[k] = t; });
-      if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; }
-      else REP = { n: dr.n, marks: dr.marks, notes: nts, label: dr.label.trim(), goal: dr.goal, row: 0, reps: 0 };
+      if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; if (dr.pj === undefined) delete REP.pj; else REP.pj = dr.pj; }
+      else REP = { n: dr.n, marks: dr.marks, notes: nts, label: dr.label.trim(), goal: dr.goal, pj: dr.pj, row: 0, reps: 0 };
       repSave(); repWin = 'open';
     }
     repSync();
@@ -8532,7 +8664,9 @@
     else if (a === 'pjCoverTog') { S.pjTab = 'suivi'; S.pjPop = 'cover'; render(); }
     else if (a === 'pjFold') { S.pjFold = S.pjFold || {}; var fo = b.closest('[data-fold]'), cl = fo && fo.classList.contains('is-closed'); S.pjFold[b.dataset.id] = !!cl; render(); }
     else if (a === 'pjTabSet') { S.pjGaugeOpen = !!(document.querySelector('[data-gd]') && document.querySelector('[data-gd]').open); S.pjTab = v; render(); }
-    else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', pz.size === v ? '' : v); saveProjects(); render(); } }
+    else if (a === 'pjSize') { var pz = curPj(); if (pz && pjStageOf(pz) !== 'termine') { pjSetField(pz, 'size', szNorm(pz.size) === szNorm(v) ? '' : v); saveProjects(); render(); } }
+    else if (a === 'pjSzGrp') { var pq = curPj(); if (pq) { S.pjSzGrp = S.pjSzGrp || {}; S.pjSzGrp[pq.id] = v; render(); } }
+    else if (a === 'pjSizeFree') { var pf = curPj(), fi = document.getElementById('pjSzFree'), fv = fi ? fi.value.trim().slice(0, 16) : ''; if (pf && fv && pjStageOf(pf) !== 'termine') { pjSetField(pf, 'size', fv); saveProjects(); render(); } }
     else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needleList) nr.needleList = JSON.parse(JSON.stringify(pd0.needleList)); if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
     else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
     else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
@@ -8738,6 +8872,20 @@
     else if (a === 'lockNow') {
       S.unlocked = false; syncLockScreen();
     }
+    else if (a === 'srAdv' || a === 'srCm' || a === 'srReset' || a === 'srRg' || a === 'srEc') {
+      var sra = srAdvState(), srd = parseFloat(v);
+      if (a === 'srAdv') { var srk = b.dataset.k; if (srk === 'lv') sra.lv = parseInt(v, 10); else sra[srk] = v; sra.cm = null; }
+      else if (a === 'srCm') sra.cm = srClamp(Math.round((srAdvCalc().cm + srd) * 2) / 2, 0.5, 15);
+      else if (a === 'srReset') sra.cm = null;
+      else if (a === 'srRg') sra.r10 = srClamp(sra.r10 + srd, 10, 80);
+      else if (a === 'srEc') { sra.ec = srClamp(sra.ec + srd, 2, 30); sra.cm = srClamp(sra.ec / 2, 0.5, 15); }
+      keep('carnet.srAdv', sra); srAdvState(); patchFrom(viewToolShortRows(), 'srAdv');
+    }
+    else if (a === 'srApply') {
+      var src = srAdvCalc(), sry = window.scrollY; S.sr.turns = src.turns; S.sr.dir = src.z.dir; render(); window.scrollTo(0, sry);
+      var srr = document.getElementById('srRes'); if (srr && srr.scrollIntoView) srr.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast(src.turns + ' aller' + (src.turns > 1 ? 's' : '') + '-retour' + (src.turns > 1 ? 's' : '') + ' appliqué' + (src.turns > 1 ? 's' : '') + ' au calculateur.');
+    }
     else if (a === 'copySr') {
       var res = computeShortRows();
       if (!res.error) {
@@ -8848,7 +8996,7 @@
       var f = ALLF.find(function(x) { return x.k === b.dataset.k; }), arr = (p.f[f.k] || []).slice(), i = arr.indexOf(v);
       if (i >= 0) arr.splice(i, 1);
       else arr.push(v);
-      if (f.k === 'sizes') arr.sort(function(x, y) { return SIZES.indexOf(x) - SIZES.indexOf(y); });
+      if (f.k === 'sizes') arr.sort(function(x, y) { return SIZES_ALL.indexOf(x) - SIZES_ALL.indexOf(y); });
       patSetChipFact(p, f.k, arr);
       persist();
       if (f.k === 'sizes') render();
