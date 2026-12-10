@@ -1,76 +1,37 @@
-/* Outil « À partir d'une ébauche » : pull à épaules tombantes, à plat, de bas en haut. */
+/* Outil « À partir d'une ébauche » : pull, pantalon Wide-leg & flare, short et jupe Skirt No. 1. */
 (function () {
   var KEY = 'carnet.ebauche';
   var SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'];
   var D = { bust: [82, 90, 98, 108, 118, 128, 138], len: [56, 57, 59, 61, 63, 65, 66], arm: [19, 20, 21, 22, 23, 24, 25],
-    cross: [34, 36, 38, 40, 42, 44, 46], sleeve: [44, 45, 45, 46, 46, 46, 46], wrist: [18, 19, 20, 21, 22, 23, 24], bicep: [28, 30, 32, 35, 38, 41, 44] };
-  var RIB = [['r11', 'Côtes 1/1'], ['r22', 'Côtes 2/2'], ['tw', 'Côtes torses'], ['none', 'Sans côtes']];
-  var LEN = [['s', 'Courtes', 3], ['m', 'Moyennes', 5], ['l', 'Longues', 9]];
-  var FIN = [['reg', 'Finition classique'], ['roll', 'Bord roulotté'], ['icord', 'I-cord']];
+    cross: [34, 36, 38, 40, 42, 44, 46], sleeve: [44, 45, 45, 46, 46, 46, 46], wrist: [18, 19, 20, 21, 22, 23, 24] };
   var OPT = {
-    cons: ['Construction', [['set', 'Manches montées'], ['raglan', 'Raglan'], ['drop', 'Épaules tombantes']]],
-    size: ['Taille', SIZES.map(function (s, i) { return [i, s]; })],
+    size: ['Taille', SIZES.map(function (s, i) { return [i, s + ' · poitrine ' + D.bust[i] + ' cm']; })],
     fit: ['Coupe', [['fit', 'Ajustée', 2], ['reg', 'Classique', 10], ['over', 'Oversize', 22]]],
     length: ['Longueur', [['crop', 'Court', -11], ['reg', 'Normale', 0], ['long', 'Longue', 10]]],
     neck: ['Col', [['crew', 'Ras du cou'], ['mock', 'Montant'], ['v', 'En V'], ['turtle', 'Roulé'], ['icord', 'I-cord'], ['boat', 'Bateau']]],
     sleeves: ['Manches', [['reg', 'Classiques'], ['relax', 'Amples'], ['boxy', 'Droites (boxy)'], ['balloon', 'Ballon'], ['tq', 'Trois-quarts']]]
   };
-  var DET = {
-    body: ['Corps', [['bRib', 'Type de côtes', RIB], ['bLen', 'Hauteur des côtes', LEN], ['bFin', 'Finition', FIN], ['slit', 'Fentes', [['no', 'Sans fentes'], ['yes', 'Avec fentes']]]]],
-    neck: ['Col', [['nRib', 'Type de côtes', RIB.slice(0, 3).concat([['none', 'Jersey']])], ['nFin', 'Finition', FIN.slice(0, 2)]]],
-    arm: ['Manches', [['sRib', 'Type de côtes', RIB], ['sLen', 'Hauteur des côtes', LEN], ['sFin', 'Finition', [FIN[0], ['fold', 'Côtes repliées'], FIN[1], FIN[2]]]]]
-  };
-  /* [id, marque, nom, mailles, rangs, aiguilles mm, m/pelote, g, duveteux] : valeurs indicatives */
-  var YARNS = [['air', 'Drops', 'Air', 17, 22, 5, 150, 50, 1], ['merino', 'Drops', 'Merino Extra Fine', 21, 28, 4, 105, 50, 0],
-    ['baby', 'Drops', 'Baby Merino', 24, 32, 3, 175, 50, 0], ['nepal', 'Drops', 'Nepal', 17, 22, 5, 75, 50, 0],
-    ['brushed', 'Drops', 'Brushed Alpaca Silk', 17, 22, 5, 140, 25, 1], ['snow', 'Drops', 'Snow', 11, 15, 8, 50, 50, 0]];
   var NECK = { crew: [18, 8, 3], mock: [18, 8, 6], v: [18, 19, 3], turtle: [17, 8, 18], icord: [19, 7, 0], boat: [27, 2, 2] };
-  var COLORS = ['#e6e6e6', '#e9e0d6', '#cbdbea', '#dcda74', '#acabe0', '#b09274', '#cc7fa5', '#e65272', '#c8443f', '#e68a32', '#58b076', '#4594d6', '#4e4e4e', '#584236', '#171d4c'];
-  var NAMES = ['gris perle', 'écru', 'bleu ciel', 'jaune', 'lavande', 'camel', 'vieux rose', 'framboise', 'rouge', 'orange', 'vert', 'bleu', 'anthracite', 'marron', 'marine'];
-  var S = { step: 0, cons: 'set', size: 2, fit: 'reg', length: 'reg', neck: 'crew', sleeves: 'reg', bRib: 'r11', bLen: 'm', bFin: 'reg', slit: 'no', nRib: 'r11', nFin: 'reg', sRib: 'r11', sLen: 'm', sFin: 'reg',
-    sts: 22, rows: 30, color: '#92a4e8', tab: 'cons', dtab: 'body', ytab: 'list', yarn: '', fav: [], own: { name: '', needle: 4, m: 100, g: 50, fuzzy: 0 }, q: '', weight: '' };
-  try { Object.assign(S, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) {}
-  var FULL = false, GUIDE = false;
-  function yarn() {
-    if (S.yarn === 'own') { var o = S.own; return ['own', 'Ma laine', o.name || 'sans nom', S.sts, S.rows, o.needle, o.m, o.g, o.fuzzy]; }
-    return YARNS.filter(function (y) { return y[0] === S.yarn; })[0];
-  }
-  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
-  function label(list, v) { return list.filter(function (o) { return o[0] === v; })[0] || list[0]; }
+  var COLORS = ['#92a4e8', '#e8a0b4', '#9dbf9e', '#d9b68c', '#b9534c', '#44444c', '#efe7da'];
+  var PD = { 0: { hips: 83.5, len: 72, knee: 40, hemA: 84, hemB: 64, kneeC: 36 }, 1: { hips: 89, len: 74, knee: 42, hemA: 88, hemB: 66.5, kneeC: 38.5 } };
+  var S = { kind: 'pull', size: 2, fit: 'reg', length: 'reg', neck: 'crew', sleeves: 'reg', sts: 22, rows: 30, color: COLORS[0], tab: 'size', ptab: 'size',
+    pn: { size: 0, hips: 83.5, len: 72, knee: 40, hemA: 84, hemB: 64, kneeC: 36, leg: 'B', rise: 0, sts: 20, rows: 28, slen: 22, sflare: 1 },
+    sk: { size: 0, waist: 68, len: 41, flare: 'a', back: 4, sts: 14, rows: 22 } };
+  try { var _sv = JSON.parse(localStorage.getItem(KEY)) || {}; var _pn = Object.assign({}, S.pn, _sv.pn || {}), _sk = Object.assign({}, S.sk, _sv.sk || {}); Object.assign(S, _sv); S.pn = _pn; S.sk = _sk; if (['pull', 'pants', 'shorts', 'skirt'].indexOf(S.kind) < 0) S.kind = 'pull'; } catch (e) {}
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function pick(k) { return OPT[k][1].filter(function (o) { return o[0] === S[k]; })[0] || OPT[k][1][0]; }
   function even(n) { return Math.max(2, Math.round(n / 2) * 2); }
 
   function dims() {
     var i = +S.size, W = (D.bust[i] + pick('fit')[2]) / 2, n = NECK[S.neck] || NECK.crew;
-    var A = D.arm[i] + (S.fit === 'over' ? 2 : 0) + (S.cons === 'raglan' ? 3 : 0), L = D.len[i] + pick('length')[2];
-    var drop = S.cons === 'drop' ? Math.max(0, (W - D.cross[i]) / 2) : 0;
-    var cross = Math.min(D.cross[i] + (S.fit === 'over' ? 6 : 0), W - 3);
+    var A = D.arm[i] + (S.fit === 'over' ? 2 : 0), L = D.len[i] + pick('length')[2];
+    var drop = Math.max(0, (W - D.cross[i]) / 2);
     var SL = Math.max(24, D.sleeve[i] - drop); if (S.sleeves === 'tq') SL = Math.round(SL * .72);
-    var top = S.cons === 'drop' ? 2 * A : D.bicep[i] + (S.fit === 'over' ? 7 : S.fit === 'reg' ? 3 : 0), wr = D.wrist[i];
+    var top = 2 * A, wr = D.wrist[i];
     var cuff = wr + (S.sleeves === 'relax' ? 4 : S.sleeves === 'tq' ? 5 : 0);
     var low = S.sleeves === 'boxy' ? top * .85 : S.sleeves === 'balloon' ? top * 1.25 : cuff;
     if (S.sleeves === 'boxy') cuff = low * .8;
-    cuff = Math.min(cuff, top);
-    return { cross: cross, W: W, L: L, A: A, SL: Math.round(SL), top: top, cuff: cuff, low: low, nw: n[0], nd: Math.min(n[1], A), nh: n[2] };
-  }
-
-  /* d diminutions (par bord) réparties sur rr rangs */
-  function plan(d, rr) {
-    var h = Math.floor(rr / 2), l = [];
-    if (d > h) { var x = Math.min(d - h, h); if (x) l.push([2, 2, x]); if (h - x) l.push([1, 2, h - x]); }
-    else { var p = Math.min(d, h - d); if (p) l.push([1, 4, p]); if (d - p) l.push([1, 2, d - p]); }
-    return l;
-  }
-  function planText(l) { return l.map(function (a) { return a[0] + ' m. tous les ' + a[1] + ' rangs ' + a[2] + ' fois'; }).join(', puis ') || 'rien'; }
-  function doneAt(l, row) { var t = 0, n = 0; l.forEach(function (a) { for (var k = 0; k < a[2]; k++) { t += a[1]; if (t <= row) n += a[0]; } }); return n; }
-  function ribName(k) { return { r11: 'côtes 1/1', r22: 'côtes 2/2', tw: 'côtes torses (1 m. end. torse, 1 m. env.)', none: 'jersey' }[k]; }
-  function cap(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
-  function hem(sts, kind, len, fin, rw) {
-    var cm = label(LEN, len)[2], o = ['Monter ' + sts + ' m.' + (kind === 'none' ? '' : ' avec des aiguilles plus fines') + (fin === 'icord' ? ', avec un montage i-cord (3 m.)' : '') + '.'];
-    if (fin === 'roll') o.push('Bord roulotté : 3 cm en jersey.');
-    if (kind !== 'none') o.push(cap(ribName(kind)) + ' sur ' + (fin === 'fold' ? 2 * cm + ' cm (' + rw(2 * cm) + ' rangs), à replier sur l\'envers et coudre' : cm + ' cm (' + rw(cm) + ' rangs)') + '.');
-    return o;
+    return { W: W, L: L, A: A, SL: Math.round(SL), top: top, cuff: cuff, low: low, nw: n[0], nd: n[1], nh: n[2] };
   }
 
   function pattern() {
@@ -78,38 +39,34 @@
     if (!(g >= 8 && g <= 50 && r >= 8 && r <= 70)) return null;
     function st(cm) { return even(cm * g / 10); }
     function rw(cm) { return even(cm * r / 10); }
-    var body = st(d.W), total = rw(d.L), arm = rw(d.A), join = total - arm, rag = S.cons === 'raglan', set = S.cons === 'set';
-    var u = st(2.5), width = set ? Math.min(st(d.cross), body - 4) : body;
-    var neck = Math.min(st(d.nw), (rag ? body - 2 * u : width) - 8), sh = (width - neck) / 2;
-    var a = (body - width) / 2, a1 = Math.ceil(a / 2), rd = (body - 2 * u - neck) / 2, rl = rag ? plan(rd, arm) : [];
-    var back = hem(body, S.bRib, S.bLen, S.bFin, rw);
-    if (S.slit === 'yes') back.push('Fentes : sur les 10 premiers cm, garder 4 m. au point mousse à chaque bord (ces bords ne seront pas cousus).');
-    back.push('Aiguilles principales, jersey jusqu\'au rang ' + join + ' (' + Math.round((d.L - d.A) * 10) / 10 + ' cm).');
-    if (rag) back.push('Rabattre ' + u + ' m. au début des 2 rangs suivants.',
-      'Raglan (rang 1 = après ces rabattages) : à chaque bord, diminuer ' + planText(rl) + '.', 'Après ' + arm + ' rangs de raglan, laisser les ' + neck + ' m. en attente.');
-    else {
-      if (set) back.push('Emmanchures : rabattre ' + a1 + ' m. au début des 2 rangs suivants' + (a - a1 ? ', puis diminuer 1 m. à chaque bord tous les 2 rangs ' + (a - a1) + ' fois' : '') + ' (' + width + ' m.).');
-      else back.push('Placer un repère sur chaque bord (emmanchures).');
-      back.push('Continuer jusqu\'au rang ' + total + ', puis rabattre ' + sh + ' m. (épaule), ' + neck + ' m. (encolure), ' + sh + ' m. (épaule).');
-    }
-    var depth = Math.min(rw(d.nd), arm), v = S.neck === 'v', mid = v ? 0 : even(neck / 2), from = total - depth;
-    var done = rag ? doneAt(rl, arm - depth) : 0;
-    var each = (rag ? (body - 2 * u) / 2 - done : width / 2) - mid / 2;
-    var nDec = rag ? Math.max(0, each - (rd - done) - 1) : (neck - mid) / 2;
-    var front = ['Comme le dos jusqu\'au rang ' + from + '.'];
-    front.push(v ? 'Séparer au milieu et travailler chaque côté séparément.' : 'Rabattre les ' + mid + ' m. centrales, puis travailler chaque côté séparément.');
-    if (nDec) front.push('Côté encolure, diminuer ' + planText(plan(nDec, depth)) + '.');
-    if (rag) front.push('En même temps, continuer le raglan côté emmanchure. Arrêter à la dernière maille.');
-    else front.push((set && from < join + rw(6) ? 'En même temps, former les emmanchures comme au dos. ' : '') + 'Au rang ' + total + ', rabattre les ' + sh + ' m. de chaque épaule.');
+    var body = st(d.W), neck = st(d.nw), sh = (body - neck) / 2, total = rw(d.L), rib = rw(5);
+    var back = ['Monter ' + body + ' m. avec des aiguilles plus fines.',
+      'Côtes 2/2 sur 5 cm (' + rib + ' rangs).',
+      'Passer aux aiguilles principales, jersey jusqu\'à ' + d.L + ' cm au total (' + total + ' rangs).',
+      'Placer un repère sur chaque bord à ' + d.A + ' cm sous le haut (emmanchures).',
+      'Rabattre ' + sh + ' m. (épaule), ' + neck + ' m. (encolure), ' + sh + ' m. (épaule).'];
 
-    var cuff = st(d.cuff), top = st(d.top), low = st(d.low), sr = rw(d.SL), rib = S.sRib === 'none' ? 0 : rw(label(LEN, S.sLen)[2]), free = sr - rib;
-    var sl = hem(cuff, S.sRib, S.sLen, S.sFin, rw);
+    var depth = rw(d.nd), front = ['Comme le dos jusqu\'au rang ' + (total - depth) + '.'];
+    if (S.neck === 'v') {
+      var nb = neck / 2, k = Math.max(2, 2 * Math.floor(depth / nb / 2));
+      front.push('Séparer au milieu : ' + body / 2 + ' m. de chaque côté, travaillés séparément.',
+        'Côté encolure, diminuer 1 m. tous les ' + k + ' rangs, ' + nb + ' fois (reste ' + sh + ' m.).');
+    } else {
+      var mid = even(neck / 2), side = (neck - mid) / 2;
+      var two = Math.max(0, side - Math.floor(depth / 2)), one = side - 2 * two;
+      front.push('Tricoter ' + (body - mid) / 2 + ' m., rabattre ' + mid + ' m. au centre, finir le rang. Travailler chaque côté séparément.');
+      if (side) front.push('Côté encolure, tous les 2 rangs : ' + (two ? 'rabattre 2 m. ' + two + ' fois' + (one > 0 ? ', puis ' : '') : '') + (one > 0 ? 'diminuer 1 m. ' + one + ' fois' : '') + ' (reste ' + sh + ' m.).');
+    }
+    front.push('Continuer jusqu\'au rang ' + total + ', rabattre les épaules.');
+
+    var cuff = st(d.cuff), top = st(d.top), low = st(d.low), sr = rw(d.SL), free = sr - rib;
+    var sl = ['Monter ' + cuff + ' m., côtes 2/2 sur 5 cm (' + rib + ' rangs).'];
     if (S.sleeves === 'balloon') {
       var first = Math.min(low, 2 * cuff), more = (low - first) / 2, step = Math.max(2, 2 * Math.floor(free / 3 / Math.max(1, more) / 2));
       sl.push('Au rang suivant, augmenter ' + (first - cuff) + ' m. réparties (' + first + ' m.).');
       if (more) sl.push('Augmenter 1 m. à chaque bord tous les ' + step + ' rangs, ' + more + ' fois (' + low + ' m.).');
       sl.push('Jersey jusqu\'à ' + d.SL + ' cm au total (' + sr + ' rangs).',
-        'Au dernier rang, diminuer ' + (low - top) + ' m. réparties (' + top + ' m.).');
+        'Au dernier rang, diminuer ' + (low - top) + ' m. réparties (' + top + ' m.), puis rabattre souplement.');
     } else {
       if (low > cuff && S.sleeves === 'boxy') sl.push('Au rang suivant, augmenter ' + (low - cuff) + ' m. réparties (' + low + ' m.).');
       var start = S.sleeves === 'boxy' ? low : cuff, n = (top - start) / 2;
@@ -118,176 +75,350 @@
         if (every >= 2) sl.push('Augmenter 1 m. à chaque bord tous les ' + every + ' rangs, ' + n + ' fois (' + top + ' m.).');
         else sl.push('Augmenter 2 m. à chaque bord tous les 2 rangs, ' + Math.floor(n / 2) + ' fois' + (n % 2 ? ', puis 1 m. à chaque bord 1 fois' : '') + ' (' + top + ' m.).');
       }
-      sl.push('Jersey jusqu\'à ' + d.SL + ' cm au total (' + sr + ' rangs).');
+      sl.push('Jersey jusqu\'à ' + d.SL + ' cm au total (' + sr + ' rangs), puis rabattre souplement.');
     }
-
-    if (rag) {
-      var tt = st(6), sd = Math.max(0, (top - 2 * u - tt) / 2);
-      sl.push('Raglan : rabattre ' + u + ' m. au début des 2 rangs suivants, puis à chaque bord diminuer ' + planText(plan(sd, arm)) + '.', 'Après ' + arm + ' rangs de raglan, laisser les ' + (top - 2 * u - 2 * sd) + ' m. en attente.');
-    } else if (set) {
-      var c1 = Math.min(a1, st(3)), fin = st(d.top / 4), cd = Math.max(0, (top - 2 * c1 - fin) / 2), ch = rw(d.A * .65);
-      sl.push('Tête de manche : rabattre ' + c1 + ' m. au début des 2 rangs suivants, puis à chaque bord diminuer ' + planText(plan(cd, ch)) + '.', 'Rabattre les ' + (top - 2 * c1 - 2 * cd) + ' m. restantes.');
-    } else sl.push('Rabattre souplement.');
 
     var per = S.neck === 'v' ? d.nw + 2 * Math.sqrt(d.nw * d.nw / 4 + d.nd * d.nd) : S.neck === 'boat' ? 2 * d.nw + 2 : 2 * d.nw + 1.4 * d.nd;
-        var pu = 4 * Math.round((per + (rag ? 10 : 0)) * g / 10 * (v ? .95 : .92) / 4);
-    var band = [rag ? 'Coudre 3 des 4 lignes de raglan.' : 'Coudre une épaule.', 'Relever environ ' + pu + ' m. autour de l\'encolure' + (rag ? ' (mailles en attente comprises).' : '.')];
+    var pu = 4 * Math.round(per * g / 10 * (S.neck === 'v' ? .95 : .92) / 4);
+    var band = ['Coudre une épaule.', 'Relever environ ' + pu + ' m. autour de l\'encolure.'];
     if (S.neck === 'icord') band.push('Rabattre en i-cord sur 3 m.');
-    else {
-      var nh = v ? 3 : d.nh;
-      band.push(cap(ribName(S.nRib)) + ' sur ' + nh + ' cm (' + rw(nh) + ' rangs)' + (S.nFin === 'roll' ? ', puis 3 cm en jersey pour le bord roulotté' : '') + ', rabattre souplement.');
-      if (v) band.push('Croiser les extrémités à la pointe du V et les coudre.');
-    }
-    band.push(rag ? 'Coudre la dernière ligne de raglan et le col, puis les dessous de bras, côtés et manches.' : 'Coudre la 2e épaule et le col, ' + (set ? 'monter les têtes de manche dans les emmanchures' : 'poser les manches entre les repères') + ', fermer côtés et dessous de bras.');
+    else if (S.neck === 'v') band.push('Côtes 2/2 sur 3 cm, en rangs, rabattre. Croiser les deux extrémités à la pointe du V et les coudre.');
+    else band.push('Côtes 2/2 sur ' + d.nh + ' cm (' + rw(d.nh) + ' rangs), rabattre souplement.');
+    band.push('Coudre la 2e épaule et le col, poser les manches entre les repères, fermer côtés et dessous de bras.');
 
     var area = 2 * d.W * d.L + 2 * d.SL * (d.top + d.low) / 2;
     return { meters: Math.round(area * .12 * g / 22 / 50) * 50,
       parts: [['Dos', back], ['Devant', front], ['Manches (× 2)', sl], ['Col et assemblage', band]] };
   }
 
-  function svg(zoom) {
-    var d = dims(), c = 100, hw = d.W / 2, y0 = 14, yb = y0 + d.L, ya = y0 + d.A, nw = d.nw / 2, nd = d.nd, nl = c - nw, nr = c + nw;
-    var sw = S.cons === 'drop' ? hw : Math.min(hw, d.cross / 2 + 2), len = d.SL + (S.cons === 'drop' ? 5 : d.A * .7), dx = len * .2, dy = len * .98;
-    var y = yarn(), ink = 'stroke="rgba(0,0,0,.25)" stroke-width=".4" fill="none"';
-    function n(v) { return v.toFixed(1); }
-    function knit(p) { return '<path d="' + p + '" fill="' + S.color + '"/><path d="' + p + '" fill="url(#ebK)"/><path d="' + p + '" fill="url(#ebG)" stroke="rgba(0,0,0,.2)" stroke-width=".4"/>'; }
-    function ribs(p, kind) { return kind === 'none' ? '' : '<path d="' + p + '" fill="url(#eb' + kind + ')"/><path d="' + p + '" ' + ink + '/>'; }
-    function edge(p, w) { return '<path d="' + p + '" fill="none" stroke="' + S.color + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
-    var sleeves = '', trims = '', seams = '';
-    [-1, 1].forEach(function (s) {
-      var sx = c + s * sw, sy = y0 + 4, hx = c + s * (hw + dx), hy = sy + dy, w = d.cuff * .5, ix = hx - s * w;
-      var b = S.sleeves === 'balloon' ? 13 : S.sleeves === 'boxy' ? 6 : S.sleeves === 'relax' ? 3 : 0;
-      var cl = S.sRib === 'none' ? 0 : label(LEN, S.sLen)[2];
-      sleeves += knit('M' + n(sx) + ' ' + n(sy) + 'Q' + n(c + s * (hw + 5 + b)) + ' ' + n(sy + dy * .45) + ' ' + n(hx + s * b * .6) + ' ' + n(hy - 10) + 'L' + n(hx) + ' ' + n(hy) + 'L' + n(ix) + ' ' + n(hy) +
-        'L' + n(ix - s * b * .5) + ' ' + n(hy - 12) + 'L' + n(c + s * (hw - 1)) + ' ' + n(ya + 2) + 'Z');
-      var end = 'M' + n(hx) + ' ' + n(hy) + 'L' + n(ix) + ' ' + n(hy);
-      if (cl) trims += ribs(end + 'L' + n(ix - s) + ' ' + n(hy - cl) + 'L' + n(hx) + ' ' + n(hy - cl) + 'Z', S.sRib);
-      if (S.sFin === 'roll' || S.sFin === 'icord') trims += edge(end, S.sFin === 'roll' ? 3.5 : 1.8);
-      if (S.sFin === 'fold') trims += '<path d="M' + n(hx) + ' ' + n(hy - cl) + 'L' + n(ix) + ' ' + n(hy - cl) + '" stroke="rgba(0,0,0,.35)" stroke-width="1"/>';
-      var from = S.cons === 'raglan' ? [c + s * nw, y0] : [sx, sy];
-      var q = S.cons === 'set' ? [c + s * (hw - 6), y0 + d.A * .6] : S.cons === 'raglan' ? [c + s * (hw - 6), y0 + d.A * .5] : [c + s * hw, y0 + d.A / 2];
-      seams += 'M' + n(from[0]) + ' ' + n(from[1]) + 'Q' + n(q[0]) + ' ' + n(q[1]) + ' ' + n(c + s * hw) + ' ' + n(ya);
-    });
-    var curve = S.neck === 'v' ? 'L' + c + ' ' + (y0 + nd) + 'L' + nr + ' ' + y0 : 'C' + nl + ' ' + n(y0 + nd * 1.3) + ' ' + nr + ' ' + n(y0 + nd * 1.3) + ' ' + nr + ' ' + y0;
-    var hemLine = 'M' + n(c - hw) + ' ' + yb + 'Q' + c + ' ' + (yb + 3) + ' ' + n(c + hw) + ' ' + yb;
-    var body = 'M' + nl + ' ' + y0 + curve + 'L' + n(c + sw) + ' ' + (y0 + 4) + 'Q' + n(c + hw - 1) + ' ' + (y0 + 8) + ' ' + n(c + hw) + ' ' + n(ya) + 'L' + n(c + hw) + ' ' + yb + 'Q' + c + ' ' + (yb + 3) + ' ' + n(c - hw) + ' ' + yb +
-      'L' + n(c - hw) + ' ' + n(ya) + 'Q' + n(c - hw + 1) + ' ' + (y0 + 8) + ' ' + n(c - sw) + ' ' + (y0 + 4) + 'Z';
-    var bl = S.bRib === 'none' ? 0 : label(LEN, S.bLen)[2];
-    var low = bl ? ribs(hemLine + 'L' + n(c + hw) + ' ' + (yb - bl) + 'L' + n(c - hw) + ' ' + (yb - bl) + 'Z', S.bRib) : '';
-    if (S.bFin !== 'reg') low += edge(hemLine, S.bFin === 'roll' ? 4 : 2);
-    if (S.slit === 'yes') low += '<path d="M' + n(c - hw + 2) + ' ' + (yb - 10) + 'v10M' + n(c + hw - 2) + ' ' + (yb - 10) + 'v10" stroke="rgba(0,0,0,.55)" stroke-width=".9"/>';
-    var line = 'M' + nl + ' ' + y0 + curve, tw = S.neck === 'icord' ? 1.6 : S.neck === 'boat' ? 2.5 : 4;
-    var collar = edge(line, tw) + (S.nRib === 'none' || S.neck === 'icord' ? '' : '<path d="' + line + '" fill="none" stroke="rgba(0,0,0,.28)" stroke-width="' + tw + '" stroke-dasharray="' + { r11: '.6 .8', r22: '1.3 1.3', tw: '.4 .5' }[S.nRib] + '"/>');
-    if (S.nFin === 'roll') collar += '<path d="' + line + '" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>';
-    var h = S.neck === 'mock' ? 5 : S.neck === 'turtle' ? 11 : 0;
-    if (h) { var cp = 'M' + nl + ' ' + (y0 - h) + 'Q' + c + ' ' + (y0 - h + 3) + ' ' + nr + ' ' + (y0 - h) + 'L' + nr + ' ' + y0 + 'C' + nr + ' ' + n(y0 + nd * 1.3) + ' ' + nl + ' ' + n(y0 + nd * 1.3) + ' ' + nl + ' ' + y0 + 'Z'; collar = knit(cp) + ribs(cp, S.nRib); }
-    var half = hw + dx + 16, view = zoom ? '62 0 76 70' : n(c - half) + ' 0 ' + n(2 * half) + ' ' + n(Math.max(yb, y0 + 4 + dy) + 8);
-    function stripes(id, w, o) { return '<pattern id="eb' + id + '" width="' + w + '" height="4" patternUnits="userSpaceOnUse"><rect width="' + w / 2 + '" height="4" fill="rgba(0,0,0,' + o + ')"/></pattern>'; }
-    return '<svg viewBox="' + view + '" role="img" aria-label="Aperçu du pull" style="width:100%;height:' + (FULL ? '70vh' : '300px') + '"><defs>' +
-      '<pattern id="ebK" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M.2 .2L1 1.6L1.8 .2" fill="none" stroke="rgba(0,0,0,.16)" stroke-width=".35"/></pattern>' +
-      '<linearGradient id="ebG"><stop offset="0" stop-color="#000" stop-opacity=".18"/><stop offset=".3" stop-color="#fff" stop-opacity=".08"/><stop offset=".7" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>' +
-      stripes('r11', 2, .17) + stripes('r22', 4, .17) + stripes('tw', 1.4, .24) +
-      '<filter id="ebF" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feDisplacementMap in="SourceGraphic" scale="2" xChannelSelector="R" yChannelSelector="G"/></filter></defs>' +
-      '<g' + (y && y[8] ? ' filter="url(#ebF)"' : '') + '><path d="M' + nl + ' ' + y0 + curve + 'Z" fill="' + esc(S.color) + '"/><path d="M' + nl + ' ' + y0 + curve + 'Z" fill="rgba(0,0,0,.22)"/>' +
-      sleeves + knit(body) + trims + low + '<path d="' + seams + '" ' + ink + '/>' + collar + '</g></svg>';
+  function svg() {
+    var d = dims(), c = 100, hw = d.W / 2, y0 = 8, yb = y0 + d.L, ya = y0 + d.A;
+    var nw = d.nw / 2, drop = 4, armLen = d.SL + 5, dx = armLen * .27, dy = armLen * .96;
+    function f(a) { return a.map(function (p) { return (p[0] === +p[0] ? p[0].toFixed(1) : p[0]) + ' ' + p[1].toFixed(1); }); }
+    var stroke = ' stroke="rgba(0,0,0,.28)" stroke-width=".5" stroke-linejoin="round"', col = ' fill="' + S.color + '"';
+    function sleeve(s) {
+      var sx = c + s * hw, sy = y0 + drop, hx = sx + s * dx, hy = sy + dy, ux = c + s * hw, uy = ya + 3;
+      var w = d.cuff * .55, ix = hx - s * w, iy = hy + w * .2;
+      var bulge = S.sleeves === 'balloon' ? 13 : S.sleeves === 'boxy' ? 5 : S.sleeves === 'relax' ? 2 : 0;
+      var p = f([[sx, sy], [hx + s * bulge, hy - 12], [hx, hy], [ix, iy], [ix - s * bulge * .5, iy - 10], [ux, uy]]);
+      return '<path d="M' + p[0] + 'Q' + p[1] + ' ' + p[2] + 'L' + p[3] + 'Q' + p[4] + ' ' + p[5] + 'Z"' + col + stroke + '/>' +
+        '<path d="M' + f([[hx - s * .8, hy - 4]])[0] + 'L' + f([[ix - s * .3, iy - 4]])[0] + '"' + stroke + ' fill="none"/>';
+    }
+    var nd = d.nd, nl = c - nw, nr = c + nw;
+    var curve = S.neck === 'v' ? 'L' + c + ' ' + (y0 + nd) + 'L' + nr + ' ' + y0 : 'C' + nl + ' ' + (y0 + nd * 1.3) + ' ' + nr + ' ' + (y0 + nd * 1.3) + ' ' + nr + ' ' + y0;
+    var body = 'M' + nl + ' ' + y0 + curve + 'L' + (c + hw) + ' ' + (y0 + drop) + 'L' + (c + hw) + ' ' + yb + 'L' + (c - hw) + ' ' + yb + 'L' + (c - hw) + ' ' + (y0 + drop) + 'Z';
+    var ribs = '';
+    for (var x = c - hw + 2; x < c + hw; x += 2.2) ribs += 'M' + x.toFixed(1) + ' ' + (yb - 5) + 'v5';
+    var h = S.neck === 'mock' ? 5 : S.neck === 'turtle' ? 11 : 0, collar = '';
+    if (h) collar = '<path d="M' + nl + ' ' + (y0 - h) + 'Q' + c + ' ' + (y0 - h + 3) + ' ' + nr + ' ' + (y0 - h) + 'L' + nr + ' ' + y0 + curve.replace(/.*/, '') + 'C' + nr + ' ' + (y0 + nd * 1.3) + ' ' + nl + ' ' + (y0 + nd * 1.3) + ' ' + nl + ' ' + y0 + 'Z"' + col + stroke + '/>';
+    var edge = '<path d="M' + nl + ' ' + y0 + curve + '" fill="none" stroke="rgba(0,0,0,.2)" stroke-width="' + (S.neck === 'icord' ? 1.2 : 3) + '"/>';
+    var vh = Math.max(yb, y0 + drop + dy) + 12;
+    return '<svg viewBox="0 -8 200 ' + (vh + 8).toFixed(0) + '" role="img" aria-label="Aperçu du pull" style="width:100%;max-height:340px">' +
+      '<path d="M' + nl + ' ' + y0 + 'Q' + c + ' ' + (y0 + 5) + ' ' + nr + ' ' + y0 + 'Z" fill="rgba(0,0,0,.35)"/>' +
+      sleeve(-1) + sleeve(1) + '<path d="' + body + '"' + col + stroke + '/>' +
+      '<path d="' + ribs + 'M' + (c - hw) + ' ' + (yb - 5) + 'H' + (c + hw) + '"' + stroke + ' fill="none"/>' + (h ? collar : edge) + '</svg>';
+  }
+  /* ---------- Pantalon « Wide-leg & flare » (d'après le patron Holst Garn Coast, XS / S) ---------- */
+  function fm(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
+  function pcalc() {
+    var P = S.pn, sh = S.kind === 'shorts', len = sh ? +P.slen : +P.len, g = +P.sts, r = +P.rows;
+    if (!(g >= 12 && g <= 40 && r >= 12 && r <= 60)) return null;
+    function st(cm) { return Math.round(cm * g / 10); }
+    function rd(cm) { return Math.max(1, Math.round(cm * r / 10)); }
+    function circ(n) { return n * 10 / g; }
+    var piece = P.hips - 10.5, C = even(piece * g / 10), n0 = 8, T = C + 4 * n0, half = T / 2;
+    var crotch = st(9.5 + (piece - 73) * 0.25), L0 = half + crotch, rise = 14 + (+P.rise || 0);
+    var E = Math.max(6, len - 2), isB = !sh && P.leg === 'B', t = [], n = 0, s = 0, fin, Kh = 0, K = 0, nd = 0, ni = 0, dsp = 0, isp = 0, Hs;
+    if (!isB) {
+      Hs = sh ? L0 + st([0, 6, 14][+P.sflare] || 0) : st(P.hemA); n = Math.max(0, Math.round((Hs - L0) / 4));
+      s = n ? Math.max(2, Math.round((E - 10) / n * 2) / 2) : 0;
+      if (n) n = Math.min(n, Math.max(0, Math.floor((E - 6) / s) + 1));
+      fin = L0 + 4 * n;
+      t.push(['Séparation', 0, L0]);
+      for (var i = 0; i < n; i++) t.push(['Augmentation ' + (i + 1), 4 + i * s, L0 + 4 * (i + 1)]);
+    } else {
+      Hs = st(P.hemB); K = st(P.kneeC); Kh = Math.min(+P.knee, E - 6);
+      nd = Math.max(0, Math.round((L0 - K) / 4));
+      dsp = 4; if (nd > 1 && 2 + 4 * (nd - 1) > Kh - 3) dsp = Math.max(2, Math.round((Kh - 7) / (nd - 1) * 2) / 2);
+      K = L0 - 4 * nd; ni = Math.max(0, Math.round((Hs - K) / 4));
+      isp = ni > 1 ? Math.max(1.5, Math.round((E - 4 - Kh) / (ni - 1) * 2) / 2) : 0; fin = K + 4 * ni;
+      t.push(['Séparation', 0, L0]);
+      for (var d = 0; d < nd; d++) t.push(['Diminution ' + (d + 1), 2 + d * dsp, L0 - 4 * (d + 1)]);
+      t.push(['Genou (droit jusqu\'à)', Kh, K]);
+      for (var j = 0; j < ni; j++) t.push(['Augmentation ' + (j + 1), Kh + j * isp, K + 4 * (j + 1)]);
+    }
+    t.push(['Fin du jersey', E, fin]); t.push(['Bord point mousse', '+2', fin]);
+    var sc = g / 20, a = Math.round(25 * sc), b5 = Math.max(1, Math.round(5 * sc));
+    var m2 = Math.floor(L0 / 2), c1 = Math.floor(crotch / 2);
+    var wb = ['Monter ' + C + ' m. avec 3 fils tenus ensemble (aiguilles 4,5 mm ou la taille qui donne votre échantillon). Joindre en rond sans vriller, 1 tour endroit, poser un marqueur (milieu dos).',
+      'Jersey en rond sur 4 cm (≈ ' + rd(4) + ' tours), 1 tour envers (ligne de pliure), puis 4 cm de jersey (double ceinture).',
+      'Déplacer le marqueur après la 1re maille et en poser un avant la dernière : ce sont les 2 marqueurs du milieu dos. Pour le milieu devant, poser un marqueur après ' + (C / 2 - 2) + ' m. depuis le 1er marqueur dos, compter 2 m. et poser un 2e marqueur.'];
+    var sr = ['Rang 1 (end.) : ' + a + ' m., tourner.', 'Rang 2 (env.) : tourner en rangs raccourcis allemands (RRA), ' + 2 * a + ' m., tourner.',
+      'Rang 3 : RRA, ' + Math.round(55 * sc) + ' m., tourner.', 'Rang 4 : RRA, ' + Math.round(60 * sc) + ' m., tourner.',
+      'Rangs 5 à 10 : RRA, tricoter jusqu\'à ' + b5 + ' m. après le point de tour précédent, tourner (3 allers-retours).',
+      'Rang 11 (end.) : RRA, tricoter jusqu\'au milieu dos. Les doubles mailles se tricotent comme une seule.'];
+    var inc = ['Augmenter 1 m. de chaque côté des marqueurs devant et dos (4 m. par tour) tous les 1,5 cm (≈ ' + rd(1.5) + ' tours), 8 fois : ' + T + ' m.',
+      'Tricoter jusqu\'à ' + fm(rise) + ' cm depuis la fin de la ceinture au milieu devant' + ((+P.rise) ? ' (taille plus haute : +' + P.rise + ' cm)' : ' (taille basse)') + '.',
+      'Tricoter ' + half + ' m., mettre ' + half + ' m. en attente (2e jambe), monter ' + crotch + ' m. pour l\'entrejambe : ' + L0 + ' m. Joindre en rond.',
+      'Marqueur 1 (jambe intérieure, début du tour) après ' + c1 + ' m. d\'entrejambe ; marqueur 2 (extérieur) ' + m2 + ' m. plus loin.'];
+    var leg = [];
+    if (!isB && !n) {
+      leg.push('Jambes droites : pas d\'augmentation, continuer en jersey en rond.');
+    } else if (!isB) {
+      leg.push('Jersey 4 cm (≈ ' + rd(4) + ' tours) depuis la séparation.',
+        'Augmenter 4 m. par tour (aux 2 marqueurs : M1G après chaque marqueur, M1D avant) tous les ' + fm(s) + ' cm (≈ ' + rd(s) + ' tours), ' + n + ' fois : ' + fin + ' m. (' + fm(circ(fin)) + ' cm).');
+    } else {
+      leg.push('Jersey 2 cm (≈ ' + rd(2) + ' tours) depuis la séparation.',
+        'Diminuer 4 m. par tour (2 ens. à droite après les marqueurs, surjet simple avant) tous les ' + fm(dsp) + ' cm (≈ ' + rd(dsp) + ' tours), ' + nd + ' fois : ' + K + ' m. (' + fm(circ(K)) + ' cm).',
+        'Jersey jusqu\'au genou à ' + fm(Kh) + ' cm de la séparation.',
+        'Augmenter 4 m. par tour, 1er tour au genou, puis tous les ' + fm(isp) + ' cm (≈ ' + rd(isp || 2) + ' tours), ' + ni + ' fois : ' + fin + ' m. (' + fm(circ(fin)) + ' cm).');
+    }
+    leg.push('Jersey jusqu\'à ' + fm(E) + ' cm depuis la séparation (≈ ' + rd(E) + ' tours).',
+      'Bord point mousse : *1 tour envers, 1 tour endroit* 3 fois (≈ 2 cm), rabattre souplement.',
+      '2e jambe : reprendre les ' + half + ' m. en attente, relever ' + crotch + ' m. le long de l\'entrejambe, poser les marqueurs de la même façon et tricoter pareil.');
+    var fin2 = ['Replier la ceinture à la ligne de pliure et la coudre à l\'intérieur en laissant une ouverture. Passer un élastique plat de 30 mm, longueur ≈ ' + fm(piece - 3 + 2) + ' cm (à ajuster à l\'essayage, 2 cm de recouvrement), le coudre et fermer.',
+      'Retourner le pantalon, relever ' + C + ' m. sur la ligne de pliure (1 m. dans chaque m.), jersey en rond sur 10 cm, rabattre souplement. Rabattre le bord vers l\'extérieur (effet « yoga »).',
+      'Rentrer les fils, laver à l\'eau tiède, mettre en forme et sécher à plat.'];
+    var avg = function (x, y) { return (circ(x) + circ(y)) / 2; };
+    var la = isB ? avg(L0, K) * Kh + avg(K, fin) * (len - Kh) : avg(L0, fin) * len;
+    var area = piece * 18 + (rise + 4) * avg(C, T) + 2 * la;
+    var grams = Math.max(50, Math.round(area * 0.04845 * (1 + (piece - 73) * 0.025) * sc / 50) * 50);
+    return { len: len, sh: sh, C: C, T: T, L0: L0, fin: fin, n: n, s: s, nd: nd, ni: ni, dsp: dsp, isp: isp, K: K, Kh: Kh, E: E, isB: isB, piece: piece, rise: rise, w0: circ(L0) / 2, wK: circ(K) / 2, wH: circ(fin) / 2, wB: circ(T) / 2,
+      grams: grams, skeins: Math.ceil(grams / 50), table: t, parts: [['Ceinture', wb], ['Rangs raccourcis (dos)', sr], ['Augmentations et séparation', inc], ['Jambe (× 2)', leg], ['Finitions', fin2]] };
+  }
+  function psvg(p) {
+    var P = S.pn, c = 75, y0 = 6, yc = y0 + 4 + p.rise, wW = p.piece / 2, L = p.len, col = ' fill="' + S.color + '"';
+    var stroke = ' stroke="rgba(0,0,0,.28)" stroke-width=".5" stroke-linejoin="round"';
+    var E = p.E, pts = p.isB ? [[0, p.w0], [2, p.w0], [2 + Math.max(0, p.nd - 1) * p.dsp, p.wK], [p.Kh, p.wK], [p.Kh + Math.max(0, p.ni - 1) * p.isp, p.wH], [E, p.wH], [L, p.wH]]
+      : [[0, p.w0], [4, p.w0], [4 + Math.max(0, p.n - 1) * p.s, p.wH], [E, p.wH], [L, p.wH]];
+    function leg(sg) {
+      var inn = c + sg * .6, o = pts.map(function (q) { return [inn + sg * q[1], yc + q[0]]; });
+      var path = 'M' + inn.toFixed(1) + ' ' + yc + o.map(function (q) { return 'L' + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }).join('') + 'L' + inn.toFixed(1) + ' ' + (yc + L) + 'Z';
+      return '<path d="' + path + '"' + col + stroke + '/>';
+    }
+    var body = 'M' + (c - wW / 2) + ' ' + y0 + 'H' + (c + wW / 2) + 'L' + (c + .6 + p.w0) + ' ' + yc + 'H' + (c - .6 - p.w0) + 'Z';
+    var hemL = '', k;
+    for (k = 0; k < 2; k++) hemL += '<path d="M' + (c - .6 - pts[pts.length - 1][1]) + ' ' + (yc + L - 1 - k) + 'H' + (c - .6) + 'M' + (c + .6) + ' ' + (yc + L - 1 - k) + 'H' + (c + .6 + pts[pts.length - 1][1]) + '" stroke="rgba(0,0,0,.25)" stroke-width=".4" fill="none"/>';
+    var knee = p.isB ? '<path d="M' + (c - 30) + ' ' + (yc + p.Kh) + 'H' + (c + 30) + '" stroke="rgba(0,0,0,.35)" stroke-width=".5" stroke-dasharray="2 2" fill="none"/>' : '';
+    var band = '<rect x="' + (c - wW / 2) + '" y="' + y0 + '" width="' + wW + '" height="9" fill="rgba(255,255,255,.35)"' + stroke + '/>';
+    return '<svg viewBox="0 0 150 ' + (yc + L + 10) + '" role="img" aria-label="Aperçu du pantalon" style="width:100%;max-height:340px">' +
+      '<path d="' + body + '"' + col + stroke + '/>' + leg(-1) + leg(1) + '<path d="M' + c + ' ' + y0 + 'V' + yc + '" stroke="rgba(0,0,0,.2)" stroke-width=".4" fill="none"/>' + band + hemL + knee + '</svg>';
+  }
+  function ptext(p) {
+    var P = S.pn;
+    return (p.sh ? 'Short ' + ['droit', 'légèrement évasé', 'large'][+P.sflare] : 'Pantalon ' + (P.leg === 'B' ? 'fuselé puis évasé' : 'large droit')) + ' · hanches ' + fm(P.hips) + ' cm (pièce ' + fm(p.piece) + ' cm) · ' + (p.sh ? 'longueur ' : 'jambe ') + p.len + ' cm' + (P.rise ? ' · taille +' + P.rise + ' cm' : '') +
+      '\nÉchantillon : ' + P.sts + ' m. / ' + P.rows + ' rangs = 10 cm (3 fils) · environ ' + p.grams + ' g de fil (≈ ' + p.skeins + ' pelotes de 50 g)\n' +
+      p.parts.map(function (x) { return '\n' + x[0] + '\n- ' + x[1].join('\n- '); }).join('\n') +
+      '\n\nTableau\n' + p.table.map(function (r) { return '- ' + r[0] + ' : ' + r[1] + ' cm → ' + r[2] + ' m.'; }).join('\n');
   }
 
-  var KEYS = ['cons', 'fit', 'length', 'neck', 'sleeves'];
-  function head() {
-    var y = yarn(), l = KEYS.map(function (k) { return [OPT[k][0], label(OPT[k][1], S[k])[1]]; });
-    l.unshift(['Taille', SIZES[S.size]]);
-    Object.keys(DET).forEach(function (t) { l.push(['Bords · ' + DET[t][0], DET[t][1].map(function (g) { return label(g[2], S[g[0]])[1].toLowerCase(); }).join(', ')]); });
-    var ci = COLORS.indexOf(S.color);
-    l.push(['Laine', y ? y[1] + ' ' + y[2] : 'à choisir'], ['Couleur', ci < 0 ? S.color : NAMES[ci]], ['Échantillon', S.sts + ' m. / ' + S.rows + ' rangs = 10 cm' + (y ? ' · aiguilles ' + y[5] + ' mm' : '')]);
-    return l;
+  /* ---------- Jupe (d'après « Skirt No. 1 », My Favourite Things Knitwear) : de haut en bas, élastique, rangs raccourcis au dos ---------- */
+  var SKN = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'], SKW = [68, 72, 77, 82, 88, 93, 99], SKL = [41, 43, 43, 48, 48, 50, 55];
+  var SKF = [['s', 'Droite'], ['a', 'A-line douce'], ['w', 'Évasée'], ['x', 'Très évasée']];
+  function scalc() {
+    var K = S.sk, g = +K.sts, r = +K.rows;
+    if (!(g >= 8 && g <= 30 && r >= 10 && r <= 50)) return null;
+    var waist = +K.waist, L = +K.len, C = 4 * Math.max(10, Math.round(waist * g / 10 / 4)), q = C / 4, turns = +K.back || 4;
+    function rd(cm) { return Math.max(1, Math.round(cm * r / 10)); }
+    function circ(n) { return n * 10 / g; }
+    var f = { a: 8, w: 6, x: 4 }[K.flare] || 0, R = Math.max(12, Math.round((L - 4.5) * r / 10));
+    var cyc = f ? Math.max(0, Math.round((R - 12) / f)) : 0, fin = C + 12 + 4 * cyc;
+    var cas = ['Monter ' + C + ' m. en montage provisoire, aiguilles 5 mm. Joindre en rond, poser le marqueur M1 (début du tour).',
+      'Tricoter 10 tours. Passer aux aiguilles 5,5 mm et tricoter encore 10 tours.',
+      'Reprendre les mailles du montage provisoire sur des aiguilles 5 mm. Coudre l\'élastique de 4 cm de large (≈ ' + fm(waist + 2) + ' cm, recouvrement de 0,5 cm) puis le plier dans la ceinture (la partie sur 5 mm = intérieur).',
+      'Tricoter ensemble 1 m. de l\'aiguille 5,5 mm avec 1 m. de l\'aiguille 5 mm (2 ens. à l\'endroit) sur tout le tour pour fermer la ceinture.'];
+    var sr = ['Aiguilles 5,5 mm : 1 tour endroit, poser M2 et M3. Tricoter ' + q + ' m., poser M2, ' + 2 * q + ' m., poser M3, ' + q + ' m. jusqu\'à M1.',
+      'Rang 1 (end.) : 6 m., tourner (la 6e est une double maille).', 'Rang 2 (env.) : jusqu\'à 6 m. après M1, tourner.',
+      'Rang 3 (end.) : jusqu\'à M1, 12 m., tourner.', 'Rang 4 (env.) : jusqu\'à 12 m. après M1, tourner.',
+      'Continuer en tournant 6 m. plus loin à chaque fois, jusqu\'à ' + turns + ' tours de chaque côté du marqueur. Puis 1 tour endroit.'];
+    var inc = ['Tour 1 : jusqu\'à 2 m. avant M2, M1D, 4 m. end., M1G, jusqu\'à 2 m. avant M3, M1D, 4 m. end., M1G, jusqu\'à M1. Tours 2 à 4 : tout à l\'endroit.',
+      'Faire les tours 1 à 4 trois fois : +12 m., soit ' + (C + 12) + ' m.'];
+    if (cyc) inc.push('Ensuite, tour d\'augmentation (comme le tour 1) tous les ' + f + ' tours (1 tour d\'augmentation puis ' + (f - 1) + ' tours endroit), ' + cyc + ' fois : ' + fin + ' m. (' + fm(circ(fin)) + ' cm de tour).');
+    else inc.push('Jupe droite : pas d\'autre augmentation.');
+    inc.push('Continuer en jersey jusqu\'à ' + fm(L) + ' cm au milieu devant, ceinture comprise (≈ ' + R + ' tours après la ceinture). Pour allonger, poursuivre le même rythme d\'augmentations.');
+    var fn = ['Pour éviter que le bord roule : 1 tour en glissant 1 m. à l\'endroit, relever la m. du tour précédent côté envers sur l\'aiguille gauche et la tricoter, passer la m. glissée par-dessus. Répéter sur tout le tour.',
+      'Rabattre souplement, rentrer les fils, laver et bloquer aux mesures.'];
+    var area = (circ(C) + circ(fin)) / 2 * L + circ(C) * 4.5;
+    return { len: L, waist: waist, C: C, fin: fin, cyc: cyc, wTop: circ(C) / 2, wBot: circ(fin) / 2, meters: Math.max(25, Math.round(area * 0.0855 * (g / 14) / 25) * 25),
+      parts: [['Ceinture élastique', cas], ['Rangs raccourcis (dos)', sr], ['Augmentations et longueur', inc], ['Finitions', fn]] };
   }
-  function quantity(p) { var y = yarn(); return 'Environ ' + p.meters + ' m de fil' + (y && y[6] > 0 ? ' (' + Math.ceil(p.meters * 1.1 / y[6]) + ' pelotes de ' + y[7] + ' g, marge de 10 %)' : '') + ', estimation.'; }
-  function text() {
-    var p = pattern(); if (!p) return '';
-    return 'Pull sur mesure\n' + head().map(function (x) { return x[0] + ' : ' + x[1]; }).join('\n') + '\n' + quantity(p) + '\n' +
+  function ssvg(p) {
+    var c = 75, y0 = 6, col = ' fill="' + S.color + '"', stroke = ' stroke="rgba(0,0,0,.28)" stroke-width=".5" stroke-linejoin="round"', yb = y0 + p.len;
+    var d = 'M' + (c - p.wTop) + ' ' + y0 + 'H' + (c + p.wTop) + 'L' + (c + p.wBot) + ' ' + yb + 'Q' + c + ' ' + (yb + 3) + ' ' + (c - p.wBot) + ' ' + yb + 'Z';
+    return '<svg viewBox="0 0 150 ' + (yb + 14) + '" role="img" aria-label="Aperçu de la jupe" style="width:100%;max-height:340px"><path d="' + d + '"' + col + stroke + '/>' +
+      '<rect x="' + (c - p.wTop) + '" y="' + y0 + '" width="' + (2 * p.wTop) + '" height="4.5" fill="rgba(255,255,255,.35)"' + stroke + '/>' +
+      '<path d="M' + c + ' ' + (y0 + 4.5) + 'V' + yb + '" stroke="rgba(0,0,0,.15)" stroke-width=".4" fill="none"/></svg>';
+  }
+  function stext(p) {
+    return 'Jupe ' + SKF.filter(function (x) { return x[0] === S.sk.flare; })[0][1].toLowerCase() + ' · taille ' + fm(p.waist) + ' cm · longueur ' + fm(p.len) + ' cm · bas ' + fm(p.fin * 10 / (+S.sk.sts)) + ' cm' +
+      '\nÉchantillon : ' + S.sk.sts + ' m. / ' + S.sk.rows + ' rangs = 10 cm (fils tenus en double) · environ ' + p.meters + ' m de chaque fil\n' +
       p.parts.map(function (x) { return '\n' + x[0] + '\n- ' + x[1].join('\n- '); }).join('\n');
   }
-  var CSS = '.eb{display:flex;flex-direction:column;gap:12px}.eb [data-eb]{cursor:pointer}.eb-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.eb-tabs{display:flex;gap:4px;overflow-x:auto}' +
-    '.eb-tab{padding:9px 13px;border-radius:10px;white-space:nowrap}.eb-tab.on{background:var(--accent);color:#fff;font-weight:700}.eb-box{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px}' +
-    '.eb-opt{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px;border-radius:10px}.eb-opt.on,.eb-pill.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}.eb-pill{padding:10px 16px;border-radius:999px;border:1px solid var(--line)}.eb-pill.on{border-color:var(--accent)}' +
-    '.eb-round{width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card,#fff)}.eb-full{position:fixed;inset:0;z-index:9999;border-radius:0;display:flex;flex-direction:column;justify-content:center}' +
-    '.eb input:not([type=color]){width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid var(--line);font-size:16px}.eb label{flex:1;min-width:110px}.eb td,.eb th{padding:4px 6px;text-align:center;border-bottom:1px solid var(--line)}';
-  function el(cls, act, v, html, on, extra) { return '<div class="' + cls + (on ? ' on' : '') + '" role="button" tabindex="0" data-eb="' + act + '" data-v="' + esc(v) + '"' + (on === undefined ? '' : ' aria-pressed="' + !!on + '"') + (extra || '') + '>' + html + '</div>'; }
-  function tabs(act, list, cur) { return '<div class="eb-tabs">' + list.map(function (t) { return el('eb-tab', act, t[0], t[1], String(cur) === String(t[0])); }).join('') + '</div>'; }
-  function field(k, name, val, type) { return '<label>' + name + '<input data-ebin="' + k + '" type="' + (type || 'text') + '"' + (type === 'number' ? ' inputmode="decimal"' : '') + ' value="' + esc(val) + '"></label>'; }
+
+  /* ---------- Interface ---------- */
+  function isPn() { return S.kind === 'pants' || S.kind === 'shorts'; }
+  function calc() { return S.kind === 'skirt' ? scalc() : isPn() ? pcalc() : pattern(); }
+  function text() {
+    var q = calc(); if (!q) return '';
+    if (S.kind === 'skirt') return stext(q);
+    if (isPn()) return ptext(q);
+    return 'Pull ' + SIZES[S.size] + ' · ' + ['fit', 'length', 'neck', 'sleeves'].map(function (k) { return OPT[k][0] + ' : ' + pick(k)[1]; }).join(' · ') +
+      '\nÉchantillon : ' + S.sts + ' m. / ' + S.rows + ' rangs = 10 cm · environ ' + q.meters + ' m de fil\n' +
+      q.parts.map(function (x) { return '\n' + x[0] + '\n- ' + x[1].join('\n- '); }).join('\n');
+  }
+  function dz(h) { return (window.Ebauche && window.Ebauche.dz || String)(h); }
+  var BTN = 'border:1px solid var(--line);border-radius:12px;padding:8px 10px;';
+  function tile(big, lab) { return '<div style="flex:1;min-width:84px;' + BTN + 'text-align:center"><div style="font-weight:700;font-size:1.05em">' + big + '</div><div class="sub">' + lab + '</div></div>'; }
+  var PTABS = [['size', 'Taille'], ['leg', 'Jambe'], ['len', 'Longueur'], ['flare', 'Évasement'], ['rise', 'Hauteur']];
+  var HTABS = [['size', 'Taille'], ['slen', 'Longueur'], ['sflare', 'Forme'], ['rise', 'Hauteur']];
+  var KTABS = [['size', 'Taille'], ['len', 'Longueur'], ['flare', 'Forme'], ['back', 'Dos']];
+  var PSL = { hips: ['Mon tour de hanches', 70, 130, 0.5], len: ['Longueur de jambe (depuis l\'entrejambe)', 50, 100, 1], knee: ['Hauteur du genou', 25, 60, 1],
+    hemA: ['Tour du bas de jambe', 60, 120, 1], hemB: ['Tour du bas de jambe', 45, 100, 1], kneeC: ['Tour au genou', 28, 55, 0.5], slen: ['Longueur du short (depuis l\'entrejambe)', 5, 45, 1] };
+  var SSL = { waist: ['Tour de taille de la jupe', 55, 125, 1], len: ['Longueur (milieu devant, ceinture comprise)', 25, 75, 1] };
+  var POPT = { size: [[0, 'XS'], [1, 'S']], leg: [['A', 'Large droite'], ['B', 'Fuselée + évasée']], rise: [[0, 'Basse'], [3, 'Mi-haute'], [6, 'Haute']],
+    slen: [[10, 'Mini'], [18, 'Court'], [28, 'Mi-cuisse'], [40, 'Bermuda']], sflare: [[0, 'Droit'], [1, 'Léger évasé'], [2, 'Large']],
+    kback: [[2, 'Léger'], [4, 'Standard'], [5, 'Plus long'], [6, 'Très long']], klen: [[35, 'Micro'], [41, 'Mini'], [50, 'Courte'], [60, 'Midi']] };
+  function slider(k, w) {
+    var sp = (w === 'sk' ? SSL : PSL)[k], v = (w === 'sk' ? S.sk : S.pn)[k];
+    return '<div class="stack" style="gap:4px"><div class="row" style="justify-content:space-between"><span class="n">' + sp[0] + '</span><b id="ebv-' + k + '">' + fm(v) + ' cm</b></div>' +
+      '<div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><button type="button" class="btn small" data-eb="nudge" data-o="' + w + '" data-k="' + k + '" data-d="-1" aria-label="Moins">−</button>' +
+      '<input type="range" data-ebr="' + k + '" data-ebo="' + w + '" min="' + sp[1] + '" max="' + sp[2] + '" step="' + sp[3] + '" value="' + v + '" style="flex:1;min-width:0;accent-color:var(--accent)">' +
+      '<button type="button" class="btn small" data-eb="nudge" data-o="' + w + '" data-k="' + k + '" data-d="1" aria-label="Plus">+</button></div></div>';
+  }
+  function choices(list, cur, act, key) {
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + list.map(function (x) {
+      var on = String(cur) === String(x[0]);
+      return '<button type="button" class="btn" data-eb="' + act + '" data-k="' + (key || '') + '" data-v="' + x[0] + '" aria-pressed="' + on + '" style="' + (on ? 'border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:700;' : '') + 'justify-content:center;text-align:center">' + (on ? '✓ ' : '') + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
+  function chipsRow(items, tabKey, cur, sub) {
+    return '<div class="chips" style="flex-wrap:wrap">' + items.map(function (t) {
+      return '<button type="button" class="chip' + (cur === t[0] ? ' on' : '') + '" data-eb="' + tabKey + '" data-v="' + t[0] + '"><span>' + t[1] + '</span>' + (sub(t[0]) ? '<br><small class="sub">' + sub(t[0]) + '</small>' : '') + '</button>';
+    }).join('') + '</div>';
+  }
+  function kindCards() {
+    var f = '" fill="' + S.color + '" stroke="rgba(0,0,0,.35)"/></svg>', h = '<svg viewBox="0 0 40 32" width="44" height="36" aria-hidden="true"><path d="';
+    var ic = { pull: h + 'M12 3 L5 8 L1 20 L7 22 L10 14 V30 H30 V14 L33 22 L39 20 L35 8 L28 3 Q20 9 12 3Z' + f, pants: h + 'M11 2 H29 L33 30 H23 L20 12 L17 30 H7 Z' + f,
+      shorts: h + 'M9 4 H31 L35 20 H22 L20 12 L18 20 H5 Z' + f, skirt: h + 'M12 4 H28 L37 28 H3 Z' + f };
+    return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' + [['pull', 'Pull'], ['pants', 'Pantalon'], ['shorts', 'Short'], ['skirt', 'Jupe']].map(function (k) {
+      var on = S.kind === k[0];
+      return '<button type="button" class="btn" data-eb="kind" data-v="' + k[0] + '" aria-pressed="' + on + '" style="flex-direction:column;gap:2px;padding:10px;' + (on ? 'border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset;font-weight:700' : '') + '">' + ic[k[0]] + '<span>' + k[1] + '</span></button>';
+    }).join('') + '</div>';
+  }
   function preview() {
-    return '<div class="eb-box' + (FULL ? ' eb-full' : '') + '">' + svg(!FULL && S.step === 1 && S.dtab === 'neck') + '<div class="eb-row" style="justify-content:space-between">' +
-      el('eb-round', 'guide', '', 'ⓘ', undefined, ' aria-label="Guide des tailles"') + el('eb-round', 'full', '', FULL ? '✕' : '⛶', undefined, ' aria-label="Plein écran"') + el('eb-round', 'random', '', '🔀', undefined, ' aria-label="Au hasard"') + '</div></div>';
+    var colors = '<div class="row" style="justify-content:center;gap:8px">' + COLORS.map(function (c) {
+      return '<svg data-eb="color" data-v="' + c + '" role="button" tabindex="0" aria-label="Couleur ' + c + '" width="32" height="32" viewBox="0 0 32 32" style="flex:none;cursor:pointer"><circle cx="16" cy="16" r="13" fill="' + c + '" stroke="' + (S.color === c ? 'var(--accent)' : 'var(--line)') + '" stroke-width="' + (S.color === c ? 3 : 1) + '"/></svg>';
+    }).join('') + '<button type="button" class="btn small" data-eb="random">🎲 Au hasard</button><button type="button" class="btn small" data-eb="reset">↺ Remettre</button></div>';
+    var img = '', tiles = '', q = calc();
+    if (S.kind === 'skirt') {
+      if (q) { img = ssvg(q); tiles = tile(fm(q.C * 10 / +S.sk.sts) + ' cm', 'tour de taille') + tile(fm(q.len) + ' cm', 'longueur') + tile(fm(q.fin * 10 / +S.sk.sts) + ' cm', 'tour du bas') + tile('≈ ' + q.meters + ' m', 'par fil (en double)'); }
+    } else if (isPn()) {
+      if (q) { img = psvg(q); tiles = tile(fm(q.piece) + ' cm', 'hanches (pièce)') + tile(q.len + ' cm', q.sh ? 'longueur' : 'jambe') + tile(fm(q.wH * 2) + ' cm', 'tour du bas') + tile('≈ ' + q.grams + ' g', 'fil (3 brins)'); }
+    } else {
+      var d = dims(); img = svg();
+      tiles = tile(fm(d.W) + ' cm', 'largeur à plat') + tile(fm(d.L) + ' cm', 'longueur') + tile(fm(d.SL) + ' cm', 'manche') + (q ? tile('≈ ' + q.meters + ' m', 'de fil') : '');
+    }
+    return '<div class="card stack" style="align-items:center;position:sticky;top:0;z-index:3;background:var(--card,var(--bg))">' + img + '<div class="row" style="justify-content:center;gap:6px;width:100%">' + tiles + '</div>' + colors + '</div>';
   }
-  function guide() {
-    var rows = [['Poitrine', D.bust], ['Longueur', D.len], ['Emmanchure', D.arm], ['Carrure', D.cross], ['Manche', D.sleeve], ['Tour de bras', D.bicep], ['Poignet', D.wrist]];
-    return '<div class="eb-box" style="overflow-x:auto"><b>Guide des tailles (cm)</b><table style="width:100%;font-size:13px"><tr><th></th>' + SIZES.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '</tr>' +
-      rows.map(function (r) { return '<tr><th style="text-align:left">' + r[0] + '</th>' + r[1].map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+  function gaugeCard() {
+    var o = S.kind === 'skirt' ? S.sk : isPn() ? S.pn : S, k = S.kind === 'skirt' ? 'ebsin' : isPn() ? 'ebpin' : 'ebin';
+    return '<div class="card stack"><h3>Votre échantillon (10 × 10 cm, jersey' + (S.kind === 'skirt' ? ', fils en double' : isPn() ? ', 3 fils' : '') + ')</h3><div class="row">' + [['sts', 'Mailles'], ['rows', 'Rangs']].map(function (a) {
+      return '<label class="fl grow"><span class="n">' + a[1] + '</span><input class="in" type="number" inputmode="decimal" data-' + k + '="' + a[0] + '" value="' + (+o[a[0]] || '') + '"></label>';
+    }).join('') + '</div></div>';
   }
-  function yarnList() {
-    var q = S.q.toLowerCase();
-    return YARNS.filter(function (y) {
-      return (S.ytab !== 'fav' || S.fav.indexOf(y[0]) >= 0) && (y[1] + ' ' + y[2]).toLowerCase().indexOf(q) >= 0 && (!S.weight || S.weight === (y[3] >= 20 ? 'fin' : y[3] >= 15 ? 'moyen' : 'epais'));
-    }).map(function (y) {
-      return '<div class="eb-row" style="flex-wrap:nowrap">' + el('eb-opt', 'yarn', y[0], '<span><small>' + y[1] + '</small><br><b>' + y[2] + '</b><br><small>' + y[3] + ' m. · ' + y[5] + ' mm · ' + y[6] + ' m/' + y[7] + ' g</small></span><span>' + (S.yarn === y[0] ? '✓' : '') + '</span>', S.yarn === y[0], ' style="flex:1"') +
-        el('eb-round', 'fav', y[0], S.fav.indexOf(y[0]) >= 0 ? '♥' : '♡', undefined, ' aria-label="Favori"') + '</div>';
-    }).join('') || '<p>Aucune laine ici pour le moment.</p>';
+  function options() {
+    var t = S.ptab, body = '', tabs, sub, P = S.pn, K = S.sk;
+    if (S.kind === 'skirt') {
+      sub = function (k) { return k === 'size' ? fm(K.waist) + ' cm' : k === 'len' ? K.len + ' cm' : k === 'flare' ? SKF.filter(function (x) { return x[0] === K.flare; })[0][1] : K.back + ' tours'; };
+      if (t === 'size') body = choices(SKN.map(function (n, i) { return [i, n]; }), K.size, 'sset', 'size') + slider('waist', 'sk') + '<p class="sub">Compter 2 à 4 cm de moins que votre tour de taille (jupe ajustée à l\'élastique).</p>';
+      else if (t === 'len') body = choices(POPT.klen, K.len, 'sset', 'len') + slider('len', 'sk');
+      else if (t === 'flare') body = choices(SKF, K.flare, 'sset', 'flare') + '<p class="sub">Plus la jupe est évasée, plus on augmente souvent. Pour une jupe longue, l\'évasement se poursuit jusqu\'à la longueur voulue.</p>';
+      else body = choices(POPT.kback, K.back, 'sset', 'back') + '<p class="sub">Rangs raccourcis : nombre de tours de chaque côté, pour allonger l\'arrière de la jupe.</p>';
+      tabs = KTABS;
+    } else if (S.kind === 'shorts') {
+      sub = function (k) { return k === 'size' ? fm(P.hips) + ' cm' : k === 'slen' ? P.slen + ' cm' : k === 'sflare' ? POPT.sflare[+P.sflare][1] : (P.rise ? '+' + P.rise + ' cm' : 'Basse'); };
+      if (t === 'size') body = choices(POPT.size, P.size, 'pset', 'size') + slider('hips', 'pn') + '<p class="sub">Le short est ajusté : environ 10 cm de moins que votre tour de hanches.</p>';
+      else if (t === 'slen') body = choices(POPT.slen, P.slen, 'pset', 'slen') + slider('slen', 'pn');
+      else if (t === 'sflare') body = choices(POPT.sflare, P.sflare, 'pset', 'sflare') + '<p class="sub">Droit : jambes ajustées. Large : jambes évasées vers le bas.</p>';
+      else body = choices(POPT.rise, P.rise, 'pset', 'rise') + '<p class="sub">Une taille plus haute ajoute quelques centimètres avant la séparation des jambes.</p>';
+      tabs = HTABS;
+    } else if (S.kind === 'pants') {
+      sub = function (k) { return k === 'size' ? fm(P.hips) + ' cm' : k === 'leg' ? (P.leg === 'B' ? 'Fuselée' : 'Large') : k === 'len' ? P.len + ' cm' : k === 'flare' ? fm(P.leg === 'B' ? P.hemB : P.hemA) + ' cm' : (P.rise ? '+' + P.rise + ' cm' : 'Basse'); };
+      if (t === 'size') body = choices(POPT.size, P.size, 'pset', 'size') + slider('hips', 'pn') + '<p class="sub">Le pantalon est ajusté : environ 10 cm de moins que votre tour de hanches.</p>';
+      else if (t === 'leg') body = choices(POPT.leg, P.leg, 'pset', 'leg') + '<p class="sub">A : évasé dès la cuisse. B : fuselé jusqu\'au genou puis évasé, façon pantalon de yoga.</p>';
+      else if (t === 'len') body = slider('len', 'pn') + (P.leg === 'B' ? slider('knee', 'pn') : '');
+      else if (t === 'flare') body = slider(P.leg === 'B' ? 'hemB' : 'hemA', 'pn') + (P.leg === 'B' ? slider('kneeC', 'pn') : '') + '<p class="sub">Plus le tour du bas est grand, plus l\'évasement est marqué.</p>';
+      else body = choices(POPT.rise, P.rise, 'pset', 'rise') + '<p class="sub">Une taille plus haute ajoute quelques centimètres avant la séparation des jambes.</p>';
+      tabs = PTABS;
+    } else {
+      var o = OPT[S.tab];
+      return chipsRow(Object.keys(OPT).map(function (k) { return [k, OPT[k][0]]; }), 'tab', S.tab, function (k) { return k === 'size' ? SIZES[S.size] : pick(k)[1]; }) +
+        '<div class="card stack">' + choices(o[1].map(function (x) { return [x[0], x[1]]; }), S[S.tab], 'set', '') + '</div>' + gaugeCard();
+    }
+    if (!tabs.some(function (x) { return x[0] === t; })) t = 'size';
+    return chipsRow(tabs, 'ptab', t, sub) + '<div class="card stack">' + body + '</div>' + gaugeCard();
   }
-  function colors() {
-    return '<div class="eb-box"><b>Visualiser la couleur</b><div class="eb-row" style="margin-top:8px">' + COLORS.map(function (c, i) {
-      return '<svg data-eb="color" data-v="' + c + '" role="button" tabindex="0" aria-label="' + NAMES[i] + '" width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="13" fill="' + c + '"/>' + (S.color === c ? '<circle cx="17" cy="17" r="16" fill="none" stroke="var(--accent)" stroke-width="2"/>' : '') + '</svg>';
-    }).join('') + '</div><div class="eb-row" style="margin-top:8px"><input type="color" data-ebin="color" aria-label="Votre couleur" value="' + esc(S.color) + '"><span>Votre couleur</span></div></div>';
+  function patternHtml() {
+    var p = calc();
+    if (!p) return '<p class="sub">Indiquez un échantillon valide.</p>';
+    var head = S.kind === 'skirt' ? '≈ ' + p.meters + ' m de chaque fil (tenu en double). Aiguilles 5 mm (ceinture) et 5,5 mm.' : isPn() ? '≈ ' + p.grams + ' g de fil (≈ ' + p.skeins + ' pelotes de 50 g, prévoir 1 de réserve). 3 fils tenus ensemble.' : 'Épaules tombantes, à plat, de bas en haut. Environ ' + p.meters + ' m de fil (estimation).';
+    var table = '';
+    if (isPn()) table = '<details><summary><b>Tableau des diminutions / augmentations</b></summary><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th align="left">Étape</th><th>cm</th><th>m.</th></tr>' +
+      p.table.map(function (r) { return '<tr style="border-top:1px solid var(--line)"><td>' + r[0] + '</td><td align="center">' + (typeof r[1] === 'number' ? fm(r[1]) : r[1]) + '</td><td align="center">' + r[2] + '</td></tr>'; }).join('') + '</table></div></details>';
+    return '<div class="card stack"><h3>Votre patron</h3><p class="sub">' + head + '</p>' +
+      p.parts.map(function (x, i) { return '<details' + (i < 2 ? ' open' : '') + '><summary><b>' + x[0] + '</b> · ' + x[1].length + ' étapes</summary><ol>' + x[1].map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol></details>'; }).join('') + table +
+      '<button type="button" class="btn primary" data-eb="copy">Copier le patron</button></div>';
   }
-  function stepBody() {
-    if (S.step === 0) return tabs('tab', Object.keys(OPT).map(function (k) { return [k, OPT[k][0]]; }), S.tab) +
-      (/size|length|sleeves/.test(S.tab) ? el('', 'guide', '', '<u>Voir le guide des tailles →</u>') : '') +
-      '<div class="eb-box">' + OPT[S.tab][1].map(function (x) { var on = String(S[S.tab]) === String(x[0]); return el('eb-opt', 'set', x[0], '<span>' + x[1] + '</span><span>' + (on ? '✓' : '○') + '</span>', on); }).join('') + '</div>';
-    if (S.step === 1) return tabs('dtab', Object.keys(DET).map(function (k) { return [k, DET[k][0]]; }), S.dtab) +
-      '<div class="eb-box">' + DET[S.dtab][1].map(function (g) {
-        return '<p><b>' + g[1].toUpperCase() + '</b></p><div class="eb-row">' + g[2].map(function (x) { return el('eb-pill', 'det', g[0] + ':' + x[0], x[1], S[g[0]] === x[0]); }).join('') + '</div>';
-      }).join('') + '</div>';
-    if (S.step === 2) return tabs('ytab', [['list', 'Laines'], ['own', 'Ma laine'], ['fav', 'Favoris']], S.ytab) + (S.ytab === 'own'
-      ? '<div class="eb-box"><div class="eb-row">' + field('own.name', 'Nom', S.own.name) + field('sts', 'Mailles (10 cm)', S.sts, 'number') + field('rows', 'Rangs (10 cm)', S.rows, 'number') + field('own.needle', 'Aiguilles (mm)', S.own.needle, 'number') + field('own.m', 'Mètres / pelote', S.own.m, 'number') + field('own.g', 'Grammes / pelote', S.own.g, 'number') + '</div><div class="eb-row" style="margin-top:8px">' + el('eb-pill', 'fuzzy', '', 'Fil duveteux', !!S.own.fuzzy) + el('eb-pill', 'yarn', 'own', 'Utiliser ma laine', S.yarn === 'own') + '</div></div>'
-      : '<input type="search" data-ebin="q" placeholder="Rechercher une laine" value="' + esc(S.q) + '">' + tabs('weight', [['', 'Toutes'], ['fin', 'Fines'], ['moyen', 'Moyennes'], ['epais', 'Épaisses']], S.weight) + '<div class="eb-box">' + yarnList() + '</div><small>Valeurs indicatives : vérifiez l\'étiquette et faites un échantillon.</small>') + colors();
-    var p = pattern();
-    var top = '<div class="eb-box">' + head().map(function (x) { return '<div><b>' + x[0] + ' :</b> ' + esc(x[1]) + '</div>'; }).join('') + '<div class="eb-row" style="margin-top:10px">' + field('sts', 'Mon échantillon : mailles', S.sts, 'number') + field('rows', 'Rangs', S.rows, 'number') + '</div></div>';
-    if (!p) return top + '<p>Indiquez un échantillon valide (8 à 50 mailles, 8 à 70 rangs).</p>';
-    return top + '<div class="eb-box"><b>Votre patron</b><p>' + quantity(p) + '</p>' + p.parts.map(function (x) { return '<h3>' + x[0] + '</h3><ol>' + x[1].map(function (l) { return '<li>' + l + '</li>'; }).join('') + '</ol>'; }).join('') + el('eb-pill on', 'copy', '', 'Copier le patron') + '</div>';
+  function inner() { return '<div id="ebKind">' + kindCards() + '</div><div id="ebPrev" class="stack">' + preview() + '</div><div id="ebOpts" class="stack">' + options() + '</div><div id="ebPat" class="stack">' + patternHtml() + '</div>'; }
+  function put(id, h) { var el = document.getElementById(id); if (el) el.innerHTML = dz(h); }
+  function refresh(part) {
+    if (!document.getElementById('ebRoot')) return;
+    put('ebPrev', preview()); put('ebPat', patternHtml());
+    if (part !== 'live') { put('ebKind', kindCards()); put('ebOpts', options()); }
   }
-  function inner() {
-    return '<style>' + CSS + '</style>' + tabs('step', ['Design', 'Détails', 'Laine', 'Résumé'].map(function (n, i) { return [i, (i + 1) + '. ' + n]; }), S.step) + preview() + (GUIDE ? guide() : '') + stepBody() +
-      '<div class="eb-row" style="justify-content:flex-end">' + (S.step ? el('eb-round', 'step', S.step - 1, '←') : '') + (S.step < 3 ? el('eb-round', 'step', S.step + 1, '→') : '') + '</div>';
-  }
-  function refresh() { var r = document.getElementById('ebRoot'); if (r) r.innerHTML = inner(); }
+  function applySize(i) { var d = PD[i]; if (d) Object.keys(d).forEach(function (k) { S.pn[k] = d[k]; }); S.pn.size = i; }
+  function applySkirt(i) { S.sk.size = i; S.sk.waist = SKW[i]; S.sk.len = SKL[i]; }
+  function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-eb]'); if (!b) return;
-    var a = b.getAttribute('data-eb'), v = b.getAttribute('data-v');
+    var a = b.getAttribute('data-eb'), v = b.getAttribute('data-v'), k = b.getAttribute('data-k');
     if (a === 'copy') { navigator.clipboard.writeText(text()).then(function () { b.textContent = 'Copié ✓'; }, function () { b.textContent = 'Copie impossible'; }); return; }
-    if (a === 'step') S.step = +v;
-    else if (/^(tab|dtab|ytab|weight|color)$/.test(a)) S[a] = v;
+    if (a === 'kind') { S.kind = v; S.ptab = 'size'; }
+    else if (a === 'tab') S.tab = v;
+    else if (a === 'ptab') S.ptab = v;
+    else if (a === 'color') S.color = v;
     else if (a === 'set') S[S.tab] = S.tab === 'size' ? +v : v;
-    else if (a === 'det') { var kv = v.split(':'); S[kv[0]] = kv[1]; }
-    else if (a === 'yarn') { S.yarn = v; var y = yarn(); S.sts = y[3]; S.rows = y[4]; }
-    else if (a === 'fav') { var i = S.fav.indexOf(v); if (i < 0) S.fav.push(v); else S.fav.splice(i, 1); }
-    else if (a === 'fuzzy') S.own.fuzzy = S.own.fuzzy ? 0 : 1;
-    else if (a === 'guide') GUIDE = !GUIDE;
-    else if (a === 'full') FULL = !FULL;
+    else if (a === 'pset') { if (k === 'size') applySize(+v); else S.pn[k] = k === 'leg' ? v : +v; }
+    else if (a === 'sset') { if (k === 'size') applySkirt(+v); else S.sk[k] = k === 'flare' ? v : +v; }
+    else if (a === 'nudge') { var sk = b.getAttribute('data-o') === 'sk', o = sk ? S.sk : S.pn, sp = (sk ? SSL : PSL)[k], nv = Math.round((+o[k] + (+b.getAttribute('data-d')) * sp[3]) * 100) / 100; o[k] = Math.min(sp[2], Math.max(sp[1], nv)); }
+    else if (a === 'reset') {
+      if (S.kind === 'skirt') { applySkirt(+S.sk.size || 0); S.sk.flare = 'a'; S.sk.back = 4; }
+      else if (isPn()) { applySize(+S.pn.size || 0); S.pn.slen = 22; S.pn.sflare = 1; S.pn.rise = 0; }
+      else { S.fit = 'reg'; S.length = 'reg'; S.neck = 'crew'; S.sleeves = 'reg'; S.size = 2; }
+    }
     else if (a === 'random') {
-      KEYS.forEach(function (k) { var o = OPT[k][1]; S[k] = o[Math.floor(Math.random() * o.length)][0]; });
-      S.color = COLORS[Math.floor(Math.random() * COLORS.length)];
+      if (S.kind === 'skirt') { S.sk.flare = rnd(SKF)[0]; S.sk.back = rnd(POPT.kback)[0]; S.sk.len = rnd(POPT.klen)[0]; }
+      else if (S.kind === 'shorts') { S.pn.slen = rnd(POPT.slen)[0]; S.pn.sflare = rnd(POPT.sflare)[0]; S.pn.rise = rnd(POPT.rise)[0]; }
+      else if (S.kind === 'pants') { S.pn.leg = rnd(POPT.leg)[0]; S.pn.rise = rnd(POPT.rise)[0]; }
+      else ['fit', 'length', 'neck', 'sleeves'].forEach(function (kk) { S[kk] = rnd(OPT[kk][1])[0]; });
+      S.color = rnd(COLORS);
     }
     save(); refresh();
   });
-  document.addEventListener('keydown', function (e) {
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.hasAttribute && e.target.hasAttribute('data-eb')) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+  document.addEventListener('input', function (e) {
+    var k = e.target.getAttribute && e.target.getAttribute('data-ebr'); if (!k) return;
+    var o = e.target.getAttribute('data-ebo') === 'sk' ? S.sk : S.pn;
+    o[k] = parseFloat(e.target.value) || 0; save();
+    var l = document.getElementById('ebv-' + k); if (l) l.textContent = fm(o[k]) + ' cm';
+    refresh('live');
   });
   document.addEventListener('change', function (e) {
-    var k = e.target.getAttribute && e.target.getAttribute('data-ebin'); if (!k) return;
-    var v = e.target.value;
-    if (k === 'q' || k === 'color') S[k] = v;
-    else if (k.indexOf('own.') === 0) S.own[k.slice(4)] = k === 'own.name' ? v : parseFloat(v.replace(',', '.')) || 0;
-    else S[k] = parseFloat(v.replace(',', '.')) || 0;
-    save(); refresh();
+    var t = e.target, g = function (n) { return t.getAttribute && t.getAttribute(n); }, k = g('data-ebin'), kp = g('data-ebpin'), ks = g('data-ebsin');
+    if (!k && !kp && !ks) return;
+    (ks ? S.sk : kp ? S.pn : S)[k || kp || ks] = parseFloat(String(t.value).replace(',', '.')) || 0; save(); refresh();
   });
-  window.Ebauche = { view: function () { return '<div class="eb" id="ebRoot">' + inner() + '</div>'; }, text: text, state: S, pattern: pattern, svg: svg };
+
+  window.Ebauche = { view: function () { return '<div class="stack" id="ebRoot">' + inner() + '</div>'; }, text: text, state: S, pattern: calc,
+    svg: function () { var q = calc(); return S.kind === 'skirt' ? (q ? ssvg(q) : '') : isPn() ? (q ? psvg(q) : '') : svg(); } };
 })();
