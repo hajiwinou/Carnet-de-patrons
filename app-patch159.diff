@@ -1,0 +1,102 @@
+--- /home/claude/app.orig.js	2026-12-10 20:01:31.840374114 +0000
++++ app.js	2026-12-10 20:01:45.773670980 +0000
+@@ -4330,7 +4330,7 @@
+     return new Blob(parts.concat(central,[end]),{type:'application/zip'});
+   }
+   var BACKUP_PART_BYTES = 200 * 1048576; /* taille max d'une partie du ZIP (200 Mo) */
+-  var BACKUP_LABELS = {pdf_:'PDF',img_:'photos',th_:'miniatures',docm_:'médias doc',pjc_:'photos projets',pjp_:'photos projets',pja_:'notes vocales',wall_:'fonds',idea_:'idées',inspo_:'inspiration'};
++  var BACKUP_LABELS = {pdf_:'PDF',img_:'photos',th_:'miniatures',docm_:'médias doc',pjc_:'photos projets',pjp_:'photos projets',pja_:'notes vocales',wall_:'fonds',idea_:'idées',inspo_:'inspiration',igp_:'photos Instagram'};
+   function bkSize(n) {return n>=1073741824 ? (n/1073741824).toFixed(1).replace('.',',')+' Go' : Math.max(1,Math.round(n/1048576))+' Mo';}
+   function bkPad(n) {return (n<10?'0':'')+n;}
+   function backupPanel(text,ready) {
+@@ -4383,6 +4383,7 @@
+         if(Array.isArray(x))x.forEach(function(y){refs(y,key);});else if(typeof x==='object')Object.keys(x).forEach(function(k){refs(x[k],k);});
+       }
+       refs(data,'');
++      data.photosIg = load('carnet.photosIg', []); /* liste, ordre et légendes des posts Instagram (ajoutée après le contrôle des références : une légende n'est pas un fichier) */
+       required.forEach(function(k){if(!keys.includes(k))throw new Error('Fichier référencé manquant : '+k);});
+       var items=[],sizes={},total=0;
+       for(var i=0;i<keys.length;i++) {
+@@ -4462,6 +4463,7 @@
+     if (data.ui && data.ui.stats && !S.ui.stats) { stUiValue('stats', data.ui.stats); saveUiCfg(); }
+     if (data.ui && data.ui.island && !S.ui.island) { stUiValue('island', data.ui.island); saveUiCfg(); }
+     if (data.ui && data.ui.wallpaperId && !S.ui.wallpaperId) { stUiValue('wallpaperId', data.ui.wallpaperId); saveUiCfg(); }
++    if (Array.isArray(data.photosIg) && data.photosIg.length && !(load('carnet.photosIg', []) || []).length) keep('carnet.photosIg', data.photosIg);
+     if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
+     saveFolders(); saveDocs(); saveIdeas(); persist();
+     thumbTried = {};
+@@ -4905,6 +4907,7 @@
+     ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
+     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
+     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
++    ['feed', 'Photos Instagram', 'Range tes photos, glisse-les pour trouver l’ordre de ta grille, fais des carrousels et légende-les.'],
+     ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
+     ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
+   ];
+@@ -5253,7 +5256,7 @@
+     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
+   });
+ 
+-  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc' };
++  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', feed: 'image' };
+   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
+      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
+   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
+@@ -5262,6 +5265,17 @@
+     var sc = document.createElement('script'); sc.src = 'tool-ebauche.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+     return '<p class="sub">Chargement…</p>';
+   }
++  /* Outil « Photos Instagram » (tool-photos.js), chargé à la première ouverture.
++     AtelierBridge donne à l'outil l'accès au stockage de l'appli (photos en IndexedDB, liste en localStorage) sans exposer le reste. */
++  window.AtelierBridge = {
++    keep: keep, toast: toast, save: saveBlob, load: loadBlob, url: getBlobUrl, idb: IDB,
++    del: function(id) { var u = blobUrls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch (e) {} blobUrls.delete(id); } blobs.delete(id); return IDB.del(id); }
++  };
++  function viewToolFeed() {
++    if (window.Photos) return window.Photos.view();
++    var sc = document.createElement('script'); sc.src = 'tool-photos.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
++    return '<p class="sub">Chargement…</p>';
++  }
+   function toolSteppers(h) {
+     return String(h).replace(/<input class="in"([^>]*?)(type="(?:number|text)")([^>]*?inputmode="(?:numeric|decimal)"[^>]*)>/g, function(m) {
+       if (m.indexOf('type="color"') >= 0 || m.indexOf('type="file"') >= 0) return m;
+@@ -5275,10 +5289,10 @@
+      Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
+   var TOOL_GROUPS = [
+     ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
+-    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme.', 'pencil', ['eb', 'rag', 'chart']],
++    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'rag', 'chart', 'feed']],
+     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
+   ];
+-  var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr'];
++  var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr', 'feed'];
+   var TOOL_SHORT = ['calc', 'sr', 'gauge'];
+   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
+   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
+@@ -5296,7 +5310,7 @@
+   }
+   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
+   function toolBodyFor(id) {
+-    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
++    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+   }
+ 
+   /* --- Échantillon du projet → outils --- */
+@@ -5367,7 +5381,7 @@
+       (ts.filled && ts.filled.length ? '<div class="dos-tsheet__filled">✓ Rempli avec ton projet : ' + esc(ts.filled.join(' · ')) + '</div>' : '') + '</div>';
+   }
+   function toolSheetBodyHtml(ts, t, pr) {
+-    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr ? '' : toolNoteHtml());
++    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr || t[0] === 'feed' ? '' : toolNoteHtml());
+   }
+   function toolSheetFootHtml(pr) {
+     if (!pr) return '';
+@@ -5435,7 +5449,7 @@
+     var cur = toolById(S.toolSub) || TOOLS[0];
+     /* Patch 146 : en-tête collant, le retour reste visible quand on fait défiler l'outil */
+     return '<div class="top dos-toolbar"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
+-      toolBodyFor(S.toolSub) + toolNoteHtml();
++      toolBodyFor(S.toolSub) + (cur[0] === 'feed' ? '' : toolNoteHtml());
+   }
+ 
+   /* ============ Onglet Documentation (Blog Multimédia) ============ */
