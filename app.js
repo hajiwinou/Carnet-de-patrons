@@ -6300,13 +6300,14 @@
       '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
   }
   function viewLib() {
+    if (KX.matchOn) return viewMatchGame();
     if (KX.sortOn) return viewSortGame();
     var modes = [['garment', 'Pièces'], ['author', 'Auteurs'], ['all', 'Tous'], ['folder', 'Dossiers']];
     var statuses = [['all', 'Tous statuts'], ['brouillon', 'Brouillon'], ['à vérifier', 'À vérifier'], ['validé', 'Validé']];
     var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
     var nAct = (S.fStatus !== 'all' ? 1 : 0), nPat = S.patterns.length;
     var fake = fakeFolders().length + fakeAuthorPatterns().length;
-    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></header>' +
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><div class="mt-entrybtns"><button type="button" class="dos-btn mt-entry" data-act="kxMtOpen">💘 Patron Match</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></div></header>' + mtLibCardHtml() +
       (nPat || S.folders.length ?
         '<div class="dos-searchrow"><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +
@@ -6717,6 +6718,360 @@
     document.addEventListener('input', function(e) {
       if (!e.target || e.target.id !== 'sortQ') return;
       var q = gkey(e.target.value); document.querySelectorAll('#sortFolders [data-name]').forEach(function(b) { b.hidden = !!q && b.dataset.name.indexOf(q) < 0; });
+    });
+  })();
+  /* ============ Patron Match (patch 169) : jeu « Tinder » de la Bibliothèque ============
+     1) Réglages : dossiers, pièces, filtres, taille du paquet.
+     2) Swipe : → oui · ← non · ↑ coup de cœur.
+     3) Mes matchs : on retire ou on passe en coup de cœur.
+     4) Duels : insertion dichotomique (≈ log2 n duels par patron au lieu de toutes les paires), les coups de cœur passent devant.
+     5) Classement enregistré (carnet.patronMatch.ranking), repris dans la Bibliothèque et utilisable pour créer les projets « En attente ».
+     Données : carnet.patronMatch.session (partie en cours), .active, .nopes (patrons refusés, cachés 30 jours), .ranking. Aucun champ ajouté aux patrons. */
+  var MT = 'carnet.patronMatch', MT_NOPE_MS = 30 * 864e5;
+  function mtNew(prev) {
+    prev = prev || {};
+    return { phase: 'setup', folders: prev.folders || [], garments: prev.garments || [], hideDone: prev.hideDone !== false, hideWip: prev.hideWip !== false, favOnly: !!prev.favOnly, hideNope: prev.hideNope !== false, pack: prev.pack === undefined ? 20 : prev.pack, queue: [], i: 0, likes: [], supers: [], nopes: [], undo: [], d: null, rank: [] };
+  }
+  function mtM() { if (!KX.match || typeof KX.match !== 'object') KX.match = mtNew(); return KX.match; }
+  function mtSave() { keep(MT + '.session', KX.match); keep(MT + '.active', !!KX.matchOn); }
+  function mtPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
+  function mtStages(p) { var st = projectsOf(p.id).map(function(x) { return pjStageOf(x); }); return { done: st.indexOf('termine') >= 0, wip: st.indexOf('wip') >= 0, wait: st.indexOf('attente') >= 0 }; }
+  function mtShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mtNopes() { var o = load(MT + '.nopes', {}); return o && typeof o === 'object' ? o : {}; }
+  function mtHasPdf(p) { return !!((p.source && p.source.pdf) || pdfs.has(p.id)); }
+  function mtMeta(p) { return [realAuthor(p), p.f.garment].filter(Boolean).map(esc).join(' · '); }
+  /* Patrons proposés selon les réglages ; « ignore » = ensemble d'identifiants à exclure. */
+  function mtPool(m, ignore) {
+    var nopes = mtNopes(), now = Date.now();
+    return S.patterns.filter(function(p) {
+      var st = mtStages(p);
+      if (ignore && ignore.indexOf(p.id) >= 0) return false;
+      if (m.hideDone && st.done) return false;
+      if (m.hideWip && st.wip) return false;
+      if (m.favOnly && !p.fav) return false;
+      if (m.hideNope && nopes[p.id] && now - nopes[p.id] < MT_NOPE_MS) return false;
+      if (m.folders.length && m.folders.indexOf(p.folder || '_') < 0) return false;
+      if (m.garments.length && !m.garments.some(function(g) { return gkey(g) === gkey(p.f.garment); })) return false;
+      return true;
+    });
+  }
+  function mtFolderChips() {
+    var out = [], n0 = S.patterns.filter(function(p) { return !p.folder; }).length;
+    if (n0) out.push({ id: '_', name: 'À classer', n: n0 });
+    S.folders.forEach(function(f) { var n = S.patterns.filter(function(p) { return p.folder === f.id; }).length; if (n) out.push({ id: f.id, name: f.name, n: n }); });
+    return out;
+  }
+  function mtGarmentChips() {
+    var map = {};
+    S.patterns.forEach(function(p) { var g = String(p.f.garment || '').trim(); if (!g) return; var k = gkey(g); (map[k] = map[k] || { name: g, n: 0 }).n++; });
+    return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'fr'); });
+  }
+  function mtStart() {
+    var m = mtM(), ids = mtShuffle(mtPool(m).map(function(p) { return p.id; }));
+    if (m.pack) ids = ids.slice(0, m.pack);
+    m.queue = ids; m.i = 0; m.likes = []; m.supers = []; m.nopes = []; m.undo = []; m.d = null; m.rank = [];
+    m.phase = ids.length ? 'swipe' : 'setup';
+  }
+  function mtMore() {
+    var m = mtM(), ids = mtShuffle(mtPool(m, m.queue).map(function(p) { return p.id; }));
+    if (m.pack) ids = ids.slice(0, m.pack);
+    if (!ids.length) { toast('Plus aucun patron à proposer avec ces réglages.'); return false; }
+    m.queue = m.queue.concat(ids); m.phase = 'swipe'; return true;
+  }
+  function mtSkipGone(m) { while (m.i < m.queue.length && !mtPat(m.queue[m.i])) m.i++; }
+  function mtCur(m, off) {
+    var k = m.i, c = 0; off = off || 0;
+    while (k < m.queue.length) { var p = mtPat(m.queue[k]); if (p) { if (c === off) return p; c++; } k++; }
+    return null;
+  }
+  function mtMatches(m) { return m.supers.concat(m.likes).filter(function(id) { return !!mtPat(id); }); }
+  function mtDecide(kind) {
+    var m = mtM(); mtSkipGone(m);
+    var id = m.queue[m.i]; if (!id) { m.phase = 'review'; return; }
+    m.undo.push({ k: kind, id: id });
+    if (kind === 'no') { m.nopes.push(id); var n = mtNopes(); n[id] = Date.now(); keep(MT + '.nopes', n); }
+    else if (kind === 'super') m.supers.push(id); else m.likes.push(id);
+    m.i++; mtSkipGone(m);
+    if (m.i >= m.queue.length) m.phase = 'review';
+  }
+  function mtUndoSwipe() {
+    var m = mtM(), u = m.undo.pop(); if (!u) return false;
+    [m.likes, m.supers, m.nopes].forEach(function(a) { var k = a.lastIndexOf(u.id); if (k >= 0) a.splice(k, 1); });
+    if (u.k === 'no') { var n = mtNopes(); delete n[u.id]; keep(MT + '.nopes', n); }
+    var k2 = m.queue.indexOf(u.id); if (k2 >= 0) m.i = k2;
+    m.phase = 'swipe'; return true;
+  }
+  /* ---- Duels : insertion dichotomique. Deux étages (coups de cœur, puis matchs) classés chacun de leur côté. ---- */
+  function mtEst(ns, nl) { var e = 0; [ns, nl].forEach(function(n) { for (var k = 1; k < n; k++) e += Math.ceil(Math.log(k + 1) / Math.LN2); }); return e; }
+  function mtFinish(m) { m.rank = m.d.tiers.s.concat(m.d.tiers.l).filter(function(id) { return !!mtPat(id); }); m.phase = 'result'; keep(MT + '.ranking', { ids: m.rank.slice(), at: Date.now() }); }
+  function mtDuelStart() {
+    var m = mtM(), s = m.supers.filter(function(id) { return !!mtPat(id); }), l = m.likes.filter(function(id) { return !!mtPat(id); });
+    var items = mtShuffle(s.map(function(id) { return { id: id, t: 's' }; }).concat(l.map(function(id) { return { id: id, t: 'l' }; })));
+    m.d = { items: items, pos: 0, lo: 0, hi: 0, act: -1, tiers: { s: [], l: [] }, hist: [], est: mtEst(s.length, l.length) };
+    m.phase = 'duel'; mtDuelAdvance();
+  }
+  function mtDuelAdvance() {
+    var m = mtM(), d = m.d;
+    while (d.pos < d.items.length) {
+      var it = d.items[d.pos];
+      if (!mtPat(it.id)) { d.pos++; d.act = -1; continue; }
+      if (d.act !== d.pos) { d.tiers[it.t] = d.tiers[it.t].filter(function(x) { return !!mtPat(x); }); d.lo = 0; d.hi = d.tiers[it.t].length; d.act = d.pos; }
+      var arr = d.tiers[it.t];
+      if (!arr.length) { arr.push(it.id); d.pos++; d.act = -1; continue; }
+      if (d.lo >= d.hi) { arr.splice(d.lo, 0, it.id); d.pos++; d.act = -1; continue; }
+      return;
+    }
+    mtFinish(m);
+  }
+  function mtPair(m) {
+    var d = m.d; if (!d || d.pos >= d.items.length) return null;
+    var it = d.items[d.pos], arr = d.tiers[it.t], mid = (d.lo + d.hi) >> 1;
+    return { cur: mtPat(it.id), piv: mtPat(arr[mid]), tier: it.t };
+  }
+  function mtDuelPick(choice) {
+    var m = mtM(), d = m.d; if (!d || m.phase !== 'duel') return;
+    var it = d.items[d.pos], arr = d.tiers[it.t], mid = (d.lo + d.hi) >> 1;
+    d.hist.push(JSON.stringify({ pos: d.pos, lo: d.lo, hi: d.hi, act: d.act, tiers: d.tiers }));
+    if (choice === 'cur') d.hi = mid;
+    else if (choice === 'piv') d.lo = mid + 1;
+    else { arr.splice(mid + 1, 0, it.id); d.pos++; d.act = -1; }
+    mtDuelAdvance();
+  }
+  function mtDuelUndo() {
+    var m = mtM(), d = m.d; if (!d || !d.hist.length) return false;
+    var s = JSON.parse(d.hist.pop()); d.pos = s.pos; d.lo = s.lo; d.hi = s.hi; d.act = s.act; d.tiers = s.tiers; m.phase = 'duel'; return true;
+  }
+  /* ---- Projets « En attente » depuis le classement ---- */
+  function mtOpenProj(p) { return projectsOf(p.id).find(function(x) { return pjStageOf(x) !== 'termine'; }); }
+  function mtMakeProj(p) { var ex = mtOpenProj(p); if (ex) return ex; return newProject({ name: p.title, patternId: p.id, stage: 'attente' }); }
+  /* ---- Actions ---- */
+  function kxMtAct(a, b, v) {
+    var m = mtM();
+    if (/^kxMt(Yes|No|Super)$/.test(a) && b && !KX.mtFlying && m.phase === 'swipe' && mtFly(a)) return;
+    if (a === 'kxMtPick' && b && !KX.mtFlying && m.phase === 'duel' && mtFlyDuel(v)) return;
+    if (a === 'kxMtOpen') {
+      var old = load(MT + '.ranking', null);
+      if (v === 'rank' && old && old.ids && old.ids.length) { KX.match = mtNew(m); KX.match.rank = old.ids.filter(function(id) { return !!mtPat(id); }); KX.match.phase = KX.match.rank.length ? 'result' : 'setup'; m = KX.match; }
+      S.tab = 'lib'; S.fOpen = ''; KX.sortOn = false; KX.matchOn = true; kxArchiveSave('patterns', KX.sort, false);
+      mtSave(); render(); window.scrollTo(0, 0); return;
+    }
+    if (a === 'kxMtQuit') { KX.matchOn = false; mtSave(); render(); window.scrollTo(0, 0); return; }
+    if (a === 'kxMtSound') { keep('carnet.archiveBureau.sound.enabled', !kxArchiveSoundEnabled()); render(); return; }
+    if (a === 'kxMtFolder' || a === 'kxMtGarment') { var key = a === 'kxMtFolder' ? 'folders' : 'garments', k = m[key].indexOf(v); if (k >= 0) m[key].splice(k, 1); else m[key].push(v); }
+    else if (a === 'kxMtAll') { m.folders = []; m.garments = []; }
+    else if (a === 'kxMtOpt') { if (/^(hideDone|hideWip|favOnly|hideNope)$/.test(v)) m[v] = !m[v]; }
+    else if (a === 'kxMtPack') m.pack = parseInt(v, 10) || 0;
+    else if (a === 'kxMtStart') { if (!mtPool(m).length) { toast('Aucun patron avec ces réglages.'); return; } mtStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtYes') { mtDecide('yes'); kxArchivePlaySound('stamp'); }
+    else if (a === 'kxMtNo') { mtDecide('no'); kxArchivePlaySound('paper'); }
+    else if (a === 'kxMtSuper') { mtDecide('super'); kxArchivePlaySound('stamp'); }
+    else if (a === 'kxMtUndo') { if (m.phase === 'duel') mtDuelUndo(); else mtUndoSwipe(); kxArchivePlaySound('undo'); }
+    else if (a === 'kxMtReview') { if (mtMatches(m).length || m.queue.length) m.phase = 'review'; window.scrollTo(0, 0); }
+    else if (a === 'kxMtBack') { if (m.i < m.queue.length) m.phase = 'swipe'; else if (!mtMore()) return; }
+    else if (a === 'kxMtMore') { if (!mtMore()) return; }
+    else if (a === 'kxMtToggleSuper') { var is = m.supers.indexOf(v); if (is >= 0) { m.supers.splice(is, 1); m.likes.push(v); } else { var il = m.likes.indexOf(v); if (il >= 0) m.likes.splice(il, 1); m.supers.push(v); } }
+    else if (a === 'kxMtDrop') { [m.likes, m.supers].forEach(function(arr) { var k3 = arr.indexOf(v); if (k3 >= 0) arr.splice(k3, 1); }); }
+    else if (a === 'kxMtDuel') { mtDuelStart(); window.scrollTo(0, 0); kxArchivePlaySound('stamp'); }
+    else if (a === 'kxMtPick') { mtDuelPick(v); kxArchivePlaySound('paper'); if (m.phase === 'result') window.scrollTo(0, 0); }
+    else if (a === 'kxMtMove') {
+      var r = m.rank, ix = r.indexOf(v), dir = b && b.dataset ? b.dataset.d : '', jx = dir === 'u' ? ix - 1 : ix + 1;
+      if (ix >= 0 && jx >= 0 && jx < r.length) { var tmp = r[ix]; r[ix] = r[jx]; r[jx] = tmp; keep(MT + '.ranking', { ids: r.slice(), at: Date.now() }); }
+    }
+    else if (a === 'kxMtProj') {
+      var pp = mtPat(v); if (!pp) return;
+      var ex = mtOpenProj(pp);
+      if (ex) { S.curProj = ex.id; S.tab = 'pjd'; S.pjDel = false; mtSave(); render(); window.scrollTo(0, 0); return; }
+      mtMakeProj(pp); toast('Projet créé, il est « En attente ».');
+    }
+    else if (a === 'kxMtTop3') {
+      var made = 0; m.rank.slice(0, 3).forEach(function(id) { var q = mtPat(id); if (q && !mtOpenProj(q) && !mtStages(q).done) { mtMakeProj(q); made++; } });
+      toast(made ? made + ' projet' + (made > 1 ? 's' : '') + ' « En attente » créé' + (made > 1 ? 's' : '') + '.' : 'Ils ont déjà tous un projet.');
+    }
+    else if (a === 'kxMtRedo') { var ids = m.rank.slice(); m.supers = m.supers.filter(function(id) { return ids.indexOf(id) >= 0; }); m.likes = m.likes.filter(function(id) { return ids.indexOf(id) >= 0; }); mtDuelStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtNew') { KX.match = mtNew(m); window.scrollTo(0, 0); }
+    else return;
+    mtSave(); render();
+  }
+  /* Envol de la carte (boutons et clavier) : même mouvement que le glisser. */
+  function mtFly(a) {
+    var c = document.querySelector('[data-mt]'); if (!c || KX.mtFlying) return false;
+    var kind = a === 'kxMtYes' ? 'yes' : a === 'kxMtNo' ? 'no' : 'super', W = Math.max(window.innerWidth, 400);
+    KX.mtFlying = true; c.classList.add('is-out');
+    c.style.transform = kind === 'yes' ? 'translate(' + W + 'px,-20px) rotate(14deg)' : kind === 'no' ? 'translate(' + -W + 'px,-20px) rotate(-14deg)' : 'translate(0,' + -Math.max(window.innerHeight, 600) + 'px) scale(1.05)';
+    c.style.setProperty(kind === 'yes' ? '--sw-yes' : kind === 'no' ? '--sw-no' : '--sw-up', 1); c.style.opacity = '0';
+    setTimeout(function() { KX.mtFlying = false; kxMtAct(a, null); }, 200);
+    return true;
+  }
+  function mtFlyDuel(choice) {
+    if (choice === 'tie') return false;
+    var w = document.querySelector('[data-mtc="' + choice + '"]'), l = document.querySelector('[data-mtc="' + (choice === 'cur' ? 'piv' : 'cur') + '"]');
+    if (!w || KX.mtFlying) return false;
+    KX.mtFlying = true; w.classList.add('is-win'); if (l) l.classList.add('is-lose');
+    setTimeout(function() { KX.mtFlying = false; kxMtAct('kxMtPick', null, choice); }, 240);
+    return true;
+  }
+  /* ---- Vues ---- */
+  function mtBar(o) {
+    var snd = kxArchiveSoundEnabled();
+    var ib = function(act, lab, glyph, extra) { return '<button type="button" class="dos-btn dos-gbar__btn" data-act="' + act + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '"' + (extra || '') + '>' + glyph + '</button>'; };
+    return '<div class="dos-gbar mt-bar">' + ib('kxMtQuit', 'Retour à la bibliothèque', '←') +
+      '<div class="dos-gbar__prog" role="status"><b>' + o.title + '</b>' + (o.pct !== undefined ? '<span class="dos-gbar__bar"><i style="width:' + Math.round(o.pct) + '%"></i></span>' : '') + '</div>' +
+      (o.score || '') + (o.undo ? ib('kxMtUndo', o.undoLabel || 'Annuler le dernier', '↶') : '') + ib('kxMtSound', 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
+  }
+  function mtChip(act, v, on, label, n) {
+    return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + label + (n !== undefined ? ' <small>' + n + '</small>' : '') + '</button>';
+  }
+  function mtViewSetup(m) {
+    var pool = mtPool(m), n = pool.length, shown = m.pack ? Math.min(n, m.pack) : n, fl = mtFolderChips(), gl = mtGarmentChips();
+    var hiddenNope = mtPool(Object.assign({}, m, { hideNope: false })).length - n, old = load(MT + '.ranking', null);
+    var sec = function(t, body) { return '<section class="mt-sec"><h2 class="mt-h">' + t + '</h2>' + body + '</section>'; };
+    var anyFilter = m.folders.length || m.garments.length;
+    if (!S.patterns.length) return '<div class="mt mt--setup">' + mtBar({ title: 'Patron Match' }) + '<div class="mt-hero"><h1 class="mt-title">Patron Match</h1><p class="dos-muted">Ajoute d’abord quelques patrons à ta bibliothèque, puis reviens swiper.</p></div></div>';
+    return '<div class="mt mt--setup">' + mtBar({ title: 'Patron Match' }) +
+      '<div class="mt-hero"><span class="mt-hero__ico" aria-hidden="true">💘</span><h1 class="mt-title">Patron Match</h1><p class="mt-lead">Pas d’idée ? Swipe tes patrons, garde ceux qui te font envie, puis classe-les en duels : tu sauras quoi tricoter en premier.</p></div>' +
+      (fl.length ? sec('Quels dossiers ?', '<div class="mt-chips">' + mtChip('kxMtAll', '', !anyFilter, 'Tout') + fl.map(function(f) { return mtChip('kxMtFolder', f.id, m.folders.indexOf(f.id) >= 0, esc(f.name), f.n); }).join('') + '</div>') : '') +
+      (gl.length ? sec('Quelle pièce ?', '<div class="mt-chips">' + gl.map(function(g) { return mtChip('kxMtGarment', g.name, m.garments.some(function(x) { return gkey(x) === gkey(g.name); }), esc(g.name), g.n); }).join('') + '</div>') : '') +
+      sec('Filtres', '<div class="mt-chips">' + mtChip('kxMtOpt', 'hideDone', m.hideDone, 'Pas déjà tricotés') + mtChip('kxMtOpt', 'hideWip', m.hideWip, 'Pas déjà en cours') + mtChip('kxMtOpt', 'favOnly', m.favOnly, '★ Favoris seulement') + mtChip('kxMtOpt', 'hideNope', m.hideNope, 'Cacher mes refus récents' + (m.hideNope && hiddenNope ? ' (' + hiddenNope + ')' : '')) + '</div>') +
+      sec('Taille du paquet', '<div class="dos-seg" role="group" aria-label="Taille du paquet">' + [[20, '20'], [40, '40'], [0, 'Tous']].map(function(x) { return '<button type="button" data-act="kxMtPack" data-v="' + x[0] + '" aria-pressed="' + (m.pack === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>') +
+      (old && old.ids && old.ids.length ? '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtOpen" data-v="rank">Revoir mon dernier classement</button></div>' : '') +
+      '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtStart" data-focus="1"' + (n ? '' : ' disabled') + '>' + (n ? 'Commencer · ' + shown + ' patron' + (shown > 1 ? 's' : '') : 'Aucun patron avec ces réglages') + '</button></div></div>';
+  }
+  function mtCardHtml(p, behind) {
+    if (behind) return '<div class="mt-card mt-card--behind" aria-hidden="true"><span class="mt-card__img">' + coverImgHtml(p, '') + '</span></div>';
+    var st = mtStages(p), chips = [];
+    if (p.f.difficulty) chips.push(esc(p.f.difficulty));
+    if (p.f.yarn_weight) chips.push(esc(p.f.yarn_weight));
+    if (st.wait) chips.push('Déjà en attente');
+    return '<div class="mt-card" data-mt="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : oui. Flèche gauche : non. Flèche haut : coup de cœur.">' +
+      '<span class="mt-card__img">' + coverImgHtml(p, p.title) + '</span>' +
+      '<span class="mt-tag mt-tag--yes" aria-hidden="true">OUI !</span><span class="mt-tag mt-tag--no" aria-hidden="true">NON</span><span class="mt-tag mt-tag--up" aria-hidden="true">★ COUP DE CŒUR</span>' +
+      (p.fav ? '<span class="mt-fav" title="Dans mes favoris">★</span>' : '') +
+      (mtHasPdf(p) ? '<button type="button" class="mt-peek" data-nodrag="1" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Voir le PDF" title="Voir le PDF">👁</button>' : '') +
+      '<span class="mt-card__cap"><b>' + esc(p.title) + '</b>' + (mtMeta(p) ? '<small>' + mtMeta(p) + '</small>' : '') + (chips.length ? '<span class="mt-facts">' + chips.map(function(c) { return '<i>' + c + '</i>'; }).join('') + '</span>' : '') + '</span></div>';
+  }
+  function mtViewSwipe(m) {
+    var p = mtCur(m), nx = mtCur(m, 1), total = m.queue.length, nm = m.likes.length + m.supers.length;
+    var score = '<span class="dos-gbar__score" aria-label="' + nm + ' matchs">♥ ' + nm + '</span>';
+    return '<div class="mt mt--play">' + mtBar({ title: (m.i + 1) + ' / ' + total, pct: 100 * m.i / Math.max(1, total), score: score, undo: m.undo.length > 0 }) +
+      '<div class="mt-stage"><div class="mt-deck">' + (nx ? mtCardHtml(nx, true) : '') + mtCardHtml(p) + '</div></div>' +
+      '<div class="mt-actions" role="group" aria-label="Choix"><button type="button" class="mt-btn mt-btn--no" data-act="kxMtNo" aria-label="Non, pas pour moi">✕</button><button type="button" class="mt-btn mt-btn--super" data-act="kxMtSuper" aria-label="Coup de cœur">★</button><button type="button" class="mt-btn mt-btn--yes" data-act="kxMtYes" data-focus="1" aria-label="Oui, match !">♥</button></div>' +
+      '<div class="mt-foot"><span class="mt-hint">← non · ↑ coup de cœur · oui →</span>' + (nm ? '<button type="button" class="dos-btn dos-btn--sm mt-foot__btn' + (nm >= 6 ? ' is-ready' : '') + '" data-act="kxMtReview">Mes matchs (' + nm + ') →</button>' : '') + '</div></div>';
+  }
+  function mtViewReview(m) {
+    var ids = mtMatches(m), nS = m.supers.filter(function(id) { return !!mtPat(id); }).length, nL = ids.length - nS, est = mtEst(nS, nL), more = m.i >= m.queue.length;
+    var tiles = ids.map(function(id) {
+      var p = mtPat(id), sup = m.supers.indexOf(id) >= 0;
+      return '<li class="mt-tile' + (sup ? ' is-super' : '') + '"><span class="mt-tile__img">' + coverImgHtml(p, p.title) + '</span>' +
+        '<button type="button" class="mt-tile__b mt-tile__star" data-act="kxMtToggleSuper" data-v="' + esc(id) + '" aria-pressed="' + sup + '" aria-label="' + (sup ? 'Retirer le coup de cœur' : 'Passer en coup de cœur') + '">★</button>' +
+        '<button type="button" class="mt-tile__b mt-tile__x" data-act="kxMtDrop" data-v="' + esc(id) + '" aria-label="Retirer des matchs">✕</button>' +
+        '<span class="mt-tile__t">' + esc(p.title) + '</span></li>';
+    }).join('');
+    return '<div class="mt mt--review">' + mtBar({ title: 'Mes matchs · ' + ids.length, undo: m.undo.length > 0, undoLabel: 'Revenir au dernier patron' }) +
+      (ids.length ? '<p class="mt-lead">Touche ★ pour un coup de cœur (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
+      (ids.length ? '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtDuel" data-focus="1">' + (ids.length > 1 ? 'Lancer les duels ⚔ · ≈ ' + est + ' max.' : 'Voir mon résultat') + '</button></div>' : '') + '</div>';
+  }
+  function mtDuelCard(p, role, side) {
+    var meta = mtMeta(p);
+    return '<button type="button" class="mt-duel__card" data-act="kxMtPick" data-v="' + role + '" data-mtc="' + role + '" data-side="' + side + '" aria-label="Je tricote en premier : ' + esc(p.title) + '"><span class="mt-duel__img">' + coverImgHtml(p, p.title) + '</span><span class="mt-tag mt-tag--yes" aria-hidden="true">CELUI-LÀ !</span><span class="mt-duel__cap"><b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</span></button>';
+  }
+  function mtViewDuel(m) {
+    var d = m.d, pr = mtPair(m); if (!pr || !pr.cur || !pr.piv) { mtDuelAdvance(); if (m.phase === 'result') return mtViewResult(m); pr = mtPair(m); if (!pr || !pr.cur || !pr.piv) return '<div class="mt">' + mtBar({ title: 'Duels' }) + '<p class="mt-lead">Un patron a disparu de la bibliothèque.</p><div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtNew">Nouveau paquet</button></div></div>'; }
+    var n = d.hist.length, flip = n % 2 === 1, L = flip ? ['piv', pr.piv] : ['cur', pr.cur], R = flip ? ['cur', pr.cur] : ['piv', pr.piv];
+    return '<div class="mt mt--duel">' + mtBar({ title: 'Duel ' + (n + 1) + ' · ' + d.est + ' max.', pct: 100 * n / Math.max(1, d.est), undo: n > 0 }) +
+      '<h2 class="mt-q">Lequel tu tricotes en premier ?</h2>' + (pr.tier === 's' ? '<p class="mt-tier">★ Parmi tes coups de cœur</p>' : '') +
+      '<div class="mt-arena" data-mtduel="1" data-left="' + L[0] + '" data-right="' + R[0] + '">' + mtDuelCard(L[1], L[0], 'l') + '<span class="mt-vs" aria-hidden="true">VS</span>' + mtDuelCard(R[1], R[0], 'r') + '</div>' +
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
+  }
+  function mtViewResult(m) {
+    var ids = m.rank.filter(function(id) { return !!mtPat(id); }), missing = ids.slice(0, 3).some(function(id) { var q = mtPat(id); return !mtOpenProj(q) && !mtStages(q).done; });
+    var rows = ids.map(function(id, k) {
+      var p = mtPat(id), st = mtStages(p), ex = mtOpenProj(p), meta = mtMeta(p), top = k < 3;
+      var tag = st.done ? '<span class="dos-tag">Terminé</span>' : st.wip ? '<span class="dos-tag">En cours</span>' : '';
+      var pj = st.done ? '' : '<button type="button" class="dos-btn dos-btn--sm mt-rank__pj" data-act="kxMtProj" data-v="' + esc(id) + '">' + (ex ? 'Voir le projet' : '＋ Projet') + '</button>';
+      return '<li class="mt-rank mt-rank--' + (top ? k + 1 : 'n') + '"><span class="mt-rank__n" aria-label="Rang ' + (k + 1) + '">' + (k === 0 ? '<i aria-hidden="true">👑</i>' : '') + (k + 1) + '</span>' +
+        '<span class="mt-rank__img">' + coverImgHtml(p, p.title) + '</span>' +
+        '<span class="mt-rank__txt"><b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '<span class="mt-rank__acts">' + tag + pj + '</span></span>' +
+        '<span class="mt-rank__mv"><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtMove" data-v="' + esc(id) + '" data-d="u"' + (k === 0 ? ' disabled' : '') + ' aria-label="Monter">↑</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtMove" data-v="' + esc(id) + '" data-d="d"' + (k === ids.length - 1 ? ' disabled' : '') + ' aria-label="Descendre">↓</button></span></li>';
+    }).join('');
+    return '<div class="mt mt--result">' + mtBar({ title: 'Mon classement' }) +
+      '<div class="mt-hero mt-hero--sm"><h1 class="mt-title">Mon classement</h1><p class="mt-lead">Dans l’ordre où tu as envie de les tricoter. Enregistré : tu le retrouves dans ta bibliothèque.</p></div>' +
+      (ids.length ? '<ol class="mt-ranks">' + rows + '</ol>' : '<p class="mt-lead">Rien à classer.</p>') +
+      '<div class="mt-cta">' + (missing ? '<button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtTop3">Créer les projets « En attente » du top 3</button>' : '') +
+      (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRedo">Refaire les duels</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtNew">Nouveau paquet</button></div></div>';
+  }
+  function viewMatchGame() {
+    var m = mtM(), ph = m.phase;
+    if (ph === 'swipe') { mtSkipGone(m); if (m.i >= m.queue.length) { m.phase = ph = 'review'; mtSave(); } }
+    return ph === 'swipe' ? mtViewSwipe(m) : ph === 'review' ? mtViewReview(m) : ph === 'duel' && m.d ? mtViewDuel(m) : ph === 'result' ? mtViewResult(m) : mtViewSetup(m);
+  }
+  /* Petite carte dans la Bibliothèque : le prochain patron du dernier classement (hors terminés et en cours). */
+  function mtLibCardHtml() {
+    var r = load(MT + '.ranking', null); if (!r || !r.ids || !r.ids.length) return '';
+    var ps = r.ids.map(mtPat).filter(function(p) { if (!p) return false; var st = mtStages(p); return !st.done && !st.wip; }).slice(0, 3);
+    if (!ps.length) return '';
+    return '<button type="button" class="dos-panel mt-libcard" data-act="kxMtOpen" data-v="rank"><span class="mt-libcard__thumbs" aria-hidden="true">' + ps.map(function(p) { return '<span>' + coverImgHtml(p, '') + '</span>'; }).join('') + '</span><span class="mt-libcard__txt"><small class="dos-muted">PROCHAIN À TRICOTER</small><b>' + esc(ps[0].title) + '</b></span><span class="mt-libcard__go" aria-hidden="true">›</span></button>';
+  }
+  /* Glisser la carte (↑ → ←) et glisser entre deux patrons en duel ; clavier ; capture du pointeur seulement une fois le geste engagé, pour que les simples appuis restent des clics. */
+  (function() {
+    var D = null, TH = 90, THU = 80;
+    function cl(x) { return Math.max(0, Math.min(1, x)); }
+    function posCard(c, dx, dy) {
+      var up = dy < 0 && Math.abs(dy) > Math.abs(dx) * 1.2;
+      c.style.transform = dx || dy ? 'translate(' + dx + 'px,' + dy + 'px) rotate(' + dx / 22 + 'deg)' : '';
+      c.style.setProperty('--sw-yes', up ? 0 : cl(dx / TH)); c.style.setProperty('--sw-no', up ? 0 : cl(-dx / TH)); c.style.setProperty('--sw-up', up ? cl(-dy / THU) : 0);
+      if (c.parentNode) c.parentNode.style.setProperty('--mt-p', Math.max(cl(Math.abs(dx) / TH), cl(-dy / THU)));
+    }
+    function posArena(a, dx) { a.style.setProperty('--mt-l', cl(-dx / TH)); a.style.setProperty('--mt-r', cl(dx / TH)); }
+    document.addEventListener('pointerdown', function(e) {
+      if (KX.mtFlying || !KX.matchOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var t = e.target.closest && e.target.closest('[data-nodrag]'); if (t) return;
+      var c = e.target.closest && e.target.closest('[data-mt]'), a = !c && e.target.closest && e.target.closest('[data-mtduel]');
+      if (!c && !a) return;
+      D = { el: c || a, duel: !!a, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, moved: false, t: Date.now() };
+    });
+    document.addEventListener('pointermove', function(e) {
+      if (!D || e.pointerId !== D.id) return;
+      var dx = e.clientX - D.x, dy = e.clientY - D.y;
+      if (!D.moved && Math.hypot(dx, dy) > 8 && (D.duel ? Math.abs(dx) > Math.abs(dy) : true)) { D.moved = true; D.el.classList.add('is-drag'); try { D.el.setPointerCapture(e.pointerId); } catch (_) { /* ignoré */ } }
+      if (!D.moved) return;
+      D.dx = dx; D.dy = D.duel ? 0 : dy;
+      if (D.duel) posArena(D.el, dx); else posCard(D.el, dx, D.dy);
+    });
+    function end(e) {
+      if (!D || e.pointerId !== D.id) return;
+      var s = D; D = null; s.el.classList.remove('is-drag');
+      if (!s.moved) return;
+      var dt = Math.max(1, Date.now() - s.t), fast = Math.abs(s.dx) / dt > .5 && Math.abs(s.dx) > 40, ok = e.type !== 'pointercancel';
+      if (s.duel) {
+        var side = ok && (s.dx > TH || (fast && s.dx > 0)) ? 'right' : ok && (s.dx < -TH || (fast && s.dx < 0)) ? 'left' : '';
+        if (side) { var role = s.el.getAttribute('data-' + side); if (!mtFlyDuel(role)) kxMtAct('kxMtPick', null, role); } else posArena(s.el, 0);
+        return;
+      }
+      var up = ok && s.dy < -THU && Math.abs(s.dy) > Math.abs(s.dx) * 1.2 || ok && s.dy < -40 && -s.dy / dt > .5 && Math.abs(s.dy) > Math.abs(s.dx) * 1.2;
+      var act = up ? 'kxMtSuper' : ok && (s.dx > TH || (fast && s.dx > 0)) ? 'kxMtYes' : ok && (s.dx < -TH || (fast && s.dx < 0)) ? 'kxMtNo' : '';
+      if (!act) { posCard(s.el, 0, 0); return; }
+      KX.mtFlying = true; s.el.classList.add('is-out');
+      var W = Math.max(window.innerWidth, 400);
+      s.el.style.transform = act === 'kxMtSuper' ? 'translate(' + s.dx + 'px,' + -Math.max(window.innerHeight, 600) + 'px) scale(1.05)' : 'translate(' + (act === 'kxMtYes' ? W : -W) + 'px,' + s.dy + 'px) rotate(' + (act === 'kxMtYes' ? 14 : -14) + 'deg)';
+      s.el.style.opacity = '0';
+      setTimeout(function() { KX.mtFlying = false; kxMtAct(act, null); }, 190);
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('keydown', function(e) {
+      if (!KX.matchOn || S.tab !== 'lib' || DLG || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      var m = KX.match; if (!m) return;
+      if (m.phase === 'swipe') {
+        var a = e.key === 'ArrowRight' ? 'kxMtYes' : e.key === 'ArrowLeft' ? 'kxMtNo' : e.key === 'ArrowUp' ? 'kxMtSuper' : '';
+        if (a) { e.preventDefault(); kxMtAct(a, document.body); return; }
+      } else if (m.phase === 'duel') {
+        var ar = document.querySelector('[data-mtduel]');
+        if (ar && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); var role = ar.getAttribute(e.key === 'ArrowRight' ? 'data-right' : 'data-left'); if (!mtFlyDuel(role)) kxMtAct('kxMtPick', null, role); return; }
+        if (e.key === 'ArrowDown' || e.key === '=') { e.preventDefault(); kxMtAct('kxMtPick', null, 'tie'); return; }
+      }
+      if ((e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') && (m.phase === 'swipe' || m.phase === 'duel' || m.phase === 'review')) { e.preventDefault(); kxMtAct('kxMtUndo', null); }
     });
   })();
   /* ============ Wishlist (patch 97) : cœur à côté des favoris, deux rubriques « Laines » et « Patrons » ============ */
@@ -7210,7 +7565,9 @@
     sort: load('carnet.archiveBureau.patterns.session', null),
     sortOn: !!load('carnet.archiveBureau.patterns.active', false),
     pinSort: load('carnet.archiveBureau.pins.session', null),
-    pinSortOn: false
+    pinSortOn: false,
+    match: load('carnet.patronMatch.session', null),
+    matchOn: !!load('carnet.patronMatch.active', false)
   };
   function kxArchiveSave(kind, state, active) {
     keep('carnet.archiveBureau.' + kind + '.session', state || null);
@@ -7500,6 +7857,7 @@
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
   function kxAct(a, b, v) {
     if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
+    else if (a.indexOf('kxMt') === 0) kxMtAct(a, b, v);
     else if (a === 'kxStory') palStory();
     else if (a.indexOf('kxNews') === 0 && a !== 'kxNews') kxNewsAct(a, b, v);
     else if (a === 'kxAdd') kxAddOpen();
@@ -7507,7 +7865,7 @@
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
-    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
+    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; KX.matchOn = false; keep('carnet.patronMatch.active', false); if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
@@ -8647,7 +9005,7 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
-      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = !!load('carnet.archiveBureau.patterns.active', false); if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
+      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');

@@ -1,0 +1,8 @@
+Patch 169 — Patron Match (sur knittingOS_enquete_6)
+Remplace ces fichiers (mêmes chemins) :
+  app.js
+  sw.js
+  theme/components.css
+Nouveau fichier :
+  docs/patchs/PATCH-169-PATRON-MATCH.md
+Le cache du service worker passe de v194 à v195 : recharge l'appli une fois (ou ferme/rouvre) pour voir le jeu.
