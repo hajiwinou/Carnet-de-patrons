@@ -1807,3 +1807,79 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .sra__out { padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--accent, #c0397a); font-size: 14px; line-height: 1.4; }
 .sra__go { min-height: 52px; border: 0; border-radius: 16px; background: var(--accent, #c0397a); color: #fff; font: inherit; font-weight: 700; font-size: 16px; cursor: pointer; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); touch-action: manipulation; }
 .sra__go:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
+
+/* =============================================================
+   Patch 146 : outils en feuille, raccourcis du projet, hub par intention
+   Couleurs et mesures : uniquement des variables du thème.
+   ============================================================= */
+
+/* ---------- Feuille d'outil (par-dessus la page, sans la quitter) ---------- */
+.dos-tsheet { position: fixed; inset: 0; z-index: 1050; display: flex; align-items: flex-end; justify-content: center; }
+.dos-tsheet__scrim { position: absolute; inset: 0; background: var(--ink); opacity: .4; touch-action: none; }
+.dos-tsheet__panel { position: relative; width: min(100%, 820px); height: 66dvh; max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--surface); color: var(--ink); border: var(--border); border-bottom: 0; border-radius: var(--radius-xl) var(--radius-xl) 0 0; box-shadow: var(--shadow-card); transition: height .18s ease; padding: 0 max(var(--sp-4), env(safe-area-inset-left, 0px)) 0 max(var(--sp-4), env(safe-area-inset-right, 0px)); }
+.dos-tsheet[data-snap="full"] .dos-tsheet__panel { height: 92dvh; }
+.dos-tsheet__panel:focus { outline: none; }
+.dos-tsheet__top { flex: none; padding-top: var(--sp-1); }
+.dos-tsheet__grip { display: block; width: 96px; min-height: 28px; margin: 0 auto; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.dos-tsheet__grip::before { content: ''; display: block; width: 48px; height: 5px; margin: 11px auto; border-radius: 3px; background: var(--shadow); }
+.dos-tsheet__head { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) 0 var(--sp-2); border-bottom: var(--border); }
+.dos-tsheet__head h2 { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.dos-tsheet__head h2 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-tsheet__head h2 .dos-icon { width: 24px; height: 24px; }
+.dos-tsheet__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3) 0; }
+.dos-tsheet__foot { flex: none; display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2) 0 calc(var(--sp-2) + env(safe-area-inset-bottom, 0px)); border-top: var(--border); background: var(--surface); }
+.dos-tsheet__foot[hidden] { display: none; }
+.dos-tsheet__ctx { display: flex; flex-direction: column; gap: var(--sp-1); padding: var(--sp-2) var(--sp-3); border: var(--border); border-radius: var(--radius); background: var(--pink-soft); font-size: var(--fs-sm); line-height: 1.35; }
+.dos-tsheet__ctx { flex: none; }
+.dos-tsheet__filled { font-weight: 600; }
+/* la feuille garde toast et boîtes de dialogue visibles au-dessus d'elle */
+body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
+@media (prefers-reduced-motion: reduce) { .dos-tsheet__panel { transition: none; } }
+
+/* ---------- Raccourcis d'outils sous le compteur de rang ---------- */
+.dos-pj-shortcuts { padding: var(--sp-2); }
+.dos-pj-shortcuts__row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-1); }
+.dos-pj-shortcut { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-height: calc(var(--tap) + 24px); padding: var(--sp-2) var(--sp-1); font: 600 var(--fs-sm)/1.15 var(--font-body); hyphens: manual; text-align: center; color: var(--ink); background: var(--surface-alt); border: var(--border); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.dos-pj-shortcut:hover, .dos-pj-shortcut:focus-visible { background: var(--pink-soft); box-shadow: var(--shadow-hover); }
+.dos-pj-shortcut:active { transform: translateY(1px); }
+.dos-pj-shortcut .dos-icon { width: 28px; height: 28px; }
+.dos-pj-shortcut span { overflow-wrap: break-word; }
+@media (max-width: 900px) { .dos-pjstack > .dos-pj-shortcuts { order: 3; } }
+
+/* ---------- Hub Outils : grandes cartes par intention + favoris ---------- */
+.dos-intents { display: flex; flex-direction: column; gap: var(--sp-4); }
+.dos-intent { display: flex; flex-direction: column; gap: var(--sp-3); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius); box-shadow: var(--shadow-card); }
+.dos-intent__head { display: flex; align-items: center; gap: var(--sp-3); }
+.dos-intent__head .dos-icon { box-sizing: content-box; width: 32px; height: 32px; padding: var(--sp-2); border: var(--border); border-radius: var(--radius-sm); background: var(--pink); }
+.dos-intent[data-intent="make"] .dos-intent__head .dos-icon { background: var(--yellow); }
+.dos-intent[data-intent="get"] .dos-intent__head .dos-icon { background: var(--blue); }
+.dos-intent[data-intent="fav"] .dos-intent__head .dos-icon { background: var(--accent); }
+.dos-intent[data-intent="find"] .dos-intent__head .dos-icon { background: var(--green); }
+.dos-intent__head h2 { margin: 0; }
+.dos-intent__head p { margin: 0; color: var(--tx-muted); font-size: var(--fs-sm); line-height: 1.3; }
+.dos-intent__list { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+@media (min-width: 901px) { .dos-intent__list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dos-intent__recent { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-toolrow { display: flex; align-items: stretch; gap: var(--sp-2); }
+.dos-toolrow__open { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: var(--sp-3); min-height: calc(var(--tap) + 12px); padding: var(--sp-2) var(--sp-3); text-align: left; font: inherit; color: var(--ink); background: var(--surface-alt); border: var(--border); border-radius: var(--radius); cursor: pointer; }
+.dos-toolrow__open:hover, .dos-toolrow__open:focus-visible { background: var(--pink-soft); box-shadow: var(--shadow-hover); }
+.dos-toolrow__open .dos-icon { width: 28px; height: 28px; }
+.dos-toolrow__txt { display: flex; flex-direction: column; min-width: 0; }
+.dos-toolrow__txt b { font-family: var(--font-title); font-size: var(--fs-md); line-height: 1.2; }
+.dos-toolrow__txt small { color: var(--tx-muted); font-size: var(--fs-sm); line-height: 1.3; }
+.dos-toolrow__fav { flex: none; width: var(--tap); padding: 0; font-size: var(--fs-lg); line-height: 1; color: var(--ink); background: var(--surface-alt); border: var(--border); border-radius: var(--radius); cursor: pointer; touch-action: manipulation; }
+.dos-toolrow__fav[aria-pressed="true"] { background: var(--accent); }
+.dos-toolrow__fav:hover, .dos-toolrow__fav:focus-visible { box-shadow: var(--shadow-hover); }
+
+/* ---------- Page d'outil (onglet Outils) : retour toujours visible ---------- */
+.dos-toolbar { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) 0; background: var(--bg); }
+.dos-toolbar h1 { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
+.dos-tsheet__body > * { flex: none; }
+/* l'en-tête collant n'a pas besoin de l'illustration ni de la hauteur des titres de page */
+.dos-toolbar.dos-pagehead { min-height: 0; padding-right: 0; }
+.dos-toolbar.dos-pagehead::after { display: none; }
+/* Retour collé en haut : la fenêtre (overflow: hidden) empêche le collage, on la passe en « clip » seulement pour cette page */
+@supports (overflow: clip) and selector(:has(*)) {
+  .dos-window:has(> .dos-window__body > .dos-toolbar) { overflow: clip; }
+  .dos-toolbar { position: sticky; top: var(--topbar-h, 0px); z-index: 5; }
+}
