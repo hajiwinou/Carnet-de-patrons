@@ -1883,3 +1883,29 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
   .dos-window:has(> .dos-window__body > .dos-toolbar) { overflow: clip; }
   .dos-toolbar { position: sticky; top: var(--topbar-h, 0px); z-index: 5; }
 }
+
+/* ===== Patch 166 : Échantillon & règle de 3, gros boutons ===== */
+.ga__quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.ga__chip { min-height: 44px; min-width: 52px; padding: 0 14px; border: var(--border, 1.5px solid rgba(43, 31, 38, .25)); border-radius: 999px; background: var(--surface, #fff); color: inherit; font: inherit; font-size: var(--fs-sm, 14px); cursor: pointer; touch-action: manipulation; }
+.ga__chip:active { transform: scale(.96); }
+.ga__chip[aria-pressed="true"] { background: var(--pink, #f6dde8); font-weight: 700; box-shadow: 0 0 0 2px var(--accent, #c0397a) inset; }
+.ga__chip--adj { flex: 1; font-weight: 700; }
+.ga__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ga__tabs button { min-height: 48px; padding: 0 8px; border: var(--border, 1.5px solid rgba(43, 31, 38, .25)); border-radius: 14px; background: var(--surface, #fff); color: inherit; font: inherit; font-size: var(--fs-sm, 14px); cursor: pointer; touch-action: manipulation; }
+.ga__tabs button[aria-pressed="true"] { background: var(--pink, #f6dde8); font-weight: 700; box-shadow: 0 0 0 2px var(--accent, #c0397a) inset; }
+.ga__even { display: flex; align-items: center; gap: 8px; font-size: var(--fs-sm, 14px); }
+.ga__even > span { flex: none; }
+.ga__even .ga__chip { flex: 1; }
+.ga__acts { display: flex; gap: 8px; }
+.ga__acts > * { flex: 1; }
+.ga__sentence { margin: 0; line-height: 1.4; }
+.ga__eq { flex: none; align-self: flex-end; min-height: 44px; display: flex; align-items: center; font-size: 20px; }
+
+/* ===== Patch 168 : thème Circus, fond lisible =====
+   Le fond de page tenait en `cover` : une tuile de 60 px était agrandie sur tout l'écran. On donne ici une taille et une place à chaque couche
+   (auvent sous la barre du haut, damier au-dessus de la barre du bas, rayures douces derrière le contenu). */
+[data-theme="circus"] body.bliss-preview::before {
+  background-size: 60px 34px, 48px 28px, auto;
+  background-repeat: repeat-x, repeat-x, repeat;
+  background-position: left var(--topbar-h), left bottom var(--bottomnav-h), 0 0;
+}
