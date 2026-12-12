@@ -1909,3 +1909,153 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
   background-repeat: repeat-x, repeat-x, repeat;
   background-position: left var(--topbar-h), left bottom var(--bottomnav-h), 0 0;
 }
+
+/* ===== Patch 169 : Patron Match (jeu « Tinder » de la Bibliothèque) =====
+   Couleurs : variables de thème uniquement. Mobile d'abord ; la carte et les boutons tiennent toujours sans défiler. */
+.mt { display: flex; flex-direction: column; gap: var(--sp-3); max-width: 560px; margin-inline: auto; padding: var(--sp-2); min-width: 0;
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1.5px); background-size: 14px 14px; border-radius: var(--radius-xl); }
+.mt > * { min-width: 0; }
+.mt--play { height: max(calc(100dvh - var(--topbar-h) - var(--bottomnav-h) - 128px), 480px); gap: var(--sp-2); }
+@media (min-width: 901px) { .mt--play { height: max(calc(100dvh - var(--topbar-h) - 150px), 520px); } }
+.mt-bar .dos-gbar__prog b { font: 400 var(--fs-md) var(--font-title); }
+.mt-lead { margin: 0; color: var(--muted); font-size: var(--fs-md); line-height: var(--lh); }
+.mt-hint { color: var(--muted); font-size: var(--fs-xs); }
+
+/* Réglages */
+.mt-hero { display: grid; gap: var(--sp-2); justify-items: center; text-align: center; padding: var(--sp-4) var(--sp-3) var(--sp-2); }
+.mt-hero--sm { padding-top: var(--sp-2); }
+.mt-hero__ico { font-size: 44px; line-height: 1; filter: drop-shadow(3px 3px 0 var(--shadow)); animation: mt-beat 1.6s ease-in-out infinite; }
+.mt-title { margin: 0; font: 400 var(--fs-2xl) var(--font-title); letter-spacing: .02em; }
+.mt-sec { display: grid; gap: var(--sp-2); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.mt-h { margin: 0; font: 400 var(--fs-md) var(--font-title); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.mt-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.mt-chips .dos-chipbtn small { opacity: .7; margin-left: 2px; }
+.mt-cta { display: grid; gap: var(--sp-2); padding: var(--sp-2) 0; justify-items: stretch; }
+/* Barre fixe : le <body> de l'appli a overflow-x:hidden, donc « sticky » ne colle jamais ; « fixed » marche partout. */
+.mt-dock { position: fixed; left: 50%; bottom: var(--bottomnav-h, 0px); transform: translateX(-50%); z-index: 20; box-sizing: border-box; width: min(100%, 560px); padding: var(--sp-2) var(--sp-3) var(--sp-3); background: linear-gradient(to top, var(--bg) 62%, transparent); }
+.mt-dock .dos-btn { width: 100%; justify-content: center; }
+.mt--setup, .mt--review { padding-bottom: 96px; }
+.mt-cta .dos-btn { justify-content: center; min-height: var(--tap); }
+.mt-cta__btn { min-height: 52px !important; font-size: var(--fs-md); box-shadow: var(--shadow-card); }
+.mt-cta .mt-hint { text-align: center; }
+
+/* Pile de cartes */
+.mt-stage { position: relative; flex: 1 1 0; min-height: 0; display: flex; justify-content: center; }
+.mt-deck { position: relative; height: 100%; aspect-ratio: 3 / 4; max-width: 100%; margin-inline: auto; --mt-p: 0; }
+.mt-card { position: absolute; inset: 0; overflow: hidden; background: var(--surface-alt); border: var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-window);
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; transition: transform .2s ease-out, opacity .2s ease-out; animation: mt-in .18s ease-out; --sw-yes: 0; --sw-no: 0; --sw-up: 0; }
+.mt-card.is-drag { transition: none; cursor: grabbing; animation: none; }
+.mt-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.mt-card--behind { cursor: default; pointer-events: none; animation: none; box-shadow: var(--shadow-card); transform: translateY(calc(12px - 12px * var(--mt-p))) scale(calc(.93 + .07 * var(--mt-p))); transition: transform .12s linear; filter: saturate(.85) brightness(.97); }
+.mt-card__img { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--paper); color: var(--muted); font-size: var(--fs-sm); }
+.mt-card__img img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.mt-card__cap { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: var(--sp-1); padding: var(--sp-6) var(--sp-3) var(--sp-3);
+  background: linear-gradient(to top, color-mix(in srgb, var(--ink) 88%, transparent) 0%, color-mix(in srgb, var(--ink) 55%, transparent) 62%, transparent 100%); color: var(--on-accent); pointer-events: none; }
+.mt-card__cap b { font: 400 var(--fs-lg) var(--font-title); line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mt-card__cap small { font-size: var(--fs-sm); opacity: .92; }
+.mt-facts { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.mt-facts i { font-style: normal; font-size: var(--fs-xs); padding: 2px var(--sp-2); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); border-radius: var(--radius-pill); }
+.mt-fav { position: absolute; top: var(--sp-3); left: var(--sp-3); width: 32px; height: 32px; display: grid; place-items: center; background: var(--yellow); border: var(--border); border-radius: 50%; box-shadow: 2px 2px 0 var(--shadow); font-size: var(--fs-md); }
+.mt-peek { position: absolute; top: var(--sp-3); right: var(--sp-3); z-index: 2; width: var(--tap); height: var(--tap); display: grid; place-items: center; background: var(--surface); color: var(--ink); border: var(--border); border-radius: 50%; box-shadow: 2px 2px 0 var(--shadow); font-size: 20px; cursor: pointer; touch-action: manipulation; }
+.mt-peek:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.mt-tag { position: absolute; z-index: 3; padding: var(--sp-1) var(--sp-3); color: var(--ink); border: 4px double var(--ink); border-radius: var(--radius-sm); font: 400 var(--fs-xl) var(--font-title); letter-spacing: .06em; white-space: nowrap; pointer-events: none; }
+.mt-tag--yes { top: 56px; left: var(--sp-4); transform: rotate(-10deg); background: var(--green); opacity: var(--sw-yes, 0); }
+.mt-tag--no { top: 56px; right: var(--sp-4); transform: rotate(10deg); background: var(--pink); opacity: var(--sw-no, 0); }
+.mt-tag--up { top: 38%; left: 50%; transform: translateX(-50%) rotate(-4deg); background: var(--yellow); opacity: var(--sw-up, 0); }
+
+/* Boutons ronds */
+.mt-actions { flex: none; display: flex; justify-content: center; align-items: center; gap: var(--sp-5); padding-top: var(--sp-1); }
+.mt-btn { display: grid; place-items: center; width: 60px; height: 60px; padding: 0; color: var(--ink); border: var(--border); border-radius: 50%; box-shadow: var(--shadow-card); font: 400 26px/1 var(--font-title); cursor: pointer; touch-action: manipulation; transition: transform var(--dur), box-shadow var(--dur); }
+.mt-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--shadow); }
+.mt-btn:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.mt-btn--no { background: var(--pink); }
+.mt-btn--yes { background: var(--green); }
+.mt-btn--super { width: 50px; height: 50px; background: var(--yellow); font-size: 22px; }
+.mt-foot { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: 36px; }
+.mt-foot__btn { margin-left: auto; }
+.mt-foot__btn.is-ready { background: var(--pink); font-weight: 700; animation: mt-nudge 1.2s ease-in-out 2; }
+
+/* Mes matchs */
+.mt-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 480px) { .mt-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mt-tile { position: relative; display: grid; gap: var(--sp-1); }
+.mt-tile__img { display: block; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
+.mt-tile.is-super .mt-tile__img { outline: 3px solid var(--yellow); outline-offset: 0; }
+.mt-tile__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-tile__b { position: absolute; top: var(--sp-1); width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; background: color-mix(in srgb, var(--surface) 92%, transparent); color: var(--ink); border: var(--border); border-radius: 50%; font-size: var(--fs-md); cursor: pointer; touch-action: manipulation; }
+.mt-tile__star { left: var(--sp-1); }
+.mt-tile__star[aria-pressed="true"] { background: var(--yellow); }
+.mt-tile__x { right: var(--sp-1); }
+.mt-tile__t { font-size: var(--fs-sm); line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Duels */
+.mt--duel { gap: var(--sp-2); }
+.mt-q { margin: 0; text-align: center; font: 400 var(--fs-xl) var(--font-title); }
+.mt-tier { margin: 0; text-align: center; font-size: var(--fs-sm); color: var(--muted); }
+.mt-arena { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); touch-action: pan-y; --mt-l: 0; --mt-r: 0; }
+.mt-duel__card { position: relative; display: grid; grid-template-rows: auto auto; gap: 0; padding: 0; overflow: hidden; text-align: left; color: var(--ink); background: var(--surface-alt); border: var(--border); border-radius: var(--radius-xl); box-shadow: var(--shadow-window); cursor: pointer; font: inherit; transition: transform .2s ease-out, opacity .2s ease-out; animation: mt-in .18s ease-out; touch-action: manipulation; }
+.mt-duel__card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.mt-duel__img { display: block; aspect-ratio: 3 / 4; background: var(--paper); }
+.mt-duel__img img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+.mt-duel__cap { display: grid; gap: 2px; padding: var(--sp-2) var(--sp-3) var(--sp-3); min-height: 64px; }
+.mt-duel__cap b { font: 400 var(--fs-md) var(--font-title); line-height: 1.15; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mt-duel__cap small { color: var(--muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-duel__card .mt-tag { top: var(--sp-3); left: 50%; right: auto; transform: translateX(-50%) rotate(-6deg); font-size: var(--fs-md); background: var(--green); opacity: 0; transition: opacity .1s; }
+.mt-duel__card[data-side="l"] { transform: translateX(calc(var(--mt-l) * -6px)) scale(calc(1 + var(--mt-l) * .04)); }
+.mt-duel__card[data-side="r"] { transform: translateX(calc(var(--mt-r) * 6px)) scale(calc(1 + var(--mt-r) * .04)); }
+.mt-duel__card[data-side="l"] .mt-tag { opacity: var(--mt-l); }
+.mt-duel__card[data-side="r"] .mt-tag { opacity: var(--mt-r); }
+.mt-duel__card:hover .mt-tag, .mt-duel__card:focus-visible .mt-tag { opacity: 1; }
+.mt-duel__card.is-win { transform: scale(1.06); z-index: 2; }
+.mt-duel__card.is-win .mt-tag { opacity: 1; }
+.mt-duel__card.is-lose { transform: scale(.92); opacity: .35; }
+.mt-arena.is-drag .mt-duel__card { transition: none; animation: none; }
+.mt-vs { position: absolute; left: 50%; top: 38%; z-index: 4; transform: translate(-50%, -50%) rotate(-6deg); display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0 var(--sp-2); background: var(--yellow); color: var(--ink); border: var(--border); border-radius: var(--radius-pill); box-shadow: 2px 2px 0 var(--shadow); font: 400 var(--fs-md) var(--font-title); pointer-events: none; }
+
+/* Classement */
+.mt-ranks { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-3); }
+.mt-rank { position: relative; display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); padding: var(--sp-3); background: var(--surface); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); animation: mt-in .25s ease-out both; }
+.mt-rank:nth-child(2) { animation-delay: .05s; } .mt-rank:nth-child(3) { animation-delay: .1s; } .mt-rank:nth-child(n+4) { animation-delay: .14s; }
+.mt-rank__n { position: relative; display: grid; place-items: center; min-width: 38px; height: 38px; padding: 0 var(--sp-1); background: var(--surface-alt); border: var(--border); border-radius: 50%; font: 400 var(--fs-lg) var(--font-title); }
+.mt-rank__n i { position: absolute; top: -20px; left: 50%; transform: translateX(-50%) rotate(-8deg); font-style: normal; font-size: 22px; }
+.mt-rank__img { display: block; width: 52px; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); border: var(--border); border-radius: var(--radius-sm); }
+.mt-rank__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-rank__txt { display: grid; gap: 2px; min-width: 0; }
+.mt-rank__txt b { font: 400 var(--fs-md) var(--font-title); line-height: 1.15; overflow-wrap: anywhere; }
+.mt-rank__txt small { color: var(--muted); font-size: var(--fs-xs); }
+.mt-rank__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-1); }
+.mt-rank__pj { min-height: 36px; }
+.mt-rank__mv { display: grid; gap: var(--sp-1); }
+.mt-rank__mv .dos-btn { min-width: var(--tap); min-height: 36px; justify-content: center; }
+.mt-rank--1 { background: color-mix(in srgb, var(--yellow) 45%, var(--surface)); padding-top: var(--sp-5); }
+.mt-rank--1 .mt-rank__n { background: var(--yellow); min-width: 46px; height: 46px; font-size: var(--fs-xl); }
+.mt-rank--1 .mt-rank__img { width: 76px; }
+.mt-rank--1 .mt-rank__txt b { font-size: var(--fs-lg); }
+.mt-rank--2 { background: color-mix(in srgb, var(--blue) 40%, var(--surface)); }
+.mt-rank--2 .mt-rank__n { background: var(--blue); min-width: 42px; height: 42px; }
+.mt-rank--2 .mt-rank__img { width: 64px; }
+.mt-rank--3 { background: color-mix(in srgb, var(--pink) 35%, var(--surface)); }
+.mt-rank--3 .mt-rank__n { background: var(--pink); min-width: 42px; height: 42px; }
+.mt-rank--3 .mt-rank__img { width: 58px; }
+
+/* Carte « Prochain à tricoter » de la Bibliothèque */
+.mt-entry { background: var(--pink); }
+.mt-libcard { display: flex; align-items: center; gap: var(--sp-3); width: 100%; padding: var(--sp-2) var(--sp-3); text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.mt-libcard__thumbs { display: flex; flex: none; }
+.mt-libcard__thumbs span { display: block; width: 34px; aspect-ratio: 3 / 4; overflow: hidden; margin-left: -10px; background: var(--paper); border: var(--border); border-radius: var(--radius-sm); box-shadow: 2px 2px 0 var(--shadow); }
+.mt-libcard__thumbs span:first-child { margin-left: 0; }
+.mt-libcard__thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mt-libcard__txt { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.mt-libcard__txt b { font: 400 var(--fs-md) var(--font-title); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-libcard__go { flex: none; font: 400 var(--fs-xl) var(--font-title); }
+.mt-libcard:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.mt-entrybtns { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+@keyframes mt-in { from { opacity: 0; transform: scale(.96) translateY(6px); } to { opacity: 1; } }
+@keyframes mt-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes mt-nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) {
+  .mt-card, .mt-duel__card, .mt-rank, .mt-hero__ico, .mt-foot__btn.is-ready { animation: none; transition: none; }
+  .mt-card--behind { transition: none; }
+}
+@media (max-width: 380px) { .mt-btn { width: 54px; height: 54px; } .mt-btn--super { width: 46px; height: 46px; } .mt-actions { gap: var(--sp-4); } .mt-rank { gap: var(--sp-2); padding: var(--sp-2); } }
