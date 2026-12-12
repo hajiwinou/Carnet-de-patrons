@@ -7359,7 +7359,6 @@
       HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
     } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
     else if (a === 'kxHmPalFold') { var wy = window.scrollY; keep('carnet.palOpen', !palFoldOn()); render(); window.scrollTo(0, wy); }
-    else if (a === 'kxStory') palStory();
     else if (a === 'kxHmCare') palCare(v);
     else if (a === 'kxHmSwitch') palSwitch(v);
     else if (a === 'kxHmSay') palSend(v);
@@ -7450,6 +7449,12 @@
     }
   }
   /* Patch 143 : accueil allégé — « Reprendre » juste sous l'en-tête, « Mon compagnon » replié (un appui l'ouvre ; l'état est gardé) */
+  /* Patch 162 : « Le Fil manquant » en carte visible sur l'accueil (avant, le bouton était caché dans « Mon compagnon » replié). */
+  function storyCardHtml() {
+    var id = hmPal(), st = {}; try { st = JSON.parse(localStorage.getItem('knitos.story2') || '{}') || {}; } catch (e) {}
+    var sub = st.at && st.at !== 'pa' ? 'Reprendre l’enquête · ' + Object.keys(st.cl || {}).length + ' preuves au dossier' : 'Une enquête à choix, payée en 🧶';
+    return '<section class="dos-home__sec"><button type="button" class="dos-palfold__btn" data-act="kxStory" style="width:100%"><img src="assets/companion/' + id + '-happy.png" alt=""><span class="dos-col"><b>📖 Le Fil manquant</b><small class="dos-muted">' + esc(sub) + '</small></span></button></section>';
+  }
   function palFoldOn() { return load('carnet.palOpen', false) === true; }
   function palFoldHtml() {
     var id = hmPal(), nm = HM_NAMES[id], on = palFoldOn(), m = palMood(palGet(id));
@@ -7471,7 +7476,7 @@
     }).join('');
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() + palFoldHtml() +
+      hmSurpriseHtml() + hmResumeHtml() + storyCardHtml() + palFoldHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -7488,6 +7493,7 @@
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
   function kxAct(a, b, v) {
     if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
+    else if (a === 'kxStory') palStory();
     else if (a.indexOf('kxNews') === 0 && a !== 'kxNews') kxNewsAct(a, b, v);
     else if (a === 'kxAdd') kxAddOpen();
     else if (a === 'kxAddClose') kxAddClose();

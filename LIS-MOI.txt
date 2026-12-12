@@ -1,0 +1,11 @@
+OÙ METTRE LES FICHIERS (remplace les anciens)
+
+À la racine du site, à côté de index.html :
+  app.js          (remplace l'ancien)
+  sw.js           (remplace l'ancien)
+  histoire.js     (nouveau ou remplace l'ancien)
+
+Dans le dossier dreamOS/modules/ :
+  action-map.js   (remplace l'ancien)
+
+Ensuite : ferme complètement l'appli et rouvre-la.
