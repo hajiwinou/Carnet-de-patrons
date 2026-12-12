@@ -5293,6 +5293,8 @@
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
   ];
   var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr', 'feed'];
+  /* Outils lourds : ils s'ouvrent en page entière (retour en haut), pas en feuille. */
+  var TOOL_PAGE = ['feed'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -8650,7 +8652,7 @@
     else if (a === 'gaEven') { S.r3.even = !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaCopy') { var gr = document.getElementById('gaRes'), gt = gr ? gr.innerText.replace(/\s*\n\s*/g, ' ').trim() : ''; if (gt && navigator.clipboard) navigator.clipboard.writeText(gt).then(function() { toast('Résultat copié !'); }); }
-    else if (a === 'toolOpen') { toolSheetOpen(v === 'r3' ? 'gauge' : v); }
+    else if (a === 'toolOpen') { if (TOOL_PAGE.indexOf(v) >= 0 && !S.toolSheet) { S.toolSub = v; toolRecentPush(v); render(); window.scrollTo(0, 0); } else toolSheetOpen(v === 'r3' ? 'gauge' : v); }
     else if (a === 'toolClose') { toolSheetClose(); }
     else if (a === 'toolSnap') { if (S.toolSheet) { S.toolSheet.snap = S.toolSheet.snap === 'full' ? 'half' : 'full'; toolSheetSync(); } }
     else if (a === 'toolFav') { toolFavToggle(v); render(); }
