@@ -1,4 +1,4 @@
-/* Patch 163 : « Le Fil manquant » refait en enquête (dossier de preuves, alibis, boucles, compte à rebours). Sauvegarde : knitos.story2. */
+/* Patch 164 : « Le Fil manquant » (enquête sans tricot, dossier expliqué, chapitre 1 resserré). Sauvegarde : knitos.story2. */
 (function () {
   var KEY = 'knitos.story2', B;
   var SKIES = { aube: ['#7f6aa8', '#ffc4a3'], jour: ['#6fb7e8', '#e4f5ff'], nuit: ['#141233', '#4b3f78'], argent: ['#8d9ab8', '#e8e6f2'], fete: ['#f08fb4', '#ffe7a6'] };
@@ -42,40 +42,40 @@
   }
   /* ===== DONNÉES : « Le Fil manquant » (enquête) ===== */
   var C = function (l, to, o) { var c = o || {}; c.l = l; c.to = to; return c; };
-  var CAST = { F: ['cat', 'crab'], L: ['yarn', 'sheep'], S: ['narwhal', 'snail'], O: ['ophanim', 'starfish'], G: ['giraffe', 'dalmatian'], A: ['frog', 'kiwi'], C: ['octo', 'llama'] };
+  var CAST = { F: ['cat', 'crab'], L: ['yarn', 'sheep'], S: ['narwhal', 'snail'], O: ['ophanim', 'starfish'], G: ['giraffe', 'dalmatian'], A: ['frog', 'kiwi'], C: ['octo', 'llama'], H: ['starfish', 'koala'] };
   /* dossier : catégorie T témoignage, O objet, L lieu, S secret */
   var CL = {
     autres: ['T', '« Les autres »', '{moi} t’a dit que les autres aussi étaient en retard. Il y a donc eu des arrivants avant toi.'],
     fil_poignet: ['O', 'Le fil au poignet', 'Un fil d’argent est noué au poignet de {moi}. Ni lui ni personne ne le voit.'],
-    fibre: ['O', 'Fibre d’argent', 'Sur la Couverture : un fil plus fin qu’un cheveu, tiède comme une main. Pas une laine de l’île : un fil de chez toi.'],
-    h313: ['T', '3h13', '{G} : le rang a disparu à 3h13 pile, et son compteur a tourné deux fois.'],
-    artemis: ['T', 'Artemis ment', '{A} avait les pattes mouillées : il était dans l’étang cette nuit et a vu quelqu’un traverser la prairie.'],
+    fibre: ['O', 'Fil d’argent', 'Au pied de l’étoile éteinte : un fil plus fin qu’un cheveu, tiède comme une main. Rien de l’île : un fil de chez toi.'],
+    h313: ['T', '3h13', '{O} a vu l’étoile s’éteindre à 3h13 pile, et l’heure défiler deux fois.'],
+    traces: ['L', 'Traces qui s’arrêtent', 'Des traces palmées mènent à l’étang et s’arrêtent net. Quelqu’un est entré dans l’eau, ou a été effacé.'],
     empreinte: ['O', 'Empreinte inversée', 'Une empreinte à ta pointure dans la cendre du phare. Mais le talon est devant : c’est un pas fait à l’envers.'],
-    mot: ['O', 'Le mot de l’écheveau', 'Le mot trouvé avec l’écheveau d’argent est écrit de ta main. Tu ne l’as jamais écrit.'],
-    al_L: ['T', 'Alibi de {L}', '{L} était au marché jusqu’à l’aube, des dizaines de témoins. Il n’a pas pu défaire le rang.'],
+    mot: ['O', 'Le mot de la bobine', 'Le mot trouvé avec la bobine d’argent est écrit de ta main. Tu ne l’as jamais écrit.'],
+    al_L: ['T', 'Alibi de {L}', '{L} était au marché jusqu’à l’aube, des dizaines de témoins. Il n’a pas pu éteindre l’étoile.'],
     cendre: ['O', 'Cendre sur les pattes', 'Les pattes de {S} sont grises de la cendre du phare, alors qu’il jure avoir dormi chez lui.'],
     al_S: ['T', 'Alibi de {S}', '{S} est allé au phare cette nuit, pour couvrir quelqu’un qu’il a vu marcher dans son sommeil.'],
     al_C: ['T', 'Alibi de {C}', '{C} a réparé des montres toute la nuit avec des témoins. Il n’y est pour rien.'],
     boucle_h: ['S', 'Le temps sonne deux fois', 'À 3h13, la première montre de {C} a sonné deux fois. Le même instant s’est produit deux fois : quelque chose rejoue.'],
-    sept_echelles: ['L', 'Sept échelles', 'Dans l’atelier : sept échelles de laine trop courtes, sept tentatives ratées de rejoindre ton monde. Une huitième place est vide.'],
-    carnet_J: ['S', 'Le carnet de J', 'Carnet signé « J ». Il veut rabattre l’île pour mettre fin aux boucles. Rabattre, c’est terminer l’ouvrage, donc le figer.'],
+    sept_echelles: ['L', 'Sept échelles', 'Dans l’atelier : sept échelles de corde trop courtes, sept tentatives ratées de rejoindre ton monde. Une huitième place est vide.'],
+    carnet_J: ['S', 'Le carnet de J', 'Carnet signé « J ». Il veut sceller l’île pour mettre fin aux boucles. Sceller, c’est la figer à jamais.'],
     derniere: ['S', 'Dernière entrée', '« Demain, le huitième ira au phare. Si tu me lis, c’est que tu es en retard. »'],
-    arc_phare: ['L', 'L’arc vers le phare', 'Les pas de {moi}, chaque nuit, dessinent le même arc : de la Couverture au phare.'],
+    arc_phare: ['L', 'L’arc vers le phare', 'Les pas de {moi}, chaque nuit, dessinent le même arc : de la falaise au phare.'],
     fil_tendu: ['S', 'Le fil est tendu', 'Le fil d’argent de {moi} est tendu : quelqu’un, très loin, tire dessus. Le couper sans comprendre l’effacerait.'],
     voix: ['S', 'La voix dans le fil', 'À travers le fil, une voix. La tienne. Mais plus âgée, plus fatiguée.'],
     oph_huit: ['S', 'Huit versions de toi', '{O} a vu huit versions de toi tomber. Aucune ne regardait au bon endroit.'],
-    curie: ['O', 'Laine du monde réel', 'Le fil d’argent est de la laine de ton monde, filée sur un fuseau neuf.'],
+    curie: ['O', 'Fil du monde réel', 'Le fil d’argent vient de ton monde : un câble filé récemment, d’une main très précise.'],
     newton: ['T', 'Tu as été lâché', 'Newton : « Tu n’es pas tombé. Tu as été lâché. »'],
     dessin: ['O', 'Le dessin de l’enfant', 'Sept silhouettes avec ton visage. La huitième n’a pas de visage.'],
     enfant: ['T', 'Compter à voix haute', 'La Dame de la tour compte les boucles à voix haute. Elle en est à sept.'],
     boucle1: ['S', 'Boucle 1', 'Boucle 1 : ce n’était pas un no-clip. Tu as été invitée par une Première Main que personne n’a vue.'],
-    boucle3: ['S', 'Boucle 3', 'Boucle 3 : Joueur 3 a choisi de rester. C’était toi. Tu es devenue la Fileuse.'],
-    boucle7: ['S', 'Boucle 7', 'Boucle 7 : tu as réussi à rentrer. L’île a été rabattue derrière toi et tous les compagnons se sont figés en pelotes.'],
-    ufo: ['S', 'Projets abandonnés', 'Les dix-huit compagnons sont des projets laissés en attente. Ils vivent tant que rien n’est fini.']
+    boucle3: ['S', 'Boucle 3', 'Boucle 3 : Joueur 3 a choisi de rester. C’était toi. Tu es devenue la gardienne du phare.'],
+    boucle7: ['S', 'Boucle 7', 'Boucle 7 : tu as réussi à rentrer. L’île a été scellée derrière toi et tous les compagnons se sont figés en statues.'],
+    ufo: ['S', 'Commencements en plan', 'Les dix-huit compagnons sont des choses laissées à moitié faites. Ils vivent tant que rien n’est fini.']
   };
   var LINES = {
     ophanim: 'Huit. Tu es le huitième. Je n’aurais pas dû le dire.',
-    cat: 'Il reste six rangs à la Garde. Hier, il y en avait sept.',
+    cat: 'Je tiens le registre des étoiles. Hier, il y en avait sept. Ce soir, six. Je n’invente rien.',
     giraffe: 'Mon compteur s’arrête à 3h13. C’est la troisième fois que je le note. Pourquoi « la troisième » ?',
     frog: 'Je n’ai rien vu. Je n’étais pas là. Ne demande pas où.',
     yarn: 'On m’accuse parce que j’ai du fil d’argent. Je l’ai trouvé devant ma porte. Qui offre sans rien demander ?',
@@ -95,39 +95,39 @@
   };
   /* quêtes d'amis : [demande, prix, confidence, indice] */
   var QUEST = {
-    moi: ['Rester près de moi cette nuit', 2, 'Je crois que je suis ton tout premier projet, celui que tu as laissé à la moitié. Je ne sais pas comment je le sais.'],
-    cat: ['Recompter un rang avec moi', 2, 'Je suis un châle laissé au rang 233, à une maille de la fin. Je compte pour ne pas penser à celle qui manque.'],
+    moi: ['Rester près de moi cette nuit', 2, 'Je crois que je suis ta toute première chose laissée à moitié. Je ne sais pas comment je le sais.'],
+    cat: ['Recompter une étoile avec moi', 2, 'Je suis un calcul interrompu au terme 233, à un chiffre de la fin. Je compte pour ne pas penser à celui qui manque.'],
     ophanim: ['Fermer quelques-uns de mes yeux', 3, 'J’ai vu huit versions de toi tomber. Dans aucune tu ne regardais dans la bonne direction.', 'oph_huit'],
-    giraffe: ['Réparer mon compteur', 2, 'J’étais un pull trop long, rangé au fond d’un placard à 3h13. Mon compteur s’est arrêté là.'],
-    yarn: ['Démêler mon écheveau', 2, 'Je suis tout ce qu’on n’a jamais osé commencer. Le fil d’argent ne vient pas de moi : il descendait du phare.'],
-    narwhal: ['Écouter ma question jusqu’au bout', 2, 'Si un projet abandonné est quelqu’un, qui l’a abandonné ?'],
+    giraffe: ['Réparer mon compteur', 2, 'J’étais une expérience laissée allumée à 3h13, un soir où on est parti sans éteindre. Mon compteur s’est arrêté là.'],
+    yarn: ['Démêler ma bobine', 2, 'Je suis tout ce qu’on n’a jamais osé commencer. Le fil d’argent ne vient pas de moi : il descendait du phare.'],
+    narwhal: ['Écouter ma question jusqu’au bout', 2, 'Si une chose abandonnée est quelqu’un, qui l’a abandonnée ?'],
     turtle: ['Marcher lentement jusqu’à l’étang', 1, 'On m’a promis de me finir « bientôt ». Je compte encore les années.'],
-    frog: ['Suivre une piste à l’aube', 2, 'On m’a défait rang après rang, jusqu’à ne plus être qu’un fil. Je connais le goût d’une boucle.'],
-    crab: ['Analyser un fil au laboratoire', 3, 'Ce fil est de la laine de ton monde, filée sur un fuseau neuf. Quelqu’un te suit d’un monde à l’autre.', 'curie'],
+    frog: ['Suivre une piste à l’aube', 2, 'On m’a effacé à moitié, puis on a oublié de finir. Je connais le goût d’une boucle.'],
+    crab: ['Analyser un fil au laboratoire', 3, 'Ce fil vient de ton monde. Quelqu’un te suit d’un monde à l’autre.', 'curie'],
     snail: ['Regarder les ombres avec moi', 1, 'Les ombres de l’Envers sont plus réelles que nous. Ne te trompe pas de côté.'],
-    sheep: ['Veiller sous la lune', 1, 'Je suis un gilet pour quelqu’un qui n’a jamais grandi. Il est parti. Moi, je reste à sa taille.'],
-    button: ['Rouler des bandages', 1, 'Je suis le seul bouton d’un cardigan disparu. Je l’attends comme on attend quelqu’un.'],
-    llama: ['Recoudre mes ailes', 2, 'Mes ailes sont des manches sans corps. Les sept avant toi m’ont toujours demandé de voler. Pas toi.'],
+    sheep: ['Veiller sous la lune', 1, 'Je suis une berceuse dont on a oublié la fin. Je la fredonne depuis toujours, sans jamais la finir.'],
+    button: ['Ranger l’infirmerie', 1, 'Je suis la dernière lettre d’un mot jamais écrit en entier. Je l’attends comme on attend quelqu’un.'],
+    llama: ['Recoudre mes ailes de toile', 2, 'Mes ailes n’ont jamais eu d’épaules. Les sept avant toi m’ont toujours demandé de voler. Pas toi.'],
     starfish: ['Tracer la carte de ta chute', 2, 'Ta chambre, vue d’ici, est juste au-dessus du phare. Quelqu’un a creusé un tunnel exprès.'],
     dalmatian: ['Ramasser mes pommes', 1, 'Tu n’es pas tombé. Tu as été lâché. Quelqu’un a ouvert la main.', 'newton'],
     koala: ['Nettoyer ma lunette', 2, 'L’Envers ne tourne pas autour de nous. C’est nous qui tournons autour de lui.'],
     octo: ['Remonter mes huit montres', 2, 'Huit montres, une par boucle. La neuvième est vide. Je ne sais pas pour qui elle est.'],
     bunny: ['Rester un moment sans parler', 1, 'Je me souviens de toi. Ce n’est pas possible, mais je me souviens.'],
-    kiwi: ['Cuisiner une tarte', 1, 'Je suis une chaussette dépareillée. Je suis très heureux. Je te mens très bien.']
+    kiwi: ['Cuisiner une tarte', 1, 'Je suis une chanson dont il manque le refrain. Je suis très heureux. Je te mens très bien.']
   };
   var PRIVE = {
-    cat: ['village', 'nuit', 'Sous la lampe, {n} arrête de compter. « Je mens sur le nombre de rangs depuis trois jours. Je ne voulais pas t’effrayer. »'],
+    cat: ['village', 'nuit', 'Sous la lampe, {n} arrête de compter. « Je mens sur le nombre d’étoiles depuis trois jours. Je ne voulais pas t’effrayer. »'],
     ophanim: ['prairie', 'nuit', '{n} ferme tous ses yeux sauf un. « Celui-là te regarde. Les autres ont trop vu. »'],
     giraffe: ['atelier', 'fete', '{n} allume un compteur secret. « Il mesure le temps qu’il te reste ici. Je ne te dirai pas le chiffre. »'],
-    yarn: ['atelier', 'aube', '{n} te montre un patron resté dans un tiroir. La dernière ligne porte un prénom, pas le tien. « Ce n’est pas mon histoire. »'],
+    yarn: ['atelier', 'aube', '{n} te montre un plan resté dans un tiroir. La dernière ligne porte un prénom, pas le tien. « Ce n’est pas mon histoire. »'],
     narwhal: ['mer', 'aube', '« Une seule affirmation, pour une fois : je ne te trahirai pas. » Puis {n} se tait, comme s’il en doutait.'],
     turtle: ['etang', 'aube', 'Vous regardez l’eau sans parler. « J’ai vu sept personnes s’asseoir ici. Tu es la première à ne pas pleurer. »'],
     frog: ['prairie', 'jour', '{n} t’apprend à lire les traces. « Les miennes s’arrêtent à l’eau. Les tiennes, nulle part. »'],
     crab: ['atelier', 'argent', '{n} te confie son carnet d’échecs. « Personne ne l’a lu. Je veux que ce soit toi, au cas où. »'],
     snail: ['etang', 'argent', '« Ton ombre est plus longue que ton corps. Elle sait quelque chose que toi, non. » {n} semble en avoir peur.'],
-    sheep: ['prairie', 'nuit', 'Allongés sous la lune, {n} avoue : « Je rêve que je suis rabattue. C’est paisible. C’est ça qui me terrifie. »'],
-    button: ['village', 'aube', '{n} recoud ta manche. « Si je disparais, ne cherche pas à me raccommoder. »'],
-    llama: ['phare', 'fete', 'Du haut du phare, {n} déplie ses manches-ailes. « Je n’ai jamais volé. Aucun des sept ne m’a laissé essayer. »'],
+    sheep: ['prairie', 'nuit', 'Allongés sous la lune, {n} avoue : « Je rêve que je suis scellée. C’est paisible. C’est ça qui me terrifie. »'],
+    button: ['village', 'aube', '{n} répare l’anse de ton sac. « Si je disparais, ne cherche pas à me réparer. »'],
+    llama: ['phare', 'fete', 'Du haut du phare, {n} déplie ses ailes de toile. « Je n’ai jamais volé. Aucun des sept ne m’a laissé essayer. »'],
     starfish: ['mer', 'nuit', '{n} trace une constellation. « Elle n’existait pas avant ton arrivée. Je ne sais pas si c’est bon signe. »'],
     dalmatian: ['village', 'fete', '{n} te tend sa plus belle pomme. « Elle tombe toujours à la même heure. Tu sais laquelle. »'],
     koala: ['phare', 'nuit', 'Dans la lunette de {n}, tu aperçois ta fenêtre, toute petite, avec quelqu’un derrière qui te regarde aussi.'],
@@ -138,87 +138,87 @@
   var STEPS = [['Passer un moment ensemble', 1], ['Offrir un petit cadeau', 2]];
 
   var N = {
-    /* ===== PROLOGUE ===== */
-    pa: { ch: 'Prologue · 23h47', a: ['chambre', 'nuit', 'action'], t: "23h47. Tu défais un vieux projet, rang après rang, quand la lampe se met à bégayer. Les murs se répètent. L’horloge recule. Ton fil, resté pris dans ta main, t’aspire dans le plancher. Tu tombes sans bruit sur quelque chose de tricoté, immense. Une patte se tend : {moi}. « Te voilà. Tu es en retard. Les autres l’étaient aussi. »", c: [C('Prendre la patte', 'pb'), C('« Quels autres ? »', 'pb', { k: 'autres' })] },
-    pb: { ch: 'Prologue · Les veilleurs', a: ['prairie', 'nuit', 'idle'], m: ['ophanim', 'cat', 'giraffe'], t: "Sous un ciel de laine à perte de vue, trois silhouettes se taisent à ton approche. {O} ouvre un œil, puis dix, puis tous.", c: [C('Écouter le rapport de {F}', 'pc')] },
-    pc: { a: ['prairie', 'nuit', 'idle'], t: "{F} déroule son rapport. La Grande Couverture compte huit rangs, la Garde, qui retiennent le Détricotage : un blanc, au-delà de la mer, où rien ne tient. Il en reste six. Un tombe chaque nuit, sans coupure ni nœud. « Cinq nuits avant le dernier. Après, plus rien. » Dans ton dos, {moi} frissonne. À son poignet brille un fil d’argent que ni lui ni personne ne semble voir.", c: [C('Examiner le fil d’argent', 'n1', { k: 'fil_poignet' }), C('Ne rien dire, pour l’instant', 'n1')] },
+    /* ===== PROLOGUE : toi, ton compagnon, et un seul veilleur ===== */
+    pa: { ch: 'Prologue · 23h47', a: ['chambre', 'nuit', 'action'], t: "23h47. Tu vides un vieux carton de projets jamais terminés quand la lampe se met à bégayer. Les murs se répètent. L’horloge recule. Un fil d’argent surgi du carton s’enroule à ton poignet et t’aspire dans le plancher. Tu tombes sans bruit sur une herbe tiède, sous un ciel trop grand. Une patte se tend : {moi}. « Te voilà. Tu es en retard. Les autres l’étaient aussi. »", c: [C('Prendre la patte', 'pb'), C('« Quels autres ? »', 'pb', { k: 'autres' })] },
+    pb: { ch: 'Prologue · Le veilleur', a: ['prairie', 'nuit', 'idle'], m: ['ophanim'], t: "Au bord d’une falaise, sous des étoiles trop proches, quelqu’un t’attend dans l’herbe. {O} ouvre un œil, puis dix, puis tous. Il n’y a que vous trois, {moi}, {O} et toi, et le silence d’un endroit où il se passe quelque chose.", c: [C('Écouter {O}', 'pc')] },
+    pc: { a: ['prairie', 'nuit', 'idle'], t: "{O} parle bas. La Voûte, ce ciel d’étoiles, protège l’île de l’Extinction : un blanc, au-delà de la mer, où plus rien n’existe. Elle repose sur huit étoiles gardiennes. Il en reste six. Une s’éteint chaque nuit, sans fumée ni cause. « Cinq nuits avant la dernière. » Puis plus bas : « Et chaque fois, à 3h13, le temps hoquette. Je l’ai vu trois fois. » Dans ton dos, {moi} frissonne. À son poignet brille un fil d’argent que ni lui ni personne ne semble voir.", c: [C('Examiner le fil d’argent', 'n1', { k: 'fil_poignet' }), C('Ne rien dire, pour l’instant', 'n1')] },
 
-    /* ===== NUIT 1 ===== */
-    n1: { ch: 'Nuit 1 · La couture', cost: 3, g: 5, teaser: 'Un rang manque. Pas de nœud, pas de coupure. Quelqu’un a défait la Couverture avec une patience de chirurgien.', a: ['prairie', 'aube', 'action'], t: "Au bord de la Couverture, le vide est net : une ligne de mailles s’arrête sans fil libre, comme si elle n’avait jamais existé. Tu t’agenouilles. Rien. Pas un nœud, pas une coupure. Mais sous ton ongle, un fil si fin qu’il coupe : argenté, tendu, tiède.", c: [C('Prélever le fil d’argent', 'n1', { k: 'fibre' }), C('Demander à {G} de mesurer l’heure', 'n1', { k: 'h313', p: 1 }), C('Suivre les traces dans l’herbe', 'n1b')] },
-    n1b: { a: ['etang', 'aube', 'idle'], m: ['frog'], t: "De petites traces palmées traversent la prairie jusqu’à l’étang, puis s’arrêtent net au bord de l’eau. Sur la rive, {A} se frotte les pattes, très vite. « Je n’ai rien vu. Je n’étais pas là. »", c: [C('Presser {A} de questions', 'n1b', { k: 'artemis', p: 1 }), C('Rentrer au village', 'n1c')] },
-    n1c: { a: ['village', 'nuit', 'sleep'], t: "Tu dors à peine. À ton réveil, une rumeur court : un deuxième rang est tombé pendant la nuit. Et cette fois, le criminel a laissé une trace : une empreinte de pas dans la cendre du phare éteint. Elle est à ta pointure.", c: [C('Examiner l’empreinte', 'n1c', { k: 'empreinte' }), C('Convoquer les suspects', 'n2')] },
+    /* ===== NUIT 1 : toujours toi, {moi} et {O} ===== */
+    n1: { ch: 'Nuit 1 · L’étoile éteinte', cost: 3, g: 5, teaser: 'Une étoile a disparu. Sans fumée, sans cause. Quelqu’un l’a éteinte avec une patience de chirurgien.', a: ['prairie', 'aube', 'action'], t: "Sous la Voûte, une étoile manque : un trou net, sans éclat ni fumée, comme si elle n’avait jamais existé. Tu t’accroupis au pied de la falaise, là où ses derniers éclats ont dû tomber. Rien. Mais dans l’herbe luit un fil si fin qu’il coupe : argenté, tendu, tiède.", c: [C('Prélever le fil d’argent', 'n1', { k: 'fibre' }), C('Demander à {O} ce qu’il a vu', 'n1', { k: 'h313', p: 1 }), C('Suivre les traces dans l’herbe', 'n1b')] },
+    n1b: { a: ['etang', 'aube', 'idle'], t: "De petites traces palmées traversent la prairie jusqu’à l’étang, puis s’arrêtent net au bord de l’eau. {O} flotte au-dessus de la rive, tous les yeux fixés sur la surface. « Elles ne repartent pas. Quelqu’un est entré dans l’étang… ou a été effacé. »", c: [C('Examiner les traces de près', 'n1b', { k: 'traces', p: 1 }), C('Rentrer avec {moi}', 'n1c')] },
+    n1c: { a: ['village', 'nuit', 'sleep'], t: "Tu dors à peine. À ton réveil, {O} est là, tous les yeux grands ouverts : une deuxième étoile s’est éteinte pendant la nuit. Et cette fois, le coupable a laissé une trace : une empreinte de pas dans la cendre du phare éteint. Elle est à ta pointure.", c: [C('Examiner l’empreinte', 'n1c', { k: 'empreinte' }), C('Demander à {O} qui était dehors cette nuit', 'n2')] },
 
-    /* ===== NUIT 2 ===== */
-    n2: { ch: 'Nuit 2 · Les alibis', cost: 3, g: 4, teaser: 'Une empreinte à ta pointure. Quelqu’un veut que tu sois le coupable, ou veut que tu comprennes.', a: ['marche', 'jour', 'idle'], m: ['turtle', 'sheep', 'kiwi'], t: "Le village te regarde. Trois habitants étaient près de la Couverture au moment du crime. Interroge-les dans l’ordre que tu veux, puis il faudra un nom.", c: [C('Interroger {L}', 'n2L'), C('Interroger {S}', 'n2S'), C('Interroger {C}', 'n2C'), C('Désigner un coupable', 'n2x')] },
-    n2L: { a: ['marche', 'jour', 'idle'], m: ['yarn'], t: "{L} dévide un écheveau d’argent pâle sans te regarder. « Il était devant ma porte il y a trois nuits, avec un mot. Je ne l’ai pas volé. Je l’ai juste… utilisé. »", c: [C('Lire le mot', 'n2L', { k: 'mot' }), C('Demander son alibi', 'n2L', { k: 'al_L' }), C('Revenir', 'n2')] },
+    /* ===== NUIT 2 : le village apparaît ===== */
+    n2: { ch: 'Nuit 2 · Les alibis', cost: 3, g: 4, teaser: 'Une empreinte à ta pointure. Quelqu’un veut que tu sois le coupable, ou veut que tu comprennes.', a: ['marche', 'jour', 'idle'], m: ['cat'], t: "Le village s’assemble. {F} tient le registre des étoiles et des témoins, un carnet par heure. Trois habitants étaient près de la falaise au moment du crime. Interroge-les dans l’ordre que tu veux, puis il faudra un nom.", c: [C('Interroger {L}', 'n2L'), C('Interroger {S}', 'n2S'), C('Interroger {C}', 'n2C'), C('Désigner un coupable', 'n2x')] },
+    n2L: { a: ['marche', 'jour', 'idle'], m: ['yarn'], t: "{L} fait tourner une bobine de fil d’argent pâle sans te regarder. « Elle était devant ma porte il y a trois nuits, avec un mot. Je ne l’ai pas volée. Je l’ai juste… utilisée. »", c: [C('Lire le mot', 'n2L', { k: 'mot' }), C('Demander son alibi', 'n2L', { k: 'al_L' }), C('Revenir', 'n2')] },
     n2S: { a: ['village', 'aube', 'idle'], m: ['narwhal'], t: "{S} te reçoit les yeux mi-clos. « Où étais-je ? Voilà une question sans fond. » Une odeur de cendre froide flotte dans la pièce.", c: [C('Regarder ses pattes', 'n2S', { k: 'cendre' }), C('Lui montrer que tu sais, et exiger la vérité', 'n2S', { k: 'al_S', n: ['cendre'], p: 1 }), C('Revenir', 'n2')] },
-    n2C: { a: ['village', 'jour', 'action'], m: ['octo'], q: 'c', t: "{C} range ses huit montres, avec la précision d’un horloger. « La première dit vrai : il était 3h13, et elle a sonné deux fois. Le même instant s’est produit deux fois cette nuit. » Il baisse la voix. « Ça n’arrive que dans les boucles. »", c: [C('Noter ce que tu viens d’entendre', 'n2C', { k: 'boucle_h' }), C('Vérifier son alibi', 'n2C', { k: 'al_C' }), C('Revenir', 'n2')] },
-    n2x: { a: ['conseil', 'nuit', 'idle'], m: ['snail', 'llama'], t: "Le feu du conseil crépite. {L} et {C} ont des alibis solides. {S} cache quelque chose. Et il y a cette empreinte à ta pointure. Tout le village te regarde : qui accuses-tu ?", c: [C('Accuser {L}', 'n2y', { f: ['acc', 'L'] }), C('Accuser {S}', 'n2y', { f: ['acc', 'S'] }), C('Ne rien affirmer, exiger une veillée', 'n2y', { f: ['acc', '0'], n: ['al_L', 'al_S', 'al_C'] }), C('Te désigner toi-même', 'n2y', { f: ['acc', 'moi'], n: ['empreinte'] })] },
-    n2y: { a: ['village', 'nuit', 'idle'], v: { acc: { L: "{L} ne se défend pas. Ses yeux se remplissent d’eau. « Si ça peut vous calmer… » Cette nuit-là, un rang tombe encore. Tu t’es trompé.", S: "{S} sourit tristement. « Mauvaise question, mauvaise réponse. » Il était devant toi quand un troisième rang est tombé. Tu t’es trompé.", 0: "Tu refuses de désigner un coupable sans preuve. Murmures, puis un silence respectueux. Ce soir, {L} et {S} veillent avec toi.", moi: "Silence. Puis {moi} se place devant toi : « Alors punissez-moi aussi. » Sa patte tremble, sans qu’il sache pourquoi." } }, t: "Un troisième rang tombe à 3h13, dans le fracas habituel de papier qu’on déchire. Au matin, la Couverture n’a plus que quatre rangs. Et dans le sable de l’atelier abandonné, derrière le moulin, quelqu’un a laissé une porte entrouverte.", c: [C('Aller à l’atelier abandonné', 'n3')] },
+    n2C: { a: ['village', 'jour', 'action'], m: ['octo'], t: "{C} range ses huit montres, avec la précision d’un horloger. « La première dit vrai : il était 3h13, et elle a sonné deux fois. Le même instant s’est produit deux fois cette nuit. » Il baisse la voix. « Ça n’arrive que dans les boucles. »", c: [C('Noter ce que tu viens d’entendre', 'n2C', { k: 'boucle_h' }), C('Vérifier son alibi', 'n2C', { k: 'al_C' }), C('Revenir', 'n2')] },
+    n2x: { a: ['conseil', 'nuit', 'idle'], t: "Le feu du conseil crépite. {L} et {C} ont des alibis solides. {S} cache quelque chose. Et il y a cette empreinte à ta pointure. Tout le village te regarde : qui accuses-tu ?", c: [C('Accuser {L}', 'n2y', { f: ['acc', 'L'] }), C('Accuser {S}', 'n2y', { f: ['acc', 'S'] }), C('Ne rien affirmer, exiger une veillée', 'n2y', { f: ['acc', '0'], n: ['al_L', 'al_S', 'al_C'] }), C('Te désigner toi-même', 'n2y', { f: ['acc', 'moi'], n: ['empreinte'] })] },
+    n2y: { a: ['village', 'nuit', 'idle'], v: { acc: { L: "{L} ne se défend pas. Ses yeux se remplissent d’eau. « Si ça peut vous calmer… » Cette nuit-là, une étoile s’éteint encore. Tu t’es trompé.", S: "{S} sourit tristement. « Mauvaise question, mauvaise réponse. » Il était devant toi quand la troisième étoile s’est éteinte. Tu t’es trompé.", 0: "Tu refuses de désigner un coupable sans preuve. Murmures, puis un silence respectueux. Ce soir, {L} et {S} veillent avec toi.", moi: "Silence. Puis {moi} se place devant toi : « Alors punissez-moi aussi. » Sa patte tremble, sans qu’il sache pourquoi." } }, t: "Une troisième étoile s’éteint à 3h13, dans un claquement sec comme un verre qui se fend. Au matin, la Voûte n’en compte plus que quatre. Et derrière le moulin, dans un vieil atelier condamné, quelqu’un a laissé une porte entrouverte.", c: [C('Aller à l’atelier abandonné', 'n3')] },
 
     /* ===== NUIT 3 ===== */
-    n3: { ch: 'Nuit 3 · L’atelier', cost: 4, g: 3, teaser: 'Sept échelles trop courtes. Sept boucles. Et un carnet qui connaît ton écriture.', a: ['atelier', 'aube', 'idle'], m: ['crab'], t: "L’atelier sent la poussière, la vanille et la peur. Sur un établi, sept échelles de laine, toutes trop courtes, sont alignées. Une huitième place est vide. Au mur, un calendrier : sept cases rayées en rouge, chacune au 10 décembre. Aujourd’hui est entouré.", c: [C('Compter les échelles', 'n3', { k: 'sept_echelles' }), C('Fouiller l’établi', 'n3b', { p: 1 })] },
-    n3b: { a: ['atelier', 'nuit', 'idle'], q: 'r', t: "Le carnet est écrit à l’encre d’argent, signé d’un seul « J ». La dernière page tient en un mot : rabattre, le geste qui termine un ouvrage. Le carnet explique : une île rabattue ne change plus. Plus de rangs perdus, plus de boucles, plus de huitième. Mais plus de vie non plus. L’auteur veut finir l’île. Pour la sauver ? Pour l’achever ?", c: [C('Retenir le carnet', 'n3b', { k: 'carnet_J' }), C('Lire la dernière entrée', 'n3b', { k: 'derniere', p: 1 }), C('Sortir de l’atelier', 'n3c')] },
+    n3: { ch: 'Nuit 3 · L’atelier', cost: 4, g: 3, teaser: 'Sept échelles trop courtes. Sept boucles. Et un carnet qui connaît ton écriture.', a: ['atelier', 'aube', 'idle'], m: ['crab', 'giraffe'], t: "L’atelier sent la poussière, la vanille et la peur. Sur un établi, sept échelles de corde, toutes trop courtes, sont alignées. Une huitième place est vide. Au mur, un calendrier : sept cases rayées en rouge, chacune au 10 décembre. Aujourd’hui est entouré.", c: [C('Compter les échelles', 'n3', { k: 'sept_echelles' }), C('Fouiller l’établi', 'n3b', { p: 1 })] },
+    n3b: { a: ['atelier', 'nuit', 'idle'], t: "Le carnet est écrit à l’encre d’argent, signé d’un seul « J ». Une fois le mot déchiffré, tout s’éclaire : sceller l’île, la fermer pour toujours. Une île scellée ne change plus. Plus d’étoiles perdues, plus de boucles, plus de huitième. Mais plus de vie non plus. L’auteur veut sceller l’île. Pour la sauver ? Pour l’achever ?", c: [C('Retenir le carnet', 'n3b', { k: 'carnet_J' }), C('Lire la dernière entrée', 'n3b', { k: 'derniere', p: 1 }), C('Sortir de l’atelier', 'n3c')] },
     n3c: { a: ['atelier', 'nuit', 'sleep'], m: ['bunny'], t: "Devant l’atelier, {moi} est debout, les yeux ouverts mais vides. Il te regarde sans te voir et murmure : « Plus que quatre. » Puis ses genoux cèdent. À son poignet, le fil d’argent saigne de la lumière.", c: [C('Le porter au dispensaire', 'n4')] },
 
     /* ===== NUIT 4 ===== */
-    n4: { ch: 'Nuit 4 · La veille', cost: 4, g: 2, teaser: '{moi} marche en dormant. Quelqu’un le tire par le poignet. Cette nuit, tu veilles.', a: ['village', 'aube', 'idle'], m: ['button', 'starfish'], t: "Au dispensaire, tout le monde parle à voix basse. Les analyses sont inquiétantes : {moi} s’use sans rien faire, comme une pelote qu’on dévide à distance.", c: [C('Étudier la carte de {O}', 'n4', { k: 'arc_phare', p: 1 }), C('Faire analyser le fil par Curie', 'n4', { k: 'fil_tendu', p: 2 }), C('Veiller cette nuit', 'n4b')] },
-    n4b: { a: ['prairie', 'nuit', 'sleep'], t: "Minuit. Tu t’allonges dans l’herbe, un œil sur {moi}. À 3h12, il se lève, le fil d’argent se tend comme une corde de piano et il marche, les yeux fermés. Tu as une seconde pour décider.", c: [C('Le réveiller en criant', 'n4c', { f: ['cried', 1] }), C('Le suivre sans bruit', 'n4c'), C('Saisir le fil à mains nues', 'n4c', { k: 'voix', n: ['fil_tendu'], p: 2 })] },
-    n4c: { a: ['phare', 'nuit', 'action'], v: { cried: { 1: "Ton cri a réveillé {moi}, terrifié, et le fil a claqué : un quatrième rang est tombé de plus. La Garde n’en compte plus que deux." } }, t: "Le phare, éteint depuis toujours, s’allume dans la nuit. Tout en haut, quelqu’un tricote. La silhouette se retourne et te fait signe, comme on fait signe à quelqu’un qu’on attend depuis longtemps. « Entre. Je t’attendais depuis sept hivers. »", c: [C('Gravir le phare', 'n5')] },
+    n4: { ch: 'Nuit 4 · La veille', cost: 4, g: 2, teaser: '{moi} marche en dormant. Quelqu’un le tire par le poignet. Cette nuit, tu veilles.', a: ['village', 'aube', 'idle'], m: ['button', 'starfish', 'turtle'], t: "Au dispensaire, tout le monde parle bas. Les analyses inquiètent : {moi} s’use sans rien faire, comme une bougie qu’on consumerait à distance.", c: [C('Étudier la carte de {H}', 'n4', { k: 'arc_phare', p: 1 }), C('Faire analyser le fil par Curie', 'n4', { k: 'fil_tendu', p: 2 }), C('Veiller cette nuit', 'n4b')] },
+    n4b: { a: ['prairie', 'nuit', 'sleep'], m: ['frog', 'sheep'], t: "Minuit. Tu t’allonges dans l’herbe, un œil sur {moi}. À 3h12, il se lève, le fil d’argent se tend comme une corde de piano et il marche, les yeux fermés. Tu as une seconde pour décider.", c: [C('Le réveiller en criant', 'n4c', { f: ['cried', 1] }), C('Le suivre sans bruit', 'n4c'), C('Saisir le fil à mains nues', 'n4c', { k: 'voix', n: ['fil_tendu'], p: 2 })] },
+    n4c: { a: ['phare', 'nuit', 'action'], m: ['kiwi'], v: { cried: { 1: "Ton cri a réveillé {moi}, terrifié, et le fil a claqué : une quatrième étoile s’est éteinte de plus. La Voûte n’en compte plus que deux." } }, t: "Le phare, éteint depuis toujours, s’allume dans la nuit. Tout en haut, quelqu’un manœuvre la grande lampe. La silhouette se retourne et te fait signe, comme on fait signe à quelqu’un qu’on attend depuis longtemps. « Entre. Je t’attendais depuis sept hivers. »", c: [C('Gravir le phare', 'n5')] },
 
     /* ===== NUIT 5 ===== */
-    n5: { ch: 'Nuit 5 · Le phare', cost: 5, g: 1, teaser: 'Une silhouette tricote au sommet du phare. Elle connaît ton prénom. Et elle porte ton visage.', a: ['phare', 'nuit', 'idle'], m: ['dalmatian'], q: 'e', t: "Au sommet, une femme tricote à la lumière du feu. De chacun de ses doigts part un fil d’argent. Au bout de chaque fil, un compagnon endormi. Pas seulement {moi} : les dix-huit. Elle lève la tête. La cicatrice au sourcil, la façon de froncer le nez… Elle te ressemble comme un reflet vieilli de vingt ans.", c: [C('« Qui es-tu ? »', 'n5b')] },
-    n5b: { a: ['phare', 'nuit', 'idle'], t: "« Joueur 3. Il y en a eu sept avant toi. Chaque boucle, l’un de nous arrive à 23h47, enquête, échoue, et tout recommence. Moi, je suis restée. J’ai appris à tricoter les fils des autres. Si on rabat l’île, elle ne recommence plus. Elle ne souffre plus. » Elle te tend ses ciseaux d’argent. « Aide-moi. Ou arrête-moi. »", c: [
+    n5: { ch: 'Nuit 5 · Le phare', cost: 5, g: 1, teaser: 'Une silhouette tient la grande lampe au sommet du phare. Elle connaît ton prénom. Et elle porte ton visage.', a: ['phare', 'nuit', 'idle'], m: ['dalmatian', 'snail', 'llama'], t: "Au sommet, une femme se tient au centre d’un cercle de miroirs, la grande lampe entre les mains. De chacun de ses doigts part un fil d’argent. Au bout de chaque fil, un compagnon endormi. Pas seulement {moi} : les dix-huit. Elle lève la tête. La cicatrice au sourcil, la façon de froncer le nez… Elle te ressemble comme un reflet vieilli de vingt ans.", c: [C('« Qui es-tu ? »', 'n5b')] },
+    n5b: { a: ['phare', 'nuit', 'idle'], t: "« Joueur 3. Il y en a eu sept avant toi. Chaque boucle, l’un de nous arrive à 23h47, enquête, échoue, et tout recommence. Moi, je suis restée. J’ai appris à tenir les fils des autres. Si on scelle l’île, elle ne recommence plus. Elle ne souffre plus. » Elle te tend ses ciseaux d’argent. « Aide-moi. Ou arrête-moi. »", c: [
       C('Refuser et fuir, sans preuve', 'z1'),
       C('Couper le fil de {moi}', 'z2', { n: ['fil_tendu'] }),
       C('Lui prouver que tu sais tout', 'z3', { n: ['carnet_J', 'boucle_h', 'sept_echelles', 'voix'] }),
       C('Appeler les dix-huit à ton secours', 'z4', { a: 6 }),
       C('Tirer sur ton propre fil', 'z5', { q: 'all1', n: ['fibre', 'mot', 'empreinte'] })] },
-    z1: { end: 'Fin 1 · Neuvième boucle', a: ['chambre', 'nuit', 'sleep'], t: "Tu cours. Rien ne te retient, sauf le temps. Quand tu atteins le bas de l’escalier, les murs se répètent. La lampe bégaie. 23h47. Tu te réveilles dans ta chambre, un vieux projet dans les mains. Mais cette fois, tu te souviens. Tout. Et sur ton poignet, un fil d’argent." },
-    z2: { end: 'Fin 2 · Le fil coupé', a: ['phare', 'aube', 'sleep'], t: "Le fil casse, dans un son de verre. {moi} s’effondre, libre. Quand il rouvre les yeux, il ne te reconnaît plus : c’est le prix. La Fileuse s’efface, mais au pied du métier, un trou en forme de toi reste béant. La Garde tient. Pour combien de nuits ?" },
-    z3: { end: 'Fin 3 · Face à face', a: ['phare', 'argent', 'happy'], t: "Tu lui racontes les échelles, le carnet, la voix, le 3h13. Ses ciseaux tremblent. « Tu as compris plus vite que moi. » Elle les repose, et d’un geste écarte la toile du phare : derrière, une île identique, mais à l’envers. « L’Envers. Viens voir ce que je n’ai jamais osé regarder seule. »" },
-    z4: { end: 'Fin 4 · Les dix-huit', a: ['conseil', 'fete', 'happy'], t: "Un à un, les dix-huit se réveillent. Aucun ne parle. Tous s’approchent, aiguille à la main, et tricotent chacun une maille de la Garde. Joueur 3 recule, effrayée par ce qu’elle n’avait pas prévu : qu’ils choisissent. « Alors c’est vrai. Ils sont vivants. » Elle ouvre la porte de l’Envers, en tremblant." },
-    z5: { end: 'Fin 5 · Le fil de ton poignet', a: ['phare', 'argent', 'idle'], t: "Tu tires sur le fil d’argent de ton propre poignet, celui que tu portais à l’arrivée. À l’autre bout, Joueur 3 tricote… à l’envers. C’est toi qu’elle tricote, depuis le début. Elle sourit, épuisée. « Il fallait huit boucles pour que tu le voies. » L’île se retourne comme un gant. À suivre, de l’autre côté." },
+    z1: { end: 'Fin 1 · Neuvième boucle', a: ['chambre', 'nuit', 'sleep'], t: "Tu cours. Rien ne te retient, sauf le temps. Quand tu atteins le bas de l’escalier, les murs se répètent. La lampe bégaie. 23h47. Tu te réveilles dans ta chambre, un vieux carton de projets sur les genoux. Mais cette fois, tu te souviens. Tout. Et sur ton poignet, un fil d’argent." },
+    z2: { end: 'Fin 2 · Le fil coupé', a: ['phare', 'aube', 'sleep'], t: "Le fil casse, dans un son de verre. {moi} s’effondre, libre. Quand il rouvre les yeux, il ne te reconnaît plus : c’est le prix. Joueur 3 s’efface, mais au pied de la lampe, un trou en forme de toi reste béant. La Voûte tient. Pour combien de nuits ?" },
+    z3: { end: 'Fin 3 · Face à face', a: ['phare', 'argent', 'happy'], t: "Tu lui racontes les échelles, le carnet, la voix, le 3h13. Ses ciseaux tremblent. « Tu as compris plus vite que moi. » Elle les repose, et d’un geste écarte le cercle de miroirs : derrière, une île identique, mais à l’envers. « L’Envers. Viens voir ce que je n’ai jamais osé regarder seule. »" },
+    z4: { end: 'Fin 4 · Les dix-huit', a: ['conseil', 'fete', 'happy'], t: "Un à un, les dix-huit se réveillent. Aucun ne parle. Tous s’approchent, lèvent la main, et au-dessus de chacun une étoile se rallume. Joueur 3 recule, effrayée par ce qu’elle n’avait pas prévu : qu’ils choisissent. « Alors c’est vrai. Ils sont vivants. » Elle ouvre la porte de l’Envers, en tremblant." },
+    z5: { end: 'Fin 5 · Le fil de ton poignet', a: ['phare', 'argent', 'idle'], t: "Tu tires sur le fil d’argent de ton propre poignet, celui que tu portais à l’arrivée. À l’autre bout, Joueur 3 manœuvre la lampe… à l’envers. C’est toi qu’elle tient, depuis le début. Elle sourit, épuisée. « Il fallait huit boucles pour que tu le voies. » L’île se retourne comme un gant. À suivre, de l’autre côté." },
 
     /* ===== ÉPISODE 2 : L'ENVERS ===== */
-    sa: { ch: 'Épisode 2 · L’Envers', cost: 4, teaser: 'Même île, autre côté de la couture. Ici, on lit à rebours, et les habitants portent un fil coupé.', a: ['ile', 'argent', 'idle'], v: { s1: { z1: "Tu te souviens de tout, et c’est neuf. Le fil d’argent sur ton poignet te guide sans que tu le demandes.", z2: "{moi} marche devant toi sans te reconnaître. Son poignet est nu. Tu le suis quand même.", z3: "Joueur 3 marche devant toi sans se retourner. Elle connaît le chemin par cœur.", z4: "Dix-huit silhouettes te suivent, aiguilles en main.", z5: "Ton fil traîne derrière toi comme une queue d’argent, et les habitants s’écartent." } }, t: "L’Envers est l’île vue du mauvais côté de la couture : mêmes collines, tout inversé. Les enseignes se lisent à rebours, le soleil se couche à l’est, et chaque habitant porte au poignet un fil coupé. Ils te sourient poliment, comme on sourit à un souvenir.", c: [C('Entrer dans le village', 'sb')] },
-    sb: { a: ['village', 'argent', 'idle'], m: ['koala'], q: 'sb', t: "Aucun habitant ne se souvient de son nom. Une enfant te tend un dessin : sept silhouettes alignées, toutes avec ton visage, et une huitième sans visage.", c: [C('Prendre le dessin', 'sb', { k: 'dessin' }), C('Interroger l’enfant', 'sb', { k: 'enfant', p: 1 }), C('Monter à la tour', 'sc')] },
-    sc: { a: ['tour', 'nuit', 'idle'], t: "Au pied de la tour, une salle ronde dont les murs sont des étagères de pelotes étiquetées de dates. Sept d’entre elles portent ton nom. Chacune contient une boucle : tu peux en dérouler quelques-unes avant que la porte ne se ferme.", c: [C('Dérouler la boucle 1', 'sc', { k: 'boucle1', p: 1 }), C('Dérouler la boucle 3', 'sc', { k: 'boucle3', p: 1 }), C('Dérouler la boucle 7', 'sc', { k: 'boucle7', p: 2 }), C('Monter retrouver la Fileuse', 'sd')] },
-    sd: { ch: 'Épisode 2 · La Fileuse', cost: 4, teaser: 'Elle sait pourquoi les compagnons existent. Elle attend que tu décides à sa place.', a: ['tour', 'nuit', 'idle'], q: 'sd', t: "En haut, Joueur 3 range ses ciseaux. « Les dix-huit sont des projets laissés en attente, mis en veille un jour de découragement. Ici, ils vivent tant que rien n’est fini. Mais ils savent qu’ils sont inachevés, et ça fait mal. Rabattre l’île, c’est les libérer… ou les tuer. Je n’ai jamais su. Décide à ma place. »", c: [C('Retenir sa confidence', 'sd', { k: 'ufo' }), C('Descendre prendre ta décision', 'se')] },
-    se: { ch: 'Épisode 2 · La décision', cost: 5, teaser: 'Rabattre, garder, ou défaire. Chaque choix coûte à quelqu’un.', a: ['faille', 'nuit', 'idle'], t: "Au centre de l’Envers, un métier à tisser tient les deux îles ensemble. Un geste suffit : terminer, laisser ouvert, ou tout défaire. Tout le monde attend. {moi} aussi.", c: [
-      C('Rabattre l’île', 'y1'),
-      C('La garder en cours, avec tes souvenirs', 'y2', { n: ['boucle3'] }),
-      C('Détricoter ton propre fil', 'y3', { n: ['boucle7', 'boucle1', 'dessin'] }),
+    sa: { ch: 'Épisode 2 · L’Envers', cost: 4, teaser: 'Même île, autre côté du miroir. Ici, on lit à rebours, et les habitants portent un fil coupé.', a: ['ile', 'argent', 'idle'], v: { s1: { z1: "Tu te souviens de tout, et c’est neuf. Le fil d’argent sur ton poignet te guide sans que tu le demandes.", z2: "{moi} marche devant toi sans te reconnaître. Son poignet est nu. Tu le suis quand même.", z3: "Joueur 3 marche devant toi sans se retourner. Elle connaît le chemin par cœur.", z4: "Dix-huit silhouettes te suivent, la main levée.", z5: "Ton fil traîne derrière toi comme une queue d’argent, et les habitants s’écartent." } }, t: "L’Envers est l’île vue du mauvais côté du miroir : mêmes collines, tout inversé. Les enseignes se lisent à rebours, le soleil se couche à l’est, et chaque habitant porte au poignet un fil coupé. Ils te sourient poliment, comme on sourit à un souvenir.", c: [C('Entrer dans le village', 'sb')] },
+    sb: { a: ['village', 'argent', 'idle'], m: ['koala'], t: "Aucun habitant ne se souvient de son nom. Une enfant te tend un dessin : sept silhouettes alignées, toutes avec ton visage, et une huitième sans visage.", c: [C('Prendre le dessin', 'sb', { k: 'dessin' }), C('Interroger l’enfant', 'sb', { k: 'enfant', p: 1 }), C('Monter à la tour', 'sc')] },
+    sc: { a: ['tour', 'nuit', 'idle'], t: "Au pied de la tour, une salle ronde dont les murs sont des étagères de bocaux étiquetés de dates. Sept d’entre eux portent ton nom. Chacun contient une boucle : tu peux en ouvrir quelques-uns avant que la porte ne se ferme.", c: [C('Ouvrir la boucle 1', 'sc', { k: 'boucle1', p: 1 }), C('Ouvrir la boucle 3', 'sc', { k: 'boucle3', p: 1 }), C('Ouvrir la boucle 7', 'sc', { k: 'boucle7', p: 2 }), C('Monter retrouver Joueur 3', 'sd')] },
+    sd: { ch: 'Épisode 2 · La gardienne', cost: 4, teaser: 'Elle sait pourquoi les compagnons existent. Elle attend que tu décides à sa place.', a: ['tour', 'nuit', 'idle'], t: "En haut, Joueur 3 repose sa lampe. « Les dix-huit sont des commencements laissés en plan : un calcul, une chanson, une promesse, un projet… Ici, ils vivent tant que rien n’est fini. Mais ils savent qu’ils sont inachevés, et ça fait mal. Sceller l’île, c’est les libérer… ou les tuer. Je n’ai jamais su. Décide à ma place. »", c: [C('Retenir sa confidence', 'sd', { k: 'ufo' }), C('Descendre prendre ta décision', 'se')] },
+    se: { ch: 'Épisode 2 · La décision', cost: 5, teaser: 'Sceller, garder, ou défaire. Chaque choix coûte à quelqu’un.', a: ['faille', 'nuit', 'idle'], t: "Au centre de l’Envers, un grand mécanisme à manivelle tient les deux îles ensemble. Un geste suffit : sceller, laisser ouvert, ou tout défaire. Tout le monde attend. {moi} aussi.", c: [
+      C('Sceller l’île', 'y1'),
+      C('La garder ouverte, avec tes souvenirs', 'y2', { n: ['boucle3'] }),
+      C('Défaire ton propre fil', 'y3', { n: ['boucle7', 'boucle1', 'dessin'] }),
       C('Donner ton fil à Joueur 3', 'y4', { nf: ['s1_z3'] }),
       C('Laisser voter les dix-huit', 'y5', { a: 9 }),
-      C('Écouter, derrière la couture', 'y6', { q: 'all2', n: ['ufo', 'enfant', 'newton'] })] },
-    y1: { end: 'Fin 1 · Rabattue', a: ['ile', 'aube', 'sleep'], t: "Le dernier rang se ferme. Tout devient doux, immobile, fini. Les dix-huit s’endorment, enfin au repos. Tu rentres chez toi avec la sensation d’avoir tout réussi. Sur ton étagère, une pelote que tu n’as jamais achetée. Elle respire encore." },
-    y2: { end: 'Fin 2 · Œuvre en cours', a: ['ile', 'nuit', 'idle'], t: "Tu laisses l’île ouverte. Les boucles continuent, mais tu les traverses en mémoire. À chaque 23h47, tu te souviens d’un peu plus. Quelqu’un, de l’autre côté de la couture, note chacun de tes choix dans un cahier." },
-    y3: { end: 'Fin 3 · Maille perdue', a: ['chambre', 'aube', 'idle'], t: "Tu défais ton fil. Tu rentres chez toi, au matin, dans ta chambre silencieuse. Sur ton poignet, une cicatrice d’argent. Dans ta poche, une maille. Elle bouge." },
-    y4: { end: 'Fin 4 · Deux mains', a: ['tour', 'argent', 'happy'], t: "Tu lui donnes ton fil. Deux mains tricotent un même rang. Elle te regarde comme on regarde quelqu’un qui a le droit de la juger. « Alors on finit ensemble. » Elle ne dit pas ce que ça veut dire." },
-    y5: { end: 'Fin 5 · Le vote', a: ['conseil', 'fete', 'happy'], t: "Dix-huit voix, dix-huit mains levées. Aucun ne vote comme tu le prévoyais. Quelques-uns choisissent d’être finis, d’autres de rester ouverts. L’île se coud en deux, volontairement, et chacun garde le droit de changer d’avis." },
-    y6: { end: 'Fin secrète · La Première Main', a: ['faille', 'argent', 'idle'], t: "Tu tends l’oreille. Derrière la couture, un cliquetis d’aiguilles. Ce n’est pas Joueur 3. Ce n’est pas toi. C’est quelqu’un qui te lit, qui tricote ton histoire, une maille à la fois, et qui vient de lever la tête. « Tu n’es pas la première à qui ça arrive. Tu n’es pas la dernière. » À suivre." }
+      C('Écouter, derrière le miroir', 'y6', { q: 'all2', n: ['ufo', 'enfant', 'newton'] })] },
+    y1: { end: 'Fin 1 · Scellée', a: ['ile', 'aube', 'sleep'], t: "Le dernier verrou claque. Tout devient doux, immobile, fini. Les dix-huit s’endorment, enfin au repos. Tu rentres chez toi avec la sensation d’avoir tout réussi. Sur ton étagère, une boîte que tu n’as jamais achetée. Elle respire encore." },
+    y2: { end: 'Fin 2 · Œuvre en cours', a: ['ile', 'nuit', 'idle'], t: "Tu laisses l’île ouverte. Les boucles continuent, mais tu les traverses en mémoire. À chaque 23h47, tu te souviens d’un peu plus. Quelqu’un, de l’autre côté du miroir, note chacun de tes choix dans un cahier." },
+    y3: { end: 'Fin 3 · Fil perdu', a: ['chambre', 'aube', 'idle'], t: "Tu défais ton fil. Tu rentres chez toi, au matin, dans ta chambre silencieuse. Sur ton poignet, une cicatrice d’argent. Dans ta poche, un bout de fil. Il bouge." },
+    y4: { end: 'Fin 4 · Deux mains', a: ['tour', 'argent', 'happy'], t: "Tu lui donnes ton fil. Deux mains manœuvrent la même lampe. Elle te regarde comme on regarde quelqu’un qui a le droit de la juger. « Alors on finit ensemble. » Elle ne dit pas ce que ça veut dire." },
+    y5: { end: 'Fin 5 · Le vote', a: ['conseil', 'fete', 'happy'], t: "Dix-huit voix, dix-huit mains levées. Aucun ne vote comme tu le prévoyais. Quelques-uns choisissent d’être finis, d’autres de rester ouverts. L’île se sépare en deux, volontairement, et chacun garde le droit de changer d’avis." },
+    y6: { end: 'Fin secrète · La Première Main', a: ['faille', 'argent', 'idle'], t: "Tu tends l’oreille. Derrière le miroir, un cliquetis de touches. Ce n’est pas Joueur 3. Ce n’est pas toi. C’est quelqu’un qui te lit, qui écrit ton histoire une phrase à la fois, et qui vient de lever la tête. « Tu n’es pas la première à qui ça arrive. Tu n’es pas la dernière. » À suivre." }
   };
 
   /* Énigmes : questions sur ce que tu as lu ou déchiffré */
   var Q = {
-    pc: ['Pour vérifier que tu écoutes : à quelle heure le compteur de {G} s’arrête-t-il ?', ['3h13', '313', '3 h 13', '3 13'], 'Il l’a noté trois fois.'],
+    pc: ['Pour vérifier que tu écoutes : à quelle heure le temps hoquette-t-il, selon {O} ?', ['3h13', '313', '3 h 13', '3 13'], 'Il l’a vu trois fois.'],
     n2C: ['Les montres de {C} avancent d’1h13 de l’une à l’autre : 3h13, 4h26, 5h39, 6h52… Quelle heure affiche la cinquième ?', ['8h05', '805', '8 h 05', '8 05'], 'Ajoute 1h13 à 6h52.'],
-    n3b: ['La dernière page du carnet ne contient qu’un mot chiffré : SBCBUUSF. Chaque lettre a avancé d’un cran. Quel mot ?', ['rabattre'], 'On le fait en tricot pour terminer un ouvrage.'],
+    n3b: ['La dernière page du carnet ne contient qu’un mot chiffré : TDFMMFS. Chaque lettre a avancé d’un cran. Quel mot ?', ['sceller'], 'On le fait à une lettre, ou à une île, pour la fermer pour toujours.'],
     n5: ['Combien d’échelles trop courtes y avait-il alignées dans l’atelier ?', ['7', 'sept'], 'Une par boucle.'],
     sb: ['Combien de silhouettes l’enfant a-t-elle dessinées, en tout ?', ['8', 'huit'], 'Sept avec ton visage, plus une.'],
-    sd: ['Que fait-on, en tricot, pour terminer un ouvrage ?', ['rabattre', 'rabat', 'rabattage'], 'Le mot du carnet.']
+    sd: ['Quel mot du carnet signifie fermer l’île pour toujours ?', ['sceller', 'scelle', 'scellement'], 'Il était chiffré avec un cran de décalage.']
   };
   var QS1 = ['pc', 'n2C', 'n3b', 'n5'], QS2 = ['sb', 'sd'];
   var E = {
     pa: 'Sur ton écran : « Chargement de la session… ».',
-    pb: 'Une porte blanche flotte au-dessus de la Couverture. Elle disparaît quand tu la regardes.',
+    pb: 'Une porte blanche flotte au-dessus de la falaise. Elle disparaît quand tu la regardes.',
     pc: '« Cinq nuits. » Le compte à rebours a une voix de narrateur.',
     n1: 'Quelqu’un a griffonné « ==> » dans la cendre.',
     n1b: 'La grenouille te fixe, puis regarde ailleurs, puis te fixe. Elle contient peut-être un univers.',
     n1c: 'Une énorme météorite traverse le ciel. Personne ne lève la tête.',
     n2: 'Sur le tableau d’affichage : « Qui a tué le temps ? ».',
-    n2L: 'L’étiquette de l’écheveau : « SBURN-0 ». Ne cherche pas.',
+    n2L: 'L’étiquette de la bobine : « SBURN-0 ». Ne cherche pas.',
     n2S: '{S} demande ton signe astral. Tu mens. Il le sait.',
     n2C: 'La montre n°8 indique l’heure de la prochaine boucle : jamais.',
     n2x: 'Quelqu’un propose un procès. Un seau est apporté. On le remporte vite.',
@@ -230,22 +230,22 @@
     n4b: 'Une flèche peinte sur le sol : « ==> ».',
     n4c: 'Le phare clignote en morse : « HONK ».',
     n5: 'Une ombre en forme d’as de pique sur le mur.',
-    n5b: 'Joueur 3 utilise une aiguille nommée « Hache ». Elle ne la prête jamais.',
-    sa: 'Une enseigne : « Terre des Mailles et des Pelotes ».',
+    n5b: 'Joueur 3 a un briquet marqué « Hache ». Elle ne le prête jamais.',
+    sa: 'Une enseigne : « Terre des Brumes et des Horloges ».',
     sb: 'Une enfant dessine un soleil. Vert.',
     sc: 'Une étagère porte l’étiquette « Sauvegarde automatique (ne pas éteindre) ».',
-    sd: 'La Fileuse boit dans une tasse ornée d’une araignée à huit yeux.',
+    sd: 'Joueur 3 boit dans une tasse ornée d’une araignée à huit yeux.',
     se: 'Une manivelle porte le nom « Sburb ». Quelqu’un l’a barré.',
     z1: 'La lampe bégaie : « Veux-tu recommencer ? [O]ui / [N]on / [O]ui ».',
     z2: 'Dans la poussière : le contour d’un casque de jeu vidéo.',
     z3: 'Un losange rouge et un losange noir, côte à côte dans le sable.',
     z4: 'Les dix-huit forment un cercle qui ressemble étrangement à un zodiaque.',
     z5: 'Le trou dans le ciel a la forme d’un « 8 » couché.',
-    y1: 'La pelote sur ton étagère porte une étiquette : « Retrouve-moi ».',
+    y1: 'La boîte sur ton étagère porte une étiquette : « Retrouve-moi ».',
     y2: 'Une horloge de grand-père sonne douze fois, treize, quatorze.',
-    y3: 'Dans ta poche, la maille dessine un petit « ? ».',
-    y4: 'Deux aiguilles croisées : un symbole que tu reconnais sans savoir pourquoi.',
-    y5: 'Une urne en forme de pelote. Dessus : « Vote Kiwi, il ment bien ».',
+    y3: 'Dans ta poche, le bout de fil dessine un petit « ? ».',
+    y4: 'Deux lames croisées : un symbole que tu reconnais sans savoir pourquoi.',
+    y5: 'Une urne en forme de bocal. Dessus : « Vote Kiwi, il ment bien ».',
     y6: 'Quelqu’un tape : « Ceci est la dernière page. » Une autre page apparaît.'
   };
 
@@ -255,9 +255,9 @@
   function castId(k) { var a = CAST[k]; return a[0] === B.pal() ? a[1] : a[0]; }
   function txt(t) {
     var me = B.names[B.pal()];
-    return String(t).replace(/\{moi\}/g, me).replace(/\{([FLSOGAC])\}/g, function (_, k) { return B.names[castId(k)]; }).replace(/\{n\}/g, me);
+    return String(t).replace(/\{moi\}/g, me).replace(/\{([FLSOGACH])\}/g, function (_, k) { return B.names[castId(k)]; }).replace(/\{n\}/g, me);
   }
-  function fresh() { return { at: 'pa', paid: {}, solved: {}, cl: {}, f: {}, ends: [], eggs: [], met: [], helped: {}, love: {}, g: 6, loop: 0 }; }
+  function fresh() { return { at: 'pa', paid: {}, solved: {}, cl: {}, f: {}, ends: [], eggs: [], met: [], helped: {}, love: {}, g: 6, loop: 0, seen: 0 }; }
   function load() {
     try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && N[s.at]) { var d = fresh(); Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); return s; } } catch (e) { /* partie absente */ }
     return fresh();
@@ -287,7 +287,8 @@
   function role(m) { return /^[A-Z]$/.test(m) ? castId(m) : m; }
 
   function dossier(box) {
-    var s = load(), cats = [['T', '🗣️ Témoignages'], ['O', '🔍 Objets'], ['L', '📍 Lieux'], ['S', '🕳️ Secrets']], n = Object.keys(s.cl).length;
+    var s = load(); s.seen = Object.keys(s.cl).length; save(s);
+    var cats = [['T', '🗣️ Témoignages'], ['O', '🔍 Objets'], ['L', '📍 Lieux'], ['S', '🕳️ Secrets']], n = Object.keys(s.cl).length;
     box.textContent = '';
     mkBtn(box, '← Retour à l’enquête', function () { draw(box); });
     box.appendChild(el('h3', '📁 Dossier · ' + n + '/' + Object.keys(CL).length + ' preuves', 'margin:10px 0 4px'));
@@ -334,14 +335,16 @@
     box.textContent = '';
     var top = el('p', '🧶 ' + B.pel() + '  ·  📁 ' + Object.keys(s.cl).length + '  ·  🏁 ' + ends + '/' + (two ? 6 : 5) + '  ·  🥚 ' + s.eggs.length + '/' + (Object.keys(E).length + 1), 'margin:0 0 6px;font-weight:700');
     box.appendChild(top);
-    if (!two) box.appendChild(el('p', '🛡️ Garde : ' + '▮'.repeat(s.g) + '▯'.repeat(8 - s.g), 'margin:0 0 8px;font-weight:700;color:#8a3f66'));
+    if (!two) box.appendChild(el('p', '🌌 Étoiles de la Voûte : ' + '✦'.repeat(s.g) + '✧'.repeat(8 - s.g), 'margin:0 0 8px;font-weight:700;color:#8a3f66'));
     var bar = el('div', '', 'display:flex;gap:8px'); box.appendChild(bar);
-    [['📁 Dossier', dossier], ['👥 Amis (' + s.met.length + '/18)', friends]].forEach(function (x) { var b = el('button', x[0], BTN + ';margin:0;text-align:center'); b.type = 'button'; b.onclick = function () { x[1](box); }; bar.appendChild(b); });
+    var nNew = Object.keys(s.cl).length - (s.seen || 0);
+    [['📁 Dossier' + (nNew > 0 ? '  🔴 ' + nNew + ' nouveau' + (nNew > 1 ? 'x' : '') : ''), dossier], ['👥 Amis (' + s.met.length + '/18)', friends]].forEach(function (x, i) { var b = el('button', x[0], BTN + ';margin:0;text-align:center' + (i === 0 && nNew > 0 ? ';background:#fff3c4;border-color:#e0b34a' : '')); b.type = 'button'; b.onclick = function () { x[1](box); }; bar.appendChild(b); });
     function pay(key, price) { if (!price || s.paid[key]) return true; if (!B.spend(price)) return false; s.paid[key] = 1; return true; }
     function egg(id, text) {
       if (s.eggs.indexOf(id) < 0) { s.eggs.push(id); save(s); top.textContent = top.textContent.replace(/🥚 \d+/, '🥚 ' + s.eggs.length); }
       var p = el('p', '🥚 ' + text, 'background:#e6f7e0;padding:8px;border-radius:10px'); p.setAttribute('role', 'status'); return p;
     }
+    if (!Object.keys(s.cl).length && ['pa', 'pb', 'pc', 'n1'].indexOf(s.at) >= 0) box.appendChild(el('p', '💡 Mode d’emploi : tu es un détective. Chaque indice trouvé s’ajoute au 📁 Dossier (bouton en haut) : relis-le souvent. Certains choix se déverrouillent (🔒) quand tu as la bonne preuve.', 'background:#e8f1ff;padding:10px;border-radius:12px;font-size:14px;line-height:1.45'));
     if (n.ch) box.appendChild(el('h3', n.ch, 'margin:10px 0 8px'));
     if (n.cost && !s.paid[s.at]) {
       if (n.teaser) box.appendChild(el('p', '« ' + txt(n.teaser) + ' »', 'font-style:italic;line-height:1.5'));
@@ -354,7 +357,7 @@
       var spot = el('button', '✨', 'display:block;margin:0 0 0 auto;border:0;background:none;cursor:pointer;font-size:18px'); spot.type = 'button'; spot.setAttribute('aria-label', 'Quelque chose brille');
       var at = s.at; spot.onclick = function () { spot.replaceWith(egg(at, txt(E[at]))); }; box.appendChild(spot);
     }
-    if (msg) box.appendChild(el('p', '📁 Ajouté au dossier : ' + msg, 'background:#fff3c4;padding:8px;border-radius:10px'));
+    if (msg && CL[msg]) { var nb = el('div', '', 'background:#fff3c4;padding:10px;border-radius:12px;margin:8px 0;line-height:1.45'); nb.setAttribute('role', 'status'); nb.appendChild(el('b', '🔎 Nouvel indice : ' + txt(CL[msg][1]))); nb.appendChild(el('div', txt(CL[msg][2]), 'margin-top:4px')); nb.appendChild(el('small', 'Il est ajouté à ton 📁 Dossier (bouton en haut), où tu retrouves tous tes indices.', 'display:block;margin-top:6px;opacity:.75')); box.appendChild(nb); }
     var q = Q[s.at];
     if (q && !s.solved[s.at]) {
       box.appendChild(el('p', '🧩 ' + txt(q[0]), 'font-weight:700;line-height:1.5'));
@@ -380,11 +383,11 @@
       if (c.nf && !c.nf.every(function (f) { return s.f[f]; })) return;
       var miss = (c.n || []).filter(function (k) { return !s.cl[k]; }).length, price = s.paid[s.at + c.l] ? 0 : c.p || 0;
       var locked = miss || (c.q && c.q === 'all1' && won < QS1.length) || (c.q && c.q === 'all2' && won < QS2.length) || (c.a && aided < c.a) || B.pel() < price;
-      var label = txt(c.l) + (price ? ' · ' + price + ' 🧶' : '') + (miss ? '  🔒 ' + miss + ' preuve' + (miss > 1 ? 's' : '') + ' manquante' + (miss > 1 ? 's' : '') : '') + (c.a && aided < c.a ? '  🔒 ' + c.a + ' confidences' : '') + (c.q && locked && !miss ? '  🔒 énigmes' : '');
+      var label = txt(c.l) + (price ? ' · ' + price + ' 🧶' : '') + (miss ? '  🔒 Preuve' + (miss > 1 ? 's' : '') + ' : ' + (c.n || []).filter(function (k) { return !s.cl[k]; }).map(function (k) { return '« ' + txt(CL[k][1]) + ' »'; }).join(', ') : '') + (c.a && aided < c.a ? '  🔒 ' + c.a + ' confidences' : '') + (c.q && locked && !miss ? '  🔒 énigmes' : '');
       mkBtn(box, label, function () {
         if (!pay(s.at + c.l, price)) return;
         var found = '';
-        if (c.k && CL[c.k] && !s.cl[c.k]) { s.cl[c.k] = 1; found = txt(CL[c.k][1]); }
+        if (c.k && CL[c.k] && !s.cl[c.k]) { s.cl[c.k] = 1; found = c.k; }
         if (c.f) s.f[c.f[0]] = c.f[1];
         if (c.to[0] === 'z') { s.f.s1 = c.to; s.f['s1_' + c.to] = 1; }
         if (N[c.to].end && s.ends.indexOf(c.to) < 0) s.ends.push(c.to);
