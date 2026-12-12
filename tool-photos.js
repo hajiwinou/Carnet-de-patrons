@@ -91,8 +91,9 @@
   function gridHtml() {
     var n = S.posts.length, d = count('done'), ni = count('idea'), nr = count('ready');
     if (!n) return '<div class="ph-empty"><div class="ph-empty__art">' + ICO.img + '</div><h3>Ta grille Instagram</h3><p>Ajoute tes photos, glisse-les pour trouver le bon ordre et vois tout de suite le rendu de ton profil. Tu peux aussi noter une idée de post sans photo.</p><label for="phFile" class="ph-btn ph-primary ph-big">' + ICO.plus + ' Ajouter des photos</label><button type="button" class="ph-btn" data-ph="newIdea">' + ICO.bulb + ' Noter une idée</button></div>';
-    return '<div class="ph-top"><span><b>' + n + '</b> post' + plural(n, '', 's') + ' · ' + ni + ' idée' + plural(ni, '', 's') + ' · ' + nr + ' prêt' + plural(nr, '', 's') + ' · ' + d + ' publié' + plural(d, '', 's') + '</span>' + (S.view === 'grid' ? '<button type="button" class="ph-btn" data-ph="multi">' + (S.multi ? 'Terminé' : 'Sélectionner') + '</button>' : '') + '</div>' +
-      '<div class="ph-seg ph-view" role="group" aria-label="Affichage"><button type="button" class="ph-btn" data-ph="view" data-v="grid" aria-pressed="' + (S.view === 'grid') + '">Grille</button><button type="button" class="ph-btn" data-ph="view" data-v="plan" aria-pressed="' + (S.view === 'plan') + '">Planning</button><button type="button" class="ph-btn" data-ph="newIdea">' + ICO.bulb + ' Idée</button></div>' +
+    return '<div class="ph-top"><span><b>' + n + '</b> post' + plural(n, '', 's') + ' · ' + ni + ' idée' + plural(ni, '', 's') + ' · ' + nr + ' prêt' + plural(nr, '', 's') + ' · ' + d + ' publié' + plural(d, '', 's') + '</span></div>' +
+      '<div class="ph-seg ph-view" role="group" aria-label="Affichage"><button type="button" class="ph-btn" data-ph="view" data-v="grid" aria-pressed="' + (S.view === 'grid') + '">Grille</button><button type="button" class="ph-btn" data-ph="view" data-v="plan" aria-pressed="' + (S.view === 'plan') + '">Planning</button></div>' +
+      '<div class="ph-seg ph-tools"><label for="phFile" class="ph-btn ph-primary">' + ICO.plus + ' Photos</label><button type="button" class="ph-btn" data-ph="newIdea">' + ICO.bulb + ' Idée</button>' + (S.view === 'grid' ? '<button type="button" class="ph-btn" data-ph="multi" aria-pressed="' + S.multi + '">' + (S.multi ? 'Terminé' : 'Choisir') + '</button>' : '') + '</div>' +
       '<progress class="ph-prog" max="' + n + '" value="' + d + '" aria-label="Posts publiés"></progress>' +
       (S.view === 'plan' ? planHtml() :
         '<div class="ph-grid" id="phGrid">' + S.posts.map(tile).join('') + (S.multi ? '' : '<label for="phFile" class="ph-tile ph-addt" aria-label="Ajouter des photos">' + ICO.plus + '</label>') + '</div>' +
@@ -115,26 +116,30 @@
     var k = S.pick.length;
     return '<div class="ph-bar"><span>' + (k ? k + ' sélectionné' + plural(k, '', 's') : 'Aucune sélection') + '</span>' +
       '<button type="button" class="ph-btn" data-ph="group"' + (k < 2 ? ' disabled' : '') + '>' + ICO.stack + ' Carrousel</button>' +
+      '<button type="button" class="ph-btn" data-ph="rdySel"' + (k ? '' : ' disabled') + '>Prêt</button>' +
       '<button type="button" class="ph-btn" data-ph="pubSel"' + (k ? '' : ' disabled') + '>' + ICO.ok + ' Publié</button>' +
       '<button type="button" class="ph-btn ph-danger" data-ph="delSel"' + (k ? '' : ' disabled') + '>Supprimer</button></div>';
   }
   function detailHtml(p) {
     var i = idx(p.id), n = S.posts.length, np = p.ph.length, k = Math.min(Math.max(S.sl | 0, 0), Math.max(np - 1, 0)), h;
     h = '<div class="ph-det"><div class="ph-dh"><button type="button" class="ph-btn" data-ph="back">‹ ' + (S.view === 'plan' ? 'Planning' : 'Grille') + '</button><span class="ph-pos">' + (i + 1) + ' / ' + n + '</span>' +
-      '<button type="button" class="ph-btn ic" data-ph="mvL" aria-label="Déplacer avant dans la grille"' + (i === 0 ? ' disabled' : '') + '>←</button><button type="button" class="ph-btn ic" data-ph="mvR" aria-label="Déplacer après dans la grille"' + (i === n - 1 ? ' disabled' : '') + '>→</button></div>' +
+      '<button type="button" class="ph-btn ic" data-ph="nav" data-v="-1" aria-label="Post précédent"' + (i === 0 ? ' disabled' : '') + '>‹</button><button type="button" class="ph-btn ic" data-ph="nav" data-v="1" aria-label="Post suivant"' + (i === n - 1 ? ' disabled' : '') + '>›</button></div>' +
       '<div class="ph-seg" role="group" aria-label="Statut du post">' + ['idea', 'ready', 'done'].map(function (s) { return '<button type="button" class="ph-btn" data-ph="st" data-v="' + s + '" aria-pressed="' + (p.st === s) + '">' + (s === 'done' ? ICO.ok + ' ' : s === 'idea' ? ICO.bulb + ' ' : '') + ST[s] + '</button>'; }).join('') + '</div>' +
+      '<div class="ph-seg"><button type="button" class="ph-btn" data-ph="mvL"' + (i === 0 ? ' disabled' : '') + '>← Avancer dans la grille</button><button type="button" class="ph-btn" data-ph="mvR"' + (i === n - 1 ? ' disabled' : '') + '>Reculer →</button></div>' +
       '<div class="ph-lab"><span>Titre</span><span>pour toi, pas publié</span></div><input type="text" class="ph-inp" data-ph-title maxlength="80" value="' + esc(p.title) + '" placeholder="Ex. Pull Niels, étape 3">';
     if (np) h += '<div class="ph-frame ph-mt" id="phFrame">' + img(p.ph[k], k ? null : p) + '</div><p class="ph-hint ph-c">' + (k ? 'Photo ' + (k + 1) + ' sur ' + np + ' : la grille n’affiche que la 1re photo.' : 'Glisse la photo pour choisir ce qui apparaît dans la grille.') + '</p>';
     else h += '<div class="ph-ideaf ph-mt">' + ICO.bulb + '<p>Idée sans photo. Ajoute les photos quand elles sont prêtes : l’idée devient un post.</p><label for="phFileAdd" class="ph-btn ph-primary">' + ICO.plus + ' Ajouter des photos</label></div>';
     if (np) {
       h += '<div class="ph-strip">' + p.ph.map(function (id, j) { return '<button type="button" class="ph-th' + (j === k ? ' ph-on' : '') + '" data-ph="sl" data-k="' + j + '" aria-pressed="' + (j === k) + '" aria-label="Photo ' + (j + 1) + (j ? '' : ', couverture') + '">' + img(id, null, true) + '</button>'; }).join('') +
         (np < LIM ? '<label for="phFileAdd" class="ph-th ph-thadd" aria-label="Ajouter des photos à ce post">' + ICO.plus + '</label>' : '') + '</div>';
-      if (np > 1) h += '<div class="ph-sact"><button type="button" class="ph-btn" data-ph="slL" aria-label="Déplacer cette photo avant"' + (k === 0 ? ' disabled' : '') + '>←</button><button type="button" class="ph-btn" data-ph="slR" aria-label="Déplacer cette photo après"' + (k === np - 1 ? ' disabled' : '') + '>→</button><button type="button" class="ph-btn" data-ph="slFirst"' + (k === 0 ? ' disabled' : '') + '>En 1re</button><button type="button" class="ph-btn ph-danger" data-ph="slDel">Retirer</button></div>';
-      h += '<p class="ph-hint">' + (np > 1 ? 'Touche une photo pour la choisir, puis déplace-la ou retire-la. ' : '') + 'Un carrousel contient jusqu’à ' + LIM + ' photos (' + np + ' ici). Le + en ajoute.</p>';
+      if (np > 1) h += '<div class="ph-sact"><button type="button" class="ph-btn" data-ph="slL"' + (k === 0 ? ' disabled' : '') + '>← Avant</button><button type="button" class="ph-btn" data-ph="slR"' + (k === np - 1 ? ' disabled' : '') + '>Après →</button></div><div class="ph-sact"><button type="button" class="ph-btn" data-ph="slFirst"' + (k === 0 ? ' disabled' : '') + '>★ En couverture</button><button type="button" class="ph-btn ph-danger" data-ph="slDel">Retirer</button></div>';
+      if (np < LIM) h += '<label for="phFileAdd" class="ph-btn ph-wide">' + ICO.plus + ' Ajouter des photos (' + np + '/' + LIM + ')</label>';
+      if (np > 1) h += '<p class="ph-hint">Touche une photo de la bande pour la choisir, puis utilise les boutons.</p>';
     }
     h += '<div class="ph-lab"><span>Légende</span><span id="phCnt">' + clen(p.cap) + ' / ' + CAP + '</span></div>' +
       '<textarea class="ph-cap" data-ph-cap rows="5" placeholder="Écris ta légende, tes #hashtags…">' + esc(p.cap) + '</textarea>' +
       '<div class="ph-lab"><span>Prévu le</span><span>date et heure de publication</span></div><div class="ph-dt"><input type="datetime-local" class="ph-inp" data-ph-at value="' + esc(p.at) + '"><button type="button" class="ph-btn" data-ph="atClr"' + (p.at ? '' : ' disabled') + '>Effacer</button></div>' +
+      '<div class="ph-chips"><button type="button" class="ph-chipb" data-ph="dp" data-v="today">Aujourd’hui</button><button type="button" class="ph-chipb" data-ph="dp" data-v="tom">Demain</button><button type="button" class="ph-chipb" data-ph="dp" data-v="sat">Samedi</button><button type="button" class="ph-chipb" data-ph="dp" data-v="mon">Lundi</button></div><div class="ph-chips"><button type="button" class="ph-chipb" data-ph="tm" data-v="9">9 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="12">12 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="18">18 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="20">20 h</button></div>' +
       '<button type="button" class="ph-btn ph-wide" data-ph="ics" id="phIcs"' + (p.at ? '' : ' hidden') + '>' + ICO.cal + ' Ajouter au calendrier (avec rappel)</button>' +
       '<div class="ph-act">' + (np ? '<button type="button" class="ph-btn" data-ph="prev">Aperçu</button>' : '') + '<button type="button" class="ph-btn ph-primary" data-ph="share">' + (np ? 'Partager' : 'Copier la légende') + '</button></div>' +
       (np > 1 ? '<button type="button" class="ph-btn ph-wide" data-ph="split">Séparer en ' + np + ' posts</button>' : '') +
@@ -242,6 +247,22 @@
     sel.forEach(function (p) { p.st = to ? 'done' : (p.ph.length ? 'ready' : 'idea'); p.done = to; }); S.pick = []; S.multi = false; save(); paint(); buzz(to ? [10, 30, 10] : 6);
     B.toast(to ? 'Marqué comme publié ✓' : 'Remis dans « à publier »');
   }
+  function rdySel() {
+    var sel = S.posts.filter(function (p) { return S.pick.indexOf(p.id) >= 0; }); if (!sel.length) return;
+    sel.forEach(function (p) { p.st = p.ph.length ? 'ready' : 'idea'; p.done = false; }); S.pick = []; S.multi = false; save(); paint(); buzz(6); B.toast('Marqué « Prêt » ✓');
+  }
+  function setAt(p, d, h) {
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    p.at = d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(h) + ':00';
+    save(); var i = document.querySelector('[data-ph-at]'); if (i) i.value = p.at;
+    var ic = $('phIcs'); if (ic) ic.hidden = false; var cl = document.querySelector('[data-ph="atClr"]'); if (cl) cl.disabled = false; buzz(6);
+  }
+  function datePreset(p, v) {
+    var d = new Date(), h = when(p) ? when(p).getHours() : 18;
+    if (v === 'tom') d.setDate(d.getDate() + 1); else if (v === 'sat') d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); else if (v === 'mon') d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+    setAt(p, d, h);
+  }
+  function timePreset(p, h) { setAt(p, when(p) || new Date(), h); }
   function newIdea() {
     var p = norm({ id: uid(), ph: [], cap: '', title: '', at: '', st: 'idea' }), sb = $('toolSheetBody');
     S.posts.unshift(p); save(); S.sy = sb ? sb.scrollTop : 0; S.open = p.id; S.sl = 0; S.prev = false; S.multi = false; S.pick = []; paint(); sheetTop(0); buzz(10);
@@ -335,6 +356,10 @@
       else if (a === 'open') tileTap(b.getAttribute('data-id'), b);
       else if (a === 'group') group();
       else if (a === 'pubSel') pubSel();
+      else if (a === 'rdySel') rdySel();
+      else if (p && a === 'dp') datePreset(p, b.getAttribute('data-v'));
+      else if (p && a === 'tm') timePreset(p, +b.getAttribute('data-v'));
+      else if (p && a === 'nav') { var j = idx(p.id) + (+b.getAttribute('data-v')); if (S.posts[j]) { S.open = S.posts[j].id; S.sl = 0; S.prev = false; paint(); sheetTop(0); prepShare(S.posts[j]); } }
       else if (a === 'delSel') removePosts(S.pick.slice());
       else if (a === 'undo') undo();
       else if (a === 'back') { S.open = ''; S.prev = false; paint(); sheetTop(S.sy); }
@@ -483,6 +508,7 @@
       '.ph-snack{justify-content:space-between;padding-left:16px;background:var(--ink,#222);color:var(--surface,#fff);font-size:var(--fs-sm,14px)}@keyframes phUp{from{transform:translateY(16px);opacity:0}}' +
       '.ph-busy{padding:10px 14px;border-radius:12px;background:var(--pink-soft,#f6dce5);margin-bottom:8px;font-size:var(--fs-sm,14px)}body.ph-dragging{overscroll-behavior:none}' +
       '.ph-seg{display:flex;gap:6px;margin:0 0 10px}.ph-seg .ph-btn{flex:1;padding:0 6px}.ph-seg .ph-btn[aria-pressed=true]{background:var(--accent,#92a4e8);border-color:transparent;color:var(--on-accent,#fff);font-weight:600}.ph-seg .ph-btn[data-v=done][aria-pressed=true]{background:var(--green,#4caf7d)}.ph-seg svg{width:14px;height:14px}' +
+      '.ph-tools .ph-btn{min-height:48px}.ph-wide{margin-bottom:2px}.ph-dt+.ph-chips,.ph-chips+.ph-chips{margin-top:6px}' +
       '.ph-top{flex-wrap:wrap}.ph-mt{margin-top:10px}.ph-inp{width:100%;box-sizing:border-box;min-height:var(--tap,44px);border-radius:14px;border:1px solid var(--border,#ddd);background:var(--surface,#fff);color:var(--ink,#222);font:inherit;padding:0 12px}.ph-dt{display:flex;gap:8px;align-items:center}.ph-dt .ph-inp{flex:1;min-width:0}' +
       '.ph-tile.ph-idea{display:flex;align-items:center;justify-content:center;background:var(--yellow-soft,var(--pink-soft,#fbf0c8));border:2px dashed var(--border,#ccc)}.ph-ideab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;text-align:center;font-size:12px;font-weight:600;line-height:1.2;color:var(--ink,#222)}.ph-ideab svg{width:24px;height:24px;flex:none}.ph-ideab span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}' +
       '.ph-dc{left:6px;bottom:6px}.ph-chip svg{width:11px;height:11px}.ph-chip.ph-late{background:var(--danger,#c0392b)}' +

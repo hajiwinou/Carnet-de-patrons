@@ -4735,9 +4735,10 @@
     function box(label, big, small) { return '<div class="calc-res"><span class="sub" style="color:var(--ink)">' + label + '</span><div class="big">' + big + '</div>' + (small ? '<span class="sub">' + small + '</span>' : '') + '</div>'; }
     function note(t) { return '<div class="note info">' + t + '</div>'; }
     function inp(k, ph, st) { return '<input class="in" data-r3="' + k + '" type="text" inputmode="decimal" step="' + (st || 1) + '" autocomplete="off" placeholder="' + ph + '" value="' + esc(r[k]) + '">'; }
-    function chips(k, vals) { return '<div class="row" style="flex-wrap:wrap;gap:6px">' + vals.map(function(v) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="gaSet" data-k="' + k + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
+    function chips(k, vals) { return '<div class="ga__quick" role="group" aria-label="Valeurs rapides">' + vals.map(function(v) { return '<button type="button" class="ga__chip" data-act="gaSet" data-k="' + k + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
+    function adj(k, ds) { return '<div class="ga__quick" role="group" aria-label="Ajuster la valeur">' + ds.map(function(d) { return '<button type="button" class="ga__chip ga__chip--adj" data-act="gaAdd" data-k="' + k + '" data-d="' + d + '">' + (d < 0 ? '−' : '+') + Math.abs(d) + '</button>'; }).join('') + '</div>'; }
     var res = '';
-    if (!ps && !pr) res = note('Renseignez d’abord votre gauge ci-dessus.');
+    if (tab !== 'r3' && !ps && !pr) res = note('Renseignez d’abord votre gauge ci-dessus.');
     else if (tab === 'cm') {
       var cm = r3Num(r.cm);
       if (!cm) res = note('Entrez une mesure en cm (ou touchez un raccourci).');
@@ -4753,6 +4754,10 @@
         if (b && pr) res += box(r3Fmt(b) + ' rangs = ', r3Fmt(b * per / pr) + ' cm', '');
         if (!res) res = note('Il manque la gauge correspondante (mailles ou rangs).');
       }
+    } else if (tab === 'r3') {
+      var ra = r3Num(r.ra), rb = r3Num(r.rb), rc = r3Num(r.rc);
+      if (!ra || !rb || !rc) res = note('Remplis les trois cases : « si A correspond à B, alors C correspond à ? ».');
+      else res = box(r3Fmt(rc) + ' → ', r3Fmt(rc * rb / ra), r3Fmt(ra) + ' ↔ ' + r3Fmt(rb) + ' (produit en croix : ' + r3Fmt(rc) + ' × ' + r3Fmt(rb) + ' ÷ ' + r3Fmt(ra) + ')');
     } else {
       var qs = r3Num(r.pSts), qr = r3Num(r.pRows), as = r3Num(r.aSts), ar = r3Num(r.aRows);
       if (!qs && !qr) res = note('Entrez la gauge du patron (ci-dessus).');
@@ -4764,10 +4769,11 @@
       }
     }
     var unit = (ps || pr) ? '<span class="sub">' + (ps ? '1 maille ≈ ' + r3Fmt(per / ps * 10).replace(/,0$/, '') + ' mm' : '') + (ps && pr ? ' · ' : '') + (pr ? '1 rang ≈ ' + r3Fmt(per / pr * 10).replace(/,0$/, '') + ' mm' : '') + '</span>' : '<span class="sub">Ex. : 22 mailles et 30 rangs pour 10 cm. Un seul des deux suffit.</span>';
-    var tabs = [['cm', 'cm → mailles'], ['tocm', 'mailles → cm'], ['adapt', 'Adapter un patron']];
+    var tabs = [['cm', 'cm → mailles'], ['tocm', 'mailles → cm'], ['adapt', 'Adapter un patron'], ['r3', 'Règle de 3']];
     var body = '';
-    if (tab === 'cm') body = '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48', 0.5) + '</label>' + chips('cm', [[20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [80, '80']]);
+    if (tab === 'cm') body = '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48', 0.5) + '</label>' + chips('cm', [[10, '10'], [20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [80, '80'], [100, '100']]) + adj('cm', [-5, -1, 1, 5]);
     else if (tab === 'tocm') body = '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('nSts', 'ex. 106') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('nRows', 'ex. 140') + '</label></div>';
+    else if (tab === 'r3') body = '<p class="sub ga__sentence">Si <b>A</b> correspond à <b>B</b>, alors <b>C</b> correspond à <b>?</b> (ex. : 100 m pour 50 g → 850 m pour ? g)</p><label class="fl"><span class="n">A</span>' + inp('ra', 'ex. 100') + '</label><label class="fl"><span class="n">B (correspond à A)</span>' + inp('rb', 'ex. 50') + '</label><label class="fl"><span class="n">C (ce que tu as)</span>' + inp('rc', 'ex. 850') + '</label><button type="button" class="ga__chip" data-act="gaSwap">⇄ Inverser A et B</button>';
     else body = '<div class="stack" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px"><h3>Gauge du patron</h3><div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('pSts', 'ex. 20') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('pRows', 'ex. 28') + '</label></div></div>' +
       '<div class="row"><label class="fl grow"><span class="n">Mailles du patron</span>' + inp('aSts', 'ex. 100') + '</label><label class="fl grow"><span class="n">Rangs du patron</span>' + inp('aRows', 'ex. 140') + '</label></div>';
     return '<div class="stack">' +
@@ -4775,10 +4781,11 @@
       '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('sts', 'ex. 22', 0.5) + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('rows', 'ex. 30', 0.5) + '</label></div>' +
       '<label class="fl"><span class="n">pour combien de cm ?</span>' + inp('per', '10') + '</label>' + chips('per', [[10, '10 cm'], [5, '5 cm'], ['10,16', '4 po']]) +
       '<div id="gaUnit">' + unit + '</div></div>' +
-      '<div class="card stack"><div class="dos-seg" role="group" aria-label="Que calculer ?" style="width:100%">' + tabs.map(function(t) { return '<button type="button" style="flex:1" data-act="gaTab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="card stack"><div class="ga__tabs" role="group" aria-label="Que calculer ?">' + tabs.map(function(t) { return '<button type="button" data-act="gaTab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       body +
-      '<div class="row"><button type="button" class="dos-btn dos-btn--sm" data-act="gaEven" aria-pressed="' + ev + '">' + (ev ? '☑' : '☐') + ' Mailles paires</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaClear">Effacer</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaCopy">Copier</button></div>' +
-      '<div id="gaRes" class="stack">' + res + '</div></div></div>';
+      (tab === 'r3' ? '' : '<div class="ga__even" role="group" aria-label="Arrondi des mailles"><span>Mailles :</span><button type="button" class="ga__chip" data-act="gaEven" data-v="0" aria-pressed="' + !ev + '">exactes</button><button type="button" class="ga__chip" data-act="gaEven" data-v="1" aria-pressed="' + ev + '">paires</button></div>') +
+      '<div id="gaRes" class="stack">' + res + '</div>' +
+      '<div class="ga__acts"><button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="gaCopy">Copier le résultat</button><button type="button" class="dos-btn dos-btn--big" data-act="gaClear">Effacer</button></div></div></div>';
   }
 
   /* ---- Outil : patron sur mesure depuis une photo ---- */
@@ -5292,9 +5299,9 @@
     ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'rag', 'chart', 'feed']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
   ];
-  var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr', 'feed'];
-  /* Outils lourds : ils s'ouvrent en page entière (retour en haut), pas en feuille. */
-  var TOOL_PAGE = ['feed'];
+  var TOOL_BIG = ['sr', 'gauge'];
+  /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
+  var TOOL_PAGE = ['eb', 'rag', 'chart', 'feed', 'ig'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -8654,9 +8661,13 @@
       }
     }
     else if (a === 'gaTab') { S.r3.tab = v; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaSet') { S.r3[b.dataset.k] = v; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaEven') { S.r3.even = !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaSet' || a === 'gaAdd') {
+      var gk = b.dataset.k; S.r3[gk] = a === 'gaSet' ? v : String(Math.max(0, Math.round((r3Num(S.r3[gk]) + (parseFloat(b.dataset.d) || 0)) * 100) / 100)).replace('.', ','); toolsSave('carnet.r3', S.r3);
+      var gin = document.querySelector('[data-r3="' + gk + '"]'); if (gin) gin.value = S.r3[gk]; var gvv = viewToolGauge(); patchFrom(gvv, 'gaRes'); patchFrom(gvv, 'gaUnit');
+    }
+    else if (a === 'gaSwap') { var tmp = S.r3.ra; S.r3.ra = S.r3.rb; S.r3.rb = tmp; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaEven') { S.r3.even = b.dataset.v !== undefined ? b.dataset.v === '1' : !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows', 'ra', 'rb', 'rc'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaCopy') { var gr = document.getElementById('gaRes'), gt = gr ? gr.innerText.replace(/\s*\n\s*/g, ' ').trim() : ''; if (gt && navigator.clipboard) navigator.clipboard.writeText(gt).then(function() { toast('Résultat copié !'); }); }
     else if (a === 'toolOpen') { if (TOOL_PAGE.indexOf(v) >= 0 && !S.toolSheet) { S.toolSub = v; toolRecentPush(v); render(); window.scrollTo(0, 0); } else toolSheetOpen(v === 'r3' ? 'gauge' : v); }
     else if (a === 'toolClose') { toolSheetClose(); }
