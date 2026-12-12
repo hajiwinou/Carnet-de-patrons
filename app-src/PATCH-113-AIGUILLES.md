@@ -1,3 +1,0 @@
-# Patch 113 — Aiguilles multiples + bouton Modifier, cache v138
-En-tête de fiche : bouton « Modifier » (devient « Terminé ») en haut à droite. Hors édition : patron lié et aiguilles en lecture seule. En édition : choix du patron, de la taille tricotée, et plusieurs lignes d'aiguilles (taille + type : circulaires, droites, double-pointes, interchangeables, câble), « + Ajouter des aiguilles », ✕ pour retirer. Données : `pr.needleList` (nouveau) ; `pr.needles` garde la 1re taille ; les anciens projets sont lus tels quels. « Retricoter » copie la liste. La ligne Aiguilles du Matériel affiche toute la liste.
-(Le texte « undefined » en haut des fiches vu dans la version 108–111 venait du bloc sprint sans `return` : corrigé dans le patch 112.)

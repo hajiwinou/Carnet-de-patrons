@@ -11,6 +11,8 @@ export function createPatternsEngine({ uid }) {
   if (typeof uid !== 'function') throw new TypeError('createPatternsEngine : uid requis.');
   const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
 
+  const SIZES_ALL = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12'];
+
   const MEASURES = [
       ['bust', 'Tour de poitrine fini'], ['waist', 'Tour de taille'], ['hip', 'Tour de hanches'],
       ['length', 'Longueur totale'], ['back_len', 'Longueur jusqu\'à l\'emmanchure'], ['armhole', 'Hauteur d\'emmanchure'],
@@ -71,7 +73,7 @@ export function createPatternsEngine({ uid }) {
         id: 'sizes', t: 'Tailles et mesures',
         why: 'La base du patron multi-tailles. Les tableaux relient chaque taille à des mesures finies et à des nombres de mailles.',
         f: [
-          { k: 'sizes', l: 'Tailles proposées', t: 'multi', o: SIZES, core: 1 },
+          { k: 'sizes', l: 'Tailles proposées', t: 'multi', o: SIZES_ALL, core: 1 },
           { k: 'size_system', l: 'Système de tailles du patron', t: 'select', o: ['Tailles vêtement (XS à 3XL)', 'Tour de poitrine (cm)', 'Âge enfant'] },
           { k: 'model_size', l: 'Taille portée sur la photo', t: 'text', core: 1 },
           { k: 'model_info', l: 'Mensurations du modèle', t: 'text', h: 'Taille, tour de poitrine…' },
@@ -389,7 +391,7 @@ export function createPatternsEngine({ uid }) {
         if (q) p.ev[f.k] = String(q).slice(0, 160);
         n++;
       });
-      if (p.f.sizes) p.f.sizes.sort(function(a, b) { return SIZES.indexOf(a) - SIZES.indexOf(b); });
+      if (p.f.sizes) p.f.sizes.sort(function(a, b) { return SIZES_ALL.indexOf(a) - SIZES_ALL.indexOf(b); });
       if (!keys && res.size_map && typeof res.size_map === 'object' && (!filled(p.f.size_map) || (over && p.ai.size_map))) {
         var sm = Object.keys(res.size_map).filter(function(s) { return SIZES.indexOf(s) >= 0; }).map(function(s) { return s + ' = ' + res.size_map[s]; }).join(', ');
         if (sm) { p.f.size_map = sm; p.ai.size_map = 1; n++; }
@@ -505,7 +507,7 @@ export function createPatternsEngine({ uid }) {
     }
 
   return Object.freeze({
-    SIZES, MEASURES, COUNTS, CORE_ROWS, GROUPDEF, GROUP_NAMES, SCHEMA, ALLF, ABBR, HEAD, GARMENT_RE,
+    SIZES, SIZES_ALL, MEASURES, COUNTS, CORE_ROWS, GROUPDEF, GROUP_NAMES, SCHEMA, ALLF, ABBR, HEAD, GARMENT_RE,
     cleanText, isHeading, chunkText, guessAuthor, guessGarment, normAuthor, filled, completeness, checks, coerce, fieldDef, applyAI, putGrid, applyGrids, findOpt, applyOptGrids, mergeOptions, specText, groupSpec, rowSpec, optList
   });
 }

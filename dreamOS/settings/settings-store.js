@@ -6,7 +6,7 @@
  * L'écriture physique (localStorage) reste la fonction fournie par app.js ; le module la déclenche après validation de la clé.
  * Le calcul de l'empreinte (PBKDF2), l'application de l'apparence et le rendu restent à app.js / au Theme Manager.
  */
-export const SETTINGS_PERSISTED_KEYS = Object.freeze(['carnet.ui', 'carnet.theme', 'carnet.opts', 'carnet.ai', 'carnet.pwHash', 'carnet.pwFail', 'carnet.lastBackup', 'carnet.toolRecent', 'carnet.a11y', 'carnet.themeId']);
+export const SETTINGS_PERSISTED_KEYS = Object.freeze(['carnet.ui', 'carnet.theme', 'carnet.opts', 'carnet.ai', 'carnet.pwHash', 'carnet.pwFail', 'carnet.lastBackup', 'carnet.toolRecent', 'carnet.toolFav', 'carnet.a11y', 'carnet.themeId']);
 export function createSettingsStore({ eventBus } = {}) {
   const emit = (type, key) => { try { eventBus?.emit('settings:' + type, { key }); } catch (e) { /* un abonné défaillant ne doit jamais bloquer une sauvegarde */ } };
   return Object.freeze({

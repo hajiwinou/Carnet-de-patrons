@@ -1,2 +1,0 @@
-# Patch 114 — Idées : classer en un appui, formulaire en haut, cache v139
-Chaque épingle a un bouton visible (« + Classer dans un tableau » ou les noms de ses tableaux) qui ouvre une fenêtre : un appui sur un tableau l'ajoute ou le retire (✓), « Sans tableau », « + Nouveau tableau… », « Terminé ». Le formulaire « Épingler une inspiration » et les filtres (catégorie, Sélectionner) passent AU-DESSUS des épingles, plus besoin de descendre en bas de page. Fonctions : `pinPopSync`, `pinBoardTog` (ui.js) ; état `S.pinPop`.

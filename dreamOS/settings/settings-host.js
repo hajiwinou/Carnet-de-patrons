@@ -9,7 +9,7 @@ import { createSettingsStore } from './settings-store.js';
 import { createSettingsMedia } from './settings-media.js';
 import { createSettingsCommands } from './settings-commands.js';
 
-export const SETTINGS_RESOURCES = Object.freeze([['storage', 'carnet.ui', 'settings'], ['storage', 'carnet.theme', 'settings'], ['storage', 'carnet.opts', 'settings'], ['storage', 'carnet.ai', 'settings'], ['storage', 'carnet.pwHash', 'settings'], ['storage', 'carnet.pwFail', 'settings'], ['storage', 'carnet.lastBackup', 'settings'], ['storage', 'carnet.toolRecent', 'settings'], ['storage', 'carnet.a11y', 'settings'], ['storage', 'carnet.themeId', 'settings'], ['media', 'wp_*', 'settings']]);
+export const SETTINGS_RESOURCES = Object.freeze([['storage', 'carnet.ui', 'settings'], ['storage', 'carnet.theme', 'settings'], ['storage', 'carnet.opts', 'settings'], ['storage', 'carnet.ai', 'settings'], ['storage', 'carnet.pwHash', 'settings'], ['storage', 'carnet.pwFail', 'settings'], ['storage', 'carnet.lastBackup', 'settings'], ['storage', 'carnet.toolRecent', 'settings'], ['storage', 'carnet.toolFav', 'settings'], ['storage', 'carnet.a11y', 'settings'], ['storage', 'carnet.themeId', 'settings'], ['media', 'wp_*', 'settings']]);
 
 export function installSettingsHost({ moduleRegistry, legacy, eventBus, win = globalThis.window } = {}) {
   if (!win) throw new TypeError('installSettingsHost : window requis.');

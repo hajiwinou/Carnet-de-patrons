@@ -1,9 +1,0 @@
-const ai = await window.dreamOS.services.resolve('aiManager');
-
-console.log({
-
-  providers: ai.providers,
-
-  isRunning: ai.isRunning
-
-});
