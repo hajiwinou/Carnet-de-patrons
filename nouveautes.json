@@ -1,5 +1,866 @@
 [
   {
+    "designer": "Tuva Sandok",
+    "titre": "FREE—Chunky raglan sweater",
+    "lien": "https://sandok.co/products/knitted-socks-kopi",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Rahlan3.jpg?v=1751287205",
+    "date": "2025-06-26T16:37:54+02:00",
+    "detecte": "2026-12-13T22:25:43.470Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Tuva Sandok",
+    "titre": "Knitted skirt",
+    "lien": "https://sandok.co/products/knitted-skirt",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/IMG_4548_111b4026-8509-40e6-9333-c91d4ab5ccb5.jpg?v=1753393699",
+    "date": "2025-06-26T16:11:06+02:00",
+    "detecte": "2026-12-13T22:25:43.471Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Tuva Sandok",
+    "titre": "Knitted socks",
+    "lien": "https://sandok.co/products/knitted-socks",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forside_sokker_b67d4a86-8a84-4eb2-95f6-20a689a68c1b.jpg?v=1753393629",
+    "date": "2025-06-25T13:51:06+02:00",
+    "detecte": "2026-12-13T22:25:43.471Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Tuva Sandok",
+    "titre": "Chunky knitted socks",
+    "lien": "https://sandok.co/products/knitted-chunky-socks",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/IMG_3834.jpg?v=1750106230",
+    "date": "2025-06-16T22:37:45+02:00",
+    "detecte": "2026-12-13T22:25:43.471Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Tuva Sandok",
+    "titre": "Crochet bikini",
+    "lien": "https://sandok.co/products/crochet-bikini",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forslaginspoforsideoppskrift.jpg?v=1750105574",
+    "date": "2025-06-16T22:26:30+02:00",
+    "detecte": "2026-12-13T22:25:43.471Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Tuva Sandok",
+    "titre": "Knitted bikini",
+    "lien": "https://sandok.co/products/knitted-bikini",
+    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/IMG_0506-kopi.jpg?v=1753393752",
+    "date": "2025-06-16T22:14:31+02:00",
+    "detecte": "2026-12-13T22:25:43.471Z",
+    "alias": [
+      "Sandok",
+      "SANDOK",
+      "Tuva"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Arlinda sweater",
+    "lien": "https://www.ravelry.com/patterns/library/arlinda-sweater",
+    "image": "https://images4-g.ravelrycache.com/uploads/verlinkt/1069960632/A3181C75-B553-41F3-BD70-23957C57CDFA_small2.jfif",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "1182",
+    "lien": "https://www.ravelry.com/patterns/library/arlinda-sweater/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/verlinkt/1069960632/A3181C75-B553-41F3-BD70-23957C57CDFA_small2.jfif",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Birta V-Neck",
+    "lien": "https://www.ravelry.com/patterns/library/birta-v-neck",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "2473",
+    "lien": "https://www.ravelry.com/patterns/library/birta-v-neck/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/legslegslegs/1148648072/dfuns_2026-05-01_16442250BB39F3AC01_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Caro Top",
+    "lien": "https://www.ravelry.com/patterns/library/caro-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "2674",
+    "lien": "https://www.ravelry.com/patterns/library/caro-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/Jaseli/1072332858/Screenshot_2025-06-18_at_10.13.51_small2.png",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Ellen t shirt",
+    "lien": "https://www.ravelry.com/patterns/library/ellen-t-shirt",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "59",
+    "lien": "https://www.ravelry.com/patterns/library/ellen-t-shirt/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/Mathilderoien/1166898286/Screenshot_2026-09-11_at_17.24.01_small2.png",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Eve long sleeve",
+    "lien": "https://www.ravelry.com/patterns/library/eve-long-sleeve",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "349",
+    "lien": "https://www.ravelry.com/patterns/library/eve-long-sleeve/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/Mathilderoien/1166739368/IMG_0903_medium.jpg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Freja Top",
+    "lien": "https://www.ravelry.com/patterns/library/freja-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "1569",
+    "lien": "https://www.ravelry.com/patterns/library/freja-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/legslegslegs/1145886149/IMG_2155_small2.webp",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Isa Vest",
+    "lien": "https://www.ravelry.com/patterns/library/isa-vest",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "1617",
+    "lien": "https://www.ravelry.com/patterns/library/isa-vest/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/verlinkt/1069961300/Isa_vest_small2.jfif",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Line scarf top",
+    "lien": "https://www.ravelry.com/patterns/library/line-scarf-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "579",
+    "lien": "https://www.ravelry.com/patterns/library/line-scarf-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/Mathilderoien/1166907064/Screenshot_2026-09-11_at_18.06.23_small2.png",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Marie Dress",
+    "lien": "https://www.ravelry.com/patterns/library/marie-dress",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "702",
+    "lien": "https://www.ravelry.com/patterns/library/marie-dress/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/legslegslegs/1153450819/IMG_8880_small2.webp",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Mira Sweater",
+    "lien": "https://www.ravelry.com/patterns/library/mira-sweater-2",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "3537",
+    "lien": "https://www.ravelry.com/patterns/library/mira-sweater-2/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/jajaxu/1114664530/mathilde-roien-mira-sweater-kit-mathilde-roien-kit-gaia-garn-4117464_small2.webp",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Rose sweater",
+    "lien": "https://www.ravelry.com/patterns/library/rose-sweater-16",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "910",
+    "lien": "https://www.ravelry.com/patterns/library/rose-sweater-16/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/Mathilderoien/1182777447/IMG_4641_2_small2.jpg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Rose Top",
+    "lien": "https://www.ravelry.com/patterns/library/rose-top-2",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "12117",
+    "lien": "https://www.ravelry.com/patterns/library/rose-top-2/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/Mathilderoien/1166904965/IMG_9767_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "Mathilde Knits",
+    "titre": "Sophia Off Shoulder",
+    "lien": "https://www.ravelry.com/patterns/library/sophia-off-shoulder",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.769Z",
+    "alias": [
+      "MathildeKnits",
+      "Mathilde Roien",
+      "Mathilde Marie Holst Roien"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Barcelona button top",
+    "lien": "https://www.ravelry.com/patterns/library/barcelona-button-top",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1113533644/IMG_9930_small2.jpeg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "3447",
+    "lien": "https://www.ravelry.com/patterns/library/barcelona-button-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1113533644/IMG_9930_small2.jpeg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Beijing Bias top",
+    "lien": "https://www.ravelry.com/patterns/library/beijing-bias-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "1978",
+    "lien": "https://www.ravelry.com/patterns/library/beijing-bias-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/bixiesknits/1124057171/cf967f3a-2046-4a75-9306-10c2b74fb45e_img_5321_small2.jpeg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Berlin Baby Tee",
+    "lien": "https://www.ravelry.com/patterns/library/berlin-baby-tee",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "1377",
+    "lien": "https://www.ravelry.com/patterns/library/berlin-baby-tee/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/13bagoforanges/995261691/Screenshot_2024-05-20_at_3.14.42_pm_small2.png",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Brisbane Balconette set",
+    "lien": "https://www.ravelry.com/patterns/library/brisbane-balconette-set",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "665",
+    "lien": "https://www.ravelry.com/patterns/library/brisbane-balconette-set/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1169650954/D2649778-1636-4579-8E13-C8F280D0D5CC_small2.jpg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Brooklyn backless top",
+    "lien": "https://www.ravelry.com/patterns/library/brooklyn-backless-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "3226",
+    "lien": "https://www.ravelry.com/patterns/library/brooklyn-backless-top/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/IvyAlvarez/1072343569/upload_small2",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Cairo cowl top",
+    "lien": "https://www.ravelry.com/patterns/library/cairo-cowl-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "7538",
+    "lien": "https://www.ravelry.com/patterns/library/cairo-cowl-top/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1108756538/IMG_9503_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Dublin drop waist skirt",
+    "lien": "https://www.ravelry.com/patterns/library/dublin-drop-waist-skirt",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "154",
+    "lien": "https://www.ravelry.com/patterns/library/dublin-drop-waist-skirt/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1168128514/IMG_9141_medium.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Florence felt coat",
+    "lien": "https://www.ravelry.com/patterns/library/florence-felt-coat",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "491",
+    "lien": "https://www.ravelry.com/patterns/library/florence-felt-coat/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1108757397/IMG_6966_small2.jpg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Frankfurt flared skirt",
+    "lien": "https://www.ravelry.com/patterns/library/frankfurt-flared-skirt",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "3157",
+    "lien": "https://www.ravelry.com/patterns/library/frankfurt-flared-skirt/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1152983904/IMG_6967_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Helsinki henley sweater",
+    "lien": "https://www.ravelry.com/patterns/library/helsinki-henley-sweater",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "1552",
+    "lien": "https://www.ravelry.com/patterns/library/helsinki-henley-sweater/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1187137338/Screenshot_2026-12-07_at_11.03.39_medium.png",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Kyoto keyhole top",
+    "lien": "https://www.ravelry.com/patterns/library/kyoto-keyhole-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "10842",
+    "lien": "https://www.ravelry.com/patterns/library/kyoto-keyhole-top/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1129373115/IMG_3065_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Mombasa mohair blouse",
+    "lien": "https://www.ravelry.com/patterns/library/mombasa-mohair-blouse",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "1823",
+    "lien": "https://www.ravelry.com/patterns/library/mombasa-mohair-blouse/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1147583008/IMG_2336_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Montreal Mock neck sweater",
+    "lien": "https://www.ravelry.com/patterns/library/montreal-mock-neck-sweater",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "217",
+    "lien": "https://www.ravelry.com/patterns/library/montreal-mock-neck-sweater/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1185935190/IMG_4973_small2.jpg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Paris paisley filet crochet top",
+    "lien": "https://www.ravelry.com/patterns/library/paris-paisley-filet-crochet-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "1495",
+    "lien": "https://www.ravelry.com/patterns/library/paris-paisley-filet-crochet-top/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1090316629/IMG_7589_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Portland pea coat",
+    "lien": "https://www.ravelry.com/patterns/library/portland-pea-coat",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "367",
+    "lien": "https://www.ravelry.com/patterns/library/portland-pea-coat/comments",
+    "image": "https://images4-h.ravelrycache.com/uploads/madebyrosh/1181522613/IMG_3541_medium.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "Porto Pinstripe top",
+    "lien": "https://www.ravelry.com/patterns/library/porto-pinstripe-top",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "madebyrosh",
+    "titre": "2232",
+    "lien": "https://www.ravelry.com/patterns/library/porto-pinstripe-top/comments",
+    "image": "https://images4-g.ravelrycache.com/uploads/madebyrosh/1150024013/IMG_7566_small2.JPG",
+    "date": "",
+    "detecte": "2026-12-13T22:25:43.896Z",
+    "alias": [
+      "Made by Rosh",
+      "Madebyrosh",
+      "Roshni Brook"
+    ]
+  },
+  {
+    "designer": "Wool & Beyond",
+    "titre": "1",
+    "lien": "https://www.ravelry.com/patterns/library/beyond-cables-skirt/people",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:44.057Z",
+    "alias": [
+      "Wool and Beyond",
+      "WoolAndBeyond",
+      "Wool&Beyond",
+      "Elin Berlin"
+    ]
+  },
+  {
+    "designer": "Wool & Beyond",
+    "titre": "41",
+    "lien": "https://www.ravelry.com/patterns/library/lola-cardigan-5/people",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:44.057Z",
+    "alias": [
+      "Wool and Beyond",
+      "WoolAndBeyond",
+      "Wool&Beyond",
+      "Elin Berlin"
+    ]
+  },
+  {
+    "designer": "Wool & Beyond",
+    "titre": "26",
+    "lien": "https://www.ravelry.com/patterns/library/shady-bucket-hat/people",
+    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
+    "date": "",
+    "detecte": "2026-12-13T22:25:44.057Z",
+    "alias": [
+      "Wool and Beyond",
+      "WoolAndBeyond",
+      "Wool&Beyond",
+      "Elin Berlin"
+    ]
+  },
+  {
     "designer": "MFTK",
     "titre": "Norma Scarf",
     "lien": "https://myfavouritethings-knitwear.com/products/norma-scarf-english",
@@ -376,20 +1237,6 @@
   },
   {
     "designer": "Wool & Beyond",
-    "titre": "1",
-    "lien": "https://www.ravelry.com/patterns/library/striped-sweatpants/people",
-    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
-    "date": "",
-    "detecte": "2026-12-12T22:50:32.558Z",
-    "alias": [
-      "Wool and Beyond",
-      "WoolAndBeyond",
-      "Wool&Beyond",
-      "Elin Berlin"
-    ]
-  },
-  {
-    "designer": "Wool & Beyond",
     "titre": "Bow Wow Beanie",
     "lien": "https://www.ravelry.com/patterns/library/bow-wow-beanie-2",
     "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg",
@@ -460,20 +1307,6 @@
   },
   {
     "designer": "Wool & Beyond",
-    "titre": "26",
-    "lien": "https://www.ravelry.com/patterns/library/handkerchief-hood/people",
-    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
-    "date": "",
-    "detecte": "2026-12-12T22:50:32.558Z",
-    "alias": [
-      "Wool and Beyond",
-      "WoolAndBeyond",
-      "Wool&Beyond",
-      "Elin Berlin"
-    ]
-  },
-  {
-    "designer": "Wool & Beyond",
     "titre": "Crossroads Sweater",
     "lien": "https://www.ravelry.com/patterns/library/crossroads-sweater-3",
     "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
@@ -491,20 +1324,6 @@
     "titre": "6199",
     "lien": "https://www.ravelry.com/patterns/library/crossroads-sweater-3/comments",
     "image": "https://images4-h.ravelrycache.com/uploads/woolandbeyond/1133341935/IMG_9325_small.JPG",
-    "date": "",
-    "detecte": "2026-12-12T22:50:32.558Z",
-    "alias": [
-      "Wool and Beyond",
-      "WoolAndBeyond",
-      "Wool&Beyond",
-      "Elin Berlin"
-    ]
-  },
-  {
-    "designer": "Wool & Beyond",
-    "titre": "41",
-    "lien": "https://www.ravelry.com/patterns/library/crossroads-sweater-3/people",
-    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/comment.svg",
     "date": "",
     "detecte": "2026-12-12T22:50:32.558Z",
     "alias": [
@@ -2938,764 +3757,6 @@
     "alias": [
       "Petite Knit",
       "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Barbara Balaclava",
-    "lien": "https://www.petiteknit.com/products/barbara-balaclava",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/barbarabalaclavabadstuerock.jpg?v=1740042636",
-    "date": "2025-02-07T09:03:09+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Key Sweater Man",
-    "lien": "https://www.petiteknit.com/products/key-sweater-man",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/keysweatermanlestragon7.jpg?v=1773821042",
-    "date": "2025-01-30T15:26:34+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Dagmar Zipper Sweater Man",
-    "lien": "https://www.petiteknit.com/products/dagmar-zipper-sweater-man",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/dagmarsweatermanhjelholt4-01-kopi.jpg?v=1770902887",
-    "date": "2025-01-16T11:16:12+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Key Cardigan",
-    "lien": "https://www.petiteknit.com/products/key-cardigan",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/keycardiganspartakus3.jpg?v=1739451446",
-    "date": "2025-01-13T11:42:27+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Oslo Hue",
-    "lien": "https://www.petiteknit.com/products/oslo-hue",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/oslohuebrunskov4.jpg?v=1759406964",
-    "date": "2025-01-13T09:36:56+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Key Vanter",
-    "lien": "https://www.petiteknit.com/products/key-vanter",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/keyvanter13_3d4e5f32-c264-4842-97ea-0f2d1f54e968.jpg?v=1734600794",
-    "date": "2024-12-10T11:26:37+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Sophie Hood",
-    "lien": "https://www.petiteknit.com/products/sophie-hood",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/sophiehoodametyst11.jpg?v=1793991088",
-    "date": "2024-12-09T20:56:13+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Key Sweater",
-    "lien": "https://www.petiteknit.com/products/key-sweater",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/keysweater4-1_f599925e-77ab-4150-9b19-bfbe7cad90c8.jpg?v=1769088305",
-    "date": "2024-11-25T17:20:38+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Key Sweater Junior",
-    "lien": "https://www.petiteknit.com/products/key-sweater-junior",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/keysweaterjuniorjens8.jpg?v=1738668786",
-    "date": "2024-11-25T17:20:27+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "December Stocking",
-    "lien": "https://www.petiteknit.com/products/december-stocking",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/decemberstocking6-01.jpg?v=1731941432",
-    "date": "2024-11-18T15:51:24+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "PetiteKnit",
-    "titre": "Dagmar Zipper Sweater",
-    "lien": "https://www.petiteknit.com/products/dagmar-zipper-sweater",
-    "image": "https://cdn.shopify.com/s/files/1/1508/6772/files/dagmarzippersweatergaende2.jpg?v=1759223579",
-    "date": "2024-11-13T17:45:13+01:00",
-    "detecte": "2026-12-09T21:54:25.480Z",
-    "alias": [
-      "Petite Knit",
-      "Petiteknit"
-    ]
-  },
-  {
-    "designer": "Cupidknits",
-    "titre": "Silent Night Bauble",
-    "lien": "https://cupidknits.com/products/silent-night-bauble",
-    "image": "https://cdn.shopify.com/s/files/1/0923/5759/1365/files/IMG_4165_8cab5cbe-d3e5-42fd-abe8-7ee8e368fa8d.heic?v=1796051395",
-    "date": "2026-11-30T16:14:14+01:00",
-    "detecte": "2026-12-09T21:54:25.977Z",
-    "alias": [
-      "Cupid Knits",
-      "Cupidknits"
-    ]
-  },
-  {
-    "designer": "Cupidknits",
-    "titre": "Meadow Cardigan",
-    "lien": "https://cupidknits.com/products/meadow-cardigan",
-    "image": "https://cdn.shopify.com/s/files/1/0923/5759/1365/files/IMG_6442_f0b8de85-205b-4879-b3f1-70b30342e0ff.png?v=1795598650",
-    "date": "2026-11-25T15:33:26+01:00",
-    "detecte": "2026-12-09T21:54:25.977Z",
-    "alias": [
-      "Cupid Knits",
-      "Cupidknits"
-    ]
-  },
-  {
-    "designer": "Cupidknits",
-    "titre": "Strikkeklub hos Olea d. 3/11",
-    "lien": "https://cupidknits.com/products/strikkeklub-hos-olea-d-3-11",
-    "image": "https://cdn.shopify.com/s/files/1/0923/5759/1365/files/1_a32eece4-fe3b-461d-be9b-6b969e1ded76.png?v=1788460981",
-    "date": "2026-10-27T15:33:19+01:00",
-    "detecte": "2026-12-09T21:54:25.977Z",
-    "alias": [
-      "Cupid Knits",
-      "Cupidknits"
-    ]
-  },
-  {
-    "designer": "Cupidknits",
-    "titre": "Glimmerknapper | Winter Wonderland",
-    "lien": "https://cupidknits.com/products/glimmerknapper-winter-wonderland",
-    "image": "https://cdn.shopify.com/s/files/1/0923/5759/1365/files/IMG_4703.heic?v=1767305343",
-    "date": "2026-10-27T15:16:15+01:00",
-    "detecte": "2026-12-09T21:54:25.977Z",
-    "alias": [
-      "Cupid Knits",
-      "Cupidknits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Poppy Scarf",
-    "lien": "https://www.ravelry.com/patterns/library/poppy-scarf-8",
-    "image": "https://style-cdn.ravelrycache.com/images/assets/icons/favorites.svg?v=34",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Choupette Camisole",
-    "lien": "https://www.ravelry.com/patterns/library/choupette-camisole",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/1136060717/IMG_7056_square.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Rosamund Tank",
-    "lien": "https://www.ravelry.com/patterns/library/rosamund-tank",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1067784153/IMG_7038_square.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Quilt Block Scarf",
-    "lien": "https://www.ravelry.com/patterns/library/quilt-block-scarf",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1049397882/IMG_2925_square.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Unicorn Tapestry Sweater",
-    "lien": "https://www.ravelry.com/patterns/library/unicorn-tapestry-sweater",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1040362512/7_square.png",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Unicorn Tapestry Cardigan",
-    "lien": "https://www.ravelry.com/patterns/library/unicorn-tapestry-cardigan",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/1041523671/Untitled_design__11__square.png",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Unicorn Tapestry Chart",
-    "lien": "https://www.ravelry.com/patterns/library/unicorn-tapestry-chart",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1041350519/Tapestry_square.png",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Brigitte Headband",
-    "lien": "https://www.ravelry.com/patterns/library/brigitte-headband-2",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1035007721/IMG_2417_square.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Sabrina V-Neck",
-    "lien": "https://www.ravelry.com/patterns/library/sabrina-v-neck",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1041329926/IMG_4180_2_square.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.047Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Mathilde Knits",
-    "titre": "337",
-    "lien": "https://www.ravelry.com/patterns/library/sophia-off-shoulder/comments",
-    "image": "https://images4-g.ravelrycache.com/uploads/Mathilderoien/1166893470/IMG_2049_small2.JPG",
-    "date": "",
-    "detecte": "2026-12-09T21:54:26.591Z",
-    "alias": [
-      "MathildeKnits",
-      "Mathilde Roien",
-      "Mathilde Marie Holst Roien"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Ophelia Tank and Top",
-    "lien": "https://www.ravelry.com/patterns/library/ophelia-tank-and-top",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/1031411938/1_copy_square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Sweet Nothings Camisole",
-    "lien": "https://www.ravelry.com/patterns/library/sweet-nothings-camisole",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/1050472974/MOHAIR_CARDIGAN_KNITTING_PATTERN__1__square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Tied and True Cardigan",
-    "lien": "https://www.ravelry.com/patterns/library/tied-and-true-cardigan",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/996894831/IMG_5188_square.JPG",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Tarot Card Sweater",
-    "lien": "https://www.ravelry.com/patterns/library/tarot-card-sweater",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/984953733/TAROT_CARD_SWEATER__Instagram_Post__square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Deuxieme Cardigan",
-    "lien": "https://www.ravelry.com/patterns/library/deuxieme-cardigan",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/983835902/Untitled_design__7__square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Ophelia Blouse",
-    "lien": "https://www.ravelry.com/patterns/library/ophelia-blouse-2",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/966194748/IMG_6233_square.JPG",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Prima Pullover (off shoulder)",
-    "lien": "https://www.ravelry.com/patterns/library/prima-pullover-off-shoulder",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/957639677/Screenshot_2023-11-18_at_12.47.58_PM_square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Prep School Pullover",
-    "lien": "https://www.ravelry.com/patterns/library/prep-school-pullover",
-    "image": "https://images4-h.ravelrycache.com/uploads/starcrossedknits/937593037/17_square.jpg",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Tied and True Tank / Vest",
-    "lien": "https://www.ravelry.com/patterns/library/tied-and-true-tank---vest",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/931154755/289851971_1140712839992777_2088113794925433668_n_square.jpg",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Thine Own Top",
-    "lien": "https://www.ravelry.com/patterns/library/thine-own-top",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/927453763/Untitled__1080__900_px___1080__1080_px__square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "The Bagette",
-    "lien": "https://www.ravelry.com/patterns/library/the-bagette",
-    "image": "https://images4-g.ravelrycache.com/uploads/starcrossedknits/918752798/purse_knitting_pattern_square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "The Halo Headband",
-    "lien": "https://www.ravelry.com/patterns/library/the-halo-headband",
-    "image": "https://images4-h.ravelrycache.com/uploads/keiraknitly/904804400/3_square.png",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Cherry Bomb Crop",
-    "lien": "https://www.ravelry.com/patterns/library/cherry-bomb-crop",
-    "image": "https://images4-h.ravelrycache.com/uploads/keiraknitly/899894676/EFA7BB26-EC7D-4F58-87CF-C701E27A898C_square.JPG",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tamara Jordan",
-    "titre": "Summertime Tote Bag",
-    "lien": "https://www.ravelry.com/patterns/library/summertime-tote-bag",
-    "image": "https://images4-h.ravelrycache.com/uploads/keiraknitly/904985846/IMG_4007_2_medium2_square.jpg",
-    "date": "",
-    "detecte": "2026-12-08T19:12:02.448Z",
-    "alias": [
-      "Tamara Jordan Knits"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Balabonnet Light",
-    "lien": "https://sandok.co/products/balabonnet-light",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/IMG_5357.jpg?v=1795261734",
-    "date": "2026-11-21T15:50:20+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Christmas sweater",
-    "lien": "https://sandok.co/products/christmas-sweater",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Kreftforeningen-julekampanjeanalog21.jpg?v=1788676737",
-    "date": "2026-09-10T16:07:42+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Top 3",
-    "lien": "https://sandok.co/products/top-3",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forsidesandoktopp3.jpg?v=1784792704",
-    "date": "2026-07-23T09:46:59+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Top 2",
-    "lien": "https://sandok.co/products/top-2",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forside_19a7edd9-7c26-4946-8116-f1e7ae926a61.jpg?v=1782251031",
-    "date": "2026-06-23T23:44:58+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Mini dress",
-    "lien": "https://sandok.co/products/mini-dress",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forsidemini-kjole.jpg?v=1779436492",
-    "date": "2026-05-22T09:58:24+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Pants 2",
-    "lien": "https://sandok.co/products/pants-2",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/hilsen_75cef229-2ffd-4252-a3aa-d5c66c274fab.jpg?v=1778758552",
-    "date": "2026-05-14T13:39:30+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Tank top",
-    "lien": "https://sandok.co/products/tank-top",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forsidesinglet.jpg?v=1777830496",
-    "date": "2026-05-03T19:50:03+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Cable sweater",
-    "lien": "https://sandok.co/products/cable-sweater",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/hilsen_c75789aa-7960-4663-8e25-5b19d77dd6e0.jpg?v=1776524503",
-    "date": "2026-04-18T17:01:42+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "T-shirt",
-    "lien": "https://sandok.co/products/t-shirt",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forsidet-skjorte.jpg?v=1775547593",
-    "date": "2026-04-07T09:41:35+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Cable cardigan",
-    "lien": "https://sandok.co/products/cable-cardigan",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/midtside4_19ad0cb9-c372-4897-a475-77c6e88b588a.jpg?v=1774781064",
-    "date": "2026-03-29T12:46:59+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Shorts",
-    "lien": "https://sandok.co/products/shorts",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forsideshorts.jpg?v=1773909751",
-    "date": "2026-03-19T09:34:36+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Canvas Cardi",
-    "lien": "https://sandok.co/products/canvas-cardi",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/PaintOnPotsCollab__julieneby-230.jpg?v=1772531631",
-    "date": "2026-03-03T10:57:08+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Sweater 4",
-    "lien": "https://sandok.co/products/sweater-4",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forsidesnadokgenser4.jpg?v=1772099549",
-    "date": "2026-02-26T10:54:03+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Mittens",
-    "lien": "https://sandok.co/products/mittens",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/P1140426.jpg?v=1770038925",
-    "date": "2026-02-02T14:29:48+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Sock bundle",
-    "lien": "https://sandok.co/products/test",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Sandoksockbundle.jpg?v=1766321305",
-    "date": "2026-01-20T23:06:17+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Top",
-    "lien": "https://sandok.co/products/topp",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forside22.png?v=1767519765",
-    "date": "2026-01-05T17:44:57+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Knitted socks 2",
-    "lien": "https://sandok.co/products/knitted-socks-2",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forsidesokker.jpg?v=1764540772",
-    "date": "2025-11-30T23:30:05+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Triangle scarf",
-    "lien": "https://sandok.co/products/triangle-scarf",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forside_test.png?v=1762790280",
-    "date": "2025-11-10T17:02:39+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Sweater 3",
-    "lien": "https://sandok.co/products/sweater-3",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forside_sandok_genser_3.jpg?v=1762114311",
-    "date": "2025-11-02T21:28:25+01:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Pants",
-    "lien": "https://sandok.co/products/pants",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/forsidebukse.jpg?v=1760509366",
-    "date": "2025-10-17T18:42:49+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Sweater 2",
-    "lien": "https://sandok.co/products/sweater-2",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/IMG_1091.jpg?v=1757923299",
-    "date": "2025-09-15T09:40:59+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Knitlet",
-    "lien": "https://sandok.co/products/knitlet",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Knitlet_bilde_nettside.jpg?v=1757927591",
-    "date": "2025-09-06T18:47:48+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Balabonnet",
-    "lien": "https://sandok.co/products/balabonnet",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Balabonnetproduktbilde.jpg?v=1757924624",
-    "date": "2025-09-06T18:42:21+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
-    ]
-  },
-  {
-    "designer": "Tuva Sandok",
-    "titre": "Mini-dress 2",
-    "lien": "https://sandok.co/products/mini-dress-2",
-    "image": "https://cdn.shopify.com/s/files/1/0674/6439/6854/files/Forside.jpg?v=1753393628",
-    "date": "2025-06-30T14:21:23+02:00",
-    "detecte": "2026-12-08T19:12:02.781Z",
-    "alias": [
-      "Sandok",
-      "SANDOK",
-      "Tuva"
     ]
   }
 ]
