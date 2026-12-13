@@ -2195,6 +2195,7 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .ar .dos-btn { min-height: var(--tap); }
 .ar .dos-btn--big { width: 100%; margin: var(--sp-2) 0; }
 .ar .dos-chipbtn { min-height: var(--tap); }
+<<<<<<< HEAD
 
 /* Compteur de rang : déplaçable partout, discret, réductible en bulle */
 #reppop[data-mode=mini], #reppop[data-mode=dot] { touch-action: none; opacity: .92; }
@@ -2219,3 +2220,5 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .mt-gal__cap b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .mt-gal__bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; margin-top: 12px; border: 2px solid var(--ink, #2b1f26); border-radius: 18px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(43,31,38,.2); }
 .mt-galentry, .mt-resume { width: 100%; margin-bottom: 8px; }
+=======
+>>>>>>> f08fef6ecfbbca4428738d45d966363813a76324

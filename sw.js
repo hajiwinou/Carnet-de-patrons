@@ -1,5 +1,9 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
+<<<<<<< HEAD
 var CACHE = 'atelier-tricot-v208';
+=======
+var CACHE = 'atelier-tricot-v206';
+>>>>>>> f08fef6ecfbbca4428738d45d966363813a76324
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
