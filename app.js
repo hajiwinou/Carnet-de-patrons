@@ -73,7 +73,7 @@
     gemini: {
       id: 'gemini',
       name: 'Google Gemini',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-flash-latest',
       vision: true,
       freeNote: 'Quota gratuit quotidien généreux — recommandé pour les PDF et photos.',
       placeholder: 'AIzaSy...',
@@ -458,7 +458,7 @@
     urls: { omniroute: '' },
     omniVision: true,
     models: {
-      gemini: 'gemini-2.5-flash',
+      gemini: 'gemini-flash-latest',
       groq: 'llama-3.3-70b-versatile',
       openrouter: 'google/gemini-2.0-flash-exp:free',
       openai: 'gpt-4o-mini',
@@ -6542,7 +6542,7 @@
      et peut reprendre exactement où il s'est arrêté, même après fermeture de l'appli. */
   var AR_KEY = 'carnet.aiRanger';
   var AR = { live: false, ctl: null, job: null, screen: '', draft: null, cur: '', step: '', wait: 0, wake: null, arm: '' };
-  function arDefaults() { return { model: 'gemini-2.5-pro', fill: true, file: true, mode: 'author', create: true, grids: false, ocr: false, scope: 'unfiled' }; }
+  function arDefaults() { return { model: 'gemini-pro-latest', fill: true, file: true, mode: 'author', create: true, grids: false, ocr: false, scope: 'unfiled' }; }
   function arGet() {
     if (AR.job) return AR.job;
     var j = load(AR_KEY, null);
@@ -6555,7 +6555,8 @@
   function arSave(j) { j.updated = Date.now(); AR.job = j; keep(AR_KEY, j); }
   function arLog(j, k, p, msg) { j.log.unshift({ t: Date.now(), k: k, id: p ? p.id : '', title: p ? p.title : '', msg: msg }); if (j.log.length > 150) j.log.length = 150; }
   function arPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
-  function arModelName(o) { return o.model || S.ai.models.gemini || 'gemini-2.5-flash'; }
+  function arFixM(m) { return m === 'gemini-2.5-flash' ? 'gemini-flash-latest' : m === 'gemini-2.5-pro' ? 'gemini-pro-latest' : m; }
+  function arModelName(o) { return arFixM(o.model || S.ai.models.gemini || 'gemini-flash-latest'); }
   function arPace(o) { var m = arModelName(o); return /pro/i.test(m) ? 13000 : /lite/i.test(m) ? 4500 : 6500; }
   function arCandidates(o) {
     return S.patterns.filter(function(p) { return o.scope === 'all' || (o.scope === 'incomplete' ? completeness(p) < 0.7 : !p.folder); }).map(function(p) { return p.id; });
@@ -6754,9 +6755,9 @@
     var o = AR.draft || (AR.draft = Object.assign(arDefaults(), (arGet() && arGet().opt) || {}));
     var ids = arCandidates(o), n = ids.length, noTxt = ids.filter(function(id) { var p = arPat(id); return p && !(p.raw || '').trim(); }).length;
     var calls = o.fill ? (n - (o.ocr ? 0 : noTxt)) * (o.grids ? 2 : 1) : 0, min = Math.ceil(calls * arPace(o) / 60000);
-    var keyOk = provReady('gemini'), sm = S.ai.models.gemini || 'gemini-2.5-flash';
-    var models = [['gemini-2.5-pro', 'Le meilleur (Pro)'], ['gemini-2.5-flash', 'Rapide (Flash)']];
-    if (sm !== 'gemini-2.5-pro' && sm !== 'gemini-2.5-flash') models.push([sm, 'Mes Réglages (' + sm + ')']);
+    var keyOk = provReady('gemini'), sm = arFixM(S.ai.models.gemini || 'gemini-flash-latest');
+    var models = [['gemini-pro-latest', 'Le meilleur (Pro)'], ['gemini-flash-latest', 'Rapide (Flash)']];
+    if (sm !== 'gemini-pro-latest' && sm !== 'gemini-flash-latest') models.push([sm, 'Mes Réglages (' + sm + ')']);
     return '<div class="dos-sort__bulletin ar-setup"><h2>🤖 Rangement par Gemini</h2>' +
       '<p>Gemini lit chaque patron, <b>remplit sa fiche</b> (sans jamais écraser ce que tu as écrit) puis le <b>range dans un dossier</b> par auteur ou par pièce, en créant les dossiers qui manquent.</p>' +
       '<p class="dos-muted">S’il atteint sa limite d’utilisation, il <b>s’arrête</b> et note ce qui est fait et pas fait : tu reprends plus tard exactement où il en était. Le texte des patrons est envoyé à Google.</p>' +
@@ -6829,7 +6830,7 @@
       arSave(nj); AR.screen = 'job'; arRun(); return;
     }
     else if (a === 'kxAiRgResume') { AR.screen = 'job'; arRun(); return; }
-    else if (a === 'kxAiRgFlash') { if (j) { j.opt.model = 'gemini-2.5-flash'; arLog(j, 'info', null, 'Modèle changé : Flash.'); arSave(j); AR.screen = 'job'; arRun(); } return; }
+    else if (a === 'kxAiRgFlash') { if (j) { j.opt.model = 'gemini-flash-latest'; arLog(j, 'info', null, 'Modèle changé : Flash.'); arSave(j); AR.screen = 'job'; arRun(); } return; }
     else if (a === 'kxAiRgPause') { if (AR.ctl) AR.ctl.abort(); return; }
     else if (a === 'kxAiRgCopy') { var tx = j ? arSummaryText(j) : ''; try { navigator.clipboard.writeText(tx); toast('Compte-rendu copié.'); } catch (_) { toast('Copie impossible.'); } return; }
     else if (a === 'kxAiRgUndo') { if (AR.arm === 'undo') { AR.arm = ''; arUndoAll(); } else { AR.arm = 'undo'; setTimeout(function() { if (AR.arm === 'undo') { AR.arm = ''; if (KX.arOn) render(); } }, 5000); } }
