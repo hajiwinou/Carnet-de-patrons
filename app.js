@@ -6583,7 +6583,7 @@
     if (s === 503 || s === 500 || /overloaded|unavailable|surcharg/i.test(m)) return { kind: 'busy' };
     if (s === 404 || /model.*(not found|not supported)|not found.*model/i.test(m)) return { kind: 'model' };
     if (s === 401 || s === 403 || /api key|permission|not have access/i.test(m)) return { kind: 'key' };
-    if (e && (e.code === 'network' || e.name === 'TypeError')) return { kind: 'net' };
+    if (e && (e.code === 'network' || (e.name === 'TypeError' && /load failed|network|fetch|internet|connexion/i.test(m)))) return { kind: 'net' };
     if (e && e.name === 'SyntaxError') return { kind: 'parse' };
     return { kind: 'other' };
   }
@@ -6647,7 +6647,7 @@
     var k = gkey(name), had = S.folders.find(function(x) { return gkey(x.name) === k; });
     if (!had && !o.create) { it.r = 'skip'; it.note = 'dossier « ' + name + ' » à créer'; arLog(j, 'warn', p, 'Dossier « ' + name + ' » absent (création désactivée).'); return; }
     var f = had || folderFor(name), prev = { a: p.f.designer || '', g: p.f.garment || '' };
-    j.undo.push({ id: p.id, created: had ? '' : f.id });
+    j.undo.push({ id: p.id, created: had ? '' : f.id }); it.prev = prev;
     if (a && !realAuthor(p)) patSetFact(p, 'designer', a);
     if (g && !String(p.f.garment || '')) patSetFact(p, 'garment', g);
     patSetFolder(p, f.id); persist();
@@ -6655,6 +6655,28 @@
     it.r = 'done'; it.folder = f.name; j.stats.filed++;
     arLog(j, 'ok', p, '→ « ' + f.name + ' »' + (had ? '' : ' (nouveau dossier)'));
     kxArchiveHistory('patterns', { action: 'file', itemId: p.id, title: p.title, destination: f.name, mode: 'IA' });
+  }
+  async function arRefile(p, j, it) {
+    var f = fieldDef('garment'), gl = (f && f.o) || [], bad = (j.flags || []).filter(function(x) { return x.id === p.id; }).map(function(x) { return x.wrong; });
+    var pr = 'Patron de tricot. Titre : ' + p.title + '\nDébut du texte :\n' + String(p.raw || '').slice(0, 2500) + '\n\nUn classement automatique précédent était FAUX (classé : ' + bad.join(', ') + '). Donne la vraie pièce, exactement une de : ' + gl.join(' | ') + ', et le nom de l’autrice ou auteur. Réponds uniquement en JSON : {"garment":"...","author":"..."}';
+    var r = await callAI(pr, { json: true, signal: AR.ctl.signal, only: 'gemini', model: arModelName(j.opt) }), d = r.data || {};
+    if (d.garment && gl.indexOf(d.garment) >= 0) patSetFact(p, 'garment', d.garment);
+    var ra = realAuthor(p);
+    if (d.author && (!ra || bad.indexOf(ra) >= 0) && !isFakeAuthor(d.author)) patSetFact(p, 'designer', normAuthor(d.author));
+    persist();
+  }
+  function arFlag(j, id) {
+    var it = j && j.st[id], p = arPat(id);
+    if (!it || !p || it.r !== 'done') return;
+    var wrong = it.folder || '';
+    patSetFolderField(p, '');
+    if (it.prev) { patSetFact(p, 'garment', it.prev.g); patSetFact(p, 'designer', it.prev.a); }
+    j.undo = j.undo.filter(function(u) { return u.id !== id; }); j.stats.filed = Math.max(0, j.stats.filed - 1);
+    (j.flags = j.flags || []).push({ id: id, wrong: wrong, t: Date.now() });
+    it.r = 'todo'; it.flag = wrong; persist();
+    arLog(j, 'warn', p, '🚩 Signalé mal rangé (« ' + wrong + ' »), à reranger.');
+    if (j.status === 'done') { j.status = 'paused'; j.reason = 'flag'; j.hint = 'Des patrons signalés attendent un nouveau rangement : appuie sur Reprendre.'; }
+    arSave(j); toast('Signalé : il sera rerangé.');
   }
   function arFatal(k) { return k === 'user' || k === 'quota' || k === 'key' || k === 'model' || k === 'net'; }
   async function arProcess(j, id) {
@@ -6684,7 +6706,17 @@
     if (it.r === 'todo') {
       if (!o.file) it.r = 'skip';
       else if (p.folder) { it.r = 'skip'; it.note = (it.note ? it.note + ' · ' : '') + 'déjà dans un dossier'; }
-      else arFile(j, p, it);
+      else {
+        try {
+          if (it.flag) { AR.step = 'Nouveau rangement'; arUpd(); await arCall(j, function() { return arRefile(p, j, it); }); it.flag = ''; }
+          arFile(j, p, it);
+        } catch (e) {
+          var k2 = (e && e.ar && e.ar.kind) || arClassify(e).kind;
+          if (arFatal(k2)) throw e;
+          it.r = 'skip'; it.note = 'rangement impossible : ' + String((e && e.message) || 'erreur').slice(0, 60); j.stats.fails++; arLog(j, 'err', p, it.note + ' @ ' + String(e && e.stack || '').split('\n').slice(0, 2).join(' | ').slice(0, 140));
+          if (++AR.fails >= 5) { e.ar = { kind: 'error' }; throw e; }
+        }
+      }
       arSave(j);
     }
   }
@@ -6706,9 +6738,10 @@
     AR.live = true; AR.ctl = new AbortController(); AR.fails = 0; AR.screen = 'job'; AR.arm = '';
     j.status = 'running'; j.reason = ''; j.hint = ''; arSave(j); arWake(true); KX.arOn = true; S.tab = 'lib'; render();
     try {
-      for (var i = 0; i < j.ids.length; i++) {
-        var id = j.ids[i], it = j.st[id];
+      for (var i = 0; i < j.ids.length * 2; i++) {
+        var id = j.ids[i % j.ids.length], it = j.st[id];
         if (it.f !== 'todo' && it.r !== 'todo') continue;
+        if (i >= j.ids.length && !it.flag) continue;
         if (AR.ctl.signal.aborted) { var ce = new Error('Annulé'); ce.code = 'cancelled'; throw ce; }
         AR.cur = id; AR.step = ''; arUpd();
         await arProcess(j, id);
@@ -6719,7 +6752,7 @@
       var k = (e && e.ar && e.ar.kind) || arClassify(e).kind;
       j.status = 'paused'; j.reason = k; j.hint = arHint(j, k, e);
       if (k === 'quota') j.stats.quota = (j.stats.quota || 0) + 1;
-      arLog(j, k === 'user' ? 'info' : 'err', null, k === 'quota' ? 'Limite Gemini atteinte : arrêt.' : k === 'user' ? 'Pause.' : 'Arrêt : ' + String((e && e.message) || k).slice(0, 100));
+      arLog(j, k === 'user' ? 'info' : 'err', null, k === 'quota' ? 'Limite Gemini atteinte : arrêt.' : k === 'user' ? 'Pause.' : 'Arrêt : ' + String((e && e.message) || k).slice(0, 100) + (k === 'other' ? ' @ ' + String(e && e.stack || '').split('\n').slice(0, 2).join(' | ').slice(0, 140) : ''));
       arSave(j);
     } finally {
       AR.live = false; AR.cur = ''; AR.step = ''; AR.wait = 0; arWake(false); render();
@@ -6769,9 +6802,10 @@
     if (j.hint) L.push('ℹ️ ' + j.hint);
     return L.join('\n');
   }
+  function arFlagBtn(j, l) { var it = l.id && j.st[l.id]; return it && it.r === 'done' && l.k === 'ok' && /^→/.test(l.msg) ? ' <button type="button" class="dos-btn" data-act="kxAiRgFlag" data-v="' + l.id + '">🚩 Mal rangé</button>' : ''; }
   function arLiveHtml(j) {
     var c = arCounts(j), done = c.total - c.todo, pct = Math.round(100 * done / Math.max(1, c.total)), p = AR.cur ? arPat(AR.cur) : null;
-    var logs = j.log.slice(0, 6).map(function(l) { return '<li class="ar-log__' + l.k + '">' + (l.title ? '<b>' + esc(l.title) + '</b> ' : '') + esc(l.msg) + '</li>'; }).join('');
+    var logs = j.log.slice(0, 6).map(function(l) { return '<li class="ar-log__' + l.k + '">' + (l.title ? '<b>' + esc(l.title) + '</b> ' : '') + esc(l.msg) + arFlagBtn(j, l) + '</li>'; }).join('');
     return '<div class="ar-prog" role="status"><b>' + done + ' / ' + c.total + ' patrons</b><span class="dos-gbar__bar"><i style="width:' + pct + '%"></i></span></div>' +
       '<p class="ar-stats">✅ ' + c.filed + ' rangé' + (c.filed > 1 ? 's' : '') + ' · 📝 ' + c.filled + ' fiche' + (c.filled > 1 ? 's' : '') + (c.fail.length ? ' · ⚠️ ' + c.fail.length : '') + '</p>' +
       (j.status === 'running' ? '<p class="ar-cur">' + (p ? '🤖 <b>' + esc(p.title) + '</b><br><small>' + esc(AR.step || 'Préparation…') + '</small>' : 'Un instant…') + '</p>' : '') +
@@ -6806,8 +6840,10 @@
     if (st === 'running') h += '<button type="button" class="dos-btn dos-btn--big" data-act="kxAiRgPause">⏸ Mettre en pause</button><p class="dos-muted">Tu peux quitter cet écran : le travail continue tant que l’appli reste ouverte.</p>';
     else {
       var late = st === 'paused' && j.reason === 'quota' && j.resumeAfter && Date.now() < j.resumeAfter;
-      if (st === 'paused') h += '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="kxAiRgResume">' + (late ? '▶ Réessayer quand même' : '▶ Reprendre') + '</button>' + (j.opt.model !== 'gemini-2.5-flash' && j.reason === 'quota' ? '<button type="button" class="dos-btn" data-act="kxAiRgFlash">↘ Finir avec le modèle rapide (Flash)</button>' : '');
+      if (st === 'paused') h += '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="kxAiRgResume">' + (late ? '▶ Réessayer quand même' : '▶ Reprendre') + '</button>' + (j.opt.model !== 'gemini-flash-latest' && j.reason === 'quota' ? '<button type="button" class="dos-btn" data-act="kxAiRgFlash">↘ Finir avec le modèle rapide (Flash)</button>' : '');
       h += '<h3 class="ar-h">Ce qui est fait</h3><p>✅ ' + c.filed + ' patron' + (c.filed > 1 ? 's' : '') + ' rangé' + (c.filed > 1 ? 's' : '') + ' · 📝 ' + c.filled + ' fiche' + (c.filled > 1 ? 's' : '') + ' remplie' + (c.filled > 1 ? 's' : '') + (j.created.length ? ' · 📁 ' + j.created.length + ' nouveau' + (j.created.length > 1 ? 'x' : '') + ' dossier' + (j.created.length > 1 ? 's' : '') : '') + '</p>';
+      var rec = j.log.filter(function(l) { return arFlagBtn(j, l); }).slice(0, 15);
+      if (rec.length) h += '<h3 class="ar-h">Derniers rangés : un mauvais ? 🚩</h3><ul class="ar-log">' + rec.map(function(l) { return '<li class="ar-log__ok"><b>' + esc(l.title) + '</b> ' + esc(l.msg) + arFlagBtn(j, l) + '</li>'; }).join('') + '</ul>';
       if (c.todo) h += '<h3 class="ar-h">Pas encore fait (' + c.todo + ')</h3><p class="ar-list">' + c.todoList.slice(0, 12).map(esc).join(' · ') + (c.todo > 12 ? ' … et ' + (c.todo - 12) + ' autres' : '') + '</p>';
       if (c.fail.length) h += '<h3 class="ar-h">À revoir (' + c.fail.length + ')</h3><ul class="ar-log">' + c.fail.slice(0, 8).map(function(x) { return '<li class="ar-log__err"><b>' + esc(x.t) + '</b> ' + esc(x.n) + '</li>'; }).join('') + '</ul>';
       if (c.skip.length) h += '<h3 class="ar-h">Laissés de côté (' + c.skip.length + ')</h3><ul class="ar-log">' + c.skip.slice(0, 8).map(function(x) { return '<li class="ar-log__warn"><b>' + esc(x.t) + '</b> ' + esc(x.n) + '</li>'; }).join('') + (c.skip.length > 8 ? '<li>… et ' + (c.skip.length - 8) + ' autres</li>' : '') + '</ul>';
@@ -6859,6 +6895,7 @@
     }
     else if (a === 'kxAiRgResume') { AR.screen = 'job'; arRun(); return; }
     else if (a === 'kxAiRgFlash') { if (j) { j.opt.model = 'gemini-flash-latest'; arLog(j, 'info', null, 'Modèle changé : Flash.'); arSave(j); AR.screen = 'job'; arRun(); } return; }
+    else if (a === 'kxAiRgFlag') { arFlag(j, v); }
     else if (a === 'kxAiRgPause') { if (AR.ctl) AR.ctl.abort(); return; }
     else if (a === 'kxAiRgCopy') { var tx = j ? arSummaryText(j) : ''; try { navigator.clipboard.writeText(tx); toast('Compte-rendu copié.'); } catch (_) { toast('Copie impossible.'); } return; }
     else if (a === 'kxAiRgUndo') { if (AR.arm === 'undo') { AR.arm = ''; arUndoAll(); } else { AR.arm = 'undo'; setTimeout(function() { if (AR.arm === 'undo') { AR.arm = ''; if (KX.arOn) render(); } }, 5000); } }
