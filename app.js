@@ -7344,6 +7344,7 @@
     else if (a === 'kxMtOpt') { if (/^(hideDone|hideWip|favOnly|yarnOnly|hideNope)$/.test(v)) m[v] = !m[v]; }
     else if (a === 'kxMtPack') m.pack = parseInt(v, 10) || 0;
     else if (a === 'kxMtStart') { if (!mtPool(m).length) { toast('Aucun patron avec ces réglages.'); return; } mtStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtDuelCancel') { m.d = null; m.phase = 'review'; window.scrollTo(0, 0); toast('Duels annulés : tes likes et super likes sont gardés.'); }
     else if (a === 'kxMtGallery') { m.phase = 'gallery'; m.galF = 'all'; m.galSelOn = false; m.galSel = []; window.scrollTo(0, 0); }
     else if (a === 'kxMtGalBack') { m.phase = (m.rank || []).length ? 'result' : 'setup'; window.scrollTo(0, 0); }
     else if (a === 'kxMtGalF') { m.galF = v === 'super' ? 'super' : 'all'; }
@@ -7538,7 +7539,7 @@
     return '<div class="mt mt--duel">' + mtBar({ title: 'Duel ' + (n + 1) + ' · ' + d.est + ' max.', pct: 100 * n / Math.max(1, d.est), undo: n > 0 }) +
       '<h2 class="mt-q">Lequel tu tricotes en premier ?</h2>' + (pr.tier === 's' ? '<p class="mt-tier">★ Parmi tes super likes</p>' : '') +
       '<div class="mt-arena" data-mtduel="1" data-left="' + L[0] + '" data-right="' + R[0] + '">' + mtDuelCard(L[1], L[0], 'l') + '<span class="mt-vs" aria-hidden="true">VS</span>' + mtDuelCard(R[1], R[0], 'r') + '</div>' +
-      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><button type="button" class="dos-btn" data-act="kxMtDuelCancel">✕ Annuler les duels (je garde mes matchs)</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
   }
   function mtViewResult(m) {
     var fx = m.fresh; m.fresh = false;
