@@ -6588,6 +6588,16 @@
     return { kind: 'other' };
   }
   /* Un appel IA avec petites attentes automatiques (limite par minute, serveur occupé) ; la limite du jour fait remonter l'erreur. */
+  async function arPickModel(o) {
+    try {
+      var cur = arModelName(o), k = gemKeys()[0]; if (!k) return '';
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k.key || k)), d = await r.json(), want = /pro/i.test(cur) ? /pro/i : /flash/i;
+      var l = (d.models || []).filter(function(m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /^models\/gemini-[\d.]+-/.test(m.name) && want.test(m.name) && !/lite|image|tts|live|audio|preview|exp|thinking|latest/i.test(m.name); })
+        .map(function(m) { return m.name.replace('models/', ''); }).filter(function(n) { return n !== cur; });
+      l.sort(function(a, b) { return parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]); });
+      return l[0] || '';
+    } catch (e) { return ''; }
+  }
   async function arCall(j, fn) {
     var tries = 0;
     for (;;) {
@@ -6596,7 +6606,8 @@
         var k = arClassify(e); e.ar = k;
         if (k.kind === 'rate' && tries < 3) { tries++; await arCountdown(k.wait + 2, 'Petite limite par minute atteinte, pause'); continue; }
         if (k.kind === 'rate') e.ar = { kind: 'quota' };
-        if (k.kind === 'busy' && tries < 2) { tries++; await arCountdown(15 * tries, 'Gemini est occupé, nouvel essai'); continue; }
+        if (k.kind === 'busy' && tries < 2) { tries++; arLog(j, 'warn', null, 'Gemini : ' + String(e.message || e.status || '').slice(0, 160)); await arCountdown(15 * tries, 'Gemini est occupé, nouvel essai'); continue; }
+        if ((k.kind === 'busy' || k.kind === 'model') && !j.swapped) { j.swapped = 1; var nm = await arPickModel(j.opt); if (nm) { arLog(j, 'info', null, 'Modèle remplacé : ' + nm + ' (erreur : ' + String(e.message || e.status || '').slice(0, 100) + ')'); j.opt.model = nm; arSave(j); tries = 0; continue; } }
         throw e;
       }
     }
