@@ -2177,3 +2177,21 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
   .mt-tray__th i, .mt-ranks.is-reveal .mt-rank, .mt-btn--super.is-shake { animation: none; }
 }
 .mt-tray .mt-foot__btn { flex: none; width: auto; margin-left: 0; white-space: nowrap; }
+
+/* ===== Patch 170 : Rangement IA avec Gemini ===== */
+.ar .ar-h { margin: var(--sp-4) 0 var(--sp-1); font-size: var(--fs-sm); }
+.ar-prog { display: flex; align-items: center; gap: var(--sp-3); }
+.ar-prog .dos-gbar__bar { flex: 1; }
+.ar-stats { margin: var(--sp-2) 0; }
+.ar-cur { margin: var(--sp-2) 0; padding: var(--sp-3); border: var(--border); border-radius: var(--radius); background: var(--surface); }
+.ar-log { margin: var(--sp-2) 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); }
+.ar-log li { padding: var(--sp-1) var(--sp-2); border-left: 4px solid var(--green); border-radius: var(--radius-sm, 6px); background: var(--surface); }
+.ar-log .ar-log__warn { border-left-color: var(--yellow); }
+.ar-log .ar-log__err { border-left-color: var(--pink); }
+.ar-log .ar-log__info { border-left-color: var(--blue); }
+.ar-hint { margin: var(--sp-2) 0; padding: var(--sp-3); border: var(--border); border-radius: var(--radius); background: var(--yellow); line-height: 1.45; }
+.ar-list { line-height: 1.5; }
+.ar-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); margin: var(--sp-3) 0; padding: var(--sp-3); }
+.ar .dos-btn { min-height: var(--tap); }
+.ar .dos-btn--big { width: 100%; margin: var(--sp-2) 0; }
+.ar .dos-chipbtn { min-height: var(--tap); }
