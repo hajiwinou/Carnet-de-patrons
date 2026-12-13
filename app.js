@@ -6599,21 +6599,22 @@
       return l[0] || '';
     } catch (e) { return ''; }
   }
-  function arOpt(sig, o) { var h = AR.prov === 'omniroute'; return { json: true, signal: sig, only: h ? 'omniroute' : 'gemini', model: h ? undefined : arModelName(o) }; }
-  function arHelperOK(j) { return !!(j.opt.helper && provReady('omniroute') && !AR.hDead); }
+  function arOpt(sig, o) { var h = AR.prov && AR.prov !== 'gemini'; return { json: true, signal: sig, only: h ? AR.prov : 'gemini', model: h ? undefined : arModelName(o) }; }
+  function arHid() { return ['groq', 'openrouter', 'omniroute'].filter(function(id) { return provReady(id); })[0] || ''; }
+  function arHelperOK(j) { return !!(j.opt.helper && arHid() && !AR.hDead); }
   async function arCall(j, fn) {
     var tries = 0;
     for (;;) {
-      if (AR.force) { AR.prov = AR.force; AR.force = ''; } else if (arHelperOK(j)) { AR.tog = !AR.tog; AR.prov = AR.tog ? 'omniroute' : 'gemini'; } else AR.prov = 'gemini';
-      try { var r = await fn(); j.stats.calls++; if (AR.prov === 'omniroute') { AR.hFails = 0; await arSleep(1500); return r; } if (++AR.ok % 15 === 0) AR.mult = Math.max(0.5, (AR.mult || 0.8) * 0.9); await arSleep(arPace(j.opt)); return r; }
+      if (AR.force) { AR.prov = AR.force; AR.force = ''; } else if (arHelperOK(j)) { AR.tog = !AR.tog; AR.prov = AR.tog ? arHid() : 'gemini'; } else AR.prov = 'gemini';
+      try { var r = await fn(); j.stats.calls++; if (AR.prov !== 'gemini') { AR.hFails = 0; await arSleep(2500); return r; } if (++AR.ok % 15 === 0) AR.mult = Math.max(0.5, (AR.mult || 0.8) * 0.9); await arSleep(arPace(j.opt)); return r; }
       catch (e) {
         var k = arClassify(e); e.ar = k;
-        if (AR.prov === 'omniroute' && k.kind !== 'user') {
-          arLog(j, 'warn', null, 'FreeLLMAPI : ' + String(e.message || e.status || '').slice(0, 120));
-          if (++AR.hFails >= 3) { AR.hDead = 1; arLog(j, 'warn', null, 'FreeLLMAPI mis de côté pour cette session.'); }
+        if (AR.prov !== 'gemini' && k.kind !== 'user') {
+          arLog(j, 'warn', null, AI_PROVIDERS[AR.prov].name + ' : ' + String(e.message || e.status || '').slice(0, 120));
+          if (++AR.hFails >= 3) { AR.hDead = 1; arLog(j, 'warn', null, AI_PROVIDERS[AR.prov].name + ' mis de côté pour cette session.'); }
           AR.force = 'gemini'; continue;
         }
-        if ((k.kind === 'rate' || k.kind === 'busy' || k.kind === 'quota') && AR.prov === 'gemini' && arHelperOK(j)) { AR.force = 'omniroute'; continue; }
+        if ((k.kind === 'rate' || k.kind === 'busy' || k.kind === 'quota') && AR.prov === 'gemini' && arHelperOK(j)) { AR.force = arHid(); continue; }
         if (k.kind === 'rate') AR.mult = Math.min(2.5, (AR.mult || 0.8) * 1.5);
         if (k.kind === 'net' && tries < 3) { tries++; await arCountdown(10 * tries, 'Connexion perdue, nouvel essai'); continue; }
         if (k.kind === 'rate' && tries < 3) { tries++; await arCountdown(k.wait + 2, 'Petite limite par minute atteinte, pause'); continue; }
@@ -6626,7 +6627,7 @@
     }
   }
   async function arFiche(p, o, sig) {
-    var txt = proc(p).clean.slice(0, 70000), n = 0, opt = arOpt(sig, o);
+    var txt = proc(p).clean.slice(0, AR.prov && AR.prov !== 'gemini' ? 16000 : 70000), n = 0, opt = arOpt(sig, o);
     var r1 = await callAI(prompt1(txt), opt);
     n += applyAI(p, r1.data, null, false);
     mergeOptions(p, r1.data && r1.data.options, false);
@@ -6635,7 +6636,7 @@
       var r2 = await callAI(prompt2(txt, p), opt);
       n += applyGrids(p, r2.data, false) + applyOptGrids(p, r2.data && r2.data.options, false);
     }
-    patSetAnalysis(p, n, AR.prov === 'omniroute' ? 'FreeLLMAPI' : 'Gemini');
+    patSetAnalysis(p, n, AR.prov && AR.prov !== 'gemini' ? AI_PROVIDERS[AR.prov].name : 'Gemini');
     persist();
     return n;
   }
@@ -6853,7 +6854,7 @@
       (keyOk ? '' : '<div class="note warn"><b>Clé Gemini manquante.</b> <button type="button" class="dos-btn dos-btn--sm" data-act="kxAiRgKey">Ouvrir Réglages > IA</button></div>') +
       '<h3 class="ar-h">Quels patrons ?</h3><div class="dos-seg" role="group" aria-label="Quels patrons">' + arSegBtn('kxAiRgScope', 'unfiled', 'Sans dossier', o.scope === 'unfiled') + arSegBtn('kxAiRgScope', 'incomplete', 'Fiches incomplètes', o.scope === 'incomplete') + arSegBtn('kxAiRgScope', 'all', 'Tous', o.scope === 'all') + '</div>' +
       '<p class="dos-muted">' + n + ' patron' + (n > 1 ? 's' : '') + ' concerné' + (n > 1 ? 's' : '') + (noTxt ? ' · ' + noTxt + ' sans texte' + (o.ocr ? ' (lus par OCR)' : ' (laissés de côté, ou active l’OCR)') : '') + '. Les patrons déjà dans un dossier ne sont jamais déplacés.</p>' +
-      '<h3 class="ar-h">Que fait-il ?</h3><div class="dos-row dos-wrap">' + arOptBtn('fill', '📝 Remplir les fiches', o.fill) + arOptBtn('file', '📁 Ranger dans des dossiers', o.file) + arOptBtn('create', '✨ Créer les dossiers manquants', o.create) + arOptBtn('grids', '📏 Tableaux par taille (2e appel)', o.grids) + arOptBtn('ocr', '🔎 Lire les PDF scannés (OCR)', o.ocr) + (provReady('omniroute') ? arOptBtn('helper', '🤝 Avec FreeLLMAPI (aide Gemini)', o.helper) : '') + '</div>' + (provReady('omniroute') ? '' : '<p class="dos-muted">Pour que FreeLLMAPI aide Gemini : Réglages > IA, adresse et clé dans le champ OmniRoute.</p>') +
+      '<h3 class="ar-h">Que fait-il ?</h3><div class="dos-row dos-wrap">' + arOptBtn('fill', '📝 Remplir les fiches', o.fill) + arOptBtn('file', '📁 Ranger dans des dossiers', o.file) + arOptBtn('create', '✨ Créer les dossiers manquants', o.create) + arOptBtn('grids', '📏 Tableaux par taille (2e appel)', o.grids) + arOptBtn('ocr', '🔎 Lire les PDF scannés (OCR)', o.ocr) + (arHid() ? arOptBtn('helper', '🤝 Avec ' + AI_PROVIDERS[arHid()].name.split(' (')[0] + ' (aide Gemini)', o.helper) : '') + '</div>' + (arHid() ? '' : '<p class="dos-muted">Pour qu’une 2e IA aide Gemini : ajoute une clé Groq (gratuite) dans Réglages > IA.</p>') +
       '<h3 class="ar-h">Dossier au nom de</h3><div class="dos-seg" role="group" aria-label="Dossier au nom de">' + arSegBtn('kxAiRgMode', 'author', 'L’auteur', o.mode !== 'garment') + arSegBtn('kxAiRgMode', 'garment', 'La pièce', o.mode === 'garment') + '</div>' +
       '<h3 class="ar-h">Modèle Gemini</h3><div class="dos-seg" role="group" aria-label="Modèle">' + models.map(function(m) { return arSegBtn('kxAiRgModel', m[0], m[1], arModelName(o) === m[0]); }).join('') + '</div>' +
       '<p class="dos-muted">' + (calls ? '≈ ' + calls + ' appel' + (calls > 1 ? 's' : '') + ', environ ' + (min > 1 ? min + ' minutes' : '1 minute') + ' avec une pause de ' + Math.round(arPace(o) / 1000) + ' s entre deux appels pour respecter la limite par minute.' : 'Aucun appel IA : seulement du rangement avec ce qui est déjà sur les fiches.') + ' Garde l’écran allumé pendant le travail.</p>' +
