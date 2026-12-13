@@ -1,100 +1,6 @@
-/* Patch 150 : « Le Fil manquant », histoire à choix payée en pelotes gagnées (aucun achat). */
+/* Patch 165 : « Le Fil manquant » façon Homestuck : prologue vu par ton compagnon, messagerie colorée, narration à la deuxième personne. Sauvegarde : knitos.story2. */
 (function () {
-  var KEY = 'knitos.story', B;
-  /* scène : t = texte, c = choix [libellé, scène suivante, prix, indice]. Prix absent = gratuit. */
-  var N = {
-    a: { ch: 'Chapitre 1 · La nuit du rang disparu', t: "À l'aube, {moi} te secoue. « La Grande Couverture qui protège WIP Island a perdu un rang cette nuit. Un rang entier. Et il n'y a ni nœud, ni coupure… »", c: [['Courir voir la Couverture', 'b'], ['Demander qui veillait cette nuit', 'c', 2]] },
-    b: { t: "Le bord ondule tout seul. Dans l'herbe, des traces minuscules partent vers la mer… puis s'arrêtent net.", c: [['Rentrer au village', 'd'], ['Fouiller là où les traces s’arrêtent', 'd', 4, 'Un bouton de nacre gravé « Ne me réveillez pas »']] },
-    c: { t: "{F} baisse les yeux. « C'était moi. J'ai compté les rangs jusqu'à minuit. Ensuite… je ne me souviens de rien. »", c: [['La croire et partir', 'd'], ['Lire son carnet de comptes', 'd', 4, 'Le carnet : il manque aussi un rang chaque 10 décembre, depuis des années']] },
-    d: { ch: 'Chapitre 2 · Trois suspects', cost: 5, t: "Au marché, les rumeurs filent. {L} a vendu un fil argenté que personne n'avait jamais vu. {S} refuse de sortir de chez lui. Et le phare, éteint depuis toujours, a brillé cette nuit.", c: [['Interroger {L}', 'e', 2], ['Frapper chez {S}', 'f', 2], ['Monter au phare', 'g', 3]] },
-    e: { t: "{L} rougit. « Ce fil, je l'ai trouvé enroulé devant ma porte. Avec un mot : merci de ne rien demander. »", c: [['Respecter le secret', 'h'], ['Comparer l’écriture du mot', 'h', 5, 'L’écriture du mot ressemble à celle de {moi}']] },
-    f: { t: "{S} entrouvre. « Certaines questions détricotent plus que des couvertures. » Derrière lui, une tasse encore chaude… et une deuxième.", c: [['Partir poliment', 'h'], ['« Qui est votre invité ? »', 'h', 5, '{S} protège quelqu’un qui marche en dormant']] },
-    g: { t: "En haut : un métier à tisser, face à la mer. Quelqu'un y travaille en secret à une toute petite couverture.", c: [['Redescendre sans toucher', 'h'], ['Examiner l’ouvrage', 'h', 5, 'La petite couverture porte TON prénom, inachevée']] },
-    h: { ch: 'Chapitre 3 · Celui qui défait', cost: 8, t: "Minuit. Caché près de la Couverture, tu vois une silhouette avancer, les yeux fermés, et tirer doucement sur le fil. C'est {moi}.", c: [['Crier pour arrêter {moi}', 'x'], ['Suivre sans bruit', 'i', 6], ['Prendre sa patte et l’accompagner', 'i', 10, '{moi} murmure en dormant : « Avant l’hiver… il faut finir le cadeau. »']] },
-    x: { t: "{moi} se réveille en sursaut. Le fil file dans la nuit et se perd. « Qu'est-ce que je fais là ? J'ai peur… »", c: [['Rassurer {moi} et chercher le fil ensemble', 'i', 3]] },
-    i: { ch: 'Final · Le dernier rang', cost: 8, t: "Le fil mène au phare. {moi} s'assoit au métier, toujours endormi. Que fais-tu ?", c: [['Réveiller {moi} et tout lui dire', 'z1'], ['Tricoter le dernier rang à ses côtés', 'z2', 12], ['Révéler la vérité des indices (3 indices requis)', 'z3', 0, null, 3]] },
-    z1: { end: 'Fin douce-amère', t: "{moi} pleure un peu : la surprise est gâchée, et la Couverture gardera un trou. Vous le raccommoderez ensemble… un jour. Mais pourquoi tous les 10 décembre ?" },
-    z2: { end: 'Fin chaleureuse', t: "Au matin, {moi} découvre le cadeau terminé et ne comprend pas qui l'a aidé. Tu souris. Au loin, le phare clignote deux fois. Il y avait donc quelqu'un d'autre ?" },
-    z3: { end: 'Fin secrète ✨', t: "Tu rassembles tout. Chaque hiver, {moi} emprunte un rang à la Couverture pour offrir un cadeau à la personne qui prend soin de lui, puis oublie. Cette année, c'est toi. {F}, {L} et {S} le savaient. Ensemble, vous rendez le rang… et sur la mer apparaît une seconde île, tricotée d'argent. À suivre." },
-    sa: { ch: 'Saison 2 · Chapitre 1 · L’île d’argent', cost: 5, t: "Le phare clignote encore. Sur la mer, l'île d'argent s'est rapprochée. {moi} frissonne : « Je ne l'ai jamais vue… alors pourquoi je connais son nom ? Elle s'appelle l'Envers. »", c: [['Prendre la barque', 'sb'], ['Interroger d’abord {S}', 'sc', 3]] },
-    sb: { t: "Sur la plage de l'Envers, tout est tricoté à l'envers. Une cabane, une lampe allumée, personne.", c: [['Avancer dans les terres', 'sd'], ['Entrer dans la cabane', 'sd', 5, 'Un portrait de {moi}, plus jeune, à côté d’une inconnue au crochet d’argent']] },
-    sc: { t: "{S} soupire. « Mon invité venait de là-bas. Il a laissé ceci avant de disparaître. »", c: [['Partir pour l’île', 'sd'], ['Accepter l’objet', 'sd', 5, 'Une lettre : « La Fileuse attend son rang depuis sept hivers »']] },
-    sd: { ch: 'Chapitre 2 · Le village sans souvenirs', cost: 8, t: "Les habitants sourient mais ne se rappellent rien, pas même leur prénom. Chacun porte au poignet un fil coupé.", c: [['Aider une enfant à retrouver sa maison', 'se', 4, 'L’enfant fredonne la chanson que {moi} chante en dormant'], ['Suivre les fils coupés', 'se', 2], ['Filer droit vers la tour', 'se']] },
-    se: { ch: 'Chapitre 3 · La Fileuse', cost: 8, t: "En haut de la tour, une silhouette file les souvenirs en pelotes. « {moi} m'a quittée en emportant un rang. Je reprends ce qu'on me doit. »", c: [['Défendre {moi}', 'sf', 3], ['Lui demander qui elle était avant', 'sf', 8, 'La Fileuse a tricoté {moi} maille après maille, puis a eu peur de la solitude'], ['Se taire et observer', 'sf']] },
-    sf: { ch: 'Final · Les deux îles', cost: 10, t: "La Fileuse tend ses ciseaux vers le fil de {moi}. « Un souvenir contre tous les autres. Choisis. »", c: [['Offrir ton souvenir de votre rencontre', 'y1'], ['Offrir tes pelotes pour tisser un nouveau fil', 'y2', 15], ['Lui rappeler son histoire (3 indices requis)', 'y3', 0, null, 3]] },
-    y1: { end: 'Fin mélancolique', t: "Les villageois retrouvent leur nom. Toi, tu regardes {moi} sans savoir d'où vient cette tendresse. {moi} sourit : « Pas grave. On recommence ? »" },
-    y2: { end: 'Fin courageuse', t: "Ton fil neuf relie les deux îles. Les souvenirs reviennent. La Fileuse repose ses ciseaux, mais remonte seule dans sa tour." },
-    y3: { end: 'Fin secrète ✨', t: "Tu racontes le portrait, la chanson, les sept hivers. La Fileuse pleure : elle voulait seulement qu'on revienne. {moi} lui tend la patte. Les deux îles sont cousues ensemble… et sous la dernière couture, quelque chose bat. À suivre." }
-  };
-  /* énigmes : [question, réponses acceptées, aide] */
-  var Q = {
-    d: ["Avant d'aller plus loin : qu'est-ce que la Grande Couverture a perdu la première nuit ?", ['rang'], 'On les compte en tricotant.'],
-    h: ["Au marché, de quelle couleur était le fil que personne n'avait jamais vu ?", ['argent', 'argente'], 'Comme un bijou, mais pas de l’or.'],
-    i: ["Quand tu as surpris {moi} près de la Couverture, comment étaient ses yeux ?", ['ferme', 'fermes', 'clos'], '{moi} ne voyait rien.'],
-    sa: ["Souviens-toi de la saison 1 : qui tirait sur le fil de la Couverture à minuit ?", ['{moi}'], 'Quelqu’un de très proche de toi.'],
-    sd: ["Quel nom {moi} a-t-il donné à l'île d'argent ?", ['envers'], 'Le contraire de « l’endroit ».'],
-    se: ["Au village sans souvenirs, qu'est-ce que chaque habitant portait au poignet (coupé) ?", ['fil'], 'On tricote avec.'],
-    sf: ["En quoi la Fileuse transforme-t-elle les souvenirs ?", ['pelote', 'pelotes'], 'Tu en dépenses ici.']
-  };
-  N.i.c.push(['Ouvrir le tiroir secret du métier (6 énigmes résolues)', 'z4', 0, null, 0, null, 6]);
-  N.z4 = { end: 'Fin de la tisseuse d’énigmes 🗝️', t: "Dans le tiroir : une clé d'argent et un mot. « À qui sait chercher, l'Envers ouvrira sa porte. » {moi} se réveille, et la clé est tiède dans ta main." };
-  N.sa.v = { z1: "Depuis que tu lui as tout dit, {moi} ne dort plus et guette la mer.", z2: "Tu as emporté le cadeau terminé. Il brille quand l'île approche.", z3: "La Couverture est entière, et l'île d'argent vous salue comme des amis.", z4: "La clé d'argent vibre dans ta poche." };
-  N.sf.c.push(
-    ['Laisser {moi} dire toute la vérité', 'y4', 4, null, 0, 'z1'],
-    ['Poser le cadeau sur les épaules de la Fileuse', 'y5', 4, null, 0, 'z2'],
-    ['Rendre le rang de la Grande Couverture', 'y6', 4, null, 0, 'z3'],
-    ['Tourner la clé d’argent', 'y7', 4, null, 0, 'z4'],
-    ['Défaire le sortilège des énigmes (4 énigmes résolues)', 'y8', 0, null, 0, null, 4]);
-  N.y4 = { end: 'Fin de la franchise', t: "{moi} ne cache plus rien. « Je suis parti pour vivre, pas pour t'abandonner. » La Fileuse écoute enfin, et repose ses ciseaux." };
-  N.y5 = { end: 'Fin du cadeau', t: "Personne ne lui avait jamais rien tricoté. La Fileuse serre la couverture contre elle, et tous les souvenirs s'envolent vers leurs propriétaires." };
-  N.y6 = { end: 'Fin des gardiens', t: "Le rang rendu coud les deux îles. {moi} et toi devenez les gardiens de la couture." };
-  N.y7 = { end: 'Fin de la porte cachée 🗝️', t: "La clé ouvre une porte sous la tour. Derrière : des centaines de compagnons endormis, qui ouvrent les yeux un à un." };
-  N.y8 = { end: 'Fin légendaire 👑', t: "Chaque énigme était une maille du sortilège. Il se défait entier. La Fileuse redevient une simple tricoteuse et te demande, timide, de lui apprendre à nouveau." };
-  /* easter eggs : clins d'œil à Homestuck, un par scène (+ 413 dans une énigme) */
-  var E = {
-    a: "Sur ton calendrier, quelqu'un a entouré le 13 avril. Trois fois.",
-    b: "Une boîte aux lettres, vide. Tu as pourtant l'impression d'attendre un disque de jeu.",
-    c: "Le carnet de {F} est signé en texte gris : « -- carnetGrincheux [CG] a commencé à te harceler -- ».",
-    d: "Un étal vend des « cartes captchalogue ». Ton sac refuse de rendre le dernier objet rangé.",
-    e: "Au fond de la boutique : une horloge, des rouages rouges, deux platines.",
-    f: "Sur l'étagère de {S}, un pantin arlequin. Tu aurais juré qu'il regardait ailleurs.",
-    g: "Choisis ton strife specibus : AIGUILLEKIND.",
-    h: "Une étoile filante. Grosse. Très grosse. Elle ressemble un peu trop à un météore.",
-    x: "{moi} bredouille : « J'ai rêvé que je dormais sur une lune dorée… »",
-    i: "Dans l'escalier, une flèche peinte : « ==> »",
-    z1: "Le vent se lève, comme s'il obéissait à un héritier.",
-    z2: "Une écharpe très, très longue est pliée dans un coin. Quatre teintes.",
-    z3: "Une petite grenouille te fixe depuis la barque. Elle contient peut-être un univers.",
-    z4: "La clé porte une petite spirographe gravée.",
-    sa: "Écrit sur la coque : « Terre des Mailles et des Pelotes ».",
-    sb: "Dans la cabane, un seau. Personne ne veut expliquer pourquoi c'est gênant.",
-    sc: "{S} ajoute : « m4is f4is 4tt3nt1on >:] »",
-    sd: "Une enfant dessine un soleil. Vert.",
-    se: "La Fileuse boit dans une tasse marquée d'une araignée à huit yeux. Elle compte tout par huit : ::::)",
-    sf: "Les engrenages s'arrêtent. Quelqu'un chuchote : « [S] Tricoter : ==> »",
-    y1: "« Tu veux recommencer ? » Une session ratée n'est jamais tout à fait finie.",
-    y2: "Au loin, une porte blanche flotte sur l'eau.",
-    y3: "Sous la couture, quelque chose fait : honk.",
-    y4: "Deux compagnons échangent un losange du bout de la patte. <>",
-    y5: "La couverture a un capuchon. Titre débloqué : Page du Fil.",
-    y6: "Rang des gardiens atteint : « Tisseur d'Espace ».",
-    y7: "Derrière la porte, douze berceaux portent un signe du zodiaque.",
-    y8: "Trophée : une grenouille d'argent. L'univers est sauvé, probablement."
-  };
-  /* illustration par scène : [pose du compagnon, décor, ciel] */
-  var SKY = { aube: '#ffd9c2,#fdeef6', jour: '#bfe3ff,#eafbe7', nuit: '#2d2a55,#6b5a8e', argent: '#c9d3e6,#f4f1fa', fete: '#ffe9a8,#ffd3e6' };
-  var P = {
-    a: ['action', '🌅🧶', 'aube'], b: ['idle', '🌊🐾', 'jour'], c: ['idle', '📒🕛', 'aube'], d: ['action', '🏪🧺', 'jour'], e: ['idle', '🧵✉️', 'jour'], f: ['idle', '🚪🍵', 'aube'], g: ['action', '🗼🪡', 'nuit'],
-    h: ['sleep', '🌙🧶', 'nuit'], x: ['action', '🌙💨', 'nuit'], i: ['sleep', '🗼🕯️', 'nuit'], z1: ['idle', '🌧️🕳️', 'argent'], z2: ['happy', '🎁🧣', 'aube'], z3: ['happy', '🏝️✨', 'fete'], z4: ['happy', '🗝️✨', 'argent'],
-    sa: ['action', '🛶🏝️', 'argent'], sb: ['idle', '🛖🕯️', 'argent'], sc: ['idle', '💌🍵', 'aube'], sd: ['idle', '🏘️✂️', 'argent'], se: ['action', '🗼🕸️', 'nuit'], sf: ['action', '✂️🧶', 'nuit'],
-    y1: ['idle', '🍂💭', 'argent'], y2: ['happy', '🌉🧵', 'jour'], y3: ['happy', '🏝️💞', 'fete'], y4: ['happy', '💬🤍', 'aube'], y5: ['happy', '🎁🕊️', 'fete'], y6: ['happy', '🛡️🪡', 'jour'], y7: ['action', '🚪✨', 'nuit'], y8: ['happy', '👑🎉', 'fete']
-  };
-  /* Paysages dessinés en SVG. Une image assets/histoire/<scène>.jpg, si elle existe, les remplace. */
-  var PLACE = {
-    pa: 'chambre', n: 'faille', pb: 'prairie', pc: 'prairie', pd: 'etang', pe: 'village', pf: 'atelier', pg: 'village', ph: 'prairie',
-    a: 'prairie', b: 'mer', c: 'village', j: 'prairie', d: 'marche', e: 'marche', f: 'village', g: 'phare', k: 'atelier', m: 'conseil', ml: 'village', ms: 'village', mt: 'conseil', h: 'prairie', x: 'prairie', i: 'phare',
-    z1: 'prairie', z2: 'phare', z3: 'ile', z4: 'atelier', sa: 'ile', sb: 'cabane', sc: 'village', sd: 'village', se: 'tour', sf: 'tour', y1: 'mer', y2: 'ile', y3: 'ile', y4: 'tour', y5: 'tour', y6: 'ile', y7: 'faille', y8: 'ile'
-  };
+  var KEY = 'knitos.story2', B;
   var SKIES = { aube: ['#7f6aa8', '#ffc4a3'], jour: ['#6fb7e8', '#e4f5ff'], nuit: ['#141233', '#4b3f78'], argent: ['#8d9ab8', '#e8e6f2'], fete: ['#f08fb4', '#ffe7a6'] };
   function landscape(place, mood) {
     var night = mood === 'nuit', c = SKIES[mood], o = '', i, x, uid = 'k' + place + mood;
@@ -134,89 +40,317 @@
     }
     return '<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' + o + '</svg>';
   }
+  /* ===== DONNÉES : « Le Fil manquant » (enquête) ===== */
+  var C = function (l, to, o) { var c = o || {}; c.l = l; c.to = to; return c; };
+  var CAST = { F: ['cat', 'crab'], L: ['yarn', 'sheep'], S: ['narwhal', 'snail'], O: ['ophanim', 'starfish'], G: ['giraffe', 'dalmatian'], A: ['frog', 'kiwi'], C: ['octo', 'llama'], H: ['starfish', 'koala'] };
+  /* dossier : catégorie T témoignage, O objet, L lieu, S secret */
+  var CL = {
+    autres: ['T', '« Les autres »', '{moi} t’a dit que les autres aussi étaient en retard. Il y a donc eu des arrivants avant toi.'],
+    fil_poignet: ['O', 'Le fil au poignet', 'Un fil d’argent, tiède, est noué au poignet de {moi}. Il ne le sent pas, et personne ne semble le voir.'],
+    cal: ['O', 'Le calendrier de {moi}', 'Dans la chambre de {moi} : sept 10 décembre rayés en rouge, d’une encre qu’il ne possède pas. Aujourd’hui est entouré.'],
+    tiroir: ['S', 'Le tiroir qui ferme mal', 'Un dessin sans fin, une lettre sans dernière phrase, une chanson sans refrain : des choses laissées à moitié, que {moi} garde sans savoir pourquoi.'],
+    fibre: ['O', 'Fil d’argent', 'Au pied de l’étoile éteinte : un fil plus fin qu’un cheveu, tiède comme une main. Rien de l’île : un fil de chez toi.'],
+    h313: ['T', '3h13', '{O} a vu l’étoile s’éteindre à 3h13 pile, et l’heure défiler deux fois.'],
+    traces: ['L', 'Traces qui s’arrêtent', 'Des traces palmées mènent à l’étang et s’arrêtent net. Quelqu’un est entré dans l’eau, ou a été effacé.'],
+    empreinte: ['O', 'Empreinte inversée', 'Une empreinte à ta pointure dans la cendre du phare. Mais le talon est devant : c’est un pas fait à l’envers.'],
+    mot: ['O', 'Le mot de la bobine', 'Le mot trouvé avec la bobine d’argent est écrit de ta main. Tu ne l’as jamais écrit.'],
+    al_L: ['T', 'Alibi de {L}', '{L} était au marché jusqu’à l’aube, des dizaines de témoins. Il n’a pas pu éteindre l’étoile.'],
+    cendre: ['O', 'Cendre sur les pattes', 'Les pattes de {S} sont grises de la cendre du phare, alors qu’il jure avoir dormi chez lui.'],
+    al_S: ['T', 'Alibi de {S}', '{S} est allé au phare cette nuit, pour couvrir quelqu’un qu’il a vu marcher dans son sommeil.'],
+    al_C: ['T', 'Alibi de {C}', '{C} a réparé des montres toute la nuit avec des témoins. Il n’y est pour rien.'],
+    boucle_h: ['S', 'Le temps sonne deux fois', 'À 3h13, la première montre de {C} a sonné deux fois. Le même instant s’est produit deux fois : quelque chose rejoue.'],
+    sept_echelles: ['L', 'Sept échelles', 'Dans l’atelier : sept échelles de corde trop courtes, sept tentatives ratées de rejoindre ton monde. Une huitième place est vide.'],
+    carnet_J: ['S', 'Le carnet de J', 'Carnet signé « J ». Il veut sceller l’île pour mettre fin aux boucles. Sceller, c’est la figer à jamais.'],
+    derniere: ['S', 'Dernière entrée', '« Demain, le huitième ira au phare. Si tu me lis, c’est que tu es en retard. »'],
+    arc_phare: ['L', 'L’arc vers le phare', 'Les pas de {moi}, chaque nuit, dessinent le même arc : de la falaise au phare.'],
+    fil_tendu: ['S', 'Le fil est tendu', 'Le fil d’argent de {moi} est tendu : quelqu’un, très loin, tire dessus. Le couper sans comprendre l’effacerait.'],
+    voix: ['S', 'La voix dans le fil', 'À travers le fil, une voix. La tienne. Mais plus âgée, plus fatiguée.'],
+    oph_huit: ['S', 'Huit versions de toi', '{O} a vu huit versions de toi tomber. Aucune ne regardait au bon endroit.'],
+    curie: ['O', 'Fil du monde réel', 'Le fil d’argent vient de ton monde : un câble filé récemment, d’une main très précise.'],
+    newton: ['T', 'Tu as été lâché', 'Newton : « Tu n’es pas tombé. Tu as été lâché. »'],
+    dessin: ['O', 'Le dessin de l’enfant', 'Sept silhouettes avec ton visage. La huitième n’a pas de visage.'],
+    enfant: ['T', 'Compter à voix haute', 'La Dame de la tour compte les boucles à voix haute. Elle en est à sept.'],
+    boucle1: ['S', 'Boucle 1', 'Boucle 1 : ce n’était pas un no-clip. Tu as été invitée par une Première Main que personne n’a vue.'],
+    boucle3: ['S', 'Boucle 3', 'Boucle 3 : Joueur 3 a choisi de rester. C’était toi. Tu es devenue la gardienne du phare.'],
+    boucle7: ['S', 'Boucle 7', 'Boucle 7 : tu as réussi à rentrer. L’île a été scellée derrière toi et tous les compagnons se sont figés en statues.'],
+    ufo: ['S', 'Commencements en plan', 'Les dix-huit compagnons sont des choses laissées à moitié faites. Ils vivent tant que rien n’est fini.']
+  };
+  var LINES = {
+    ophanim: 'Huit. Tu es le huitième. Je n’aurais pas dû le dire.',
+    cat: 'Je tiens le registre des étoiles. Hier, il y en avait sept. Ce soir, six. Je n’invente rien.',
+    giraffe: 'Mon compteur s’arrête à 3h13. C’est la troisième fois que je le note. Pourquoi « la troisième » ?',
+    frog: 'Je n’ai rien vu. Je n’étais pas là. Ne demande pas où.',
+    yarn: 'On m’accuse parce que j’ai du fil d’argent. Je l’ai trouvé devant ma porte. Qui offre sans rien demander ?',
+    narwhal: 'Où étais-je ? Peut-on jamais le dire, quand on n’est plus celui qui y était ?',
+    octo: 'Huit montres. Une seule dit vrai. Devine laquelle, et je te dirai ce que j’ai vu.',
+    turtle: 'Doucement. Tout va trop vite, depuis hier.',
+    sheep: 'La lune était fausse, cette nuit. Je n’aime pas quand elle ment.',
+    kiwi: 'Bienvenue ! Il reste de la tarte. Ne pose pas de question sur la tarte.',
+    crab: 'Interdit d’entrer. Ça sent la peur et la vanille.',
+    button: 'Il dort, mais il s’use. Quelque chose le tire par le poignet.',
+    starfish: 'Chaque nuit, ses pas dessinent un arc vers le phare. Je l’ai tracé.',
+    snail: 'Ce qu’on croit perdu attend parfois derrière soi.',
+    llama: 'Les sept qui t’ont précédé avaient peur de moi. Pas toi ?',
+    dalmatian: 'Ce qui tombe a une raison de tomber. Toi, c’est laquelle ?',
+    koala: 'Ici, les enseignes se lisent à l’envers. Moi, je lis encore à l’endroit. Pour combien de temps ?',
+    bunny: 'Je me souviens de toi. Ce n’est pas possible, mais je me souviens.'
+  };
+  /* quêtes d'amis : [demande, prix, confidence, indice] */
+  var QUEST = {
+    moi: ['Rester près de moi cette nuit', 2, 'Je crois que je suis ta toute première chose laissée à moitié. Je ne sais pas comment je le sais.'],
+    cat: ['Recompter une étoile avec moi', 2, 'Je suis un calcul interrompu au terme 233, à un chiffre de la fin. Je compte pour ne pas penser à celui qui manque.'],
+    ophanim: ['Fermer quelques-uns de mes yeux', 3, 'J’ai vu huit versions de toi tomber. Dans aucune tu ne regardais dans la bonne direction.', 'oph_huit'],
+    giraffe: ['Réparer mon compteur', 2, 'J’étais une expérience laissée allumée à 3h13, un soir où on est parti sans éteindre. Mon compteur s’est arrêté là.'],
+    yarn: ['Démêler ma bobine', 2, 'Je suis tout ce qu’on n’a jamais osé commencer. Le fil d’argent ne vient pas de moi : il descendait du phare.'],
+    narwhal: ['Écouter ma question jusqu’au bout', 2, 'Si une chose abandonnée est quelqu’un, qui l’a abandonnée ?'],
+    turtle: ['Marcher lentement jusqu’à l’étang', 1, 'On m’a promis de me finir « bientôt ». Je compte encore les années.'],
+    frog: ['Suivre une piste à l’aube', 2, 'On m’a effacé à moitié, puis on a oublié de finir. Je connais le goût d’une boucle.'],
+    crab: ['Analyser un fil au laboratoire', 3, 'Ce fil vient de ton monde. Quelqu’un te suit d’un monde à l’autre.', 'curie'],
+    snail: ['Regarder les ombres avec moi', 1, 'Les ombres de l’Envers sont plus réelles que nous. Ne te trompe pas de côté.'],
+    sheep: ['Veiller sous la lune', 1, 'Je suis une berceuse dont on a oublié la fin. Je la fredonne depuis toujours, sans jamais la finir.'],
+    button: ['Ranger l’infirmerie', 1, 'Je suis la dernière lettre d’un mot jamais écrit en entier. Je l’attends comme on attend quelqu’un.'],
+    llama: ['Recoudre mes ailes de toile', 2, 'Mes ailes n’ont jamais eu d’épaules. Les sept avant toi m’ont toujours demandé de voler. Pas toi.'],
+    starfish: ['Tracer la carte de ta chute', 2, 'Ta chambre, vue d’ici, est juste au-dessus du phare. Quelqu’un a creusé un tunnel exprès.'],
+    dalmatian: ['Ramasser mes pommes', 1, 'Tu n’es pas tombé. Tu as été lâché. Quelqu’un a ouvert la main.', 'newton'],
+    koala: ['Nettoyer ma lunette', 2, 'L’Envers ne tourne pas autour de nous. C’est nous qui tournons autour de lui.'],
+    octo: ['Remonter mes huit montres', 2, 'Huit montres, une par boucle. La neuvième est vide. Je ne sais pas pour qui elle est.'],
+    bunny: ['Rester un moment sans parler', 1, 'Je me souviens de toi. Ce n’est pas possible, mais je me souviens.'],
+    kiwi: ['Cuisiner une tarte', 1, 'Je suis une chanson dont il manque le refrain. Je suis très heureux. Je te mens très bien.']
+  };
+  var PRIVE = {
+    cat: ['village', 'nuit', 'Sous la lampe, {n} arrête de compter. « Je mens sur le nombre d’étoiles depuis trois jours. Je ne voulais pas t’effrayer. »'],
+    ophanim: ['prairie', 'nuit', '{n} ferme tous ses yeux sauf un. « Celui-là te regarde. Les autres ont trop vu. »'],
+    giraffe: ['atelier', 'fete', '{n} allume un compteur secret. « Il mesure le temps qu’il te reste ici. Je ne te dirai pas le chiffre. »'],
+    yarn: ['atelier', 'aube', '{n} te montre un plan resté dans un tiroir. La dernière ligne porte un prénom, pas le tien. « Ce n’est pas mon histoire. »'],
+    narwhal: ['mer', 'aube', '« Une seule affirmation, pour une fois : je ne te trahirai pas. » Puis {n} se tait, comme s’il en doutait.'],
+    turtle: ['etang', 'aube', 'Vous regardez l’eau sans parler. « J’ai vu sept personnes s’asseoir ici. Tu es la première à ne pas pleurer. »'],
+    frog: ['prairie', 'jour', '{n} t’apprend à lire les traces. « Les miennes s’arrêtent à l’eau. Les tiennes, nulle part. »'],
+    crab: ['atelier', 'argent', '{n} te confie son carnet d’échecs. « Personne ne l’a lu. Je veux que ce soit toi, au cas où. »'],
+    snail: ['etang', 'argent', '« Ton ombre est plus longue que ton corps. Elle sait quelque chose que toi, non. » {n} semble en avoir peur.'],
+    sheep: ['prairie', 'nuit', 'Allongés sous la lune, {n} avoue : « Je rêve que je suis scellée. C’est paisible. C’est ça qui me terrifie. »'],
+    button: ['village', 'aube', '{n} répare l’anse de ton sac. « Si je disparais, ne cherche pas à me réparer. »'],
+    llama: ['phare', 'fete', 'Du haut du phare, {n} déplie ses ailes de toile. « Je n’ai jamais volé. Aucun des sept ne m’a laissé essayer. »'],
+    starfish: ['mer', 'nuit', '{n} trace une constellation. « Elle n’existait pas avant ton arrivée. Je ne sais pas si c’est bon signe. »'],
+    dalmatian: ['village', 'fete', '{n} te tend sa plus belle pomme. « Elle tombe toujours à la même heure. Tu sais laquelle. »'],
+    koala: ['phare', 'nuit', 'Dans la lunette de {n}, tu aperçois ta fenêtre, toute petite, avec quelqu’un derrière qui te regarde aussi.'],
+    octo: ['village', 'argent', '{n} arrête une montre. « Pour garder cette minute. C’est la seule qui ne recommence pas. »'],
+    kiwi: ['village', 'fete', 'La tarte brûle. {n} rit trop fort. « Tout va bien. » Rien ne va bien, et vous le savez tous les deux.'],
+    bunny: ['prairie', 'aube', '{n} pose sa tête sur ton épaule. « Quoi qu’il arrive là-haut, n’oublie pas que j’étais là. »']
+  };
+  var STEPS = [['Passer un moment ensemble', 1], ['Offrir un petit cadeau', 2]];
+
+  var N = {
+    /* ===== PROLOGUE : tu es {moi}, le compagnon ===== */
+    p0: { ch: '[S] Prologue · Être {moi}', a: ['cabane', 'aube', 'sleep'], t: "==> Être {moi}.\n\nTu es {moi}. Tu viens de te réveiller, ce qui est généralement le début des problèmes. On est le 10 décembre, une date qui ne signifie rien pour toi et qui te serre pourtant l’estomac. Tu es dans ta chambre, au bord d’une falaise, sur une île dont on dit seulement qu’elle est « en cours ». Sur ta table de nuit : un calendrier, une tasse, un tiroir qui ferme mal. Dans ta tête : l’impression tenace d’avoir oublié quelque chose d’important.\n\nQuelque chose brille à ton poignet. Tu ne l’as pas encore remarqué. Ça viendra.", c: [C('Examiner le calendrier', 'p0', { k: 'cal' }), C('Examiner ton poignet', 'p0', { k: 'fil_poignet' }), C('Ouvrir le tiroir', 'p0', { k: 'tiroir' }), C('Répondre à la sonnerie', 'p1')] },
+    p1: { a: ['cabane', 'aube', 'idle'], lg: [['ophanim', 'tu es réveillé.'], ['moi', 'Je viens d’ouvrir un œil. Un seul, comme tout le monde.'], ['ophanim', 'il manque une étoile à la voûte. pas éteinte. manquante.'], ['moi', 'On avait dit qu’on ne comptait pas les étoiles avant le petit-déjeuner.'], ['ophanim', 'il en reste six. avant-hier sept. hier soir six. à 3h13 pile. j’ai vu l’heure hoqueter.'], ['moi', 'Hoqueter ?'], ['ophanim', 'trois fois. je note tout. toi aussi, tu devrais.'], ['ophanim', 'viens à la falaise ce soir. n’emporte rien. surtout pas ce que tu as au poignet.'], ['moi', 'Qu’est-ce que j’ai au poignet ?']], lgyou: 1, lgb: 1, t: "{O} s’est déconnecté. Tu regardes ton poignet. Il y a bien quelque chose, fin comme un cheveu, qui brille quand tu ne le regardes pas. Tu décides de ne pas y penser jusqu’au soir. C’est une excellente décision, au sens où personne ne te reprochera de l’avoir prise.", c: [C('Aller à la falaise', 'p2')] },
+    p2: { a: ['prairie', 'nuit', 'idle'], m: ['ophanim'], t: "==> Aller à la falaise.\n\nLe soir tombe comme un meuble. {O} t’attend au bord du vide, ses yeux tournés vers un ciel trop proche pour être honnête. Les étoiles sont là, plus brillantes que d’habitude, comme si elles savaient qu’on les comptait. « Ça va arriver bientôt, dit {O}. » Tu demandes quoi. « Je ne sais pas. Mais je l’ai déjà vu. » Tu ouvres la bouche pour demander comment on voit deux fois une chose qui n’est pas encore arrivée, quand l’horloge du village sonne onze heures quarante-sept.", c: [C('Lever les yeux', 'p3')] },
+    p3: { a: ['prairie', 'nuit', 'action'], t: "Le ciel hoquette. Les étoiles se figent une demi-seconde, comme une image qui charge. La Voûte s’ouvre en un trou de la forme d’un plancher, et quelque chose tombe.\n\nCe n’est pas une étoile. Ça a des jambes. Ça a l’expression de quelqu’un à qui on vient de retirer le sol. Ça atterrit dans l’herbe à vos pieds avec un bruit de sac de linge et ça te regarde, la bouche ouverte. C’est un humain. Tu n’en as jamais vu. Tu en reconnais pourtant la silhouette, avec un malaise que tu ne sais pas nommer.\n\n{O} murmure : « Huit. » Tu ne sais pas encore ce que ça veut dire. Ça n’a pas d’importance. Ça en aura bientôt.", c: [C('Être toi (l’humain)', 'pa')] },
+
+    /* ===== ACTE 1 : tu es l'humain ===== */
+    pa: { ch: '[S] Acte 1 · Être toi', a: ['chambre', 'nuit', 'action'], t: "==> Être toi.\n\nTu es toi, c’est-à-dire la personne qui, il y a trois secondes, vidait un carton de projets jamais terminés dans sa chambre, à 23h47, sans rien demander à personne. La lampe a bégayé. Un fil d’argent qui dépassait du carton t’a mordu le poignet. Le plancher s’est comporté comme de l’eau. Tu as traversé trois étages de rien, puis du ciel, puis de l’herbe.\n\nTu es allongé sur une pelouse tiède, sous des étoiles beaucoup trop proches, avec le cœur d’un sprinter. Une patte se tend vers toi : {moi}. « Te voilà. Tu es en retard. Les autres l’étaient aussi. »", c: [C('Prendre la patte', 'pb'), C('« Quels autres ? »', 'pb', { k: 'autres' })] },
+    pb: { a: ['prairie', 'nuit', 'idle'], t: "{O} déroule les explications avec la gravité de quelqu’un qui les a déjà données. La Voûte, ce ciel d’étoiles, protège l’île de l’Extinction : un blanc, au-delà de la mer, où plus rien n’existe. Elle repose sur huit étoiles gardiennes. Il en reste six. Une s’éteint chaque nuit, sans fumée ni cause. « Cinq nuits avant la dernière. » Tu demandes pourquoi tu es là. « Je ne sais pas », dit {O}, ce qui est probablement un mensonge.\n\nPrès de toi, {moi} frissonne. Son poignet brille. Tu viens de remarquer qu’il brille depuis le début.", c: [C('Examiner le fil d’argent', 'n1', { k: 'fil_poignet' }), C('Ne rien dire, pour l’instant', 'n1')] },
+
+    /* ===== NUIT 1 : toi, {moi} et {O} ===== */
+    n1: { ch: 'Acte 1 · Nuit 1 · L’étoile éteinte', cost: 3, g: 5, teaser: 'Une étoile a disparu. Sans fumée, sans cause. Quelqu’un l’a éteinte avec une patience de chirurgien.', a: ['prairie', 'aube', 'action'], t: "==> Mener l’enquête.\n\nSous la Voûte, une étoile manque : un trou net, sans éclat ni fumée, comme si elle n’avait jamais existé. Tu t’accroupis au pied de la falaise, là où ses derniers éclats ont dû tomber. Rien. Un détective sérieux dirait que « rien » est un indice. Tu n’es pas encore un détective sérieux.\n\nDans l’herbe, pourtant, luit un fil si fin qu’il coupe : argenté, tendu, tiède.", c: [C('Prélever le fil d’argent', 'n1', { k: 'fibre' }), C('Demander à {O} ce qu’il a vu', 'n1', { k: 'h313', p: 1 }), C('Suivre les traces dans l’herbe', 'n1b')] },
+    n1b: { a: ['etang', 'aube', 'idle'], t: "De petites traces palmées traversent la prairie jusqu’à l’étang, puis s’arrêtent net au bord de l’eau. {O} flotte au-dessus de la rive, tous les yeux fixés sur la surface. « Elles ne repartent pas. Quelqu’un est entré dans l’étang… ou a été effacé. » Tu fais remarquer que les deux hypothèses sont également désagréables. {O} acquiesce, avec tous ses yeux à la fois, ce qui est impressionnant.", c: [C('Examiner les traces de près', 'n1b', { k: 'traces', p: 1 }), C('Rentrer avec {moi}', 'n1c')] },
+    n1c: { a: ['village', 'nuit', 'sleep'], lg: [['ophanim', 'deuxième étoile. 3h13. encore.'], ['ophanim', 'il y a une empreinte dans la cendre du phare éteint.'], ['ophanim', 'elle est à ta pointure. je dis ça, je dis rien.']], lgyou: 1, t: "Tu dors à peine. Au réveil, tu découvres que le monde, lui, n’a pas attendu. Une deuxième étoile s’est éteinte pendant la nuit, et le coupable a eu la courtoisie de laisser une trace : une empreinte de pas dans la cendre du phare. Elle est à ta pointure.\n\nTu n’as jamais mis les pieds dans ce phare. Du moins, tu en es à peu près certain.", c: [C('Examiner l’empreinte', 'n1c', { k: 'empreinte' }), C('Demander à {O} qui était dehors cette nuit', 'n2')] },
+
+    /* ===== NUIT 2 : le village apparaît ===== */
+    n2: { ch: 'Acte 1 · Nuit 2 · Les alibis', cost: 3, g: 4, teaser: 'Une empreinte à ta pointure. Quelqu’un veut que tu sois le coupable, ou veut que tu comprennes.', a: ['marche', 'jour', 'idle'], m: ['cat'], lg: [['cat', 'témoins : 233. suspects : 3. coupables : 1, approximativement.'], ['cat', 'j’ai préparé trois entretiens. dans l’ordre que tu veux.'], ['moi', 'Elle a préparé des fiches. Je te préviens, ce n’est pas rassurant.']], t: "==> Interroger.\n\nLe village s’assemble et te regarde avec cette attention polie qu’on réserve aux accusés qui l’ignorent encore. {F} tient le registre des étoiles et des témoins, un carnet par heure. Trois habitants étaient près de la falaise au moment du crime. Interroge-les dans l’ordre que tu veux, puis il faudra un nom. Les noms, ici, ont tendance à coller.", c: [C('Interroger {L}', 'n2L'), C('Interroger {S}', 'n2S'), C('Interroger {C}', 'n2C'), C('Désigner un coupable', 'n2x')] },
+    n2L: { a: ['marche', 'jour', 'idle'], m: ['yarn'], t: "{L} fait tourner une bobine de fil d’argent pâle sans te regarder. « Elle était devant ma porte il y a trois nuits, avec un mot. Je ne l’ai pas volée. Je l’ai juste… utilisée. » Il ajoute, très vite, qu’il n’aime pas les enquêtes. Ça, tu peux le vérifier : il pâlit à chaque question.", c: [C('Lire le mot', 'n2L', { k: 'mot' }), C('Demander son alibi', 'n2L', { k: 'al_L' }), C('Revenir', 'n2')] },
+    n2S: { a: ['village', 'aube', 'idle'], m: ['narwhal'], t: "{S} te reçoit les yeux mi-clos. « Où étais-je ? Voilà une question sans fond. » Une odeur de cendre froide flotte dans la pièce. Tu aimerais lui faire remarquer que c’est précisément le genre de détail qui vous perd les gens, mais il vient de commencer un long silence philosophique.", c: [C('Regarder ses pattes', 'n2S', { k: 'cendre' }), C('Lui montrer que tu sais, et exiger la vérité', 'n2S', { k: 'al_S', n: ['cendre'], p: 1 }), C('Revenir', 'n2')] },
+    n2C: { a: ['village', 'jour', 'action'], m: ['octo'], t: "{C} range ses huit montres, avec la précision d’un horloger. « La première dit vrai : il était 3h13, et elle a sonné deux fois. Le même instant s’est produit deux fois cette nuit. » Il baisse la voix. « Ça n’arrive que dans les boucles. » Tu lui demandes ce qu’est une boucle. Il te répond qu’il aimerait ne pas avoir à le savoir.", c: [C('Noter ce que tu viens d’entendre', 'n2C', { k: 'boucle_h' }), C('Vérifier son alibi', 'n2C', { k: 'al_C' }), C('Revenir', 'n2')] },
+    n2x: { a: ['conseil', 'nuit', 'idle'], t: "Le feu du conseil crépite. {L} et {C} ont des alibis solides. {S} cache quelque chose. Et il y a cette empreinte à ta pointure. Tout le village te regarde : qui accuses-tu ?\n\nC’est le genre de moment où l’on regrette de ne pas avoir pris de notes.", c: [C('Accuser {L}', 'n2y', { f: ['acc', 'L'] }), C('Accuser {S}', 'n2y', { f: ['acc', 'S'] }), C('Ne rien affirmer, exiger une veillée', 'n2y', { f: ['acc', '0'], n: ['al_L', 'al_S', 'al_C'] }), C('Te désigner toi-même', 'n2y', { f: ['acc', 'moi'], n: ['empreinte'] })] },
+    n2y: { a: ['village', 'nuit', 'idle'], v: { acc: { L: "{L} ne se défend pas. Ses yeux se remplissent d’eau. « Si ça peut vous calmer… » Cette nuit-là, une étoile s’éteint encore. Tu t’es trompé.", S: "{S} sourit tristement. « Mauvaise question, mauvaise réponse. » Il était devant toi quand la troisième étoile s’est éteinte. Tu t’es trompé.", 0: "Tu refuses de désigner un coupable sans preuve. Murmures, puis un silence respectueux. Ce soir, {L} et {S} veillent avec toi.", moi: "Silence. Puis {moi} se place devant toi : « Alors punissez-moi aussi. » Sa patte tremble, sans qu’il sache pourquoi." } }, t: "Une troisième étoile s’éteint à 3h13, dans un claquement sec comme un verre qui se fend. Au matin, la Voûte n’en compte plus que quatre. Et derrière le moulin, dans un vieil atelier condamné, quelqu’un a laissé une porte entrouverte.\n\nUne porte entrouverte, dans une histoire, c’est une invitation. Dans la vie, aussi, mais on y réfléchit moins.", c: [C('Aller à l’atelier abandonné', 'n3')] },
+
+    /* ===== NUIT 3 ===== */
+    n3: { ch: 'Acte 1 · Nuit 3 · L’atelier', cost: 4, g: 3, teaser: 'Sept échelles trop courtes. Sept boucles. Et un carnet qui connaît ton écriture.', a: ['atelier', 'aube', 'idle'], m: ['crab', 'giraffe'], t: "==> Entrer dans l’atelier.\n\nL’atelier sent la poussière, la vanille et la peur. Sur un établi, sept échelles de corde, toutes trop courtes, sont alignées. Une huitième place est vide. Au mur, un calendrier : sept cases rayées en rouge, chacune au 10 décembre. Aujourd’hui est entouré.\n\nTu as déjà vu ce calendrier. Dans la chambre de {moi}. Tu n’aimes pas du tout la façon dont ça s’emboîte.", c: [C('Compter les échelles', 'n3', { k: 'sept_echelles' }), C('Fouiller l’établi', 'n3b', { p: 1 })] },
+    n3b: { a: ['atelier', 'nuit', 'idle'], t: "Le carnet est écrit à l’encre d’argent, signé d’un seul « J ». Une fois le mot déchiffré, tout s’éclaire : sceller l’île, la fermer pour toujours. Une île scellée ne change plus. Plus d’étoiles perdues, plus de boucles, plus de huitième. Mais plus de vie non plus.\n\nL’auteur veut sceller l’île. Pour la sauver ? Pour l’achever ? Le carnet ne le dit pas. Il laisse une marge, comme si quelqu’un devait y répondre.", c: [C('Retenir le carnet', 'n3b', { k: 'carnet_J' }), C('Lire la dernière entrée', 'n3b', { k: 'derniere', p: 1 }), C('Sortir de l’atelier', 'n3c')] },
+    n3c: { a: ['atelier', 'nuit', 'sleep'], m: ['bunny'], t: "Devant l’atelier, {moi} est debout, les yeux ouverts mais vides. Il te regarde sans te voir et murmure : « Plus que quatre. » Puis ses genoux cèdent. À son poignet, le fil d’argent saigne de la lumière.\n\nTu le rattrapes de justesse. Il est léger comme quelqu’un qui a perdu quelque chose.", c: [C('Le porter au dispensaire', 'n4')] },
+
+    /* ===== NUIT 4 ===== */
+    n4: { ch: 'Acte 1 · Nuit 4 · La veille', cost: 4, g: 2, teaser: '{moi} marche en dormant. Quelqu’un le tire par le poignet. Cette nuit, tu veilles.', a: ['village', 'aube', 'idle'], m: ['button', 'starfish', 'turtle'], t: "==> Veiller.\n\nAu dispensaire, tout le monde parle bas. Les analyses inquiètent : {moi} s’use sans rien faire, comme une bougie qu’on consumerait à distance. Tu prends conscience que « à distance » est la partie la plus importante de cette phrase.", c: [C('Étudier la carte de {H}', 'n4', { k: 'arc_phare', p: 1 }), C('Faire analyser le fil par Curie', 'n4', { k: 'fil_tendu', p: 2 }), C('Veiller cette nuit', 'n4b')] },
+    n4b: { a: ['prairie', 'nuit', 'sleep'], m: ['frog', 'sheep'], t: "Minuit. Tu t’allonges dans l’herbe, un œil sur {moi}. À 3h12, il se lève, le fil d’argent se tend comme une corde de piano et il marche, les yeux fermés. Tu as une seconde pour décider. Tu en prends deux, par principe.", c: [C('Le réveiller en criant', 'n4c', { f: ['cried', 1] }), C('Le suivre sans bruit', 'n4c'), C('Saisir le fil à mains nues', 'n4c', { k: 'voix', n: ['fil_tendu'], p: 2 })] },
+    n4c: { a: ['phare', 'nuit', 'action'], m: ['kiwi'], lg: [['j3', 'tu as cru que le phare était éteint ?'], ['j3', 'il ne l’a jamais été. il attendait.'], ['j3', 'monte. et laisse {moi} où il est : je ne le lâcherai pas avant que tu arrives.']], lgyou: 1, v: { cried: { 1: "Ton cri a réveillé {moi}, terrifié, et le fil a claqué : une quatrième étoile s’est éteinte de plus. La Voûte n’en compte plus que deux." } }, t: "Le phare, éteint depuis toujours, s’allume dans la nuit. Tout en haut, quelqu’un manœuvre la grande lampe. La silhouette se retourne et te fait signe, comme on fait signe à quelqu’un qu’on attend depuis longtemps. « Entre. Je t’attendais depuis sept hivers. »\n\nTa poche vibre. Tu n’as pas de poche qui vibre.", c: [C('Gravir le phare', 'n5')] },
+
+    /* ===== NUIT 5 ===== */
+    n5: { ch: 'Acte 1 · Nuit 5 · Le phare', cost: 5, g: 1, teaser: 'Une silhouette tient la grande lampe au sommet du phare. Elle connaît ton prénom. Et elle porte ton visage.', a: ['phare', 'nuit', 'idle'], m: ['dalmatian', 'snail', 'llama'], t: "==> Gravir le phare.\n\nAu sommet, une femme se tient au centre d’un cercle de miroirs, la grande lampe entre les mains. De chacun de ses doigts part un fil d’argent. Au bout de chaque fil, un compagnon endormi. Pas seulement {moi} : les dix-huit. Elle lève la tête. La cicatrice au sourcil, la façon de froncer le nez… Elle te ressemble comme un reflet vieilli de vingt ans.\n\nTu cherches quelque chose d’intelligent à dire. Tu n’en trouves pas. C’est normal.", c: [C('« Qui es-tu ? »', 'n5b')] },
+    n5b: { a: ['phare', 'nuit', 'idle'], t: "« Joueur 3. Il y en a eu sept avant toi. Chaque boucle, l’un de nous arrive à 23h47, enquête, échoue, et tout recommence. Moi, je suis restée. J’ai appris à tenir les fils des autres. Si on scelle l’île, elle ne recommence plus. Elle ne souffre plus. » Elle te tend ses ciseaux d’argent. « Aide-moi. Ou arrête-moi. »\n\nLes miroirs te renvoient huit versions de toi-même. Aucune ne sourit.", c: [
+      C('Refuser et fuir, sans preuve', 'z1'),
+      C('Couper le fil de {moi}', 'z2', { n: ['fil_tendu'] }),
+      C('Lui prouver que tu sais tout', 'z3', { n: ['carnet_J', 'boucle_h', 'sept_echelles', 'voix'] }),
+      C('Appeler les dix-huit à ton secours', 'z4', { a: 6 }),
+      C('Tirer sur ton propre fil', 'z5', { q: 'all1', n: ['fibre', 'mot', 'empreinte'] })] },
+    z1: { end: 'Fin 1 · Neuvième boucle', a: ['chambre', 'nuit', 'sleep'], lg: [['j3', 'à la prochaine boucle.'], ['j3', 'cette fois, souviens-toi.']], lgyou: 1, t: "Tu cours. Rien ne te retient, sauf le temps. Quand tu atteins le bas de l’escalier, les murs se répètent. La lampe bégaie. 23h47. Tu te réveilles dans ta chambre, un vieux carton de projets sur les genoux. Mais cette fois, tu te souviens. Tout. Et sur ton poignet, un fil d’argent." },
+    z2: { end: 'Fin 2 · Le fil coupé', a: ['phare', 'aube', 'sleep'], t: "Le fil casse, dans un son de verre. {moi} s’effondre, libre. Quand il rouvre les yeux, il ne te reconnaît plus : c’est le prix. Joueur 3 s’efface, mais au pied de la lampe, un trou en forme de toi reste béant. La Voûte tient. Pour combien de nuits ?" },
+    z3: { end: 'Fin 3 · Face à face', a: ['phare', 'argent', 'happy'], t: "Tu lui racontes les échelles, le carnet, la voix, le 3h13. Ses ciseaux tremblent. « Tu as compris plus vite que moi. » Elle les repose, et d’un geste écarte le cercle de miroirs : derrière, une île identique, mais à l’envers. « L’Envers. Viens voir ce que je n’ai jamais osé regarder seule. »" },
+    z4: { end: 'Fin 4 · Les dix-huit', a: ['conseil', 'fete', 'happy'], t: "Un à un, les dix-huit se réveillent. Aucun ne parle. Tous s’approchent, lèvent la main, et au-dessus de chacun une étoile se rallume. Joueur 3 recule, effrayée par ce qu’elle n’avait pas prévu : qu’ils choisissent. « Alors c’est vrai. Ils sont vivants. » Elle ouvre la porte de l’Envers, en tremblant." },
+    z5: { end: 'Fin 5 · Le fil de ton poignet', a: ['phare', 'argent', 'idle'], t: "Tu tires sur le fil d’argent de ton propre poignet, celui que tu portais à l’arrivée. À l’autre bout, Joueur 3 manœuvre la lampe… à l’envers. C’est toi qu’elle tient, depuis le début. Elle sourit, épuisée. « Il fallait huit boucles pour que tu le voies. » L’île se retourne comme un gant. À suivre, de l’autre côté." },
+
+    /* ===== ACTE 2 : L'ENVERS ===== */
+    sa: { ch: '[S] Acte 2 · L’Envers', cost: 4, teaser: 'Même île, autre côté du miroir. Ici, on lit à rebours, et les habitants portent un fil coupé.', a: ['ile', 'argent', 'idle'], v: { s1: { z1: "Tu te souviens de tout, et c’est neuf. Le fil d’argent sur ton poignet te guide sans que tu le demandes.", z2: "{moi} marche devant toi sans te reconnaître. Son poignet est nu. Tu le suis quand même.", z3: "Joueur 3 marche devant toi sans se retourner. Elle connaît le chemin par cœur.", z4: "Dix-huit silhouettes te suivent, la main levée.", z5: "Ton fil traîne derrière toi comme une queue d’argent, et les habitants s’écartent." } }, t: "==> Traverser.\n\nL’Envers est l’île vue du mauvais côté du miroir : mêmes collines, tout inversé. Les enseignes se lisent à rebours, le soleil se couche à l’est, et chaque habitant porte au poignet un fil coupé. Ils te sourient poliment, comme on sourit à un souvenir.", c: [C('Entrer dans le village', 'sb')] },
+    sb: { a: ['village', 'argent', 'idle'], m: ['koala'], t: "Aucun habitant ne se souvient de son nom. Une enfant te tend un dessin : sept silhouettes alignées, toutes avec ton visage, et une huitième sans visage. Elle précise que c’est « pour plus tard ». Elle ne sait pas pour quoi.", c: [C('Prendre le dessin', 'sb', { k: 'dessin' }), C('Interroger l’enfant', 'sb', { k: 'enfant', p: 1 }), C('Monter à la tour', 'sc')] },
+    sc: { a: ['tour', 'nuit', 'idle'], t: "Au pied de la tour, une salle ronde dont les murs sont des étagères de bocaux étiquetés de dates. Sept d’entre eux portent ton nom. Chacun contient une boucle : tu peux en ouvrir quelques-uns avant que la porte ne se ferme.", c: [C('Ouvrir la boucle 1', 'sc', { k: 'boucle1', p: 1 }), C('Ouvrir la boucle 3', 'sc', { k: 'boucle3', p: 1 }), C('Ouvrir la boucle 7', 'sc', { k: 'boucle7', p: 2 }), C('Monter retrouver Joueur 3', 'sd')] },
+    sd: { ch: 'Acte 2 · La gardienne', cost: 4, teaser: 'Elle sait pourquoi les compagnons existent. Elle attend que tu décides à sa place.', a: ['tour', 'nuit', 'idle'], t: "En haut, Joueur 3 repose sa lampe. « Les dix-huit sont des commencements laissés en plan : un calcul, une chanson, une promesse, un projet… Ici, ils vivent tant que rien n’est fini. Mais ils savent qu’ils sont inachevés, et ça fait mal. Sceller l’île, c’est les libérer… ou les tuer. Je n’ai jamais su. Décide à ma place. »", c: [C('Retenir sa confidence', 'sd', { k: 'ufo' }), C('Descendre prendre ta décision', 'se')] },
+    se: { ch: 'Acte 2 · La décision', cost: 5, teaser: 'Sceller, garder, ou défaire. Chaque choix coûte à quelqu’un.', a: ['faille', 'nuit', 'idle'], t: "Au centre de l’Envers, un grand mécanisme à manivelle tient les deux îles ensemble. Un geste suffit : sceller, laisser ouvert, ou tout défaire. Tout le monde attend. {moi} aussi.", c: [
+      C('Sceller l’île', 'y1'),
+      C('La garder ouverte, avec tes souvenirs', 'y2', { n: ['boucle3'] }),
+      C('Défaire ton propre fil', 'y3', { n: ['boucle7', 'boucle1', 'dessin'] }),
+      C('Donner ton fil à Joueur 3', 'y4', { nf: ['s1_z3'] }),
+      C('Laisser voter les dix-huit', 'y5', { a: 9 }),
+      C('Écouter, derrière le miroir', 'y6', { q: 'all2', n: ['ufo', 'enfant', 'newton'] })] },
+    y1: { end: 'Fin 1 · Scellée', a: ['ile', 'aube', 'sleep'], t: "Le dernier verrou claque. Tout devient doux, immobile, fini. Les dix-huit s’endorment, enfin au repos. Tu rentres chez toi avec la sensation d’avoir tout réussi. Sur ton étagère, une boîte que tu n’as jamais achetée. Elle respire encore." },
+    y2: { end: 'Fin 2 · Œuvre en cours', a: ['ile', 'nuit', 'idle'], t: "Tu laisses l’île ouverte. Les boucles continuent, mais tu les traverses en mémoire. À chaque 23h47, tu te souviens d’un peu plus. Quelqu’un, de l’autre côté du miroir, note chacun de tes choix dans un cahier." },
+    y3: { end: 'Fin 3 · Fil perdu', a: ['chambre', 'aube', 'idle'], t: "Tu défais ton fil. Tu rentres chez toi, au matin, dans ta chambre silencieuse. Sur ton poignet, une cicatrice d’argent. Dans ta poche, un bout de fil. Il bouge." },
+    y4: { end: 'Fin 4 · Deux mains', a: ['tour', 'argent', 'happy'], t: "Tu lui donnes ton fil. Deux mains manœuvrent la même lampe. Elle te regarde comme on regarde quelqu’un qui a le droit de la juger. « Alors on finit ensemble. » Elle ne dit pas ce que ça veut dire." },
+    y5: { end: 'Fin 5 · Le vote', a: ['conseil', 'fete', 'happy'], t: "Dix-huit voix, dix-huit mains levées. Aucun ne vote comme tu le prévoyais. Quelques-uns choisissent d’être finis, d’autres de rester ouverts. L’île se sépare en deux, volontairement, et chacun garde le droit de changer d’avis." },
+    y6: { end: 'Fin secrète · La Première Main', a: ['faille', 'argent', 'idle'], lg: [['lecteur', 'bonjour.'], ['lecteur', 'tu m’entends depuis un moment, je crois.'], ['lecteur', 'ne t’arrête pas. pas maintenant.']], lgyou: 1, t: "Tu tends l’oreille. Derrière le miroir, un cliquetis de touches. Ce n’est pas Joueur 3. Ce n’est pas toi. C’est quelqu’un qui te lit, qui écrit ton histoire une phrase à la fois, et qui vient de lever la tête. « Tu n’es pas la première à qui ça arrive. Tu n’es pas la dernière. » À suivre." }
+  };
+
+  /* Énigmes : questions sur ce que tu as lu ou déchiffré */
+  var Q = {
+    p2: ['Souviens-toi du message d’Ophanim ce matin : combien d’étoiles restait-il à la Voûte ?', ['6', 'six'], 'Avant-hier sept, hier soir… un de moins.'],
+    n2C: ['Les montres de {C} avancent d’1h13 de l’une à l’autre : 3h13, 4h26, 5h39, 6h52… Quelle heure affiche la cinquième ?', ['8h05', '805', '8 h 05', '8 05'], 'Ajoute 1h13 à 6h52.'],
+    n3b: ['La dernière page du carnet ne contient qu’un mot chiffré : TDFMMFS. Chaque lettre a avancé d’un cran. Quel mot ?', ['sceller'], 'On le fait à une lettre, ou à une île, pour la fermer pour toujours.'],
+    n5: ['Combien d’échelles trop courtes y avait-il alignées dans l’atelier ?', ['7', 'sept'], 'Une par boucle.'],
+    sb: ['Combien de silhouettes l’enfant a-t-elle dessinées, en tout ?', ['8', 'huit'], 'Sept avec ton visage, plus une.'],
+    sd: ['Quel mot du carnet signifie fermer l’île pour toujours ?', ['sceller', 'scelle', 'scellement'], 'Il était chiffré avec un cran de décalage.']
+  };
+  var QS1 = ['p2', 'n2C', 'n3b', 'n5'], QS2 = ['sb', 'sd'];
+  var E = {
+    p0: 'Sur ta table de nuit, un post-it : « ==> Se lever ».',
+    p1: 'Une notification : « Nouvelle session ». Tu ne l’as jamais lancée.',
+    p2: 'Au loin, une petite planète verte que personne ne regarde.',
+    p3: 'Une boîte étiquetée « INSTALLATION » flotte une seconde, puis tombe.',
+    pa: 'Sur ton écran, qui n’existe pas : « Chargement de la session… ».',
+    pb: 'Une porte blanche flotte au-dessus de la falaise. Elle disparaît quand tu la regardes.',
+    n1: 'Quelqu’un a griffonné « ==> » dans la cendre.',
+    n1b: 'La grenouille te fixe, puis regarde ailleurs, puis te fixe. Elle contient peut-être un univers.',
+    n1c: 'Une énorme météorite traverse le ciel. Personne ne lève la tête.',
+    n2: 'Sur le tableau d’affichage : « Qui a tué le temps ? ».',
+    n2L: 'L’étiquette de la bobine : « SBURN-0 ». Ne cherche pas.',
+    n2S: '{S} demande ton signe astral. Tu mens. Il le sait.',
+    n2C: 'La montre n°8 indique l’heure de la prochaine boucle : jamais.',
+    n2x: 'Quelqu’un propose un procès. Un seau est apporté. On le remporte vite.',
+    n2y: 'Au loin, un chat jouant du violon. C’est probablement normal.',
+    n3: 'Le 13 avril est entouré trois fois sur le calendrier.',
+    n3b: 'La page est tachée d’une encre qui n’existe qu’à l’envers.',
+    n3c: 'Un message écrit dans la poussière : « Pas de panique, ce n’est qu’une boucle. »',
+    n4: '{O} : « Ne regarde pas la lune dorée. Ni la violette. » Il n’y en a qu’une.',
+    n4b: 'Une flèche peinte sur le sol : « ==> ».',
+    n4c: 'Le phare clignote en morse : « HONK ».',
+    n5: 'Une ombre en forme d’as de pique sur le mur.',
+    n5b: 'Joueur 3 a un briquet marqué « Hache ». Elle ne le prête jamais.',
+    sa: 'Une enseigne : « Terre des Brumes et des Horloges ».',
+    sb: 'Une enfant dessine un soleil. Vert.',
+    sc: 'Une étagère porte l’étiquette « Sauvegarde automatique (ne pas éteindre) ».',
+    sd: 'Joueur 3 boit dans une tasse ornée d’une araignée à huit yeux.',
+    se: 'Une manivelle porte le nom « Sburb ». Quelqu’un l’a barré.',
+    z1: 'La lampe bégaie : « Veux-tu recommencer ? [O]ui / [N]on / [O]ui ».',
+    z2: 'Dans la poussière : le contour d’un casque de jeu vidéo.',
+    z3: 'Un losange rouge et un losange noir, côte à côte dans le sable.',
+    z4: 'Les dix-huit forment un cercle qui ressemble étrangement à un zodiaque.',
+    z5: 'Le trou dans le ciel a la forme d’un « 8 » couché.',
+    y1: 'La boîte sur ton étagère porte une étiquette : « Retrouve-moi ».',
+    y2: 'Une horloge de grand-père sonne douze fois, treize, quatorze.',
+    y3: 'Dans ta poche, le bout de fil dessine un petit « ? ».',
+    y4: 'Deux lames croisées : un symbole que tu reconnais sans savoir pourquoi.',
+    y5: 'Une urne en forme de bocal. Dessus : « Vote Kiwi, il ment bien ».',
+    y6: 'Quelqu’un tape : « Ceci est la dernière page. » Une autre page apparaît.'
+  };
+
+  /* ===== MOTEUR ===== */
+  var QS = { 1: QS1, 2: QS2 };
+  function norm(v) { return String(v).toLowerCase().normalize('NFD').replace(/['’-]/g, ' ').replace(/[^a-z0-9 ]/g, '').trim(); }
+  function castId(k) { var a = CAST[k]; return a[0] === B.pal() ? a[1] : a[0]; }
+  function txt(t) {
+    var me = B.names[B.pal()];
+    return String(t).replace(/\{moi\}/g, me).replace(/\{([FLSOGACH])\}/g, function (_, k) { return B.names[castId(k)]; }).replace(/\{n\}/g, me);
+  }
+  function fresh() { return { at: 'p0', paid: {}, solved: {}, cl: {}, f: {}, ends: [], eggs: [], met: [], helped: {}, love: {}, g: 6, loop: 0, seen: 0, hist: [] }; }
+  function load() {
+    try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && N[s.at]) { var d = fresh(); Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); if (!Array.isArray(s.hist)) s.hist = []; s.hist = s.hist.filter(function (h) { return h && N[h.at]; }); return s; } } catch (e) { /* partie absente */ }
+    return fresh();
+  }
+  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* stockage plein */ } }
+  function el(tag, text, css) { var e = document.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; return e; }
+  var BTN = 'display:block;width:100%;box-sizing:border-box;margin:10px 0 0;padding:13px 14px;min-height:52px;border-radius:16px;border:2px solid #d9a6c4;background:#fff;color:#3a2a35;font:inherit;font-size:16px;line-height:1.35;text-align:left;cursor:pointer';
+  var KIND = { primary: ';background:#d9467a;border-color:#b5305f;color:#fff;font-weight:700;text-align:center', soft: ';background:#fdf1f7;text-align:center', danger: ';border-color:#c53030;color:#9b1c1c;text-align:center', locked: ';background:#f3eaf0;border-style:dashed;color:#6b5a65;cursor:not-allowed' };
+  var BOX, SC, BAR, RESET = 0;
+  function isS2(id) { return id[0] === 's' || id[0] === 'y'; }
+  function mkBtn(box, label, fn, off, kind) { var b = el('button', label, BTN + (off && !kind ? KIND.locked : (KIND[kind] || '') + (off ? ';opacity:.5' : ''))); b.type = 'button'; b.disabled = !!off; b.onclick = fn; box.appendChild(b); return b; }
+  function note(box, t) { box.appendChild(el('p', t, 'margin:4px 2px 0;font-size:13.5px;line-height:1.4;opacity:.8')); }
+  function injectCss() {
+    if (document.getElementById('kx-css')) return;
+    var st = el('style'); st.id = 'kx-css';
+    st.textContent = '#kxd::backdrop{background:rgba(40,20,35,.55)}#kxd button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#kxd button:not(:disabled):active{transform:scale(.98)}#kxd button:focus-visible,#kxd input:focus-visible{outline:3px solid #d9467a;outline-offset:2px}';
+    document.head.appendChild(st);
+  }
+  /* Retours en arrière : chaque choix garde une photo de l'état (chemin, drapeaux, étoiles). Dossier, contacts et 🧶 déjà payées restent acquis. */
+  function snap(s) { s.hist.push({ at: s.at, f: JSON.parse(JSON.stringify(s.f)), g: s.g }); if (s.hist.length > 40) s.hist.shift(); }
+  function back() {
+    var s = load(), h = s.hist.pop(); if (!h) return;
+    s.at = h.at; s.f = h.f; s.g = h.g; save(s); RESET = 1; draw(BOX, undefined, '↶ Tu es revenue un pas en arrière. Ce que tu as déjà payé reste payé : rien à repayer.');
+  }
+  function restart(kind) {
+    var s = load(), two = isS2(s.at);
+    if (kind === 'zero') { s = fresh(); save(s); RESET = 1; draw(BOX, undefined, '🌱 Histoire remise à zéro. Bonne chance !'); return; }
+    snap(s); s.f = {}; s.g = 6; s.at = kind === 'prologue' ? 'p0' : (two ? 'sa' : 'pa'); save(s); RESET = 1;
+    draw(BOX, undefined, '↺ Tu repars du début. Dossier, contacts et tout ce que tu as payé sont conservés. (↶ pour annuler)');
+  }
+  function armed(box, label, sure, fn) {
+    var b = mkBtn(box, label, function () {
+      if (b.dataset.arm) { fn(); return; }
+      b.dataset.arm = 1; b.textContent = sure; b.style.cssText = BTN + KIND.danger + ';background:#fdeaea';
+      setTimeout(function () { if (b.isConnected && b.dataset.arm) { delete b.dataset.arm; b.textContent = label; b.style.cssText = BTN + KIND.danger; } }, 4500);
+    }, false, 'danger');
+    return b;
+  }
+  /* Barre toujours visible : Histoire · Dossier · Contacts · Retour · Options */
+  function chrome(view, s) {
+    s = s || load(); BAR.textContent = '';
+    var nNew = Object.keys(s.cl).length - (s.seen || 0);
+    var items = [
+      ['story', '📖', 'Histoire', function () { RESET = 1; draw(BOX); }, 0],
+      ['dossier', '📁', 'Dossier', function () { RESET = 1; dossier(BOX); }, 0],
+      ['contacts', '💬', 'Contacts', function () { RESET = 1; friends(BOX); }, 0],
+      ['back', '↶', 'Retour', back, !s.hist.length],
+      ['options', '⚙️', 'Options', function () { RESET = 1; options(BOX); }, 0]
+    ];
+    items.forEach(function (it) {
+      var on = it[0] === view, hot = it[0] === 'dossier' && nNew > 0 && !on;
+      var b = el('button', '', 'flex:1;min-width:0;min-height:58px;padding:4px 2px;border-radius:14px;border:2px solid ' + (on ? '#b5305f' : hot ? '#e0b34a' : '#d9a6c4') + ';background:' + (on ? '#d9467a' : hot ? '#fff3c4' : '#fff') + ';color:' + (on ? '#fff' : '#3a2a35') + ';font:inherit;font-size:12px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;position:relative' + (it[4] ? ';opacity:.4' : ''));
+      b.type = 'button'; b.disabled = !!it[4]; b.onclick = it[3]; if (on) b.setAttribute('aria-current', 'page');
+      b.appendChild(el('span', it[1], 'font-size:20px;line-height:1')); b.appendChild(el('span', it[2]));
+      if (it[0] === 'dossier' && nNew > 0) b.appendChild(el('span', String(nNew), 'position:absolute;top:2px;right:6px;min-width:18px;height:18px;border-radius:9px;background:#d9467a;color:#fff;font-size:11px;line-height:18px;text-align:center'));
+      BAR.appendChild(b);
+    });
+  }
+  function options(box) {
+    var s = load(), two = isS2(s.at); BOX = box; box.textContent = ''; chrome('options', s);
+    box.appendChild(el('h3', '⚙️ Options', 'margin:4px 0 2px'));
+    note(box, 'Coincée ? Choisis comment repartir. Les 🧶 déjà dépensées ne sont jamais rendues, mais ce qui est payé reste payé.');
+    box.appendChild(el('h4', 'Revenir en arrière', 'margin:16px 0 0'));
+    mkBtn(box, '↶ Revenir d’un pas' + (s.hist.length ? '  (' + s.hist.length + ' possible' + (s.hist.length > 1 ? 's' : '') + ')' : ''), back, !s.hist.length, 'soft');
+    note(box, 'Défait ton dernier choix. Tu peux le faire plusieurs fois de suite.');
+    box.appendChild(el('h4', 'Refaire', 'margin:18px 0 0'));
+    mkBtn(box, two ? '↺ Reprendre l’Envers au début' : '↺ Reprendre l’enquête au début', function () { restart('start'); }, false, 'primary');
+    note(box, 'Ton chemin repart du début, mais tu gardes ton dossier, tes contacts, tes fins et tout ce que tu as déjà payé. Tu peux annuler avec ↶.');
+    if (!two) { mkBtn(box, '⏮ Revoir le prologue', function () { restart('prologue'); }, false, 'soft'); note(box, 'Retour tout au début, avec ton compagnon. Rien n’est perdu.'); }
+    box.appendChild(el('h4', 'Tout effacer', 'margin:18px 0 0'));
+    armed(box, '🗑️ Tout effacer et recommencer à zéro', '⚠️ Appuie encore pour confirmer', function () { restart('zero'); });
+    note(box, 'Efface dossier, contacts, fins et progression. Les 🧶 déjà dépensées ne reviennent pas.');
+  }
+
   function picture(at) {
-    var p = P[at] || ['idle', '', at === 'pb' || at === 'pc' ? 'jour' : at === 'pf' ? 'fete' : 'aube'], id = B.pal();
+    var a = N[at].a || ['prairie', 'jour', 'idle'], id = B.pal();
     var box = el('div', '', 'position:relative;height:210px;border-radius:18px;overflow:hidden;margin:0 0 10px');
-    box.innerHTML = landscape(PLACE[at], p[2]);
+    box.innerHTML = landscape(a[0], a[1]);
     box.firstChild.setAttribute('aria-hidden', 'true'); box.firstChild.style.display = 'block';
     var photo = el('img', '', 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'); photo.alt = ''; photo.onerror = function () { photo.remove(); }; photo.src = 'assets/histoire/' + at + '.jpg'; box.appendChild(photo);
-    if (P[at]) {
-      var img = el('img', '', 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%);height:130px'); img.alt = B.names[id]; img.onerror = function () { img.remove(); };
-      img.src = 'assets/companion/' + id + '-' + p[0] + '.png'; box.appendChild(img);
-    }
+    var img = el('img', '', 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%);height:130px'); img.alt = B.names[id]; img.onerror = function () { img.remove(); };
+    img.src = 'assets/companion/' + id + '-' + a[2] + '.png'; box.appendChild(img);
     return box;
-  }
-  /* Prologue : le no-clip et la rencontre des 18 compagnons (m = [id, réplique]) */
-  var go = function (t) { return [['==>', t]]; };
-  N.pa = { ch: 'Prologue · No-clip', t: "23h47. Tu tricotes chez toi quand la lampe se met à bégayer. Les murs se répètent, l'horloge recule, ton fil s'enfonce dans le plancher… et toi avec. Tu traverses le sol sans un bruit. Tu atterris sur quelque chose de doux, immense, tricoté. Quelqu'un te tend la patte : {moi}. « Toi ! Tu es enfin là… Enfin ? Pourquoi j'ai dit enfin ? »", c: [['Suivre {moi}', 'pb'], ['« Où suis-je ? »', 'pb']] };
-  N.pb = { ch: 'Prologue · Les veilleurs', t: "« Tu es sur WIP Island. Viens, il faut que tout le monde te voie. »", m: [['ophanim', "Mille yeux. Je t'ai vu tomber avant que tu tombes."], ['cat', "Je compte les rangs de la Grande Couverture. Tous. Chaque soir."], ['turtle', "Doucement. Ici, rien ne presse, sauf cette nuit."]], c: go('pc') };
-  N.pc = { t: "Au bord de la prairie, on se bouscule pour te saluer.", m: [['yarn', "J'écris des instructions. Toi, tu n'étais dans aucune."], ['octo', "Huit bras, huit montres. Les miennes se sont toutes arrêtées à ton arrivée."], ['narwhal', "Es-tu tombé ici, ou est-ce ici qui t'a attrapé ?"]], c: go('pd') };
-  N.pd = { t: "Près de l'étang, trois voix discutent déjà de ton cas.", m: [['snail', "Chez toi n'était peut-être que l'ombre de cet endroit."], ['frog', "J'ai suivi ta chute à la trace. Elle n'en laisse aucune."], ['sheep', "La lune était bizarre. Je n'aime pas ça."]], c: go('pe') };
-  N.pe = { t: "Au dispensaire, on vérifie que tu n'es pas décousu.", m: [['button', "Pouls normal. Une petite maille filée au cœur, rien de grave."], ['llama', "Tu es arrivé sans ailes ? Il faudra m'expliquer."], ['starfish', "J'ai calculé ta trajectoire : tu viens d'un endroit qui n'est sur aucune carte."]], c: go('pf') };
-  N.pf = { t: "Un atelier plein d'étincelles et de lunettes.", m: [['giraffe', "Mon compteur a bondi. Il y a un trou quelque part, là-haut."], ['dalmatian', "Ce qui tombe a forcément une raison de tomber."], ['koala', "Et pourtant elle tourne… cette couverture."]], c: go('pg') };
-  N.pg = { t: "Enfin, les derniers arrivent, essoufflés.", m: [['crab', "Ton pull émet quelque chose. Ne le lave pas, j'étudie."], ['kiwi', "Bienvenue ! Il reste de la tarte. Pas à moi : au kiwi, non."], ['bunny', "Si tu as peur, reste près de nous. Les nuits sont étranges en décembre."]], c: go('ph') };
-  N.ph = { t: "{moi} lève les yeux. Juste au-dessus de vous, la Grande Couverture qui sépare l'île du reste a un accroc, exactement à ta taille. « Dors chez moi. Demain, on cherchera comment te ramener. »", c: [['S’endormir', 'a']] };
-
-  /* Saison 1 étoffée */
-  N.b.c.forEach(function (c) { c[1] = 'j'; }); N.c.c.forEach(function (c) { c[1] = 'j'; });
-  ['e', 'f', 'g'].forEach(function (k) { N[k].c.forEach(function (c) { c[1] = 'k'; }); });
-  N.h.c[1][1] = N.h.c[2][1] = N.x.c[0][1] = 'n';
-  N.j = { t: "Les témoins se contredisent. {G} jure que son compteur a sauté à minuit pile. {O} a tout vu, mais répond : « Si je le dis, quelqu'un cessera de dormir en paix. » Et le trou par lequel tu es tombé a grandi d'exactement un rang.", c: [['Retourner au village', 'd'], ['Mesurer le trou avec {G}', 'd', 4, 'Le trou grandit chaque fois qu’un rang disparaît : quelqu’un l’ouvre exprès'], ['Insister auprès de {O}', 'd', 5, '{O} : « Celui qui défait le fait par amour. »']] };
-  N.k = { ch: 'Chapitre 3 · L’atelier abandonné', cost: 5, t: "Derrière le moulin, un atelier fermé depuis longtemps. La poussière est intacte, sauf autour d'une corbeille de fil argenté. Pris dans une boucle, tu reconnais l'étiquette de TON pull, celui que tu avais perdu chez toi l'hiver dernier.", c: [['Emporter l’étiquette', 'm'], ['Chercher sous le plancher', 'm', 6, 'Sept petites échelles de laine, toutes trop courtes. La huitième manque'], ['Lire le journal sans signature', 'm', 6, '« Je veux revoir la personne qui prenait soin de moi, de l’autre côté. »']] };
-  N.m = { ch: 'Chapitre 4 · Le grand conseil', cost: 5, t: "Tout le village se réunit. La Couverture craque, le froid entre. On réclame un coupable. {O} murmure : « Le coupable ne sait pas qu'il l'est. » Puis tous les regards se tournent vers toi : qui accuses-tu ?", c: [['Personne, pas sans preuve', 'h'], ['Accuser {L} et son fil argenté', 'ml', 2], ['Accuser {S} et ses secrets', 'ms', 2], ['Prendre la faute sur toi', 'mt', 4]] };
-  N.ml = { t: "{L} ne se défend pas. Ses yeux se remplissent d'eau. « Si ça peut calmer tout le monde… » Cette nuit-là, un rang disparaît encore. Tu t'es trompé.", c: [['Présenter tes excuses et veiller', 'h']] };
-  N.ms = { t: "{S} sourit tristement. « Mauvaise question, mauvaise réponse. » La nuit même, un rang s'envole pendant qu'il est devant toi.", c: [['Reconnaître ton erreur et veiller', 'h']] };
-  N.mt = { t: "Silence. Puis {moi} se place devant toi : « Alors punissez-moi avec. » Sa patte tremble, sans que {moi} sache pourquoi.", c: [['Veiller tous les deux', 'h', 0, '{moi} avait les pattes pleines de fil argenté']] };
-  N.n = { ch: 'Chapitre 6 · La faille', cost: 8, t: "La Couverture s'ouvre. De l'autre côté, tu vois ta chambre : la lampe, ton ouvrage, l'horloge arrêtée à 23h47. Tu peux rentrer maintenant. Mais {moi}, toujours endormi, s'éloigne vers le phare avec le fil.", c: [['Rester et suivre {moi}', 'i'], ['Passer la main de l’autre côté', 'i', 5, 'Sur ta table, un petit mot au fil argenté : « Merci d’avoir pris soin de moi. »']] };
-  N.h.ch = 'Chapitre 5 · Celui qui défait'; N.h.cost = 8;
-  N.z3.t = "Tu rassembles tout. {moi} a pris soin de toi sans le savoir, parce que c'est toi qui prenais soin de lui, de l'autre côté de la Couverture. Chaque 10 décembre, endormi, il empruntait un rang pour tisser une échelle jusqu'à toi. La huitième a réussi : voilà ton no-clip. Vous recousez le ciel en gardant une petite porte… et sur la mer apparaît une île tricotée d'argent. À suivre.";
-  Q.ph = ["Tu te souviens de l'heure à laquelle tout a basculé chez toi ?", ['23h47', '2347', '23 47', '23 h 47'], 'Un peu avant minuit.'];
-  Q.j = ["Combien de rangs la Couverture avait-elle perdus la première nuit ?", ['un', '1'], '{moi} te l’a dit en te réveillant.'];
-  Q.k = ["D'après les rumeurs du marché, qui refusait de sortir de chez lui ?", ['{S}'], 'Il aime les questions.'];
-  Q.m = ["Dans l'atelier, qu'as-tu reconnu, pris dans le fil argenté ?", ['etiquette'], 'Cousue à l’intérieur d’un vêtement.'];
-  Q.n = ["Complète la phrase de {O} : « Le coupable ne sait pas qu'il… »", ['est'], 'Deux mots, finissant par « est ».'];
-  Object.assign(P, { pa: ['action', '🌀🛋️', 'nuit'], ph: ['sleep', '🌙🕳️', 'nuit'], j: ['idle', '📏👁️', 'jour'], k: ['action', '🏚️🧺', 'aube'], m: ['idle', '⚖️🔥', 'nuit'], ml: ['idle', '🌧️🧵', 'argent'], ms: ['idle', '🌧️🍵', 'argent'], mt: ['action', '🛡️🌙', 'nuit'], n: ['sleep', '🛏️✨', 'nuit'] });
-  ['pb', 'pc', 'pd', 'pe', 'pf', 'pg'].forEach(function (k) { P[k] = null; });
-  Object.assign(E, { pa: "L'écran de ton ordinateur affiche : « Chargement de la session… »", ph: "Au loin, une lune violette et une lune dorée.", j: "{G} note tout sur un post-it : « paradoxe temporel, ne pas toucher ».", k: "Une vieille boîte étiquetée « Alchimiseur : hors service ».", m: "Quelqu'un propose un procès. Un seau est apporté. On le remporte vite.", n: "Une fenêtre. Dehors, c'est un 13 avril." });
-  /* Rencontres progressives, quêtes des amis et conséquences */
-  var LINES = {}; ['pb', 'pc', 'pd', 'pe', 'pf', 'pg'].forEach(function (k) { N[k].m.forEach(function (m) { LINES[m[0]] = m[1]; }); delete N[k].m; });
-  var MEET = { pb: ['cat', 'ophanim', 'giraffe'], d: ['yarn', 'narwhal'], j: ['turtle'], k: ['frog', 'crab'], m: ['snail', 'sheep', 'button'], h: ['llama'], n: ['starfish'], i: ['dalmatian'], sa: ['koala'], sd: ['octo'], se: ['kiwi'], sf: ['bunny'] };
-  N.pb.c = go('ph');
-  /* quête : [demande, prix, récompense, indice ?] */
-  var QUEST = {
-    cat: ['Recompter un rang avec moi', 3, 'La suite des rangs volés suit la mienne. Ce voleur compte avec soin.', 1],
-    ophanim: ['Fermer quelques-uns de mes yeux fatigués', 5, 'J’ai vu {moi} pleurer en dormant, tourné vers ton monde.', 1],
-    giraffe: ['Réparer mon compteur', 4, 'Le trou s’ouvre toujours du côté de chez toi.', 1],
-    yarn: ['Démêler mon grand écheveau', 3, 'Le fil argenté ne casse que si on l’oublie.'],
-    narwhal: ['Écouter ma question jusqu’au bout', 3, 'Peut-on rentrer chez soi quand on a deux chez-soi ?'],
-    turtle: ['Marcher lentement jusqu’à l’étang', 2, 'Autrefois, {moi} attendait chaque soir près de l’eau.'],
-    frog: ['Suivre une piste à l’aube', 4, 'Des traces de pas endormis, huit hivers de suite.', 1],
-    crab: ['Analyser un fil au laboratoire', 5, 'Ce fil contient de la laine de ton monde.', 1],
-    snail: ['Regarder les ombres avec moi', 2, 'Ce que tu crois perdu attend parfois derrière toi.'],
-    sheep: ['Veiller sous la lune', 2, 'La lune rit quand quelqu’un tricote en secret.'],
-    button: ['Rouler des bandages', 2, 'Un somnambule ne doit jamais être secoué. Retiens-le.'],
-    llama: ['Coudre mes ailes', 4, 'Vue d’en haut, la Couverture dessine un visage. Le tien.'],
-    starfish: ['Tracer la carte de ta chute', 4, 'Ta chambre est juste au-dessus du phare.'],
-    dalmatian: ['Ramasser mes pommes', 2, 'Rien ne tombe sans que quelque chose l’attire.'],
-    koala: ['Nettoyer ma lunette', 3, 'L’île d’argent tourne autour de nous, pas l’inverse.'],
-    octo: ['Remonter mes huit montres', 3, 'Sur l’Envers, les heures filent à rebours.'],
-    kiwi: ['Cuisiner une tarte', 2, 'La Fileuse adorait la tarte, avant.'],
-    bunny: ['Rester un moment sans parler', 2, 'Merci. Les amis, ça se tricote lentement.']
-  };
-  var SORRY = { ml: 'yarn', ms: 'narwhal' };
-  N.i.c.push(['Appeler tes amis à l’aide (6 amis aidés)', 'z5', 0, null, 0, null, 0, 6]);
-  N.z5 = { end: 'Fin du village uni 🤝', t: "Tous arrivent avec une aiguille. Personne ne réveille {moi} : chacun tricote une maille du rang. Au matin, la Couverture est entière, avec une petite porte vers chez toi, et dix-huit signatures." };
-  N.sf.c.push(['Appeler tous tes amis à travers la mer', 'y9', 4, null, 0, 'z5']);
-  N.y9 = { end: 'Fin des mille mailles', t: "Chacun lui offre un souvenir heureux. La Fileuse n'a plus besoin d'en voler : elle en reçoit." };
-  P.z5 = ['happy', '', 'fete']; P.y9 = ['happy', '', 'fete']; PLACE.z5 = 'conseil'; PLACE.y9 = 'ile'; N.sa.v.z5 = "Tout le village t'accompagne jusqu'à la plage.";
-  N.n.c.push(['Accepter l’aide de {L} et {S}', 'i', 0, '{S} avoue : « {moi} nous a demandé le secret, une nuit, les yeux fermés. »', 0, null, 0, 0, 'h']);
-  function react(s) {
-    var A = s.acc, t = [];
-    if (s.at === 'h') t.push({ h: '{L} et {S}, touchés que tu n’aies accusé personne, veillent avec toi.', ml: '{L} t’évite depuis ton accusation.', ms: '{S} ne répond plus à tes bonjours.', mt: '{moi} se blottit contre toi depuis que tu as pris la faute.' }[A]);
-    if (s.at === 'n' && s.cried) t.push('{moi} sursaute encore dans son sommeil depuis ton cri.');
-    if (s.at === 'i') t.push(A === 'ml' ? '{L} n’est pas venu.' : A === 'ms' ? '{S} n’est pas venu.' : A === 'h' ? '{L} a laissé une lanterne pour toi.' : '');
-    if (s.at === 'sa' && SORRY[A]) t.push('Au village, on n’a pas tout à fait oublié ton accusation.');
-    return t.filter(Boolean);
   }
   function card(id, text) {
     var row = el('div', '', 'display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:8px;margin:8px 0');
@@ -224,155 +358,167 @@
     img.src = 'assets/companion/' + id + '-' + (id === B.pal() ? 'happy' : 'idle') + '.png';
     row.appendChild(img); row.appendChild(el('span', B.names[id] + ' : ' + text)); return row;
   }
-  function friends(box) {
-    var s = load(), ids = Object.keys(QUEST);
-    box.textContent = '';
-    box.appendChild(el('p', '🧶 ' + B.pel() + '  ·  👥 ' + s.met.length + '/18  ·  🤝 ' + Object.keys(s.helped).length + ' aidés', 'font-weight:700'));
-    function btn(label, fn, off) { var b = el('button', label, BTN + (off ? ';opacity:.5' : '')); b.type = 'button'; b.disabled = !!off; b.onclick = fn; box.appendChild(b); }
-    btn('← Retour à l’histoire', function () { draw(box); });
-    ids.forEach(function (id) {
-      if (s.met.indexOf(id) < 0) return;
-      var q = QUEST[id], upset = SORRY[s.acc] === id && !s.sorry, lv = s.love[id] || 0, hearts = (s.helped[id] ? 1 : 0) + lv;
-      box.appendChild(card(id, '💗'.repeat(hearts) + '🤍'.repeat(3 - hearts) + ' ' + (s.helped[id] && !upset ? '« ' + txt(q[2]) + ' »' : upset ? '💔 te boude.' : '« ' + LINES[id] + ' »')));
-      if (upset) btn('S’excuser · 2 🧶', function () { if (!B.spend(2)) return; s.sorry = 1; save(s); friends(box); }, B.pel() < 2);
-      else if (!s.helped[id]) btn(q[0] + ' · ' + q[1] + ' 🧶', function () {
-        if (!B.spend(q[1])) return;
-        s.helped[id] = 1; if (q[3]) s.clues.push('q' + id); save(s); friends(box);
-      }, B.pel() < q[1]);
-      else if (lv < 2) btn(STEPS[lv][0] + ' · ' + STEPS[lv][1] + ' 🧶', function () {
-        if (!B.spend(STEPS[lv][1])) return;
-        s.love[id] = lv + 1; save(s); if (lv) secret(box, id); else friends(box);
-      }, B.pel() < STEPS[lv][1]);
-      else btn('💞 Revoir notre moment privé', function () { secret(box, id); });
-    });
-    if (s.met.length < 18) box.appendChild(el('p', '❔ ' + (18 - s.met.length) + ' amis à rencontrer en avançant dans l’histoire.'));
+  /* Messagerie : une couleur par personnage, aucune particularité d'écriture */
+  var COL = { moi: '#d9467a', toi: '#2f7d6d', ophanim: '#6a4fb3', cat: '#2f8f4e', yarn: '#c2562d', narwhal: '#2b6cb0', octo: '#a0275c', giraffe: '#b7791f', turtle: '#3b7a57', frog: '#2f855a', sheep: '#718096', crab: '#c53030', snail: '#7b5e3a', llama: '#9c4221', starfish: '#d53f8c', dalmatian: '#4a5568', koala: '#4c51bf', kiwi: '#68870f', button: '#97266d', bunny: '#d9467a', j3: '#c0392b', lecteur: '#111111' };
+  function who(k) {
+    if (k === 'toi') return { id: 'toi', name: 'toi', tag: 'TOI' };
+    if (k === 'j3') return { id: 'j3', name: 'gardienneDuPhare', tag: 'GP' };
+    if (k === 'lecteur') return { id: 'lecteur', name: 'lecteur', tag: 'LE' };
+    var id = k === 'moi' ? B.pal() : /^[A-Z]$/.test(k) ? castId(k) : k, nm = B.names[id] || id;
+    return { id: k === 'moi' ? 'moi' : id, name: nm, tag: nm.slice(0, 2).toUpperCase() };
   }
-  /* Équilibre : tous les prix de l'histoire et des quêtes sont divisés par deux */
-  var half = function (n) { return n ? Math.ceil(n / 2) : n; };
-  Object.keys(N).forEach(function (k) { if (N[k].cost) N[k].cost = half(N[k].cost); (N[k].c || []).forEach(function (c) { if (c[2]) c[2] = half(c[2]); }); });
-  Object.keys(QUEST).forEach(function (k) { QUEST[k][1] = half(QUEST[k][1]); });
-  /* Affinité : quête (♥), moment ensemble (♥♥), cadeau (♥♥♥) puis scène privée : [lieu, ciel, texte] */
-  var PRIVE = {
-    cat: ['village', 'nuit', 'Sous la lampe, {n} arrête de compter. « Avec toi, perdre le fil ne me fait plus peur. »'],
-    ophanim: ['prairie', 'nuit', '{n} ferme tous ses yeux, sauf un. « Celui-là te regarde. Les autres peuvent enfin dormir. »'],
-    giraffe: ['atelier', 'fete', '{n} allume une ampoule sans fil. « Je l’ai réglée sur ton rire. »'],
-    yarn: ['atelier', 'aube', '{n} te montre un patron inédit, dont la dernière ligne porte ton prénom.'],
-    narwhal: ['mer', 'aube', '« Une seule affirmation, pour une fois : tu comptes. » Puis {n} rougit.'],
-    turtle: ['etang', 'aube', 'Vous regardez l’eau sans parler. « Les meilleurs rangs sont les lents. »'],
-    frog: ['prairie', 'jour', '{n} t’apprend à lire les traces. Les tiennes mènent toujours ici.'],
-    crab: ['atelier', 'argent', '{n} te confie un carnet : « Mes échecs. Personne d’autre ne les a lus. »'],
-    snail: ['etang', 'argent', '« Ton ombre et la mienne se ressemblent, ce soir. » {n} semble en être fier.'],
-    sheep: ['prairie', 'nuit', 'Allongés sous la lune, {n} te raconte sa peur du noir.'],
-    button: ['village', 'aube', '{n} recoud ta manche. « Prends soin de toi aussi, pas seulement des autres. »'],
-    llama: ['phare', 'fete', 'Du haut du phare, {n} saute avec ses ailes de laine… et vole trois secondes !'],
-    starfish: ['mer', 'nuit', '{n} trace une constellation. « Elle n’existait pas avant ton arrivée. »'],
-    dalmatian: ['village', 'fete', '{n} t’offre sa plus belle pomme, sans calculer sa chute.'],
-    koala: ['phare', 'nuit', 'Dans la lunette de {n}, tu aperçois ta fenêtre, toute petite et allumée.'],
-    octo: ['village', 'argent', '{n} arrête une montre. « Pour garder cette minute. »'],
-    kiwi: ['village', 'fete', 'La tarte brûle, vous riez quand même. Meilleure soirée de l’île.'],
-    bunny: ['prairie', 'aube', '{n} pose sa tête sur ton épaule. Rien à dire, tout est là.']
-  };
-  var STEPS = [['Passer un moment ensemble', 1], ['Offrir un petit cadeau', 2]];
+  function chat(box, lg, you) {
+    var w = el('div', '', 'background:#fff;border:2px solid #d9a6c4;border-radius:12px;padding:10px;margin:10px 0;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace'), a = who(lg[0][0]), b = lg.map(function (l) { return who(l[0]); }).filter(function (x) { return x.id !== a.id; })[0];
+    function tag(x) { return '' + x.name + ' [' + x.tag + ']'; }
+    w.appendChild(el('div', '— ' + tag(a) + ' a commencé à ' + (you ? 'te harceler' : b ? 'harceler ' + tag(b) : 'écrire') + ' —', 'color:' + (COL[a.id] || '#555') + ';font-weight:700;margin-bottom:6px'));
+    lg.forEach(function (l) { var x = who(l[0]), r = el('div', '', 'color:' + (COL[x.id] || '#555')); r.appendChild(el('b', x.tag + ' : ')); r.appendChild(document.createTextNode(txt(l[1]))); w.appendChild(r); });
+    box.appendChild(w);
+  }
+  function role(m) { return /^[A-Z]$/.test(m) ? castId(m) : m; }
+
+  function dossier(box) {
+    var s = load(); s.seen = Object.keys(s.cl).length; save(s);
+    var cats = [['T', '🗣️ Témoignages'], ['O', '🔍 Objets'], ['L', '📍 Lieux'], ['S', '🕳️ Secrets']], n = Object.keys(s.cl).length;
+    BOX = box; box.textContent = ''; chrome('dossier', s);
+    box.appendChild(el('h3', '📁 Dossier · ' + n + '/' + Object.keys(CL).length + ' preuves', 'margin:10px 0 4px'));
+    if (!n) box.appendChild(el('p', 'Rien pour l’instant. Cherche, interroge, recoupe.'));
+    cats.forEach(function (c) {
+      var ks = Object.keys(s.cl).filter(function (k) { return CL[k] && CL[k][0] === c[0]; });
+      if (!ks.length) return;
+      box.appendChild(el('h4', c[1], 'margin:12px 0 4px'));
+      ks.forEach(function (k) { var d = el('div', '', 'background:#fff;border-radius:12px;padding:8px 10px;margin:6px 0'); d.appendChild(el('b', txt(CL[k][1]))); d.appendChild(el('div', txt(CL[k][2]), 'font-size:14px;margin-top:2px')); box.appendChild(d); });
+    });
+  }
   function secret(box, id) {
     var v = PRIVE[id], scene = el('div', '', 'position:relative;height:210px;border-radius:18px;overflow:hidden');
-    box.textContent = '';
+    BOX = box; box.textContent = ''; chrome('contacts');
     scene.innerHTML = landscape(v[0], v[1]);
     var img = el('img', '', 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%);height:130px'); img.alt = B.names[id]; img.onerror = function () { img.remove(); }; img.src = 'assets/companion/' + id + '-happy.png'; scene.appendChild(img);
-    box.appendChild(el('h3', '💞 Moment privé · ' + B.names[id])); box.appendChild(scene);
+    box.appendChild(el('h3', '💞 Confidence · ' + B.names[id])); box.appendChild(scene);
     box.appendChild(el('p', v[2].replace(/\{n\}/g, B.names[id]), 'line-height:1.5'));
-    var back = el('button', '← Mes amis', BTN); back.type = 'button'; back.onclick = function () { friends(box); }; box.appendChild(back);
+    mkBtn(box, '← Contacts', function () { friends(box); }, false, 'soft');
   }
-  function norm(v) { return String(v).toLowerCase().normalize('NFD').replace(/['’-]/g, ' ').replace(/[^a-z0-9 ]/g, '').trim(); }
-  function load() { try { var s = JSON.parse(localStorage.getItem(KEY)); if (s && N[s.at]) { s.eggs = s.eggs || []; s.met = s.met || []; s.helped = s.helped || {}; s.love = s.love || {}; s.solved = s.solved || {}; s.s1 = s.s1 || s.ends.filter(function (k) { return k[0] === 'z'; }).pop(); return s; } } catch (e) {} return { at: 'pa', paid: {}, clues: [], ends: [], solved: {}, eggs: [], met: [], helped: {}, love: {} }; }
-  function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} }
-  function txt(t) {
-    var id = B.pal(), me = B.names[id], used = [me];
-    var cast = { F: ['cat', 'crab'], L: ['yarn', 'sheep'], S: ['narwhal', 'snail'], O: ['ophanim', 'starfish'], G: ['giraffe', 'dalmatian'] };
-    return t.replace(/\{moi\}/g, me).replace(/\{([FLSOG])\}/g, function (_, k) { return B.names[cast[k][cast[k][0] === id ? 1 : 0]]; });
+  function friends(box) {
+    var s = load(), me = B.pal(), ids = [me].concat(Object.keys(QUEST).filter(function (k) { return k !== 'moi' && k !== me; }));
+    BOX = box; box.textContent = ''; chrome('contacts', s);
+    box.appendChild(el('p', '🧶 ' + B.pel() + '  ·  💬 ' + s.met.length + '/18  ·  🤝 ' + Object.keys(s.helped).length + ' confidences', 'font-weight:700'));
+    ids.forEach(function (id) {
+      if (s.met.indexOf(id) < 0) return;
+      var q = id === me ? QUEST.moi : QUEST[id], upset = s.f.acc && CAST[s.f.acc] && castId(s.f.acc) === id && !s.f.sorry, lv = s.love[id] || 0, hearts = (s.helped[id] ? 1 : 0) + lv;
+      box.appendChild(card(id, '💗'.repeat(hearts) + '🤍'.repeat(3 - hearts) + ' ' + (s.helped[id] && !upset ? '« ' + txt(q[2]) + ' »' : upset ? '💔 te boude.' : '« ' + (LINES[id] || LINES.bunny) + ' »')));
+      if (upset) mkBtn(box, 'S’excuser · 2 🧶', function () { if (!B.spend(2)) return; s.f.sorry = 1; save(s); friends(box); }, B.pel() < 2);
+      else if (!s.helped[id]) mkBtn(box, q[0] + ' · ' + q[1] + ' 🧶', function () { if (!B.spend(q[1])) return; s.helped[id] = 1; if (q[3]) s.cl[q[3]] = 1; save(s); friends(box); }, B.pel() < q[1]);
+      else if (lv < 2) mkBtn(box, STEPS[lv][0] + ' · ' + STEPS[lv][1] + ' 🧶', function () { if (!B.spend(STEPS[lv][1])) return; s.love[id] = lv + 1; save(s); if (lv) secret(box, id); else friends(box); }, B.pel() < STEPS[lv][1]);
+      else mkBtn(box, '💞 Revoir la confidence', function () { secret(box, id); });
+    });
+    if (s.met.length < 18) box.appendChild(el('p', '❔ ' + (18 - s.met.length) + ' personnages à rencontrer en avançant.'));
   }
-  function el(tag, text, css) { var e = document.createElement(tag); if (text) e.textContent = text; if (css) e.style.cssText = css; return e; }
-  var BTN = 'display:block;width:100%;margin:8px 0 0;padding:12px;border-radius:14px;border:2px solid #d9a6c4;background:#fff;color:#3a2a35;font:inherit;text-align:left;cursor:pointer';
-  function draw(box, msg) {
-    var s = load(), n = N[s.at], ch = n.ch, two = s.at[0] === 's' || s.at[0] === 'y';
-    var clues = s.clues.filter(function (k) { return (k[0] === 's') === two; }).length;
-    var ends = s.ends.filter(function (k) { return k[0] === (two ? 'y' : 'z'); }).length;
+
+  function draw(box, msg, info) {
+    var s = load(), n = N[s.at], two = isS2(s.at);
+    if (s.met.indexOf(B.pal()) < 0) s.met.push(B.pal());
+    if (n.g !== undefined && s.g !== n.g) s.g = n.g;
+    var won = QS[two ? 2 : 1].filter(function (k) { return s.solved[k] === 1; }).length, aided = Object.keys(s.helped).length;
+    var ends = s.ends.filter(function (k) { return (k[0] === 'y') === two; }).length;
+    BOX = box; if (RESET && SC) { SC.scrollTop = 0; RESET = 0; }
     box.textContent = '';
-    box.appendChild(el('p', '🧶 ' + B.pel() + '  ·  🔎 ' + clues + ' indice(s)  ·  🏁 ' + ends + '/' + (two ? 9 : 5) + ' fins  ·  🥚 ' + s.eggs.length + '/' + (Object.keys(E).length + 1), 'margin:0 0 8px;font-weight:700'));
-    function btn(label, fn, off) { var b = el('button', label, BTN + (off ? ';opacity:.5' : '')); b.type = 'button'; b.disabled = !!off; b.onclick = fn; box.appendChild(b); }
-    function pay(key, price) {
-      if (!price || s.paid[key]) return true;
-      if (!B.spend(price)) return false;
-      s.paid[key] = 1; return true;
-    }
+    var top = el('p', '🧶 ' + B.pel() + '  ·  📁 ' + Object.keys(s.cl).length + '  ·  🏁 ' + ends + '/' + (two ? 6 : 5) + '  ·  🥚 ' + s.eggs.length + '/' + (Object.keys(E).length + 1), 'margin:0 0 8px;font-weight:700;font-size:14px;background:#fff;border-radius:999px;padding:7px 14px;display:inline-block');
+    box.appendChild(top);
+    if (info) { var inf = el('div', info, 'background:#e8f1ff;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px;line-height:1.45'); inf.setAttribute('role', 'status'); box.appendChild(inf); }
+    if (!two && s.at[0] !== 'p') box.appendChild(el('p', '🌌 Étoiles de la Voûte : ' + '✦'.repeat(s.g) + '✧'.repeat(8 - s.g), 'margin:0 0 8px;font-weight:700;color:#8a3f66'));
+    chrome('story', s);
+    function pay(key, price) { if (!price || s.paid[key]) return true; if (!B.spend(price)) return false; s.paid[key] = 1; return true; }
     function egg(id, text) {
-      if (s.eggs.indexOf(id) < 0) { s.eggs.push(id); save(s); box.firstChild.textContent = box.firstChild.textContent.replace(/🥚 \d+/, '🥚 ' + s.eggs.length); }
+      if (s.eggs.indexOf(id) < 0) { s.eggs.push(id); save(s); top.textContent = top.textContent.replace(/🥚 \d+/, '🥚 ' + s.eggs.length); }
       var p = el('p', '🥚 ' + text, 'background:#e6f7e0;padding:8px;border-radius:10px'); p.setAttribute('role', 'status'); return p;
     }
-    btn('👥 Mes amis (' + s.met.length + '/18)', function () { friends(box); });
-    if (ch) box.appendChild(el('h3', ch, 'margin:0 0 8px'));
+    if (!Object.keys(s.cl).length && ['pa', 'pb', 'pc', 'n1'].indexOf(s.at) >= 0) box.appendChild(el('p', '💡 Mode d’emploi : tu es un détective. Chaque indice trouvé s’ajoute au 📁 Dossier (bouton en haut) : relis-le souvent. Certains choix se déverrouillent (🔒) quand tu as la bonne preuve.', 'background:#e8f1ff;padding:10px;border-radius:12px;font-size:14px;line-height:1.45'));
+    if (n.ch) box.appendChild(el('h3', txt(n.ch), 'margin:10px 0 8px;font-size:20px'));
     if (n.cost && !s.paid[s.at]) {
-      btn('Débloquer le chapitre · ' + n.cost + ' 🧶', function () { pay(s.at, n.cost); save(s); draw(box); }, B.pel() < n.cost);
+      if (n.teaser) box.appendChild(el('p', '« ' + txt(n.teaser) + ' »', 'font-style:italic;line-height:1.5'));
+      mkBtn(box, 'Lire la suite · ' + n.cost + ' 🧶', function () { pay(s.at, n.cost); save(s); draw(box); }, B.pel() < n.cost);
       if (B.pel() < n.cost) box.appendChild(el('p', 'Tricote encore : 10 rangs = 1 pelote, et chaque niveau en donne 5.'));
-    } else {
-      box.appendChild(picture(s.at));
-      if (E[s.at]) {
-        var spot = el('button', '✨', 'display:block;margin:0 0 0 auto;border:0;background:none;cursor:pointer;font-size:18px'); spot.type = 'button'; spot.setAttribute('aria-label', 'Quelque chose brille');
-        var at = s.at; spot.onclick = function () { spot.replaceWith(egg(at, txt(E[at]))); }; box.appendChild(spot);
-      }
-      if (msg) box.appendChild(el('p', '🔎 Indice trouvé : ' + msg, 'background:#fff3c4;padding:8px;border-radius:10px'));
-      var q = Q[s.at];
-      if (q && !s.solved[s.at]) {
-        box.appendChild(el('p', '🧩 ' + txt(q[0]), 'font-weight:700'));
-        var inp = el('input', '', BTN); inp.setAttribute('aria-label', 'Ta réponse'); inp.placeholder = 'Ta réponse…'; box.appendChild(inp);
-        var no = el('p'); no.setAttribute('role', 'status');
-        btn('Valider', function () {
-          if (inp.value.trim() === '413') { no.textContent = ''; no.appendChild(egg('413', 'Tu connais le nombre. Joyeux anniversaire à quelqu’un, quelque part. ==>')); return; }
-          var said = ' ' + norm(inp.value) + ' ';
-          if (!q[1].some(function (r) { return said.indexOf(' ' + norm(txt(r)) + ' ') >= 0; })) { no.textContent = 'Pas encore… essaie à nouveau 🤔'; return; }
-          s.solved[s.at] = 1; save(s); draw(box);
-        });
-        var hk = 'h' + s.at, sk = 'k' + s.at;
-        if (s.paid[hk]) box.appendChild(el('p', '💡 ' + q[2]));
-        else btn('Aide · 1 🧶', function () { if (pay(hk, 1)) { save(s); draw(box); } }, B.pel() < 1);
-        btn('Passer · 3 🧶 (ne compte pas comme résolue)', function () { if (pay(sk, 3)) { s.solved[s.at] = 2; save(s); draw(box); } }, B.pel() < 3);
-        box.appendChild(no);
-        return;
-      }
-      box.appendChild(el('p', txt(n.t), 'line-height:1.5'));
-      if (n.v && n.v[s.s1]) box.appendChild(el('p', txt(n.v[s.s1]), 'font-style:italic'));
-      react(s).forEach(function (t) { box.appendChild(el('p', txt(t), 'font-style:italic;color:#8a3f66')); });
-      (MEET[s.at] || []).forEach(function (id) {
-        if (s.met.indexOf(id) < 0) { s.met.push(id); save(s); }
-        box.appendChild(card(id, '« ' + LINES[id] + ' »'));
+      return;
+    }
+    box.appendChild(picture(s.at));
+    if (E[s.at]) {
+      var spot = el('button', '✨', 'display:block;margin:0 0 0 auto;border:0;background:none;cursor:pointer;font-size:18px'); spot.type = 'button'; spot.setAttribute('aria-label', 'Quelque chose brille');
+      var at = s.at; spot.onclick = function () { spot.replaceWith(egg(at, txt(E[at]))); }; box.appendChild(spot);
+    }
+    if (msg && CL[msg]) { var nb = el('div', '', 'background:#fff3c4;padding:10px;border-radius:12px;margin:8px 0;line-height:1.45'); nb.setAttribute('role', 'status'); nb.appendChild(el('b', '🔎 Nouvel indice : ' + txt(CL[msg][1]))); nb.appendChild(el('div', txt(CL[msg][2]), 'margin-top:4px')); nb.appendChild(el('small', 'Il est ajouté à ton 📁 Dossier (bouton en haut), où tu retrouves tous tes indices.', 'display:block;margin-top:6px;opacity:.75')); box.appendChild(nb); }
+    var q = Q[s.at];
+    if (q && !s.solved[s.at]) {
+      box.appendChild(el('p', '🧩 ' + txt(q[0]), 'font-weight:700;line-height:1.5'));
+      var inp = el('input', '', BTN); inp.setAttribute('aria-label', 'Ta réponse'); inp.placeholder = 'Ta réponse…'; box.appendChild(inp);
+      var no = el('p'); no.setAttribute('role', 'status');
+      mkBtn(box, 'Valider', function () {
+        if (inp.value.trim() === '413') { no.textContent = ''; no.appendChild(egg('413', 'Tu connais le nombre. Joyeux anniversaire à quelqu’un, quelque part. ==>')); return; }
+        var said = ' ' + norm(inp.value) + ' ';
+        if (!q[1].some(function (r) { return said.indexOf(' ' + norm(txt(r)) + ' ') >= 0; })) { no.textContent = 'Pas encore… relis ce que tu sais 🤔'; return; }
+        s.solved[s.at] = 1; save(s); draw(box);
       });
-      var won = Object.keys(Q).filter(function (k) { return (k[0] === 's') === two && s.solved[k] === 1; }).length;
-      var aided = Object.keys(s.helped).length;
-      (n.c || []).forEach(function (c, i) {
-        if (c[8] && c[8] !== s.acc) return;
-        if (c[5] && c[5] !== s.s1) return;
-        var key = s.at + i, price = s.paid[key] ? 0 : c[2] || 0, locked = (c[4] && clues < c[4]) || (c[6] && won < c[6]) || (c[7] && aided < c[7]) || B.pel() < price;
-        btn(txt(c[0]) + (price ? ' · ' + price + ' 🧶' : ''), function () {
-          if (!pay(key, price)) return;
-          var found = '';
-          if (c[3] && s.clues.indexOf(key) < 0) { s.clues.push(key); found = txt(c[3]); }
-          if (s.at === 'm') { s.acc = c[1]; s.sorry = 0; } if (s.at === 'h') s.cried = c[1] === 'x'; s.at = c[1]; if (s.at[0] === 'z') s.s1 = s.at; if (N[s.at].end && s.ends.indexOf(s.at) < 0) s.ends.push(s.at);
-          save(s); draw(box, found);
-        }, locked);
-      });
-      if (n.end) {
-        box.appendChild(el('p', n.end, 'font-weight:700;text-align:center'));
-        if (!two) btn('▶ Continuer vers la saison 2', function () { s.at = 'sa'; save(s); draw(box); });
-        btn('Rejouer cette saison (choix déjà payés gratuits)', function () { Object.keys(s.solved).forEach(function (k) { if (s.solved[k] === 2 && (k[0] === 's') === two) delete s.solved[k]; }); if (!two) { s.acc = s.cried = s.sorry = 0; } s.at = two ? 'sa' : 'pa'; save(s); draw(box); });
-        if (two) btn('Revenir à la saison 1', function () { s.acc = s.cried = s.sorry = 0; s.at = 'pa'; save(s); draw(box); });
-      }
+      var hk = 'h' + s.at, sk = 'k' + s.at;
+      if (s.paid[hk]) box.appendChild(el('p', '💡 ' + txt(q[2]))); else mkBtn(box, 'Indice · 1 🧶', function () { if (pay(hk, 1)) { save(s); draw(box); } }, B.pel() < 1);
+      mkBtn(box, 'Passer · 2 🧶 (ne compte pas comme résolue)', function () { if (pay(sk, 2)) { s.solved[s.at] = 2; save(s); draw(box); } }, B.pel() < 2);
+      box.appendChild(no);
+      return;
+    }
+    if (n.lg && n.lgb) chat(box, n.lg, n.lgyou);
+    box.appendChild(el('p', txt(n.t), 'line-height:1.65;font-size:16.5px;white-space:pre-line'));
+    if (n.lg && !n.lgb) chat(box, n.lg, n.lgyou);
+    Object.keys(n.v || {}).forEach(function (k) { var tx = n.v[k][s.f[k]]; if (tx) box.appendChild(el('p', txt(tx), 'font-style:italic;color:#8a3f66;line-height:1.5')); });
+    (n.m || []).forEach(function (m) { var id = role(m); if (s.met.indexOf(id) < 0) { s.met.push(id); save(s); } box.appendChild(card(id, '« ' + (LINES[id] || '…') + ' »')); });
+    var shown = 0, avail = 0, anyMiss = false;
+    if ((n.c || []).length && !n.end) box.appendChild(el('div', 'Que fais-tu ?', 'margin:18px 0 0;font-weight:700;color:#8a3f66;font-size:13px;text-transform:uppercase;letter-spacing:.05em'));
+    (n.c || []).forEach(function (c) {
+      if (c.to === s.at && c.k && s.cl[c.k]) return;
+      if (c.nf && !c.nf.every(function (f) { return s.f[f]; })) return;
+      var miss = (c.n || []).filter(function (k) { return !s.cl[k]; }).length, price = s.paid[s.at + c.l] ? 0 : c.p || 0;
+      var locked = miss || (c.q && c.q === 'all1' && won < QS1.length) || (c.q && c.q === 'all2' && won < QS2.length) || (c.a && aided < c.a) || B.pel() < price;
+      var label = '==> ' + txt(c.l) + (price ? ' · ' + price + ' 🧶' : '') + (miss ? '  🔒 Preuve' + (miss > 1 ? 's' : '') + ' : ' + (c.n || []).filter(function (k) { return !s.cl[k]; }).map(function (k) { return '« ' + txt(CL[k][1]) + ' »'; }).join(', ') : '') + (c.a && aided < c.a ? '  🔒 ' + c.a + ' confidences' : '') + (c.q && locked && !miss ? '  🔒 énigmes' : '');
+      shown++; if (!locked) avail++; if (miss) anyMiss = true;
+      mkBtn(box, label, function () {
+        if (!pay(s.at + c.l, price)) return;
+        snap(s); RESET = 1;
+        var found = '';
+        if (c.k && CL[c.k] && !s.cl[c.k]) { s.cl[c.k] = 1; found = c.k; }
+        if (c.f) s.f[c.f[0]] = c.f[1];
+        if (c.to[0] === 'z') { s.f.s1 = c.to; s.f['s1_' + c.to] = 1; }
+        if (N[c.to].end && s.ends.indexOf(c.to) < 0) s.ends.push(c.to);
+        s.at = c.to; save(s); draw(box, found);
+      }, locked);
+    });
+    if (shown && !avail && !n.end) {
+      var hp = el('div', '', 'background:#fff3c4;border:2px solid #e0b34a;border-radius:16px;padding:12px 14px;margin:16px 0 0;line-height:1.45');
+      hp.appendChild(el('b', '🧭 Tu es bloquée ?'));
+      hp.appendChild(el('p', anyMiss ? 'Il te manque des preuves. Relis ton 📁 Dossier, parle aux personnages dans 💬 Contacts (leurs confidences donnent des indices), ou reviens en arrière pour prendre un autre chemin.' : 'Il te manque des 🧶 ou des énigmes résolues. Tricote encore (10 rangs = 1 pelote), ou reviens en arrière.', 'margin:6px 0 0;font-size:14.5px'));
+      box.appendChild(hp);
+      mkBtn(box, '↶ Revenir d’un pas', back, !s.hist.length, 'soft');
+      mkBtn(box, '⚙️ Voir toutes les options (refaire…)', function () { RESET = 1; options(box); }, false, 'soft');
+    }
+    if (n.end) {
+      box.appendChild(el('p', n.end, 'font-weight:700;text-align:center;margin-top:16px;font-size:17px;line-height:1.5'));
+      function leave(fn) { return function () { snap(s); fn(); save(s); RESET = 1; draw(box); }; }
+      if (s.at === 'z1') mkBtn(box, '▶ Reprendre à 23h47 (boucle ' + (s.loop + 9) + ')', leave(function () { s.loop++; s.f = {}; s.g = 6; s.at = 'pa'; }), false, 'primary');
+      else if (!two) mkBtn(box, '▶ Passer à l’Envers', leave(function () { s.at = 'sa'; }), false, 'primary');
+      mkBtn(box, two ? '↺ Rejouer la décision' : '↺ Rejouer l’enquête (ton dossier est conservé)', leave(function () { if (two) s.at = 'se'; else { s.f = {}; s.g = 6; s.at = 'pa'; } }), false, 'soft');
+      if (two) mkBtn(box, 'Revenir à l’enquête', leave(function () { s.f = {}; s.g = 6; s.at = 'pa'; }), false, 'soft');
+      mkBtn(box, '↶ Revenir d’un pas (changer mon dernier choix)', back, !s.hist.length, 'soft');
     }
   }
   window.kxStory = function (bridge) {
-    B = bridge;
-    var d = el('dialog', '', 'max-width:440px;width:92vw;max-height:88vh;overflow:auto;border:0;border-radius:22px;padding:18px;background:#fdf1f7;color:#3a2a35');
-    var x = el('button', '✕ Fermer', 'float:right;border:0;background:none;cursor:pointer;color:inherit'); x.type = 'button'; x.onclick = function () { d.close(); };
-    var box = el('div');
-    d.appendChild(x); d.appendChild(el('h2', 'Le Fil manquant', 'margin:0 0 10px')); d.appendChild(box);
+    B = bridge; injectCss();
+    var d = el('dialog', '', 'width:min(480px,94vw);max-width:none;max-height:92dvh;border:0;border-radius:22px;padding:0;background:#fdf1f7;color:#3a2a35;font-size:16px;overflow:hidden');
+    d.id = 'kxd'; d.setAttribute('aria-label', 'Le Fil manquant');
+    var wrap = el('div', '', 'display:flex;flex-direction:column;max-height:92dvh');
+    var head = el('div', '', 'flex:none;display:flex;align-items:center;gap:10px;padding:12px 12px 8px 18px');
+    head.appendChild(el('h2', '📖 Le Fil manquant', 'margin:0;flex:1;font-size:19px'));
+    var x = el('button', '✕ Fermer', 'min-height:44px;padding:0 14px;border:2px solid #d9a6c4;border-radius:999px;background:#fff;cursor:pointer;color:inherit;font:inherit;font-size:14px'); x.type = 'button'; x.onclick = function () { d.close(); };
+    head.appendChild(x);
+    BAR = el('div', '', 'flex:none;display:flex;gap:6px;padding:0 12px 10px;border-bottom:2px solid #f0d3e3');
+    SC = el('div', '', 'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 18px calc(24px + env(safe-area-inset-bottom,0px))');
+    var box = el('div'); BOX = box; SC.appendChild(box);
+    wrap.appendChild(head); wrap.appendChild(BAR); wrap.appendChild(SC); d.appendChild(wrap);
     d.onclose = function () { d.remove(); };
     document.body.appendChild(d); draw(box); d.showModal();
   };

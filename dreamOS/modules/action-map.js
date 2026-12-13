@@ -125,6 +125,7 @@ export const ACTION_MAP = Object.freeze({
   kxHmGo: 'engine',
   kxHmPal: 'engine',
   kxHmPalFold: 'engine',
+  kxStory: 'engine',
   kxHmPalOpen: 'engine',
   kxHmPick: 'engine',
   kxHmRand: 'engine',

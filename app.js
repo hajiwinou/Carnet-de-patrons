@@ -73,7 +73,7 @@
     gemini: {
       id: 'gemini',
       name: 'Google Gemini',
-      model: 'gemini-2.5-flash',
+      model: 'gemini-flash-latest',
       vision: true,
       freeNote: 'Quota gratuit quotidien généreux — recommandé pour les PDF et photos.',
       placeholder: 'AIzaSy...',
@@ -458,7 +458,7 @@
     urls: { omniroute: '' },
     omniVision: true,
     models: {
-      gemini: 'gemini-2.5-flash',
+      gemini: 'gemini-flash-latest',
       groq: 'llama-3.3-70b-versatile',
       openrouter: 'google/gemini-2.0-flash-exp:free',
       openai: 'gpt-4o-mini',
@@ -693,8 +693,15 @@
   /* OmniRoute : configuré dès qu'une adresse est saisie (la clé est facultative) */
   function provReady(id) {
     if (id === 'omniroute') return !!((S.ai.urls && S.ai.urls.omniroute) || '').trim();
+    if (id === 'gemini') return gemKeys().length > 0;
     return !!(S.ai.keys[id] || '').trim();
   }
+  function gemKeys() {
+    var out = [], seen = {};
+    [(S.ai.keys.gemini || '')].concat(String(S.ai.geminiExtra || '').split(/[\s,;]+/)).forEach(function(k) { k = String(k).trim(); if (k && !seen[k]) { seen[k] = 1; out.push(k); } });
+    return out;
+  }
+  var GEM_DEAD = {}, GEM_NEXT = 0;
   function provVision(id) {
     if (id === 'omniroute') return S.ai.omniVision !== false;
     return !!AI_PROVIDERS[id].vision;
@@ -1559,6 +1566,15 @@
     return JSON.parse(clean);
   }
 
+  /* Limite Gemini : délai conseillé (limite par minute) et limite du jour. */
+  function geminiQuotaInfo(data) {
+    var out = { retry: 0, daily: false }, det = data && data.error && data.error.details;
+    (Array.isArray(det) ? det : []).forEach(function(d) {
+      if (d && d.retryDelay) out.retry = Math.max(out.retry, Math.ceil(parseFloat(d.retryDelay) || 0));
+      (d && d.violations || []).forEach(function(v) { if (/PerDay/i.test(String(v.quotaId || ''))) out.daily = true; });
+    });
+    return out;
+  }
   async function callSingleProvider(provId, prompt, options) {
     var prov = AI_PROVIDERS[provId];
     var apiKey = (S.ai.keys[provId] || '').trim();
@@ -1567,7 +1583,7 @@
       noKeyErr.code = 'no_key';
       throw noKeyErr;
     }
-    var model = (S.ai.models[provId] || prov.model).trim();
+    var model = (options.model || S.ai.models[provId] || prov.model).trim();
     var hasImages = !!(options.images && options.images.length);
     if (hasImages && !provVision(provId)) {
       var noVisErr = new Error(prov.name + ' ne supporte pas la lecture d\'images.');
@@ -1588,17 +1604,40 @@
       var payload = { contents: [{ role: 'user', parts: parts }] };
       if (options.json) payload.generationConfig = { responseMimeType: 'application/json' };
 
-      var resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(payload),
-        signal: options.signal
-      });
-      var data = await resp.json().catch(function() { return null; });
-      if (!resp.ok) {
+      var gk = gemKeys(), data = null, lastErr = null, tried = 0;
+      for (var gi = 0; gi < gk.length; gi++) {
+        var idx = (GEM_NEXT + gi) % gk.length, kk = gk[idx];
+        if (GEM_DEAD[kk] && GEM_DEAD[kk] > Date.now() && gk.length > 1) continue;
+        tried++;
+        var resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': kk },
+          body: JSON.stringify(payload),
+          signal: options.signal
+        });
+        data = await resp.json().catch(function() { return null; });
+        if (resp.ok) { GEM_NEXT = idx; lastErr = null; break; }
         var e1 = new Error((data && data.error && data.error.message) || ('Erreur HTTP ' + resp.status));
         e1.status = resp.status;
-        throw e1;
+        var qi = geminiQuotaInfo(data); e1.retry = qi.retry; e1.daily = qi.daily;
+        lastErr = e1;
+        if (resp.status === 429 && qi.daily) GEM_DEAD[kk] = arNextReset().getTime();
+        else if (resp.status === 429) { GEM_DEAD[kk] = Date.now() + Math.max(qi.retry, 5) * 1000; }
+        else if (resp.status !== 400 && resp.status !== 401 && resp.status !== 403) break;
+        if (gk.length < 2) break;
+      }
+      if (!tried && gk.length) {
+        var e2 = new Error('Toutes les clés Gemini ont atteint leur limite.'); e2.status = 429; e2.daily = true; e2.allKeys = gk.length; throw e2;
+      }
+      if (lastErr) {
+        if (gk.length > 1 && lastErr.status === 429) {
+          lastErr.allKeys = gk.length;
+          var live = gk.filter(function(k) { return !(GEM_DEAD[k] > Date.now()); }).length;
+          var allDaily = gk.every(function(k) { return GEM_DEAD[k] > Date.now() + 120000; });
+          lastErr.daily = allDaily;
+          if (!allDaily) lastErr.retry = Math.max(5, Math.min.apply(null, gk.map(function(k) { return Math.ceil(((GEM_DEAD[k] || 0) - Date.now()) / 1000); })));
+        }
+        throw lastErr;
       }
       var txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
       if (!txt) throw new Error('Réponse vide de Gemini');
@@ -1677,6 +1716,7 @@
       });
     }
 
+    if (options.only) queue = AI_PROVIDERS[options.only] && provReady(options.only) && (!isVision || provVision(options.only)) ? [options.only] : [];
     if (!queue.length) {
       var err = new Error(isVision ?
         'Aucune IA vision configurée. Ajoutez une clé Gemini ou OpenRouter, ou une adresse OmniRoute, dans Réglages > IA.' :
@@ -1698,7 +1738,7 @@
         if (i > 0) toast('Bascule automatique vers ' + AI_PROVIDERS[provId].name + '.');
         return { data: result, provider: AI_PROVIDERS[provId].name, providerId: provId };
       } catch (e) {
-        if (e && (e.name === 'AbortError' || e.code === 'cancelled')) { e.code = 'cancelled'; throw e; }
+        if (e && (e.name === 'AbortError' || e.code === 'cancelled')) { var ce2 = new Error('Annulé'); ce2.code = 'cancelled'; throw ce2; }
         lastErr = e;
         if (i + 1 < queue.length) {
           S.busy = AI_PROVIDERS[provId].name + ' indisponible → bascule vers ' + AI_PROVIDERS[queue[i + 1]].name + '…';
@@ -1751,6 +1791,7 @@
     [/shawl|ch[aâ]le/i, 'Châle'], [/\bsocks?\b|chaussettes/i, 'Chaussettes'],
     [/mittens?|gloves?|mitaines|gants/i, 'Mitaines / gants'], [/blanket|couverture|plaid/i, 'Couverture'],
     [/\bdress\b|\brobe\b/i, 'Robe'], [/\bskirt\b|\bjupe\b/i, 'Jupe'],
+    [/\b(?:tee|t-?shirt)\b/i, 'Top / débardeur'],
     [/\b(?:trousers?|pants?|shorts?)\b|\bpantalon(?:s)?\b|\bshort\b/i, 'Pantalon / short'],
     [/\b(?:tank|top|d[eé]bardeur)\b/i, 'Top / débardeur'], [/\bvest\b/i, 'Gilet sans manches'],
     [/\bbag\b|\bsac\b/i, 'Sac']
@@ -4735,9 +4776,10 @@
     function box(label, big, small) { return '<div class="calc-res"><span class="sub" style="color:var(--ink)">' + label + '</span><div class="big">' + big + '</div>' + (small ? '<span class="sub">' + small + '</span>' : '') + '</div>'; }
     function note(t) { return '<div class="note info">' + t + '</div>'; }
     function inp(k, ph, st) { return '<input class="in" data-r3="' + k + '" type="text" inputmode="decimal" step="' + (st || 1) + '" autocomplete="off" placeholder="' + ph + '" value="' + esc(r[k]) + '">'; }
-    function chips(k, vals) { return '<div class="row" style="flex-wrap:wrap;gap:6px">' + vals.map(function(v) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="gaSet" data-k="' + k + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
+    function chips(k, vals) { return '<div class="ga__quick" role="group" aria-label="Valeurs rapides">' + vals.map(function(v) { return '<button type="button" class="ga__chip" data-act="gaSet" data-k="' + k + '" data-v="' + v[0] + '">' + v[1] + '</button>'; }).join('') + '</div>'; }
+    function adj(k, ds) { return '<div class="ga__quick" role="group" aria-label="Ajuster la valeur">' + ds.map(function(d) { return '<button type="button" class="ga__chip ga__chip--adj" data-act="gaAdd" data-k="' + k + '" data-d="' + d + '">' + (d < 0 ? '−' : '+') + Math.abs(d) + '</button>'; }).join('') + '</div>'; }
     var res = '';
-    if (!ps && !pr) res = note('Renseignez d’abord votre gauge ci-dessus.');
+    if (tab !== 'r3' && !ps && !pr) res = note('Renseignez d’abord votre gauge ci-dessus.');
     else if (tab === 'cm') {
       var cm = r3Num(r.cm);
       if (!cm) res = note('Entrez une mesure en cm (ou touchez un raccourci).');
@@ -4753,6 +4795,10 @@
         if (b && pr) res += box(r3Fmt(b) + ' rangs = ', r3Fmt(b * per / pr) + ' cm', '');
         if (!res) res = note('Il manque la gauge correspondante (mailles ou rangs).');
       }
+    } else if (tab === 'r3') {
+      var ra = r3Num(r.ra), rb = r3Num(r.rb), rc = r3Num(r.rc);
+      if (!ra || !rb || !rc) res = note('Remplis les trois cases : « si A correspond à B, alors C correspond à ? ».');
+      else res = box(r3Fmt(rc) + ' → ', r3Fmt(rc * rb / ra), r3Fmt(ra) + ' ↔ ' + r3Fmt(rb) + ' (produit en croix : ' + r3Fmt(rc) + ' × ' + r3Fmt(rb) + ' ÷ ' + r3Fmt(ra) + ')');
     } else {
       var qs = r3Num(r.pSts), qr = r3Num(r.pRows), as = r3Num(r.aSts), ar = r3Num(r.aRows);
       if (!qs && !qr) res = note('Entrez la gauge du patron (ci-dessus).');
@@ -4764,10 +4810,11 @@
       }
     }
     var unit = (ps || pr) ? '<span class="sub">' + (ps ? '1 maille ≈ ' + r3Fmt(per / ps * 10).replace(/,0$/, '') + ' mm' : '') + (ps && pr ? ' · ' : '') + (pr ? '1 rang ≈ ' + r3Fmt(per / pr * 10).replace(/,0$/, '') + ' mm' : '') + '</span>' : '<span class="sub">Ex. : 22 mailles et 30 rangs pour 10 cm. Un seul des deux suffit.</span>';
-    var tabs = [['cm', 'cm → mailles'], ['tocm', 'mailles → cm'], ['adapt', 'Adapter un patron']];
+    var tabs = [['cm', 'cm → mailles'], ['tocm', 'mailles → cm'], ['adapt', 'Adapter un patron'], ['r3', 'Règle de 3']];
     var body = '';
-    if (tab === 'cm') body = '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48', 0.5) + '</label>' + chips('cm', [[20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [80, '80']]);
+    if (tab === 'cm') body = '<label class="fl"><span class="n">Mesure en cm</span>' + inp('cm', 'ex. 48', 0.5) + '</label>' + chips('cm', [[10, '10'], [20, '20'], [30, '30'], [40, '40'], [50, '50'], [60, '60'], [80, '80'], [100, '100']]) + adj('cm', [-5, -1, 1, 5]);
     else if (tab === 'tocm') body = '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('nSts', 'ex. 106') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('nRows', 'ex. 140') + '</label></div>';
+    else if (tab === 'r3') body = '<p class="sub ga__sentence">Si <b>A</b> correspond à <b>B</b>, alors <b>C</b> correspond à <b>?</b> (ex. : 100 m pour 50 g → 850 m pour ? g)</p><label class="fl"><span class="n">A</span>' + inp('ra', 'ex. 100') + '</label><label class="fl"><span class="n">B (correspond à A)</span>' + inp('rb', 'ex. 50') + '</label><label class="fl"><span class="n">C (ce que tu as)</span>' + inp('rc', 'ex. 850') + '</label><button type="button" class="ga__chip" data-act="gaSwap">⇄ Inverser A et B</button>';
     else body = '<div class="stack" style="gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px"><h3>Gauge du patron</h3><div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('pSts', 'ex. 20') + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('pRows', 'ex. 28') + '</label></div></div>' +
       '<div class="row"><label class="fl grow"><span class="n">Mailles du patron</span>' + inp('aSts', 'ex. 100') + '</label><label class="fl grow"><span class="n">Rangs du patron</span>' + inp('aRows', 'ex. 140') + '</label></div>';
     return '<div class="stack">' +
@@ -4775,10 +4822,11 @@
       '<div class="row"><label class="fl grow"><span class="n">Mailles</span>' + inp('sts', 'ex. 22', 0.5) + '</label><label class="fl grow"><span class="n">Rangs</span>' + inp('rows', 'ex. 30', 0.5) + '</label></div>' +
       '<label class="fl"><span class="n">pour combien de cm ?</span>' + inp('per', '10') + '</label>' + chips('per', [[10, '10 cm'], [5, '5 cm'], ['10,16', '4 po']]) +
       '<div id="gaUnit">' + unit + '</div></div>' +
-      '<div class="card stack"><div class="dos-seg" role="group" aria-label="Que calculer ?" style="width:100%">' + tabs.map(function(t) { return '<button type="button" style="flex:1" data-act="gaTab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="card stack"><div class="ga__tabs" role="group" aria-label="Que calculer ?">' + tabs.map(function(t) { return '<button type="button" data-act="gaTab" data-v="' + t[0] + '" aria-pressed="' + (tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       body +
-      '<div class="row"><button type="button" class="dos-btn dos-btn--sm" data-act="gaEven" aria-pressed="' + ev + '">' + (ev ? '☑' : '☐') + ' Mailles paires</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaClear">Effacer</button><button type="button" class="dos-btn dos-btn--sm" data-act="gaCopy">Copier</button></div>' +
-      '<div id="gaRes" class="stack">' + res + '</div></div></div>';
+      (tab === 'r3' ? '' : '<div class="ga__even" role="group" aria-label="Arrondi des mailles"><span>Mailles :</span><button type="button" class="ga__chip" data-act="gaEven" data-v="0" aria-pressed="' + !ev + '">exactes</button><button type="button" class="ga__chip" data-act="gaEven" data-v="1" aria-pressed="' + ev + '">paires</button></div>') +
+      '<div id="gaRes" class="stack">' + res + '</div>' +
+      '<div class="ga__acts"><button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="gaCopy">Copier le résultat</button><button type="button" class="dos-btn dos-btn--big" data-act="gaClear">Effacer</button></div></div></div>';
   }
 
   /* ---- Outil : patron sur mesure depuis une photo ---- */
@@ -5292,7 +5340,9 @@
     ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'rag', 'chart', 'feed']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
   ];
-  var TOOL_BIG = ['eb', 'rag', 'chart', 'ig', 'sr', 'feed'];
+  var TOOL_BIG = ['sr', 'gauge'];
+  /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
+  var TOOL_PAGE = ['eb', 'rag', 'chart', 'feed', 'ig'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -5878,6 +5928,9 @@
         '<input class="in grow" type="password" data-aikey="' + id + '" placeholder="' + esc(p.placeholder) + '" value="' + esc(keyVal) + '">' +
         '<button class="btn small" data-act="testAi" data-v="' + id + '"' + (hasKey ? '' : ' disabled') + '>Tester</button>' +
         '</div>' +
+        (id === 'gemini' ? '<label class="sub" style="display:block;margin-top:6px"><b>Autres clés Gemini</b> (une par ligne) : l’appli passe à la suivante quand une clé atteint sa limite.</label>' +
+          '<textarea class="in" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-aigemextra="1" placeholder="AIza… (clé du compte 2)&#10;AIza… (clé du compte 3)" style="-webkit-text-security:disc;font-family:monospace">' + esc(S.ai.geminiExtra || '') + '</textarea>' +
+          '<span class="sub">' + gemKeys().length + ' clé' + (gemKeys().length > 1 ? 's' : '') + ' Gemini enregistrée' + (gemKeys().length > 1 ? 's' : '') + '.</span>' : '') +
         '<details><summary class="hint" style="cursor:pointer">Modèle & lien clé API</summary>' +
         '<div class="stack" style="margin-top:8px">' +
         '<a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer" style="font-size:13px">↗ ' + esc(p.urlLabel) + '</a>' +
@@ -6280,7 +6333,7 @@
   function inboxPageHtml(ps) {
     var un = ps.filter(function(p) { return !p.folder; });
     return '<div class="dos-folderpage"><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="folderBack">← Retour</button><h2 class="dos-h2 dos-grow"><span class="dos-dot" aria-hidden="true"></span>À classer</h2><span class="dos-tag">' + un.length + ' patron' + (un.length > 1 ? 's' : '') + '</span></div>' +
-      (un.length ? '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortOpen">Ranger en swipant</button></div><div class="dos-pgrid">' + favFirst(un).map(cardHtml).join('') + '</div>' : '<p class="dos-muted">Tout est rangé, bravo !</p>') + '</div>';
+      (un.length ? '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortOpen">Ranger en swipant</button><button type="button" class="dos-btn" data-act="kxAiRgOpen">🤖 Laisser Gemini ranger</button></div><div class="dos-pgrid">' + favFirst(un).map(cardHtml).join('') + '</div>' : '<p class="dos-muted">Tout est rangé, bravo !</p>') + '</div>';
   }
   function resumeCardHtml() {
     var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; });
@@ -6291,13 +6344,15 @@
       '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
   }
   function viewLib() {
+    if (KX.arOn) return viewArGame();
+    if (KX.matchOn) return viewMatchGame();
     if (KX.sortOn) return viewSortGame();
     var modes = [['garment', 'Pièces'], ['author', 'Auteurs'], ['all', 'Tous'], ['folder', 'Dossiers']];
     var statuses = [['all', 'Tous statuts'], ['brouillon', 'Brouillon'], ['à vérifier', 'À vérifier'], ['validé', 'Validé']];
     var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
     var nAct = (S.fStatus !== 'all' ? 1 : 0), nPat = S.patterns.length;
     var fake = fakeFolders().length + fakeAuthorPatterns().length;
-    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></header>' +
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><div class="mt-entrybtns"><button type="button" class="dos-btn mt-entry" data-act="kxMtOpen">💘 Patron Match</button><button type="button" class="dos-btn mt-entry" data-act="kxAiRgOpen">🤖 Ranger avec Gemini</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></div></header>' + arLibCardHtml() + mtLibCardHtml() +
       (nPat || S.folders.length ?
         '<div class="dos-searchrow"><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +
@@ -6482,6 +6537,400 @@
     var f = document.querySelector('.dos-sort [data-focus]'); if (f) f.focus();
   }
 
+  /* ============ Rangement IA avec Gemini (patch 170) ============
+     Un « travail » enregistré dans carnet.aiRanger : liste des patrons, état de chaque étape (fiche / rangement), journal, annulation.
+     Quand Gemini atteint sa limite, la boucle s'arrête (jamais de bascule vers une IA plus faible), le travail est enregistré
+     et peut reprendre exactement où il s'est arrêté, même après fermeture de l'appli. */
+  var AR_KEY = 'carnet.aiRanger';
+  var AR = { ok: 0, mult: 0.8, live: false, ctl: null, job: null, screen: '', draft: null, cur: '', step: '', wait: 0, wake: null, arm: '' };
+  function arDefaults() { return { model: 'gemini-pro-latest', fill: true, file: true, mode: 'author', create: true, grids: false, ocr: false, scope: 'unfiled', helper: false }; }
+  function arGet() {
+    if (AR.job) return AR.job;
+    var j = load(AR_KEY, null);
+    if (j && j.v === 1 && Array.isArray(j.ids) && j.st) {
+      if (j.status === 'running') { j.status = 'paused'; j.reason = 'interrupted'; j.hint = 'L’appli a été fermée pendant le travail. Rien n’est perdu : l’assistant reprend là où il s’est arrêté.'; }
+      AR.job = j;
+    }
+    return AR.job;
+  }
+  function arSave(j) { j.updated = Date.now(); AR.job = j; keep(AR_KEY, j); }
+  function arLog(j, k, p, msg) { j.log.unshift({ t: Date.now(), k: k, id: p ? p.id : '', title: p ? p.title : '', msg: msg }); if (j.log.length > 150) j.log.length = 150; }
+  function arPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
+  function arFixM(m) { return m === 'gemini-2.5-flash' ? 'gemini-flash-latest' : m === 'gemini-2.5-pro' ? 'gemini-pro-latest' : m; }
+  function arModelName(o) { return arFixM(o.model || S.ai.models.gemini || 'gemini-flash-latest'); }
+  function arPace(o) { var m = arModelName(o); return (/pro/i.test(m) ? 13000 : /lite/i.test(m) ? 4500 : 6500) * (AR.mult || 0.8); }
+  function arCandidates(o) {
+    return S.patterns.filter(function(p) { return o.scope === 'all' || (o.scope === 'incomplete' ? completeness(p) < 0.7 : !p.folder); }).map(function(p) { return p.id; });
+  }
+  function arSleep(ms) {
+    return new Promise(function(res, rej) {
+      var sig = AR.ctl && AR.ctl.signal, t = setTimeout(done, ms);
+      function done() { if (sig) sig.removeEventListener('abort', ab); res(); }
+      function ab() { clearTimeout(t); var e = new Error('Annulé'); e.code = 'cancelled'; rej(e); }
+      if (sig) { if (sig.aborted) { clearTimeout(t); ab(); return; } sig.addEventListener('abort', ab, { once: true }); }
+    });
+  }
+  async function arCountdown(sec, label) {
+    for (var s = Math.ceil(sec); s > 0; s--) { AR.wait = s; AR.step = label + ' (' + s + ' s)'; arUpd(); await arSleep(1000); }
+    AR.wait = 0; AR.step = '';
+  }
+  function arClassify(e) {
+    var m = String((e && e.message) || ''), s = e && e.status;
+    if (e && e.code === 'cancelled') return { kind: 'user' };
+    if (s === 429 || /quota|RESOURCE_EXHAUSTED|rate.?limit/i.test(m)) {
+      var daily = !!(e && e.daily) || /per ?day|daily|par jour/i.test(m), w = (e && e.retry) || 0;
+      return daily || w > 90 ? { kind: 'quota' } : { kind: 'rate', wait: w || 30 };
+    }
+    if (s === 503 || s === 500 || /overloaded|unavailable|surcharg/i.test(m)) return { kind: 'busy' };
+    if (s === 404 || /model.*(not found|not supported)|not found.*model/i.test(m)) return { kind: 'model' };
+    if (s === 401 || s === 403 || /api key|permission|not have access/i.test(m)) return { kind: 'key' };
+    if (e && (e.code === 'network' || (e.name === 'TypeError' && /load failed|network|fetch|internet|connexion/i.test(m)))) return { kind: 'net' };
+    if (e && e.name === 'SyntaxError') return { kind: 'parse' };
+    return { kind: 'other' };
+  }
+  /* Un appel IA avec petites attentes automatiques (limite par minute, serveur occupé) ; la limite du jour fait remonter l'erreur. */
+  async function arPickModel(o) {
+    try {
+      var cur = arModelName(o), k = gemKeys()[0]; if (!k) return '';
+      var r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(k.key || k)), d = await r.json(), want = /pro/i.test(cur) ? /pro/i : /flash/i;
+      var l = (d.models || []).filter(function(m) { return (m.supportedGenerationMethods || []).indexOf('generateContent') >= 0 && /^models\/gemini-[\d.]+-/.test(m.name) && want.test(m.name) && !/lite|image|tts|live|audio|preview|exp|thinking|latest/i.test(m.name); })
+        .map(function(m) { return m.name.replace('models/', ''); }).filter(function(n) { return n !== cur; });
+      l.sort(function(a, b) { return parseFloat(b.split('-')[1]) - parseFloat(a.split('-')[1]); });
+      return l[0] || '';
+    } catch (e) { return ''; }
+  }
+  function arOpt(sig, o) { var h = AR.prov && AR.prov !== 'gemini'; return { json: true, signal: sig, only: h ? AR.prov : 'gemini', model: h ? undefined : arModelName(o) }; }
+  function arHid() { return ['groq', 'openrouter', 'omniroute'].filter(function(id) { return provReady(id); })[0] || ''; }
+  function arHelperOK(j) { return !!(j.opt.helper && arHid() && !AR.hDead); }
+  async function arCall(j, fn) {
+    var tries = 0;
+    for (;;) {
+      if (AR.force) { AR.prov = AR.force; AR.force = ''; } else if (arHelperOK(j)) { AR.tog = !AR.tog; AR.prov = AR.tog ? arHid() : 'gemini'; } else AR.prov = 'gemini';
+      try { var r = await fn(); j.stats.calls++; if (AR.prov !== 'gemini') { AR.hFails = 0; await arSleep(2500); return r; } if (++AR.ok % 15 === 0) AR.mult = Math.max(0.5, (AR.mult || 0.8) * 0.9); await arSleep(arPace(j.opt)); return r; }
+      catch (e) {
+        var k = arClassify(e); e.ar = k;
+        if (AR.prov !== 'gemini' && k.kind !== 'user') {
+          arLog(j, 'warn', null, AI_PROVIDERS[AR.prov].name + ' : ' + String(e.message || e.status || '').slice(0, 120));
+          if (++AR.hFails >= 3) { AR.hDead = 1; arLog(j, 'warn', null, AI_PROVIDERS[AR.prov].name + ' mis de côté pour cette session.'); }
+          AR.force = 'gemini'; continue;
+        }
+        if ((k.kind === 'rate' || k.kind === 'busy' || k.kind === 'quota') && AR.prov === 'gemini' && arHelperOK(j)) { AR.force = arHid(); continue; }
+        if (k.kind === 'rate') AR.mult = Math.min(2.5, (AR.mult || 0.8) * 1.5);
+        if (k.kind === 'net' && tries < 3) { tries++; await arCountdown(10 * tries, 'Connexion perdue, nouvel essai'); continue; }
+        if (k.kind === 'rate' && tries < 3) { tries++; await arCountdown(k.wait + 2, 'Petite limite par minute atteinte, pause'); continue; }
+        if (k.kind === 'rate') e.ar = { kind: 'quota' };
+        if (e.ar.kind === 'quota' && !j.liteFall && !/lite/i.test(arModelName(j.opt))) { j.liteFall = 1; j.opt.model = 'gemini-flash-lite-latest'; arLog(j, 'info', null, 'Limite atteinte : passage au modèle Flash-Lite (autre quota).'); arSave(j); tries = 0; continue; }
+        if (k.kind === 'busy' && tries < 2) { tries++; arLog(j, 'warn', null, 'Gemini : ' + String(e.message || e.status || '').slice(0, 160)); await arCountdown(15 * tries, 'Gemini est occupé, nouvel essai'); continue; }
+        if ((k.kind === 'busy' || k.kind === 'model') && !j.swapped) { j.swapped = 1; var nm = await arPickModel(j.opt); if (nm) { arLog(j, 'info', null, 'Modèle remplacé : ' + nm + ' (erreur : ' + String(e.message || e.status || '').slice(0, 100) + ')'); j.opt.model = nm; arSave(j); tries = 0; continue; } }
+        throw e;
+      }
+    }
+  }
+  async function arFiche(p, o, sig) {
+    var txt = proc(p).clean.slice(0, AR.prov && AR.prov !== 'gemini' ? 16000 : 70000), n = 0, opt = arOpt(sig, o);
+    var r1 = await callAI(prompt1(txt), opt);
+    n += applyAI(p, r1.data, null, false);
+    mergeOptions(p, r1.data && r1.data.options, false);
+    persist();
+    if (o.grids) {
+      var r2 = await callAI(prompt2(txt, p), opt);
+      n += applyGrids(p, r2.data, false) + applyOptGrids(p, r2.data && r2.data.options, false);
+    }
+    patSetAnalysis(p, n, AR.prov && AR.prov !== 'gemini' ? AI_PROVIDERS[AR.prov].name : 'Gemini');
+    persist();
+    return n;
+  }
+  async function arOcr(p, o, sig) {
+    var d = await getPdf(p); if (!d) return 0;
+    var pdf = d.pdf, total = Math.min(pdf.numPages, 12), out = [];
+    for (var a = 1; a <= total; a += 3) {
+      var imgs = await renderPages(pdf, a, Math.min(total, a + 2));
+      var res = await callAI('Transcris fidèlement le texte de ces pages d\'un patron de tricot, sans rien résumer. Réponds uniquement avec la transcription.', { images: imgs, signal: sig, only: 'gemini', model: arModelName(o) });
+      out.push(res.data);
+    }
+    patSetTranscript(p, out.join('\n\f\n')); persist();
+    return out.length;
+  }
+  /* Étape 2 : trouver l'auteur et la pièce (fiche, sinon heuristiques sur le texte), puis ranger dans un dossier ; un dossier existant est toujours réutilisé. */
+  function arFile(j, p, it) {
+    var o = j.opt, raw = p.raw || '';
+    var a = realAuthor(p) || (function() { var g = guessAuthor(raw); return g && !isFakeAuthor(g) ? normAuthor(g) : ''; })();
+    var g = (p.f.garment && !(p.ai && p.ai.garment)) ? String(p.f.garment) : (guessGarment(p.title) || String(p.f.garment || '') || guessGarment(raw) || '');
+    var name = o.mode === 'garment' ? (g || a) : (a || g);
+    if (!name) { it.r = 'skip'; it.note = 'auteur et pièce introuvables : à ranger à la main'; arLog(j, 'warn', p, 'Pas assez d’informations pour la ranger.'); return; }
+    var k = gkey(name), had = S.folders.find(function(x) { return gkey(x.name) === k; });
+    if (!had && !o.create) { it.r = 'skip'; it.note = 'dossier « ' + name + ' » à créer'; arLog(j, 'warn', p, 'Dossier « ' + name + ' » absent (création désactivée).'); return; }
+    var f = had || folderFor(name), prev = { a: p.f.designer || '', g: p.f.garment || '' };
+    j.undo.push({ id: p.id, created: had ? '' : f.id }); it.prev = prev;
+    if (a && !realAuthor(p)) patSetFact(p, 'designer', a);
+    if (g && String(p.f.garment || '') !== g && !(p.f.garment && !(p.ai && p.ai.garment))) patSetFact(p, 'garment', g);
+    patSetFolder(p, f.id); persist();
+    if (!had) j.created.push(f.id);
+    it.r = 'done'; it.folder = f.name; j.stats.filed++;
+    arLog(j, 'ok', p, '→ « ' + f.name + ' »' + (had ? '' : ' (nouveau dossier)'));
+    kxArchiveHistory('patterns', { action: 'file', itemId: p.id, title: p.title, destination: f.name, mode: 'IA' });
+  }
+  async function arRefile(p, j, it) {
+    var f = fieldDef('garment'), gl = (f && f.o) || [], bad = (j.flags || []).filter(function(x) { return x.id === p.id; }).map(function(x) { return x.wrong; });
+    var pr = 'Patron de tricot. Titre : ' + p.title + '\nDébut du texte :\n' + String(p.raw || '').slice(0, 2500) + '\n\nUn classement automatique précédent était FAUX (classé : ' + bad.join(', ') + '). Donne la vraie pièce, exactement une de : ' + gl.join(' | ') + ', et le nom de l’autrice ou auteur. Réponds uniquement en JSON : {"garment":"...","author":"..."}';
+    var r = await callAI(pr, arOpt(AR.ctl.signal, j.opt)), d = r.data || {};
+    if (d.garment && gl.indexOf(d.garment) >= 0) patSetFact(p, 'garment', d.garment);
+    var ra = realAuthor(p);
+    if (d.author && (!ra || bad.indexOf(ra) >= 0) && !isFakeAuthor(d.author)) patSetFact(p, 'designer', normAuthor(d.author));
+    persist();
+  }
+  function arFlag(j, id) {
+    var it = j && j.st[id], p = arPat(id);
+    if (!it || !p || it.r !== 'done') return;
+    var wrong = it.folder || '';
+    patSetFolderField(p, '');
+    if (it.prev) { patSetFact(p, 'garment', it.prev.g); patSetFact(p, 'designer', it.prev.a); }
+    j.undo = j.undo.filter(function(u) { return u.id !== id; }); j.stats.filed = Math.max(0, j.stats.filed - 1);
+    (j.flags = j.flags || []).push({ id: id, wrong: wrong, t: Date.now() });
+    it.r = 'todo'; it.flag = wrong; persist();
+    arLog(j, 'warn', p, '🚩 Signalé mal rangé (« ' + wrong + ' »), à reranger.');
+    if (j.status === 'done') { j.status = 'paused'; j.reason = 'flag'; j.hint = 'Des patrons signalés attendent un nouveau rangement : appuie sur Reprendre.'; }
+    arSave(j); toast('Signalé : il sera rerangé.');
+  }
+  function arFlaggable(p) { var j = AR.job || load(AR_KEY, null), it = j && j.st && j.st[p.id]; return !!(it && it.r === 'done' && p.folder); }
+  async function arFlagNow(id) {
+    var j = arGet(); if (!j || AR.live) { if (AR.live) { arFlag(j, id); } return; }
+    arFlag(j, id); var it = j.st[id], p = arPat(id); if (!p || it.r !== 'todo') return;
+    AR.ctl = new AbortController(); toast('Nouveau rangement en cours…');
+    try { await arRefile(p, j, it); it.flag = ''; arFile(j, p, it); arSave(j); toast('Rerangé → « ' + (it.folder || '?') + ' »'); }
+    catch (e) { toast('Signalé, mais le re-rangement a échoué : appuie sur Reprendre dans Atelier.'); }
+    render();
+  }
+  function arFatal(k) { return k === 'user' || k === 'quota' || k === 'key' || k === 'model' || k === 'net'; }
+  async function arProcess(j, id) {
+    var p = arPat(id), o = j.opt, it = j.st[id], sig = AR.ctl.signal;
+    if (!p) { it.f = it.r = 'skip'; it.note = 'patron supprimé'; return; }
+    if (it.f === 'todo') {
+      if (!o.fill) it.f = 'skip';
+      else if (p.analysis && completeness(p) >= 0.5) { it.f = 'skip'; it.note = 'fiche déjà bien remplie'; }
+      else {
+        try {
+          if (!(p.raw || '').trim() && o.ocr) { AR.step = 'Lecture du PDF scanné'; arUpd(); await arCall(j, function() { return arOcr(p, o, sig); }); }
+          if (!(p.raw || '').trim()) { it.f = 'skip'; it.note = 'pas de texte (PDF scanné ?)'; arLog(j, 'warn', p, 'Pas de texte à lire.'); }
+          else {
+            AR.step = 'Lecture de la fiche'; arUpd();
+            var n = await arCall(j, function() { return arFiche(p, o, sig); });
+            it.f = 'done'; it.n = n; j.stats.filled++; arLog(j, 'ok', p, 'Fiche : ' + n + ' valeur' + (n > 1 ? 's' : '') + ' remplie' + (n > 1 ? 's' : ''));
+          }
+        } catch (e) {
+          var k = (e && e.ar && e.ar.kind) || arClassify(e).kind;
+          if (arFatal(k)) throw e;
+          it.f = 'fail'; it.note = 'fiche non lue : ' + String((e && e.message) || 'erreur').slice(0, 80); j.stats.fails++; arLog(j, 'err', p, it.note);
+          if (++AR.fails >= 5) { e.ar = { kind: 'error' }; throw e; }
+        }
+      }
+      arSave(j);
+    }
+    if (it.r === 'todo') {
+      if (!o.file) it.r = 'skip';
+      else if (p.folder) { it.r = 'skip'; it.note = (it.note ? it.note + ' · ' : '') + 'déjà dans un dossier'; }
+      else {
+        try {
+          if (it.flag) { AR.step = 'Nouveau rangement'; arUpd(); await arCall(j, function() { return arRefile(p, j, it); }); it.flag = ''; }
+          arFile(j, p, it);
+        } catch (e) {
+          var k2 = (e && e.ar && e.ar.kind) || arClassify(e).kind;
+          if (arFatal(k2)) throw e;
+          it.r = 'skip'; it.note = 'rangement impossible : ' + String((e && e.message) || 'erreur').slice(0, 60); j.stats.fails++; arLog(j, 'err', p, it.note + ' @ ' + String(e && e.stack || '').split('\n').slice(0, 2).join(' | ').slice(0, 140));
+          if (++AR.fails >= 5) { e.ar = { kind: 'error' }; throw e; }
+        }
+      }
+      arSave(j);
+    }
+  }
+  function arNextReset() { var d = new Date(); d.setHours(9, 5, 0, 0); if (d.getTime() <= Date.now()) d.setDate(d.getDate() + 1); return d; }
+  function arWhen(d) { var t = new Date(), same = d.toDateString() === t.toDateString(); return (same ? 'aujourd’hui' : 'demain') + ' vers ' + d.getHours() + ' h ' + ('0' + d.getMinutes()).slice(-2); }
+  function arHint(j, kind, e) {
+    var model = arModelName(j.opt);
+    if (kind === 'quota') { var d = arNextReset(); j.resumeAfter = d.getTime(); return (gemKeys().length > 1 ? 'Tes ' + gemKeys().length + ' clés Gemini ont toutes atteint leur limite pour « ' + model + ' ». ' : 'Gemini a atteint sa limite d’utilisation pour « ' + model + ' ». ') + 'L’assistant s’est arrêté et a noté ce qui est fait et pas fait. Les limites gratuites se renouvellent en général chaque jour (autour de 9 h, heure belge) : reprends ' + arWhen(d) + ' (indicatif). Rien n’a été confié à une IA plus faible.'; }
+    if (kind === 'key') return 'Gemini a refusé la clé ou l’accès au modèle « ' + model + ' ». Vérifie la clé dans Réglages > IA, puis reprends. ' + (e && e.message ? '(' + String(e.message).slice(0, 120) + ')' : '');
+    if (kind === 'model') return 'Le modèle « ' + model + ' » est introuvable avec ta clé. Choisis un autre modèle (par exemple « Rapide »), puis reprends.';
+    if (kind === 'net') return 'Connexion impossible. Vérifie ta connexion internet, puis reprends.';
+    if (kind === 'error') return 'Plusieurs patrons de suite ont échoué. Réessaie un peu plus tard ; la liste des problèmes est dans le journal.';
+    if (kind === 'user') return 'Tu as mis le travail en pause.';
+    return 'Le travail s’est arrêté.';
+  }
+  async function arRun(silent) {
+    var j = arGet(); if (!j || AR.live) return;
+    if (!provReady('gemini')) { toast('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    AR.live = true; AR.ctl = new AbortController(); AR.fails = 0; AR.hDead = 0; AR.hFails = 0; if (!silent) AR.screen = 'job'; AR.arm = ''; j.auto = 1;
+    j.status = 'running'; j.reason = ''; j.hint = ''; arSave(j); arWake(true); if (!silent) { KX.arOn = true; S.tab = 'lib'; } render();
+    try {
+      for (var i = 0; i < j.ids.length * 2; i++) {
+        var id = j.ids[i % j.ids.length], it = j.st[id];
+        if (it.f !== 'todo' && it.r !== 'todo') continue;
+        if (i >= j.ids.length && !it.flag) continue;
+        if (AR.ctl.signal.aborted) { var ce = new Error('Annulé'); ce.code = 'cancelled'; throw ce; }
+        AR.cur = id; AR.step = ''; arUpd();
+        await arProcess(j, id);
+      }
+      j.status = 'done'; j.reason = ''; j.hint = ''; arLog(j, 'info', null, 'Terminé : ' + j.stats.filed + ' rangé(s), ' + j.stats.filled + ' fiche(s) remplie(s).'); arSave(j);
+      toast('Rangement IA terminé !');
+    } catch (e) {
+      var k = (e && e.ar && e.ar.kind) || arClassify(e).kind;
+      j.status = 'paused'; j.reason = k; j.hint = arHint(j, k, e); if (k === 'user') j.auto = 0;
+      if (k === 'quota') j.stats.quota = (j.stats.quota || 0) + 1;
+      arLog(j, k === 'user' ? 'info' : 'err', null, k === 'quota' ? 'Limite Gemini atteinte : arrêt.' : k === 'user' ? 'Pause.' : 'Arrêt : ' + String((e && e.message) || k).slice(0, 100) + (k === 'other' ? ' @ ' + String(e && e.stack || '').split('\n').slice(0, 2).join(' | ').slice(0, 140) : ''));
+      arSave(j);
+    } finally {
+      AR.live = false; AR.cur = ''; AR.step = ''; AR.wait = 0; arWake(false); render();
+    }
+  }
+  function arKeep(on) {
+    try {
+      if (on) {
+        if (!AR.aud) {
+          var n = 8000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = function(o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+          w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+          for (var i = 0; i < n; i++) v.setUint8(44 + i, 128);
+          AR.aud = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); AR.aud.loop = true; AR.aud.volume = 0.01;
+          if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Rangement IA en cours…', artist: 'knittingOS' });
+        }
+        AR.aud.play().catch(function() {});
+      } else if (AR.aud) AR.aud.pause();
+    } catch (_) { /* facultatif */ }
+  }
+  AR.autoN = 0;
+  function arAuto() { var j = arGet(); if (j && !AR.live && j.status === 'paused' && j.auto && (j.reason === 'net' || j.reason === 'interrupted') && AR.autoN < 40 && provReady('gemini')) { AR.autoN++; arRun(true); } }
+  window.addEventListener('online', function() { setTimeout(arAuto, 1500); });
+  setTimeout(arAuto, 3000);
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && !AR.live) setTimeout(arAuto, 1000); });
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && AR.live) { arWake(true); arKeep(true); } });
+  function arWake(on) {
+    arKeep(on);
+    try {
+      if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l) { AR.wake = l; }).catch(function() {});
+      else if (!on && AR.wake) { AR.wake.release(); AR.wake = null; }
+    } catch (_) { /* facultatif */ }
+  }
+  function arUpd() { var el = document.getElementById('arLive'); if (el && AR.job) el.innerHTML = arLiveHtml(AR.job); }
+  function arCounts(j) {
+    var c = { total: j.ids.length, filed: 0, filled: 0, todo: 0, skip: [], fail: [], todoList: [], needFolders: {} };
+    j.ids.forEach(function(id) {
+      var it = j.st[id], p = arPat(id); if (!it) return;
+      if (it.r === 'done') c.filed++;
+      if (it.f === 'done') c.filled++;
+      if (it.f === 'todo' || it.r === 'todo') { c.todo++; if (p) c.todoList.push(p.title); }
+      else if (it.f === 'fail') c.fail.push({ t: p ? p.title : '?', n: it.note });
+      else if (it.note && (it.r === 'skip' || it.f === 'skip')) c.skip.push({ t: p ? p.title : '?', n: it.note });
+    });
+    return c;
+  }
+  function arSummaryText(j) {
+    var c = arCounts(j), L = ['Rangement IA : ' + (c.total - c.todo) + '/' + c.total + ' patrons traités.', '✅ Fait : ' + c.filed + ' rangés, ' + c.filled + ' fiches remplies.'];
+    if (c.todo) L.push('⏳ Pas encore fait (' + c.todo + ') : ' + c.todoList.slice(0, 30).join(' ; ') + (c.todo > 30 ? '…' : ''));
+    if (c.fail.length) L.push('⚠️ Échecs : ' + c.fail.map(function(x) { return x.t + ' (' + x.n + ')'; }).join(' ; '));
+    if (c.skip.length) L.push('➖ Laissés de côté : ' + c.skip.map(function(x) { return x.t + ' (' + x.n + ')'; }).join(' ; '));
+    if (j.hint) L.push('ℹ️ ' + j.hint);
+    return L.join('\n');
+  }
+  function arFlagBtn(j, l) { var it = l.id && j.st[l.id]; return it && it.r === 'done' && l.k === 'ok' && /^→/.test(l.msg) ? ' <button type="button" class="dos-btn" data-act="kxAiRgFlag" data-v="' + l.id + '">🚩 Mal rangé</button>' : ''; }
+  function arLiveHtml(j) {
+    var c = arCounts(j), done = c.total - c.todo, pct = Math.round(100 * done / Math.max(1, c.total)), p = AR.cur ? arPat(AR.cur) : null;
+    var logs = j.log.slice(0, 6).map(function(l) { return '<li class="ar-log__' + l.k + '">' + (l.title ? '<b>' + esc(l.title) + '</b> ' : '') + esc(l.msg) + arFlagBtn(j, l) + '</li>'; }).join('');
+    return '<div class="ar-prog" role="status"><b>' + done + ' / ' + c.total + ' patrons</b><span class="dos-gbar__bar"><i style="width:' + pct + '%"></i></span></div>' +
+      '<p class="ar-stats">✅ ' + c.filed + ' rangé' + (c.filed > 1 ? 's' : '') + ' · 📝 ' + c.filled + ' fiche' + (c.filled > 1 ? 's' : '') + (c.fail.length ? ' · ⚠️ ' + c.fail.length : '') + '</p>' +
+      (j.status === 'running' ? '<p class="ar-cur">' + (p ? '🤖 <b>' + esc(p.title) + '</b><br><small>' + esc(AR.step || 'Préparation…') + '</small>' : 'Un instant…') + '</p>' : '') +
+      (logs ? '<ul class="ar-log">' + logs + '</ul>' : '');
+  }
+  function arOptBtn(k, label, on) { return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="kxAiRgOpt" data-v="' + k + '" aria-pressed="' + !!on + '">' + (on ? '✓ ' : '') + label + '</button>'; }
+  function arSegBtn(act, v, label, on) { return '<button type="button" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + label + '</button>'; }
+  function arSetupHtml() {
+    var o = AR.draft || (AR.draft = Object.assign(arDefaults(), (arGet() && arGet().opt) || {}));
+    var ids = arCandidates(o), n = ids.length, noTxt = ids.filter(function(id) { var p = arPat(id); return p && !(p.raw || '').trim(); }).length;
+    var calls = o.fill ? (n - (o.ocr ? 0 : noTxt)) * (o.grids ? 2 : 1) : 0, min = Math.ceil(calls * arPace(o) / 60000);
+    var keyOk = provReady('gemini'), sm = arFixM(S.ai.models.gemini || 'gemini-flash-latest');
+    var models = [['gemini-pro-latest', 'Le meilleur (Pro)'], ['gemini-flash-latest', 'Rapide (Flash)']];
+    if (sm !== 'gemini-pro-latest' && sm !== 'gemini-flash-latest') models.push([sm, 'Mes Réglages (' + sm + ')']);
+    return '<div class="dos-sort__bulletin ar-setup"><h2>🤖 Rangement par Gemini</h2>' +
+      '<p>Gemini lit chaque patron, <b>remplit sa fiche</b> (sans jamais écraser ce que tu as écrit) puis le <b>range dans un dossier</b> par auteur ou par pièce, en créant les dossiers qui manquent.</p>' +
+      '<p class="dos-muted">S’il atteint sa limite d’utilisation, il <b>s’arrête</b> et note ce qui est fait et pas fait : tu reprends plus tard exactement où il en était. Le texte des patrons est envoyé à Google.</p>' +
+      (keyOk ? '' : '<div class="note warn"><b>Clé Gemini manquante.</b> <button type="button" class="dos-btn dos-btn--sm" data-act="kxAiRgKey">Ouvrir Réglages > IA</button></div>') +
+      '<h3 class="ar-h">Quels patrons ?</h3><div class="dos-seg" role="group" aria-label="Quels patrons">' + arSegBtn('kxAiRgScope', 'unfiled', 'Sans dossier', o.scope === 'unfiled') + arSegBtn('kxAiRgScope', 'incomplete', 'Fiches incomplètes', o.scope === 'incomplete') + arSegBtn('kxAiRgScope', 'all', 'Tous', o.scope === 'all') + '</div>' +
+      '<p class="dos-muted">' + n + ' patron' + (n > 1 ? 's' : '') + ' concerné' + (n > 1 ? 's' : '') + (noTxt ? ' · ' + noTxt + ' sans texte' + (o.ocr ? ' (lus par OCR)' : ' (laissés de côté, ou active l’OCR)') : '') + '. Les patrons déjà dans un dossier ne sont jamais déplacés.</p>' +
+      '<h3 class="ar-h">Que fait-il ?</h3><div class="dos-row dos-wrap">' + arOptBtn('fill', '📝 Remplir les fiches', o.fill) + arOptBtn('file', '📁 Ranger dans des dossiers', o.file) + arOptBtn('create', '✨ Créer les dossiers manquants', o.create) + arOptBtn('grids', '📏 Tableaux par taille (2e appel)', o.grids) + arOptBtn('ocr', '🔎 Lire les PDF scannés (OCR)', o.ocr) + (arHid() ? arOptBtn('helper', '🤝 Avec ' + AI_PROVIDERS[arHid()].name.split(' (')[0] + ' (aide Gemini)', o.helper) : '') + '</div>' + (arHid() ? '' : '<p class="dos-muted">Pour qu’une 2e IA aide Gemini : ajoute une clé Groq (gratuite) dans Réglages > IA.</p>') +
+      '<h3 class="ar-h">Dossier au nom de</h3><div class="dos-seg" role="group" aria-label="Dossier au nom de">' + arSegBtn('kxAiRgMode', 'author', 'L’auteur', o.mode !== 'garment') + arSegBtn('kxAiRgMode', 'garment', 'La pièce', o.mode === 'garment') + '</div>' +
+      '<h3 class="ar-h">Modèle Gemini</h3><div class="dos-seg" role="group" aria-label="Modèle">' + models.map(function(m) { return arSegBtn('kxAiRgModel', m[0], m[1], arModelName(o) === m[0]); }).join('') + '</div>' +
+      '<p class="dos-muted">' + (calls ? '≈ ' + calls + ' appel' + (calls > 1 ? 's' : '') + ', environ ' + (min > 1 ? min + ' minutes' : '1 minute') + ' avec une pause de ' + Math.round(arPace(o) / 1000) + ' s entre deux appels pour respecter la limite par minute.' : 'Aucun appel IA : seulement du rangement avec ce qui est déjà sur les fiches.') + ' Garde l’écran allumé pendant le travail.</p>' +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="kxAiRgStart" data-focus="1"' + (n && keyOk ? '' : ' disabled') + '>▶ Lancer l’assistant</button></div>';
+  }
+  function arJobHtml(j) {
+    var c = arCounts(j), st = j.status, head = st === 'done' ? '✅ Terminé' : st === 'running' ? '🤖 Au travail…' : '⏸ En pause';
+    var h = '<div class="dos-sort__bulletin ar-job"><h2>' + head + '</h2>';
+    if (st === 'paused' && j.hint) h += '<div class="ar-hint ar-hint--' + esc(j.reason || '') + '" role="status">' + esc(j.hint) + '</div>';
+    h += '<div id="arLive">' + arLiveHtml(j) + '</div>';
+    if (st === 'running') h += '<button type="button" class="dos-btn dos-btn--big" data-act="kxAiRgPause">⏸ Mettre en pause</button><p class="dos-muted">Tu peux quitter cet écran : le travail continue tant que l’appli reste ouverte.</p>';
+    else {
+      var late = st === 'paused' && j.reason === 'quota' && j.resumeAfter && Date.now() < j.resumeAfter;
+      if (st === 'paused') h += '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="kxAiRgResume">' + (late ? '▶ Réessayer quand même' : '▶ Reprendre') + '</button>' + (j.opt.model !== 'gemini-flash-latest' && j.reason === 'quota' ? '<button type="button" class="dos-btn" data-act="kxAiRgFlash">↘ Finir avec le modèle rapide (Flash)</button>' : '');
+      h += '<h3 class="ar-h">Ce qui est fait</h3><p>✅ ' + c.filed + ' patron' + (c.filed > 1 ? 's' : '') + ' rangé' + (c.filed > 1 ? 's' : '') + ' · 📝 ' + c.filled + ' fiche' + (c.filled > 1 ? 's' : '') + ' remplie' + (c.filled > 1 ? 's' : '') + (j.created.length ? ' · 📁 ' + j.created.length + ' nouveau' + (j.created.length > 1 ? 'x' : '') + ' dossier' + (j.created.length > 1 ? 's' : '') : '') + '</p>';
+      var rec = j.log.filter(function(l) { return arFlagBtn(j, l); }).slice(0, 15);
+      if (rec.length) h += '<h3 class="ar-h">Derniers rangés : un mauvais ? 🚩</h3><ul class="ar-log">' + rec.map(function(l) { return '<li class="ar-log__ok"><b>' + esc(l.title) + '</b> ' + esc(l.msg) + arFlagBtn(j, l) + '</li>'; }).join('') + '</ul>';
+      if (c.todo) h += '<h3 class="ar-h">Pas encore fait (' + c.todo + ')</h3><p class="ar-list">' + c.todoList.slice(0, 12).map(esc).join(' · ') + (c.todo > 12 ? ' … et ' + (c.todo - 12) + ' autres' : '') + '</p>';
+      if (c.fail.length) h += '<h3 class="ar-h">À revoir (' + c.fail.length + ')</h3><ul class="ar-log">' + c.fail.slice(0, 8).map(function(x) { return '<li class="ar-log__err"><b>' + esc(x.t) + '</b> ' + esc(x.n) + '</li>'; }).join('') + '</ul>';
+      if (c.skip.length) h += '<h3 class="ar-h">Laissés de côté (' + c.skip.length + ')</h3><ul class="ar-log">' + c.skip.slice(0, 8).map(function(x) { return '<li class="ar-log__warn"><b>' + esc(x.t) + '</b> ' + esc(x.n) + '</li>'; }).join('') + (c.skip.length > 8 ? '<li>… et ' + (c.skip.length - 8) + ' autres</li>' : '') + '</ul>';
+      h += '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxAiRgCopy">📋 Copier le compte-rendu</button><button type="button" class="dos-btn" data-act="kxAiRgNew">⚙️ Nouveaux réglages</button>' +
+        (j.undo.length ? '<button type="button" class="dos-btn dos-btn--danger" data-act="kxAiRgUndo">' + (AR.arm === 'undo' ? '⚠️ Appuie encore pour annuler les ' + j.undo.length + ' rangements' : '↶ Annuler tout le rangement') + '</button>' : '') + '</div>' +
+        (j.undo.length ? '<p class="dos-muted">L’annulation remet chaque patron comme avant (dossier, auteur, pièce) et supprime les dossiers créés s’ils sont vides. Les fiches remplies restent.</p>' : '');
+    }
+    return h + '</div>';
+  }
+  function viewArGame() {
+    var j = arGet(), scr = AR.screen || (j ? 'job' : 'setup');
+    var top = '<div class="dos-gbar"><button type="button" class="dos-btn dos-gbar__btn" data-act="kxAiRgQuit" aria-label="Retour au bureau de rangement" title="Retour">←</button><div class="dos-gbar__prog"><b>Rangement IA</b></div></div>';
+    return '<div class="dos-sort ar">' + top + '<h1 class="dos-h1">Ranger avec Gemini</h1>' + (scr === 'job' && j ? arJobHtml(j) : arSetupHtml()) + '</div>';
+  }
+  function arLibCardHtml() {
+    var j = arGet(); if (!j || (j.status === 'done' && Date.now() - (j.updated || 0) > 864e5)) return '';
+    var c = arCounts(j);
+    if (j.status === 'done') return '<div class="dos-panel ar-banner"><div><b>🤖 Rangement IA terminé</b><br><small class="dos-muted">' + c.filed + ' rangés · ' + c.filled + ' fiches</small></div><button type="button" class="dos-btn" data-act="kxAiRgOpen">Voir</button></div>';
+    return '<div class="dos-panel ar-banner"><div><b>🤖 Rangement IA ' + (j.status === 'running' ? 'en cours' : 'en pause') + '</b><br><small class="dos-muted">' + (c.total - c.todo) + '/' + c.total + ' traités' + (j.status === 'paused' && j.reason === 'quota' ? ' · limite Gemini atteinte' : '') + '</small></div><button type="button" class="dos-btn dos-btn--primary" data-act="kxAiRgOpen">' + (j.status === 'running' ? 'Ouvrir' : 'Reprendre') + '</button></div>';
+  }
+  function arUndoAll() {
+    var j = arGet(); if (!j || AR.live) return; var n = 0;
+    j.undo.slice().reverse().forEach(function(u) {
+      var p = arPat(u.id); if (p) { patSetFolderField(p, ''); n++; }
+      var it = j.st[u.id]; if (it) { it.r = 'todo'; delete it.folder; }
+    });
+    j.created.forEach(function(fid) { var i = S.folders.findIndex(function(f) { return f.id === fid; }); if (i >= 0 && !S.patterns.some(function(x) { return x.folder === fid; })) foldersRemoveAt(i); });
+    saveFolders(); persist();
+    j.undo = []; j.created = []; j.status = 'paused'; j.reason = 'user'; j.hint = 'Rangement annulé pour ' + n + ' patron' + (n > 1 ? 's' : '') + '. Tu peux relancer l’assistant avec d’autres réglages.'; arLog(j, 'info', null, 'Rangement annulé (' + n + ').'); arSave(j);
+    toast('Rangement annulé : ' + n + ' patron' + (n > 1 ? 's' : '') + ' remis « à classer ».');
+  }
+  function arAct(a, b, v) {
+    var j = arGet(), o = AR.draft || (AR.draft = Object.assign(arDefaults(), (j && j.opt) || {}));
+    if (a === 'kxAiRgOpen') { KX.arOn = true; KX.sortOn = false; KX.matchOn = false; S.tab = 'lib'; S.fOpen = ''; AR.screen = j ? 'job' : 'setup'; AR.arm = ''; render(); window.scrollTo(0, 0); return; }
+    if (a === 'kxAiRgQuit') { KX.arOn = false; KX.sortOn = false; render(); window.scrollTo(0, 0); return; }
+    if (a === 'kxAiRgOpt') { if (v in o && typeof o[v] === 'boolean') o[v] = !o[v]; }
+    else if (a === 'kxAiRgMode') o.mode = v === 'garment' ? 'garment' : 'author';
+    else if (a === 'kxAiRgScope') o.scope = v === 'all' || v === 'incomplete' ? v : 'unfiled';
+    else if (a === 'kxAiRgModel') o.model = String(v || '').slice(0, 60);
+    else if (a === 'kxAiRgKey') { KX.arOn = false; S.tab = 'set'; render(); window.scrollTo(0, 0); return; }
+    else if (a === 'kxAiRgNew') { AR.screen = 'setup'; AR.draft = Object.assign(arDefaults(), (j && j.opt) || {}); }
+    else if (a === 'kxAiRgStart') {
+      if (AR.live) return;
+      var ids = arCandidates(o); if (!ids.length) { toast('Aucun patron à traiter.'); return; }
+      var nj = { v: 1, created0: Date.now(), status: 'paused', reason: '', hint: '', opt: Object.assign({}, o), ids: ids, st: {}, log: [], undo: [], created: [], stats: { calls: 0, filled: 0, filed: 0, fails: 0, quota: 0 } };
+      ids.forEach(function(id) { nj.st[id] = { f: 'todo', r: 'todo' }; });
+      arLog(nj, 'info', null, 'Départ : ' + ids.length + ' patron' + (ids.length > 1 ? 's' : '') + ' avec ' + arModelName(o) + '.');
+      arSave(nj); AR.screen = 'job'; arRun(); return;
+    }
+    else if (a === 'kxAiRgResume') { AR.screen = 'job'; arRun(); return; }
+    else if (a === 'kxAiRgFlash') { if (j) { j.opt.model = 'gemini-flash-latest'; arLog(j, 'info', null, 'Modèle changé : Flash.'); arSave(j); AR.screen = 'job'; arRun(); } return; }
+    else if (a === 'kxAiRgFlag') { arFlag(j, v); }
+    else if (a === 'kxAiRgFlagPat') { arFlagNow(v); return; }
+    else if (a === 'kxAiRgPause') { if (AR.ctl) AR.ctl.abort(); return; }
+    else if (a === 'kxAiRgCopy') { var tx = j ? arSummaryText(j) : ''; try { navigator.clipboard.writeText(tx); toast('Compte-rendu copié.'); } catch (_) { toast('Copie impossible.'); } return; }
+    else if (a === 'kxAiRgUndo') { if (AR.arm === 'undo') { AR.arm = ''; arUndoAll(); } else { AR.arm = 'undo'; setTimeout(function() { if (AR.arm === 'undo') { AR.arm = ''; if (KX.arOn) render(); } }, 5000); } }
+    render();
+  }
+
   /* ============ Pin Papers : rangement des épingles ============ */
   var PIN_SORT_DAY = 10;
   function kxPinSortCur() {
@@ -6586,7 +7035,7 @@
     };
     return '<div class="dos-gbar">' + ib(o.back, o.backLabel, '←') +
       (pr ? '<div class="dos-gbar__prog" role="status"><b>Journée ' + pr.day + ' · ' + (pr.i + 1) + '/' + n + '</b><span class="dos-gbar__bar"><i style="width:' + Math.round(100 * pr.i / Math.max(1, n)) + '%"></i></span></div><span class="dos-gbar__score" aria-label="' + pr.ok + ' rangés, ' + pr.aside + ' mis de côté">✓ ' + pr.ok + ' · ↷ ' + pr.aside + '</span>' : '<span class="dos-gbar__prog"></span>') +
-      (o.undo ? ib(o.undo, 'Annuler le dernier', '↶') : '') + ib(o.hist, 'Historique', '🕘') + ib(o.snd, 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
+      (o.undo ? ib(o.undo, 'Annuler le dernier', '↶') : '') + (o.ai ? ib(o.ai, 'Laisser Gemini ranger pour moi', '🤖') : '') + ib(o.hist, 'Historique', '🕘') + ib(o.snd, 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
   }
   /* Envol de la carte quand on appuie sur un bouton (comme au glisser) ; rappelle ensuite la même action sans bouton. */
   function kxFly(a, b, v, fn) {
@@ -6622,7 +7071,7 @@
   function viewSortGame() {
     var s = KX.sort || { phase: 'intro', mode: 'author', day: 0, total: 0 }, ph = s.phase || 'intro', unf = unfiledPatterns().length, p = kxSortCur(), body = '';
     var playing = ph === 'card' || ph === 'pick';
-    var top = kxGameBar({ back: 'kxSortQuit', backLabel: 'Retour à la bibliothèque', hist: 'kxSortHistory', snd: 'kxSortSound', undo: playing && s.undo && s.undo.length ? 'kxSortUndo' : '', prog: playing ? s : null }) + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
+    var top = kxGameBar({ back: 'kxSortQuit', backLabel: 'Retour à la bibliothèque', ai: 'kxAiRgOpen', hist: 'kxSortHistory', snd: 'kxSortSound', undo: playing && s.undo && s.undo.length ? 'kxSortUndo' : '', prog: playing ? s : null }) + (playing ? '' : '<h1 class="dos-h1">Ranger mes patrons</h1>');
     var hud = '';
     var undo = s.undo && s.undo.length ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSortUndo">↶ Annuler le dernier</button>' : '';
     var last = s.last && s.last.name ? '<p class="dos-sort__last" role="status"><span class="dos-stamp dos-stamp--ok dos-stamp--sm">CLASSÉ</span> dans « ' + esc(s.last.name) + ' »</p>' : '';
@@ -6631,7 +7080,7 @@
         '<div class="dos-seg" role="group" aria-label="Dossier au nom de"><button type="button" data-act="kxSortMode" data-v="author"' + (s.mode !== 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par auteur</button><button type="button" data-act="kxSortMode" data-v="garment"' + (s.mode === 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par pièce</button></div>' +
         '<p class="dos-muted">Le dossier porte le nom de l’' + (s.mode === 'garment' ? 'pièce' : 'auteur') + '. L’autre information est enregistrée sur le patron.</p>' +
         '<p class="dos-muted">' + (unf ? unf + ' patron' + (unf > 1 ? 's' : '') + ' à classer.' : 'Rien à classer : tout est rangé !') + '</p>' +
-        '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button></div>';
+        '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button> <button type="button" class="dos-btn" data-act="kxAiRgOpen">🤖 Laisser Gemini ranger pour moi</button></div>';
     } else if (ph === 'end') {
       var done = s.ok + s.aside, pct = done ? s.ok / done : 1, rank = pct === 1 ? 'Archiviste en chef' : pct >= 0.75 ? 'Archiviste' : pct >= 0.4 ? 'Commis' : 'Stagiaire';
       body = '<div class="dos-sort__bulletin"><h2>Fin de journée ' + s.day + '</h2><p>' + (s.queue.length ? s.ok + ' rangé' + (s.ok > 1 ? 's' : '') + ', ' + s.aside + ' mis de côté.' : 'Rien à classer : tout est rangé !') + '</p>' + (s.queue.length ? '<p class="dos-sort__rank">Grade : ' + rank + '</p>' : '') + '<p class="dos-muted">Total de la session : ' + s.total + ' rangés.</p>' + last +
@@ -6708,6 +7157,519 @@
     document.addEventListener('input', function(e) {
       if (!e.target || e.target.id !== 'sortQ') return;
       var q = gkey(e.target.value); document.querySelectorAll('#sortFolders [data-name]').forEach(function(b) { b.hidden = !!q && b.dataset.name.indexOf(q) < 0; });
+    });
+  })();
+  /* ============ Patron Match (patch 169) : jeu « Tinder » de la Bibliothèque ============
+     1) Réglages : dossiers, pièces, filtres, taille du paquet.
+     2) Swipe : → oui · ← non · ↑ super like.
+     3) Mes matchs : on retire ou on passe en super like.
+     4) Duels : insertion dichotomique (≈ log2 n duels par patron au lieu de toutes les paires), les super likes passent devant.
+     5) Classement enregistré (carnet.patronMatch.ranking), repris dans la Bibliothèque et utilisable pour créer les projets « En attente ».
+     Données : carnet.patronMatch.session (partie en cours), .active, .nopes (patrons refusés, cachés 30 jours), .ranking. Fil en stock : repère par patron dans carnet.patronMatch.stock (à remplacer par le vrai stock de fils). Super likes limités par paquet (3, 5 ou illimités). */
+  var MT = 'carnet.patronMatch', MT_NOPE_MS = 30 * 864e5;
+  function mtNew(prev) {
+    prev = prev || {};
+    return { phase: 'setup', folders: prev.folders || [], garments: prev.garments || [], hideDone: prev.hideDone !== false, hideWip: prev.hideWip !== false, favOnly: !!prev.favOnly, yarnOnly: !!prev.yarnOnly, hideNope: prev.hideNope !== false, pack: prev.pack === undefined ? 20 : prev.pack, superMax: prev.superMax === undefined ? 3 : prev.superMax, supBase: 0, fx: null, queue: [], i: 0, likes: [], supers: [], nopes: [], undo: [], d: null, rank: [] };
+  }
+  /* Fil en stock : pour l'instant un simple repère à toucher sur la carte (clé carnet.patronMatch.stock).
+     Quand le vrai stock de fils existera, il suffira de changer mtHasYarn pour qu'elle le consulte (nom du fil, grosseur, métrage…). */
+  function mtYarnMap() { var o = load(MT + '.stock', {}); return o && typeof o === 'object' ? o : {}; }
+  function mtHasYarn(p) { return !!mtYarnMap()[p.id]; }
+  function mtSupLeft(m) { var mx = m.superMax === undefined ? 3 : m.superMax; return mx === 0 ? Infinity : Math.max(0, mx - (m.supers.length - (m.supBase || 0))); }
+  function mtM() { if (!KX.match || typeof KX.match !== 'object') KX.match = mtNew(); return KX.match; }
+  function mtSave() { keep(MT + '.session', KX.match); keep(MT + '.active', !!KX.matchOn); }
+  function mtPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
+  function mtStages(p) { var st = projectsOf(p.id).map(function(x) { return pjStageOf(x); }); return { done: st.indexOf('termine') >= 0, wip: st.indexOf('wip') >= 0, wait: st.indexOf('attente') >= 0 }; }
+  function mtShuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function mtNopes() { var o = load(MT + '.nopes', {}); return o && typeof o === 'object' ? o : {}; }
+  function mtHasPdf(p) { return !!((p.source && p.source.pdf) || pdfs.has(p.id)); }
+  function mtMeta(p) { return [realAuthor(p), p.f.garment].filter(Boolean).map(esc).join(' · '); }
+  /* Patrons proposés selon les réglages ; « ignore » = ensemble d'identifiants à exclure. */
+  function mtPool(m, ignore) {
+    var nopes = mtNopes(), now = Date.now();
+    return S.patterns.filter(function(p) {
+      var st = mtStages(p);
+      if (ignore && ignore.indexOf(p.id) >= 0) return false;
+      if (m.hideDone && st.done) return false;
+      if (m.hideWip && st.wip) return false;
+      if (m.favOnly && !p.fav) return false;
+      if (m.yarnOnly && !mtHasYarn(p)) return false;
+      if (m.hideNope && nopes[p.id] && now - nopes[p.id] < MT_NOPE_MS) return false;
+      if (m.folders.length && m.folders.indexOf(p.folder || '_') < 0) return false;
+      if (m.garments.length && !m.garments.some(function(g) { return gkey(g) === gkey(p.f.garment); })) return false;
+      return true;
+    });
+  }
+  function mtFolderChips() {
+    var out = [], n0 = S.patterns.filter(function(p) { return !p.folder; }).length;
+    if (n0) out.push({ id: '_', name: 'À classer', n: n0 });
+    S.folders.forEach(function(f) { var n = S.patterns.filter(function(p) { return p.folder === f.id; }).length; if (n) out.push({ id: f.id, name: f.name, n: n }); });
+    return out;
+  }
+  function mtGarmentChips() {
+    var map = {};
+    S.patterns.forEach(function(p) { var g = String(p.f.garment || '').trim(); if (!g) return; var k = gkey(g); (map[k] = map[k] || { name: g, n: 0 }).n++; });
+    return Object.keys(map).map(function(k) { return map[k]; }).sort(function(a, b) { return b.n - a.n || a.name.localeCompare(b.name, 'fr'); });
+  }
+  function mtStart() {
+    var m = mtM(), ids = mtShuffle(mtPool(m).map(function(p) { return p.id; }));
+    if (m.pack) ids = ids.slice(0, m.pack);
+    m.queue = ids; m.i = 0; m.supBase = 0; m.fx = null; m.likes = []; m.supers = []; m.nopes = []; m.undo = []; m.d = null; m.rank = [];
+    m.phase = ids.length ? 'swipe' : 'setup';
+  }
+  function mtMore() {
+    var m = mtM(), ids = mtShuffle(mtPool(m, m.queue).map(function(p) { return p.id; }));
+    if (m.pack) ids = ids.slice(0, m.pack);
+    if (!ids.length) { toast('Plus aucun patron à proposer avec ces réglages.'); return false; }
+    m.queue = m.queue.concat(ids); m.supBase = m.supers.length; m.phase = 'swipe'; return true;
+  }
+  function mtSkipGone(m) { while (m.i < m.queue.length && !mtPat(m.queue[m.i])) m.i++; }
+  function mtCur(m, off) {
+    var k = m.i, c = 0; off = off || 0;
+    while (k < m.queue.length) { var p = mtPat(m.queue[k]); if (p) { if (c === off) return p; c++; } k++; }
+    return null;
+  }
+  function mtMatches(m) { return m.supers.concat(m.likes).filter(function(id) { return !!mtPat(id); }); }
+  function mtSfx(kind) {
+    if (kind === 'undo' || kind === 'paper') return kxArchivePlaySound(kind);
+    if (!kxArchiveSoundEnabled()) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+      var ctx = KX.audioContext || (KX.audioContext = new AC()); if (ctx.state === 'suspended') ctx.resume();
+      var seq = { like: [[660, 0], [880, .07]], nope: [[300, 0], [220, .08]], maybe: [[520, 0]], super: [[523, 0], [659, .08], [784, .16], [1047, .24]], win: [[523, 0], [659, .1], [784, .2], [1047, .3], [784, .42], [1047, .52]] }[kind] || [[680, 0]];
+      var big = kind === 'super' || kind === 'win', t0 = ctx.currentTime;
+      seq.forEach(function(n) {
+        var o = ctx.createOscillator(), g = ctx.createGain(), t = t0 + n[1];
+        o.type = big ? 'square' : 'triangle'; o.frequency.setValueAtTime(n[0], t);
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(big ? .03 : .05, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
+        o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + .18);
+      });
+    } catch (_) { /* audio indisponible : le jeu reste utilisable */ }
+  }
+  function mtBuzz(pat) { try { if (navigator.vibrate) navigator.vibrate(pat); } catch (_) { /* pas de vibration sur cet appareil */ } }
+  function mtSeen() { return !!load(MT + '.seen', false); }
+  function mtDecide(kind) {
+    var m = mtM(); mtSkipGone(m);
+    var id = m.queue[m.i]; if (!id) { m.phase = 'review'; return; }
+    m.maybe = m.maybe || {};
+    if (!mtSeen()) keep(MT + '.seen', true);
+    mtBuzz(kind === 'super' ? [12, 40, 12] : 12);
+    if (kind === 'maybe' && !m.maybe[id]) {   // « plus tard » : la carte revient en fin de paquet, une seule fois
+      m.undo.push({ k: 'maybe', id: id, at: m.i }); m.maybe[id] = 1; m.queue.splice(m.i, 1); m.queue.push(id);
+      mtSkipGone(m); if (m.i >= m.queue.length) m.phase = 'review';
+      return;
+    }
+    if (kind === 'maybe') kind = 'skip';        // déjà reporté une fois : on le laisse de côté, sans le compter comme un refus
+    m.undo.push({ k: kind, id: id });
+    if (kind === 'no') { m.nopes.push(id); var n = mtNopes(); n[id] = Date.now(); keep(MT + '.nopes', n); }
+    else if (kind === 'super') m.supers.push(id); else if (kind === 'yes') m.likes.push(id);
+    if (kind === 'super') m.fx = { k: 'super' }; else if (kind === 'yes') m.fx = { k: 'yes' };
+    var nmNow = m.likes.length + m.supers.length;
+    if (kind === 'yes' && [3, 5, 8, 12, 20, 30].indexOf(nmNow) >= 0) m.fx = { k: 'ms', t: nmNow + ' matchs !' };
+    m.i++; mtSkipGone(m);
+    if (m.i >= m.queue.length) m.phase = 'review';
+  }
+  function mtUndoSwipe() {
+    var m = mtM(), u = m.undo.pop(); if (!u) return false;
+    if (u.k === 'maybe') {
+      var kq = m.queue.lastIndexOf(u.id); if (kq >= 0) m.queue.splice(kq, 1);
+      m.queue.splice(u.at, 0, u.id); m.i = u.at; if (m.maybe) delete m.maybe[u.id];
+      m.phase = 'swipe'; return true;
+    }
+    [m.likes, m.supers, m.nopes].forEach(function(a) { var k = a.lastIndexOf(u.id); if (k >= 0) a.splice(k, 1); });
+    if (u.k === 'no') { var n = mtNopes(); delete n[u.id]; keep(MT + '.nopes', n); }
+    var k2 = m.queue.indexOf(u.id); if (k2 >= 0) m.i = k2;
+    m.phase = 'swipe'; return true;
+  }
+  /* ---- Duels : insertion dichotomique. Deux étages (super likes, puis matchs) classés chacun de leur côté. ---- */
+  function mtEst(ns, nl) { var e = 0; [ns, nl].forEach(function(n) { for (var k = 1; k < n; k++) e += Math.ceil(Math.log(k + 1) / Math.LN2); }); return e; }
+  function mtFinish(m) { m.rank = m.d.tiers.s.concat(m.d.tiers.l).filter(function(id) { return !!mtPat(id); }); m.phase = 'result'; m.how = 'duel'; m.fresh = true; mtBuzz([20, 50, 20]); keep(MT + '.ranking', { ids: m.rank.slice(), at: Date.now() }); }
+  function mtDuelStart() {
+    var m = mtM(), s = m.supers.filter(function(id) { return !!mtPat(id); }), l = m.likes.filter(function(id) { return !!mtPat(id); });
+    var items = mtShuffle(s.map(function(id) { return { id: id, t: 's' }; }).concat(l.map(function(id) { return { id: id, t: 'l' }; })));
+    m.d = { items: items, pos: 0, lo: 0, hi: 0, act: -1, tiers: { s: [], l: [] }, hist: [], est: mtEst(s.length, l.length) };
+    m.phase = 'duel'; mtDuelAdvance();
+  }
+  function mtDuelAdvance() {
+    var m = mtM(), d = m.d;
+    while (d.pos < d.items.length) {
+      var it = d.items[d.pos];
+      if (!mtPat(it.id)) { d.pos++; d.act = -1; continue; }
+      if (d.act !== d.pos) { d.tiers[it.t] = d.tiers[it.t].filter(function(x) { return !!mtPat(x); }); d.lo = 0; d.hi = d.tiers[it.t].length; d.act = d.pos; }
+      var arr = d.tiers[it.t];
+      if (!arr.length) { arr.push(it.id); d.pos++; d.act = -1; continue; }
+      if (d.lo >= d.hi) { arr.splice(d.lo, 0, it.id); d.pos++; d.act = -1; continue; }
+      return;
+    }
+    mtFinish(m);
+  }
+  function mtPair(m) {
+    var d = m.d; if (!d || d.pos >= d.items.length) return null;
+    var it = d.items[d.pos], arr = d.tiers[it.t], mid = (d.lo + d.hi) >> 1;
+    return { cur: mtPat(it.id), piv: mtPat(arr[mid]), tier: it.t };
+  }
+  function mtDuelPick(choice) {
+    var m = mtM(), d = m.d; if (!d || m.phase !== 'duel') return;
+    mtBuzz(12);
+    var it = d.items[d.pos], arr = d.tiers[it.t], mid = (d.lo + d.hi) >> 1;
+    d.hist.push(JSON.stringify({ pos: d.pos, lo: d.lo, hi: d.hi, act: d.act, tiers: d.tiers }));
+    if (choice === 'cur') d.hi = mid;
+    else if (choice === 'piv') d.lo = mid + 1;
+    else { arr.splice(mid + 1, 0, it.id); d.pos++; d.act = -1; }
+    mtDuelAdvance();
+  }
+  function mtDuelUndo() {
+    var m = mtM(), d = m.d; if (!d || !d.hist.length) return false;
+    var s = JSON.parse(d.hist.pop()); d.pos = s.pos; d.lo = s.lo; d.hi = s.hi; d.act = s.act; d.tiers = s.tiers; m.phase = 'duel'; return true;
+  }
+  /* ---- Projets « En attente » depuis le classement ---- */
+  function mtOpenProj(p) { return projectsOf(p.id).find(function(x) { return pjStageOf(x) !== 'termine'; }); }
+  function mtMakeProj(p) { var ex = mtOpenProj(p); if (ex) return ex; return newProject({ name: p.title, patternId: p.id, stage: 'attente' }); }
+  /* ---- Actions ---- */
+  function kxMtAct(a, b, v) {
+    var m = mtM();
+    if (a === 'kxMtSuper' && m.phase === 'swipe' && mtSupLeft(m) <= 0) { var sb = document.querySelector('.mt-btn--super'); if (sb) { sb.classList.remove('is-shake'); void sb.offsetWidth; sb.classList.add('is-shake'); } mtBuzz([30, 40, 30]); toast('Plus de super like dans ce paquet : tu en retrouves avec le suivant.'); return; }
+    if (/^kxMt(Yes|No|Super|Maybe)$/.test(a) && b && !KX.mtFlying && m.phase === 'swipe' && mtFly(a)) return;
+    if (a === 'kxMtPick' && b && !KX.mtFlying && m.phase === 'duel' && mtFlyDuel(v)) return;
+    if (a === 'kxMtOpen') {
+      var old = load(MT + '.ranking', null);
+      if ((v === 'rank' || v === 'gal') && old && old.ids && old.ids.length) { var sup0 = m.supers || []; KX.match = mtNew(m); KX.match.supers = sup0; KX.match.rank = old.ids.filter(function(id) { return !!mtPat(id); }); KX.match.phase = KX.match.rank.length ? (v === 'gal' ? 'gallery' : 'result') : 'setup'; KX.match.galF = 'all'; m = KX.match; }
+      S.tab = 'lib'; S.fOpen = ''; KX.sortOn = false; KX.matchOn = true; kxArchiveSave('patterns', KX.sort, false);
+      mtSave(); render(); window.scrollTo(0, 0); return;
+    }
+    if (a === 'kxMtQuit') { KX.matchOn = false; mtSave(); render(); window.scrollTo(0, 0); if (/^(swipe|duel|review)$/.test(m.phase)) toast('Progression gardée : reprends avec « ▶ Reprendre ».'); return; }
+    if (a === 'kxMtSound') { keep('carnet.archiveBureau.sound.enabled', !kxArchiveSoundEnabled()); render(); return; }
+    if (a === 'kxMtFolder' || a === 'kxMtGarment') { var key = a === 'kxMtFolder' ? 'folders' : 'garments', k = m[key].indexOf(v); if (k >= 0) m[key].splice(k, 1); else m[key].push(v); }
+    else if (a === 'kxMtAll') { m.folders = []; m.garments = []; }
+    else if (a === 'kxMtOpt') { if (/^(hideDone|hideWip|favOnly|yarnOnly|hideNope)$/.test(v)) m[v] = !m[v]; }
+    else if (a === 'kxMtPack') m.pack = parseInt(v, 10) || 0;
+    else if (a === 'kxMtStart') { if (!mtPool(m).length) { toast('Aucun patron avec ces réglages.'); return; } mtStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtGallery') { m.phase = 'gallery'; m.galF = 'all'; m.galSelOn = false; m.galSel = []; window.scrollTo(0, 0); }
+    else if (a === 'kxMtGalBack') { m.phase = (m.rank || []).length ? 'result' : 'setup'; window.scrollTo(0, 0); }
+    else if (a === 'kxMtGalF') { m.galF = v === 'super' ? 'super' : 'all'; }
+    else if (a === 'kxMtGalMode') { m.galSelOn = !m.galSelOn; m.galSel = []; }
+    else if (a === 'kxMtGalSel') { m.galSel = m.galSel || []; var gk = m.galSel.indexOf(v); if (gk >= 0) m.galSel.splice(gk, 1); else m.galSel.push(v); }
+    else if (a === 'kxMtGalAll') { var gi = mtGalIds(m); m.galSel = (m.galSel || []).length === gi.length ? [] : gi.slice(); }
+    else if (a === 'kxMtGalFav') {
+      var src = v === 'sel' ? (m.galSel || []) : mtGalIds(m), nn = 0;
+      src.forEach(function(id) { var gp = mtPat(id); if (gp && !gp.fav) { gp.fav = true; nn++; } });
+      persist(); m.galSelOn = false; m.galSel = []; toast(nn ? nn + ' patron' + (nn > 1 ? 's' : '') + ' ajouté' + (nn > 1 ? 's' : '') + ' aux favoris ♥' : 'Déjà tous en favoris ♥');
+    }
+    else if (a === 'kxMtYes') { mtDecide('yes'); mtSfx('like'); }
+    else if (a === 'kxMtNo') { mtDecide('no'); mtSfx('nope'); }
+    else if (a === 'kxMtSuper') { mtDecide('super'); mtSfx('super'); }
+    else if (a === 'kxMtUndo') { if (m.phase === 'duel') mtDuelUndo(); else mtUndoSwipe(); kxArchivePlaySound('undo'); }
+    else if (a === 'kxMtReview') { if (mtMatches(m).length || m.queue.length) m.phase = 'review'; window.scrollTo(0, 0); }
+    else if (a === 'kxMtBack') { if (m.i < m.queue.length) m.phase = 'swipe'; else if (!mtMore()) return; }
+    else if (a === 'kxMtMore') { if (!mtMore()) return; }
+    else if (a === 'kxMtToggleSuper') { var is = m.supers.indexOf(v); if (is < 0 && mtSupLeft(m) <= 0) { toast('Plus de super like dans ce paquet : retire-en un d’abord.'); return; } if (is >= 0) { m.supers.splice(is, 1); m.likes.push(v); } else { var il = m.likes.indexOf(v); if (il >= 0) m.likes.splice(il, 1); m.supers.push(v); } }
+    else if (a === 'kxMtDrop') { [m.likes, m.supers].forEach(function(arr) { var k3 = arr.indexOf(v); if (k3 >= 0) arr.splice(k3, 1); }); }
+    else if (a === 'kxMtDuel') { mtDuelStart(); window.scrollTo(0, 0); kxArchivePlaySound('stamp'); }
+    else if (a === 'kxMtPick') { mtDuelPick(v); mtSfx(m.phase === 'result' ? 'win' : 'paper'); if (m.phase === 'result') window.scrollTo(0, 0); }
+    else if (a === 'kxMtMove') {
+      var r = m.rank, ix = r.indexOf(v), dir = b && b.dataset ? b.dataset.d : '', jx = dir === 'u' ? ix - 1 : ix + 1;
+      if (ix >= 0 && jx >= 0 && jx < r.length) { var tmp = r[ix]; r[ix] = r[jx]; r[jx] = tmp; keep(MT + '.ranking', { ids: r.slice(), at: Date.now() }); }
+    }
+    else if (a === 'kxMtProj') {
+      var pp = mtPat(v); if (!pp) return;
+      var ex = mtOpenProj(pp);
+      if (ex) { S.curProj = ex.id; S.tab = 'pjd'; S.pjDel = false; mtSave(); render(); window.scrollTo(0, 0); return; }
+      mtMakeProj(pp); toast('Projet créé, il est « En attente ».');
+    }
+    else if (a === 'kxMtTop3') {
+      var made = 0; m.rank.slice(0, 3).forEach(function(id) { var q = mtPat(id); if (q && !mtOpenProj(q) && !mtStages(q).done) { mtMakeProj(q); made++; } });
+      toast(made ? made + ' projet' + (made > 1 ? 's' : '') + ' « En attente » créé' + (made > 1 ? 's' : '') + '.' : 'Ils ont déjà tous un projet.');
+    }
+    else if (a === 'kxMtRedo') { var ids = m.rank.slice(); m.supers = m.supers.filter(function(id) { return ids.indexOf(id) >= 0; }); m.likes = m.likes.filter(function(id) { return ids.indexOf(id) >= 0; }); mtDuelStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtNew') { KX.match = mtNew(m); window.scrollTo(0, 0); }
+    else if (a === 'kxMtMaybe') { mtDecide('maybe'); mtSfx('maybe'); }
+    else if (a === 'kxMtKeepSupers') { m.likes = []; }
+    else if (a === 'kxMtRandom') {
+      var sp = m.supers.filter(function(id) { return !!mtPat(id); }), lk = m.likes.filter(function(id) { return !!mtPat(id); }), all = sp.concat(lk);
+      if (all.length < 2) return;
+      var pick = all[Math.floor(Math.random() * all.length)];
+      m.rank = [pick].concat(mtShuffle(sp.filter(function(id) { return id !== pick; })), mtShuffle(lk.filter(function(id) { return id !== pick; })));
+      m.phase = 'result'; m.how = 'random'; m.fresh = true; m.d = null; keep(MT + '.ranking', { ids: m.rank.slice(), at: Date.now() }); mtBuzz([20, 50, 20]); mtSfx('win'); window.scrollTo(0, 0);
+    }
+    else if (a === 'kxMtCopy') {
+      var txt = m.rank.map(function(id, k) { var q = mtPat(id); if (!q) return ''; var au = realAuthor(q); return (k + 1) + '. ' + q.title + (au ? ' (' + au + ')' : ''); }).filter(Boolean).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function() { toast('Liste copiée.'); }).catch(function() { toast('Copie impossible ici.'); });
+      else toast('Copie impossible ici.');
+      return;
+    }
+    else if (a === 'kxMtSup') m.superMax = v === '0' ? 0 : (parseInt(v, 10) || 3);
+    else if (a === 'kxMtInfo') { var cd = document.querySelector('[data-mt]'); if (cd) cd.classList.toggle('is-back'); return; }
+    else if (a === 'kxMtYarn') {
+      var ym = mtYarnMap(), on = !ym[v]; if (on) ym[v] = 1; else delete ym[v]; keep(MT + '.stock', ym);
+      var cd2 = document.querySelector('[data-mt]'); if (cd2) { cd2.classList.toggle('has-yarn', on); var yb = cd2.querySelector('.mt-yarn'); if (yb) yb.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      mtBuzz(10); toast(on ? 'Noté : tu as le fil 🧶' : 'Fil retiré.'); return;
+    }
+    else return;
+    mtSave(); render();
+  }
+  /* Envol de la carte (boutons et clavier) : même mouvement que le glisser. */
+  function mtFly(a) {
+    var c = document.querySelector('[data-mt]'); if (!c || KX.mtFlying) return false;
+    var kind = a === 'kxMtYes' ? 'yes' : a === 'kxMtNo' ? 'no' : a === 'kxMtMaybe' ? 'maybe' : 'super', W = Math.max(window.innerWidth, 400), H = Math.max(window.innerHeight, 600);
+    var tr = { yes: 'translate(' + W + 'px,-20px) rotate(14deg)', no: 'translate(' + -W + 'px,-20px) rotate(-14deg)', super: 'translate(0,' + -H + 'px) scale(1.05)', maybe: 'translate(0,' + H + 'px) scale(.9)' };
+    KX.mtFlying = true; c.classList.add('is-out'); c.style.transform = tr[kind];
+    c.style.setProperty({ yes: '--sw-yes', no: '--sw-no', super: '--sw-up', maybe: '--sw-down' }[kind], 1); c.style.opacity = '0';
+    setTimeout(function() { KX.mtFlying = false; kxMtAct(a, null); }, 200);
+    return true;
+  }
+  function mtFlyDuel(choice) {
+    if (choice === 'tie') return false;
+    var w = document.querySelector('[data-mtc="' + choice + '"]'), l = document.querySelector('[data-mtc="' + (choice === 'cur' ? 'piv' : 'cur') + '"]');
+    if (!w || KX.mtFlying) return false;
+    KX.mtFlying = true; w.classList.add('is-win'); if (l) l.classList.add('is-lose');
+    setTimeout(function() { KX.mtFlying = false; kxMtAct('kxMtPick', null, choice); }, 240);
+    return true;
+  }
+  /* ---- Vues ---- */
+  function mtBar(o) {
+    var snd = kxArchiveSoundEnabled();
+    var ib = function(act, lab, glyph, extra) { return '<button type="button" class="dos-btn dos-gbar__btn" data-act="' + act + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '"' + (extra || '') + '>' + glyph + '</button>'; };
+    return '<div class="dos-gbar mt-bar">' + ib('kxMtQuit', 'Retour à la bibliothèque', '←') +
+      '<div class="dos-gbar__prog" role="status"><b>' + o.title + '</b>' + (o.pct !== undefined ? '<span class="dos-gbar__bar"><i style="width:' + Math.round(o.pct) + '%"></i></span>' : '') + '</div>' +
+      (o.score || '') + (o.undo ? ib('kxMtUndo', o.undoLabel || 'Annuler le dernier', '↶') : '') + ib('kxMtSound', 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
+  }
+  function mtChip(act, v, on, label, n) {
+    return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + label + (n !== undefined ? ' <small>' + n + '</small>' : '') + '</button>';
+  }
+  function mtViewSetup(m) {
+    var pool = mtPool(m), n = pool.length, shown = m.pack ? Math.min(n, m.pack) : n, fl = mtFolderChips(), gl = mtGarmentChips();
+    var hiddenNope = mtPool(Object.assign({}, m, { hideNope: false })).length - n, old = load(MT + '.ranking', null);
+    var nYarn = S.patterns.filter(mtHasYarn).length, sm = m.superMax === undefined ? 3 : m.superMax;
+    var sec = function(t, body) { return '<section class="mt-sec"><h2 class="mt-h">' + t + '</h2>' + body + '</section>'; };
+    var seg = function(act, cur, arr, lab) { return '<div class="dos-seg" role="group" aria-label="' + lab + '">' + arr.map(function(x) { return '<button type="button" data-act="' + act + '" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>'; };
+    var anyFilter = m.folders.length || m.garments.length;
+    if (!S.patterns.length) return '<div class="mt mt--setup">' + mtBar({ title: 'Patron Match' }) + '<div class="mt-hero"><h1 class="mt-title">Patron Match</h1><p class="dos-muted">Ajoute d’abord quelques patrons à ta bibliothèque, puis reviens swiper.</p></div></div>';
+    return '<div class="mt mt--setup">' + mtBar({ title: 'Patron Match' }) +
+      '<div class="mt-hero"><span class="mt-hero__ico" aria-hidden="true">💘</span><h1 class="mt-title">Patron Match</h1><p class="mt-lead">Pas d’idée ? Swipe tes patrons, garde ceux qui te font envie, puis classe-les en duels : tu sauras quoi tricoter en premier.</p></div>' +
+      (fl.length ? sec('Quels dossiers ?', '<div class="mt-chips">' + mtChip('kxMtAll', '', !anyFilter, 'Tout') + fl.map(function(f) { return mtChip('kxMtFolder', f.id, m.folders.indexOf(f.id) >= 0, esc(f.name), f.n); }).join('') + '</div>') : '') +
+      (gl.length ? sec('Quelle pièce ?', '<div class="mt-chips">' + gl.map(function(g) { return mtChip('kxMtGarment', g.name, m.garments.some(function(x) { return gkey(x) === gkey(g.name); }), esc(g.name), g.n); }).join('') + '</div>') : '') +
+      sec('Filtres', '<div class="mt-chips">' + mtChip('kxMtOpt', 'hideDone', m.hideDone, 'Pas déjà tricotés') + mtChip('kxMtOpt', 'hideWip', m.hideWip, 'Pas déjà en cours') + mtChip('kxMtOpt', 'favOnly', m.favOnly, '★ Favoris seulement') + mtChip('kxMtOpt', 'yarnOnly', m.yarnOnly, '🧶 J’ai déjà le fil', nYarn) + mtChip('kxMtOpt', 'hideNope', m.hideNope, 'Cacher mes refus récents' + (m.hideNope && hiddenNope ? ' (' + hiddenNope + ')' : '')) + '</div><p class="mt-hint">Sur chaque carte, touche 🧶 quand tu as le fil. Plus tard, ça viendra de ton stock de fils.</p>') +
+      sec('Taille du paquet', seg('kxMtPack', m.pack, [[20, '20'], [40, '40'], [0, 'Tous']], 'Taille du paquet')) +
+      sec('Super likes ★ par paquet', seg('kxMtSup', sm, [[3, '3'], [5, '5'], [0, '∞']], 'Super likes par paquet') + '<p class="mt-hint">Peu de ★ = ils comptent vraiment : ils passeront devant tous les autres.</p>') +
+      (old && old.ids && old.ids.length ? '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtOpen" data-v="rank">Revoir mon dernier classement</button></div>' : '') +
+      '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtStart" data-focus="1"' + (n ? '' : ' disabled') + '>' + (n ? 'Commencer · ' + shown + ' patron' + (shown > 1 ? 's' : '') : 'Aucun patron avec ces réglages') + '</button></div></div>';
+  }
+  function mtImgHtml(id, alt) {
+    var url = getBlobUrl(id);
+    if (url) return '<img alt="' + esc(alt) + '" src="' + esc(url) + '" loading="lazy" decoding="async">';
+    return '<img alt="' + esc(alt) + '" loading="lazy" decoding="async" data-blob-id="' + esc(id) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">';
+  }
+  /* Couverture + photos du résultat tricoté (5 au plus) : on les feuillette en touchant les bords de la carte. */
+  function mtPhotoIds(p) { var ids = []; if (p.thumb) ids.push(p.thumb); (p.photos || []).forEach(function(ph) { if (ph && ph.id && ph.kind === 'fini' && ids.indexOf(ph.id) < 0) ids.push(ph.id); }); return ids.slice(0, 5); }
+  function mtPhoto(el, d) {
+    var ph = el.querySelectorAll('.mt-ph'), bars = el.querySelectorAll('.mt-bars i'), k = 0;
+    ph.forEach(function(x, i) { if (x.classList.contains('is-on')) k = i; });
+    var nk = (k + d + ph.length) % ph.length;
+    ph.forEach(function(x, i) { x.classList.toggle('is-on', i === nk); }); bars.forEach(function(x, i) { x.classList.toggle('is-on', i === nk); });
+  }
+  function mtBackHtml(p) {
+    var rows = [['yarn_name', 'Fil'], ['yarn_fiber', 'Composition'], ['yarn_weight', 'Grosseur'], ['needle_mm', 'Aiguilles'], ['sizes', 'Tailles'], ['season', 'Saison'], ['construction', 'Construction'], ['neckline', 'Encolure'], ['sleeves', 'Manches'], ['length', 'Longueur']], out = [];
+    rows.forEach(function(r) {
+      var v = p.f[r[0]]; if (v === undefined || v === null || typeof v === 'object') return;
+      v = String(v).trim(); if (!v) return;
+      if (r[0] === 'needle_mm' && /^[\d.,\s\/-]+$/.test(v)) v += ' mm';
+      out.push('<dt>' + r[1] + '</dt><dd>' + esc(v.length > 70 ? v.slice(0, 68) + '…' : v) + '</dd>');
+    });
+    return '<span class="mt-card__back" aria-hidden="true"><b>' + esc(p.title) + '</b>' + (out.length ? '<dl>' + out.slice(0, 8).join('') + '</dl>' : '<span class="mt-back__none">Pas encore de détails pour ce patron.' + (mtHasPdf(p) ? ' Ouvre le PDF avec 👁.' : '') + '</span>') + '<small>Touche la carte pour revenir</small></span>';
+  }
+  function mtCardHtml(p, behind, wiggle) {
+    if (behind) return '<div class="mt-card mt-card--behind' + (behind === 2 ? ' mt-card--b2' : '') + '" aria-hidden="true"><span class="mt-card__img">' + coverImgHtml(p, '') + '</span></div>';
+    var st = mtStages(p), chips = [], ids = mtPhotoIds(p), yarn = mtHasYarn(p), multi = ids.length > 1;
+    if (p.f.difficulty) chips.push(esc(p.f.difficulty));
+    if (p.f.yarn_weight) chips.push(esc(p.f.yarn_weight));
+    if (st.wait) chips.push('Déjà en attente');
+    var img = multi ? '<span class="mt-card__img">' + ids.map(function(id, i) { return '<span class="mt-ph' + (i ? '' : ' is-on') + '">' + mtImgHtml(id, p.title) + '</span>'; }).join('') + '</span><span class="mt-bars" aria-hidden="true">' + ids.map(function(id, i) { return '<i' + (i ? '' : ' class="is-on"') + '></i>'; }).join('') + '</span>' : '<span class="mt-card__img">' + coverImgHtml(p, p.title) + '</span>';
+    return '<div class="mt-card' + (wiggle ? ' mt-wiggle' : '') + (yarn ? ' has-yarn' : '') + '" data-mt="1" data-ph="' + (multi ? ids.length : 0) + '" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : oui. Flèche gauche : non. Flèche haut : super like. Flèche bas : plus tard. Entrée : détails.">' + img +
+      '<span class="mt-tag mt-tag--yes" aria-hidden="true">OUI !</span><span class="mt-tag mt-tag--no" aria-hidden="true">NON</span><span class="mt-tag mt-tag--up" aria-hidden="true">★ SUPER LIKE</span><span class="mt-tag mt-tag--down" aria-hidden="true">PLUS TARD</span>' +
+      (p.fav ? '<span class="mt-fav" title="Dans mes favoris">★</span>' : '') +
+      '<span class="mt-tools">' + (mtHasPdf(p) ? '<button type="button" class="mt-peek" data-nodrag="1" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Voir le PDF" title="Voir le PDF">👁</button>' : '') +
+      '<button type="button" class="mt-tool mt-info" data-nodrag="1" data-act="kxMtInfo" aria-label="Voir les détails" title="Détails">i</button>' +
+      '<button type="button" class="mt-tool mt-yarn" data-nodrag="1" data-act="kxMtYarn" data-v="' + esc(p.id) + '" aria-pressed="' + yarn + '" aria-label="J’ai le fil" title="J’ai le fil">🧶</button></span>' +
+      '<span class="mt-card__cap"><b>' + esc(p.title) + '</b>' + (mtMeta(p) ? '<small>' + mtMeta(p) + '</small>' : '') + '<span class="mt-facts">' + chips.map(function(c) { return '<i>' + c + '</i>'; }).join('') + '<i class="mt-yc">🧶 J’ai le fil</i></span></span>' + mtBackHtml(p) + '</div>';
+  }
+  function mtFxHtml(fx) {
+    var h = '', i;
+    if (fx.k === 'yes') { for (i = 0; i < 7; i++) h += '<i style="--x:' + (((i * 41 + 13) % 70) - 35) + 'px;--d:' + (i * .06).toFixed(2) + 's">♥</i>'; return '<div class="mt-fx mt-fx--yes" aria-hidden="true">' + h + '</div>'; }
+    if (fx.k === 'super') { for (i = 0; i < 10; i++) h += '<i style="--a:' + (i * 36) + 'deg;--d:' + (i * .03).toFixed(2) + 's">✦</i>'; return '<div class="mt-fx mt-fx--super" aria-hidden="true"><span class="mt-fx__rays"></span>' + h + '<b>★</b><em>SUPER LIKE !</em></div>'; }
+    if (fx.k === 'ms') return '<div class="mt-fx mt-fx--ms" aria-hidden="true"><em>' + esc(fx.t) + '</em></div>';
+    return '';
+  }
+  function mtViewSwipe(m) {
+    var p = mtCur(m), nx = mtCur(m, 1), nx2 = mtCur(m, 2), total = m.queue.length, nm = m.likes.length + m.supers.length, first = !mtSeen(), left = mtSupLeft(m), fx = m.fx, fin = isFinite(left); m.fx = null;
+    var score = '<span class="dos-gbar__score" aria-label="' + nm + ' matchs">♥ ' + nm + '</span>', recent = [];
+    m.undo.forEach(function(u) { if ((u.k === 'yes' || u.k === 'super') && recent.indexOf(u.id) < 0 && mtPat(u.id)) recent.push(u.id); });
+    recent = recent.slice(-5);
+    var tray = nm ? '<div class="mt-tray"><span class="mt-tray__th" aria-hidden="true">' + recent.map(function(id) { return '<i class="' + (m.supers.indexOf(id) >= 0 ? 'is-super' : '') + '">' + coverImgHtml(mtPat(id), '') + '</i>'; }).join('') + '</span><button type="button" class="dos-btn dos-btn--sm mt-foot__btn' + (nm >= 6 ? ' is-ready' : '') + '" data-act="kxMtReview">Mes matchs (' + nm + ') →</button></div>' : '<div class="mt-foot"><span class="mt-hint">← non · oui → · ↑ ★ · ↓ plus tard</span></div>';
+    return '<div class="mt mt--play">' + mtBar({ title: (m.i + 1) + ' / ' + total, pct: 100 * m.i / Math.max(1, total), score: score }) +
+      '<div class="mt-stage"><div class="mt-deck">' + (nx2 ? mtCardHtml(nx2, 2) : '') + (nx ? mtCardHtml(nx, 1) : '') + mtCardHtml(p, false, first) + (first ? '<span class="mt-coach" aria-hidden="true">Glisse la carte · ↑ super like · touche = détails</span>' : '') + '</div>' + (fx ? mtFxHtml(fx) : '') + '</div>' +
+      '<div class="mt-actions" role="group" aria-label="Choix">' +
+      '<button type="button" class="mt-btn mt-btn--small mt-btn--rewind" data-act="kxMtUndo" aria-label="Revenir en arrière"' + (m.undo.length ? '' : ' disabled') + '>↶</button>' +
+      '<button type="button" class="mt-btn mt-btn--no" data-act="kxMtNo" aria-label="Non, pas pour moi">✕</button>' +
+      '<button type="button" class="mt-btn mt-btn--super' + (left > 0 ? '' : ' is-empty') + '" data-act="kxMtSuper" aria-label="Super like' + (fin ? ', ' + left + ' restant' + (left > 1 ? 's' : '') : '') + '">★' + (fin ? '<b class="mt-btn__n">' + left + '</b>' : '') + '</button>' +
+      '<button type="button" class="mt-btn mt-btn--yes" data-act="kxMtYes" data-focus="1" aria-label="Oui, match !">♥</button>' +
+      '<button type="button" class="mt-btn mt-btn--small mt-btn--maybe" data-act="kxMtMaybe" aria-label="Peut-être, plus tard">?</button></div>' + tray + '</div>';
+  }
+  function mtViewReview(m) {
+    var ids = mtMatches(m), nS = m.supers.filter(function(id) { return !!mtPat(id); }).length, nL = ids.length - nS, est = mtEst(nS, nL), more = m.i >= m.queue.length;
+    var tiles = ids.map(function(id) {
+      var p = mtPat(id), sup = m.supers.indexOf(id) >= 0;
+      return '<li class="mt-tile' + (sup ? ' is-super' : '') + '"><span class="mt-tile__img">' + coverImgHtml(p, p.title) + '</span>' + (mtHasYarn(p) ? '<span class="mt-tile__yarn" title="J’ai le fil">🧶</span>' : '') +
+        '<button type="button" class="mt-tile__b mt-tile__star" data-act="kxMtToggleSuper" data-v="' + esc(id) + '" aria-pressed="' + sup + '" aria-label="' + (sup ? 'Retirer le super like' : 'Passer en super like') + '">★</button>' +
+        '<button type="button" class="mt-tile__b mt-tile__x" data-act="kxMtDrop" data-v="' + esc(id) + '" aria-label="Retirer des matchs">✕</button>' +
+        '<span class="mt-tile__t">' + esc(p.title) + '</span></li>';
+    }).join('');
+    return '<div class="mt mt--review">' + mtBar({ title: 'Mes matchs · ' + ids.length, undo: m.undo.length > 0, undoLabel: 'Revenir au dernier patron' }) +
+      (ids.length ? '<p class="mt-lead">Touche ★ pour un super like (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
+      '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
+      (ids.length ? '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtDuel" data-focus="1">' + (ids.length > 1 ? 'Lancer les duels ⚔ · ≈ ' + est + ' max.' : 'Voir mon résultat') + '</button></div>' : '') + '</div>';
+  }
+  function mtDuelCard(p, role, side) {
+    var meta = mtMeta(p);
+    return '<button type="button" class="mt-duel__card" data-act="kxMtPick" data-v="' + role + '" data-mtc="' + role + '" data-side="' + side + '" aria-label="Je tricote en premier : ' + esc(p.title) + '"><span class="mt-duel__img">' + coverImgHtml(p, p.title) + '</span><span class="mt-tag mt-tag--yes" aria-hidden="true">CELUI-LÀ !</span><span class="mt-duel__cap"><b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</span></button>';
+  }
+  function mtViewDuel(m) {
+    var d = m.d, pr = mtPair(m); if (!pr || !pr.cur || !pr.piv) { mtDuelAdvance(); if (m.phase === 'result') return mtViewResult(m); pr = mtPair(m); if (!pr || !pr.cur || !pr.piv) return '<div class="mt">' + mtBar({ title: 'Duels' }) + '<p class="mt-lead">Un patron a disparu de la bibliothèque.</p><div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtNew">Nouveau paquet</button></div></div>'; }
+    var n = d.hist.length, flip = n % 2 === 1, L = flip ? ['piv', pr.piv] : ['cur', pr.cur], R = flip ? ['cur', pr.cur] : ['piv', pr.piv];
+    return '<div class="mt mt--duel">' + mtBar({ title: 'Duel ' + (n + 1) + ' · ' + d.est + ' max.', pct: 100 * n / Math.max(1, d.est), undo: n > 0 }) +
+      '<h2 class="mt-q">Lequel tu tricotes en premier ?</h2>' + (pr.tier === 's' ? '<p class="mt-tier">★ Parmi tes super likes</p>' : '') +
+      '<div class="mt-arena" data-mtduel="1" data-left="' + L[0] + '" data-right="' + R[0] + '">' + mtDuelCard(L[1], L[0], 'l') + '<span class="mt-vs" aria-hidden="true">VS</span>' + mtDuelCard(R[1], R[0], 'r') + '</div>' +
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
+  }
+  function mtViewResult(m) {
+    var fx = m.fresh; m.fresh = false;
+    var ids = m.rank.filter(function(id) { return !!mtPat(id); }), missing = ids.slice(0, 3).some(function(id) { var q = mtPat(id); return !mtOpenProj(q) && !mtStages(q).done; });
+    var rows = ids.map(function(id, k) {
+      var p = mtPat(id), st = mtStages(p), ex = mtOpenProj(p), meta = mtMeta(p), top = k < 3;
+      var tag = (st.done ? '<span class="dos-tag">Terminé</span>' : st.wip ? '<span class="dos-tag">En cours</span>' : '') + (mtHasYarn(p) ? '<span class="dos-tag mt-tag-yarn">🧶 J’ai le fil</span>' : '');
+      var pj = st.done ? '' : '<button type="button" class="dos-btn dos-btn--sm mt-rank__pj" data-act="kxMtProj" data-v="' + esc(id) + '">' + (ex ? 'Voir le projet' : '＋ Projet') + '</button>';
+      return '<li class="mt-rank mt-rank--' + (top ? k + 1 : 'n') + '" style="--i:' + Math.min(ids.length - 1 - k, 8) + '"><span class="mt-rank__n" aria-label="Rang ' + (k + 1) + '">' + (k === 0 ? '<i aria-hidden="true">👑</i>' : '') + (k + 1) + '</span>' +
+        '<span class="mt-rank__img">' + coverImgHtml(p, p.title) + '</span>' +
+        '<span class="mt-rank__txt">' + (k === 0 ? '<span class="mt-rank__lab">À tricoter en premier</span>' : '') + '<b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '<span class="mt-rank__acts">' + tag + pj + '</span></span>' +
+        '<span class="mt-rank__mv"><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtMove" data-v="' + esc(id) + '" data-d="u"' + (k === 0 ? ' disabled' : '') + ' aria-label="Monter">↑</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtMove" data-v="' + esc(id) + '" data-d="d"' + (k === ids.length - 1 ? ' disabled' : '') + ' aria-label="Descendre">↓</button></span></li>';
+    }).join('');
+    return '<div class="mt mt--result">' + mtBar({ title: 'Mon classement' }) + (fx ? mtConfetti() : '') +
+      '<div class="mt-hero mt-hero--sm"><h1 class="mt-title">Mon classement</h1><p class="mt-lead">' + (m.how === 'random' ? 'Le hasard a choisi ton premier patron. Les suivants sont dans le désordre.' : 'Dans l’ordre où tu as envie de les tricoter. Enregistré : tu le retrouves dans ta bibliothèque.') + '</p></div>' +
+      (ids.length ? '<ol class="mt-ranks' + (fx ? ' is-reveal' : '') + '">' + rows + '</ol>' : '<p class="mt-lead">Rien à classer.</p>') +
+      '<div class="mt-cta">' + (missing ? '<button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtTop3">Créer les projets « En attente » du top 3</button>' : '') +
+      (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRedo">Refaire les duels</button>' : '') +
+      (ids.length ? '<button type="button" class="dos-btn dos-btn--primary" data-act="kxMtGallery">🖼 Ma galerie</button><button type="button" class="dos-btn" data-act="kxMtCopy">Copier la liste</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtNew">Nouveau paquet</button></div></div>';
+  }
+  function mtGalIds(m) { var sup = m.supers || [], ids = (m.rank || []).filter(function(id) { return !!mtPat(id); }); return m.galF === 'super' ? ids.filter(function(id) { return sup.indexOf(id) >= 0; }) : ids; }
+  function mtViewGallery(m) {
+    var all = (m.rank || []).filter(function(id) { return !!mtPat(id); }), sup = m.supers || [], ids = mtGalIds(m), sel = m.galSel || [], on = !!m.galSelOn;
+    var nSup = all.filter(function(id) { return sup.indexOf(id) >= 0; }).length, nFav = ids.filter(function(id) { return !mtPat(id).fav; }).length;
+    var cells = ids.map(function(id) {
+      var p = mtPat(id), isS = sup.indexOf(id) >= 0, ck = sel.indexOf(id) >= 0, pdf = mtHasPdf(p);
+      var act = on ? 'data-act="kxMtGalSel" data-v="' + esc(id) + '"' : pdf ? 'data-act="viewPdf" data-id="' + esc(id) + '"' : 'data-act="open" data-id="' + esc(id) + '"';
+      return '<div class="mt-gal__it' + (ck ? ' is-sel' : '') + '"><button type="button" class="mt-gal__img" ' + act + ' aria-label="' + esc(p.title) + '">' + coverImgHtml(p, p.title) +
+        (isS ? '<span class="mt-gal__b mt-gal__b--s" aria-label="Super match">⭐</span>' : '') + (p.fav ? '<span class="mt-gal__b mt-gal__b--f" aria-label="Favori">♥</span>' : '') + (on ? '<span class="mt-gal__ck">' + (ck ? '✓' : '') + '</span>' : '') + '</button>' +
+        '<div class="mt-gal__cap"><b>' + esc(p.title) + '</b>' + (on ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="open" data-id="' + esc(id) + '" aria-label="Ouvrir la fiche">ⓘ</button>') + '</div></div>';
+    }).join('');
+    var tools = on ? '<button type="button" class="dos-btn" data-act="kxMtGalAll">Tout cocher</button><button type="button" class="dos-btn dos-btn--primary"' + (sel.length ? '' : ' disabled') + ' data-act="kxMtGalFav" data-v="sel">♥ Ajouter ' + sel.length + ' aux favoris</button><button type="button" class="dos-btn" data-act="kxMtGalMode">Annuler</button>'
+      : '<button type="button" class="dos-btn" data-act="kxMtGalMode">☑ Choisir</button><button type="button" class="dos-btn dos-btn--primary"' + (nFav ? '' : ' disabled') + ' data-act="kxMtGalFav" data-v="all">♥ Tout ajouter aux favoris' + (nFav ? ' (' + nFav + ')' : ' ✓') + '</button>';
+    return '<div class="mt mt--gal">' + mtBar({ title: 'Ma galerie' }) +
+      '<div class="mt-hero mt-hero--sm"><h1 class="mt-title">Ma galerie</h1><p class="mt-lead">Touche une image pour ouvrir le PDF' + (on ? ' (en mode « choisir », elle se coche)' : '') + '. ⓘ ouvre la fiche.</p></div>' +
+      '<div class="mt-chips">' + mtChip('kxMtGalF', 'all', m.galF !== 'super', 'Tous', all.length) + (nSup ? mtChip('kxMtGalF', 'super', m.galF === 'super', '⭐ Super matchs', nSup) : '') + '</div>' +
+      (ids.length ? '<div class="mt-gal">' + cells + '</div>' : '<p class="mt-lead">Rien à afficher.</p>') +
+      '<div class="mt-gal__bar">' + tools + '</div><div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtGalBack">‹ Retour au classement</button></div></div>';
+  }
+  function mtConfetti() {
+    var cols = ['--pink', '--yellow', '--blue', '--green'], h = '';
+    for (var i = 0; i < 28; i++) h += '<i style="left:' + ((i * 37 + 11) % 100) + '%;--d:' + ((i % 9) * .11).toFixed(2) + 's;--t:' + (1.8 + (i % 5) * .25).toFixed(2) + 's;--r:' + ((i * 53) % 360) + 'deg;--c:var(' + cols[i % 4] + ')"></i>';
+    return '<div class="mt-confetti" aria-hidden="true">' + h + '</div>';
+  }
+  function viewMatchGame() {
+    var m = mtM(), ph = m.phase;
+    if (ph === 'swipe') { mtSkipGone(m); if (m.i >= m.queue.length) { m.phase = ph = 'review'; mtSave(); } }
+    if (ph !== 'swipe') m.fx = null;
+    return ph === 'swipe' ? mtViewSwipe(m) : ph === 'review' ? mtViewReview(m) : ph === 'duel' && m.d ? mtViewDuel(m) : ph === 'result' ? mtViewResult(m) : ph === 'gallery' ? mtViewGallery(m) : mtViewSetup(m);
+  }
+  /* Petite carte dans la Bibliothèque : le prochain patron du dernier classement (hors terminés et en cours). */
+  function mtResumeHtml() { var m = KX.match; if (!m || !/^(swipe|duel|review)$/.test(m.phase) || !(m.queue || []).length) return ''; return '<button type="button" class="dos-btn dos-btn--primary mt-resume" data-act="kxMtOpen">▶ Reprendre mon ' + (m.phase === 'duel' ? 'duel' : 'tri') + ' Patron Match</button>'; }
+  function mtLibCardHtml() {
+    var rs = mtResumeHtml(), r = load(MT + '.ranking', null); if (!r || !r.ids || !r.ids.length) return rs;
+    rs += '<button type="button" class="dos-btn mt-galentry" data-act="kxMtOpen" data-v="gal">🖼 Ma galerie Patron Match</button>';
+    var ps = r.ids.map(mtPat).filter(function(p) { if (!p) return false; var st = mtStages(p); return !st.done && !st.wip; }).slice(0, 3);
+    if (!ps.length) return rs;
+    return rs + '<button type="button" class="dos-panel mt-libcard" data-act="kxMtOpen" data-v="rank"><span class="mt-libcard__thumbs" aria-hidden="true">' + ps.map(function(p) { return '<span>' + coverImgHtml(p, '') + '</span>'; }).join('') + '</span><span class="mt-libcard__txt"><small class="dos-muted">PROCHAIN À TRICOTER</small><b>' + esc(ps[0].title) + '</b></span><span class="mt-libcard__go" aria-hidden="true">›</span></button>';
+  }
+  /* Glisser la carte (↑ → ← ↓) et glisser entre deux patrons en duel ; toucher la carte = photos (bords) ou détails ; clavier ; capture du pointeur seulement une fois le geste engagé, pour que les simples appuis restent des clics. */
+  (function() {
+    var D = null, TH = 90, THU = 80;
+    function cl(x) { return Math.max(0, Math.min(1, x)); }
+    function posCard(c, dx, dy) {
+      var vert = Math.abs(dy) > Math.abs(dx) * 1.2, up = dy < 0 && vert, dn = dy > 0 && vert, pr = Math.max(cl(Math.abs(dx) / TH), cl(Math.abs(dy) / THU));
+      c.style.transform = dx || dy ? 'translate(' + dx + 'px,' + dy + 'px) rotate(' + dx / 22 + 'deg)' : '';
+      c.style.setProperty('--sw-yes', vert ? 0 : cl(dx / TH)); c.style.setProperty('--sw-no', vert ? 0 : cl(-dx / TH));
+      c.style.setProperty('--sw-up', up ? cl(-dy / THU) : 0); c.style.setProperty('--sw-down', dn ? cl(dy / THU) : 0);
+      var dk = c.parentNode, st = dk && dk.parentNode;
+      if (dk) dk.style.setProperty('--mt-p', pr);
+      if (st) { st.style.setProperty('--mt-g', pr); st.setAttribute('data-dir', !pr ? '' : up ? 'up' : dn ? 'down' : dx > 0 ? 'yes' : 'no'); }
+    }
+    function posArena(a, dx) { a.style.setProperty('--mt-l', cl(-dx / TH)); a.style.setProperty('--mt-r', cl(dx / TH)); }
+    document.addEventListener('pointerdown', function(e) {
+      if (KX.mtFlying || !KX.matchOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var t = e.target.closest && e.target.closest('[data-nodrag]'); if (t) return;
+      var c = e.target.closest && e.target.closest('[data-mt]'), a = !c && e.target.closest && e.target.closest('[data-mtduel]');
+      if (!c && !a) return;
+      D = { el: c || a, duel: !!a, x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, dy: 0, moved: false, t: Date.now() };
+    });
+    document.addEventListener('pointermove', function(e) {
+      if (!D || e.pointerId !== D.id) return;
+      var dx = e.clientX - D.x, dy = e.clientY - D.y;
+      if (!D.moved && Math.hypot(dx, dy) > 8 && (D.duel ? Math.abs(dx) > Math.abs(dy) : true)) { D.moved = true; D.el.classList.add('is-drag'); try { D.el.setPointerCapture(e.pointerId); } catch (_) { /* ignoré */ } }
+      if (!D.moved) return;
+      D.dx = dx; D.dy = D.duel ? 0 : dy;
+      if (D.duel) posArena(D.el, dx); else posCard(D.el, dx, D.dy);
+    });
+    function end(e) {
+      if (!D || e.pointerId !== D.id) return;
+      var s = D; D = null; s.el.classList.remove('is-drag');
+      if (!s.moved) {
+        if (!s.duel && e.type === 'pointerup') {
+          var el = s.el, n = parseInt(el.getAttribute('data-ph'), 10) || 0, r = el.getBoundingClientRect(), rx = (e.clientX - r.left) / Math.max(1, r.width);
+          if (n > 1 && !el.classList.contains('is-back') && (rx < .33 || rx > .67)) mtPhoto(el, rx > .5 ? 1 : -1); else el.classList.toggle('is-back');
+        }
+        return;
+      }
+      var dt = Math.max(1, Date.now() - s.t), fast = Math.abs(s.dx) / dt > .5 && Math.abs(s.dx) > 40, ok = e.type !== 'pointercancel';
+      if (s.duel) {
+        var side = ok && (s.dx > TH || (fast && s.dx > 0)) ? 'right' : ok && (s.dx < -TH || (fast && s.dx < 0)) ? 'left' : '';
+        if (side) { var role = s.el.getAttribute('data-' + side); if (!mtFlyDuel(role)) kxMtAct('kxMtPick', null, role); } else posArena(s.el, 0);
+        return;
+      }
+      var vert = Math.abs(s.dy) > Math.abs(s.dx) * 1.2;
+      var up = ok && vert && (s.dy < -THU || (s.dy < -40 && -s.dy / dt > .5)), dn = ok && vert && s.dy > THU;
+      var act = up ? 'kxMtSuper' : dn ? 'kxMtMaybe' : ok && (s.dx > TH || (fast && s.dx > 0)) ? 'kxMtYes' : ok && (s.dx < -TH || (fast && s.dx < 0)) ? 'kxMtNo' : '';
+      if (!act) { posCard(s.el, 0, 0); return; }
+      if (act === 'kxMtSuper' && mtSupLeft(mtM()) <= 0) { posCard(s.el, 0, 0); kxMtAct(act, null); return; }
+      KX.mtFlying = true; s.el.classList.add('is-out');
+      var W = Math.max(window.innerWidth, 400), H = Math.max(window.innerHeight, 600);
+      s.el.style.transform = act === 'kxMtSuper' ? 'translate(' + s.dx + 'px,' + -H + 'px) scale(1.05)' : act === 'kxMtMaybe' ? 'translate(' + s.dx + 'px,' + H + 'px) scale(.9)' : 'translate(' + (act === 'kxMtYes' ? W : -W) + 'px,' + s.dy + 'px) rotate(' + (act === 'kxMtYes' ? 14 : -14) + 'deg)';
+      s.el.style.opacity = '0';
+      setTimeout(function() { KX.mtFlying = false; kxMtAct(act, null); }, 190);
+    }
+    document.addEventListener('pointerup', end);
+    document.addEventListener('pointercancel', end);
+    document.addEventListener('keydown', function(e) {
+      if (!KX.matchOn || S.tab !== 'lib' || DLG || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target && /^(input|textarea|select)$/i.test(e.target.tagName)) return;
+      var m = KX.match; if (!m) return;
+      if (m.phase === 'swipe') {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.hasAttribute && e.target.hasAttribute('data-mt')) { e.preventDefault(); e.target.classList.toggle('is-back'); return; }
+        var a = e.key === 'ArrowRight' ? 'kxMtYes' : e.key === 'ArrowLeft' ? 'kxMtNo' : e.key === 'ArrowUp' ? 'kxMtSuper' : e.key === 'ArrowDown' ? 'kxMtMaybe' : '';
+        if (a) { e.preventDefault(); kxMtAct(a, document.body); return; }
+      } else if (m.phase === 'duel') {
+        var ar = document.querySelector('[data-mtduel]');
+        if (ar && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); var role = ar.getAttribute(e.key === 'ArrowRight' ? 'data-right' : 'data-left'); if (!mtFlyDuel(role)) kxMtAct('kxMtPick', null, role); return; }
+        if (e.key === 'ArrowDown' || e.key === '=') { e.preventDefault(); kxMtAct('kxMtPick', null, 'tie'); return; }
+      }
+      if ((e.key === 'z' || e.key === 'Z' || e.key === 'Backspace') && (m.phase === 'swipe' || m.phase === 'duel' || m.phase === 'review')) { e.preventDefault(); kxMtAct('kxMtUndo', null); }
     });
   })();
   /* ============ Wishlist (patch 97) : cœur à côté des favoris, deux rubriques « Laines » et « Patrons » ============ */
@@ -7039,7 +8001,7 @@
         '<div class="dos-row dos-wrap dos-detacts">' +
         (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
-        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button></div>' +
+        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button>' + (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
         bEdit +
         '<div class="dos-seg dos-seg--wrap">' + subs.map(function(s) { return '<button type="button" data-act="sub" data-v="' + s[0] + '"' + bs(S.sub === s[0]) + '>' + s[1] + '</button>'; }).join('') + '</div>' +
         '' + (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
@@ -7201,7 +8163,9 @@
     sort: load('carnet.archiveBureau.patterns.session', null),
     sortOn: !!load('carnet.archiveBureau.patterns.active', false),
     pinSort: load('carnet.archiveBureau.pins.session', null),
-    pinSortOn: false
+    pinSortOn: false,
+    match: load('carnet.patronMatch.session', null),
+    matchOn: !!load('carnet.patronMatch.active', false)
   };
   function kxArchiveSave(kind, state, active) {
     keep('carnet.archiveBureau.' + kind + '.session', state || null);
@@ -7357,7 +8321,6 @@
       HM.surprise = pool[Math.floor(Math.random() * pool.length)]; render();
     } else if (a === 'kxHmRandClose') { HM.surprise = null; render(); }
     else if (a === 'kxHmPalFold') { var wy = window.scrollY; keep('carnet.palOpen', !palFoldOn()); render(); window.scrollTo(0, wy); }
-    else if (a === 'kxStory') palStory();
     else if (a === 'kxHmCare') palCare(v);
     else if (a === 'kxHmSwitch') palSwitch(v);
     else if (a === 'kxHmSay') palSend(v);
@@ -7448,6 +8411,12 @@
     }
   }
   /* Patch 143 : accueil allégé — « Reprendre » juste sous l'en-tête, « Mon compagnon » replié (un appui l'ouvre ; l'état est gardé) */
+  /* Patch 162 : « Le Fil manquant » en carte visible sur l'accueil (avant, le bouton était caché dans « Mon compagnon » replié). */
+  function storyCardHtml() {
+    var id = hmPal(), st = {}; try { st = JSON.parse(localStorage.getItem('knitos.story2') || '{}') || {}; } catch (e) {}
+    var sub = st.at && st.at !== 'pa' ? 'Reprendre l’enquête · ' + Object.keys(st.cl || {}).length + ' preuves au dossier' : 'Une enquête à choix, payée en 🧶';
+    return '<section class="dos-home__sec"><button type="button" class="dos-palfold__btn" data-act="kxStory" style="width:100%"><img src="assets/companion/' + id + '-happy.png" alt=""><span class="dos-col"><b>📖 Le Fil manquant</b><small class="dos-muted">' + esc(sub) + '</small></span></button></section>';
+  }
   function palFoldOn() { return load('carnet.palOpen', false) === true; }
   function palFoldHtml() {
     var id = hmPal(), nm = HM_NAMES[id], on = palFoldOn(), m = palMood(palGet(id));
@@ -7469,7 +8438,7 @@
     }).join('');
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() + palFoldHtml() +
+      hmSurpriseHtml() + hmResumeHtml() + storyCardHtml() + palFoldHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -7486,13 +8455,15 @@
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
   function kxAct(a, b, v) {
     if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
+    else if (a.indexOf('kxMt') === 0) kxMtAct(a, b, v);
+    else if (a === 'kxStory') palStory();
     else if (a.indexOf('kxNews') === 0 && a !== 'kxNews') kxNewsAct(a, b, v);
     else if (a === 'kxAdd') kxAddOpen();
     else if (a === 'kxAddClose') kxAddClose();
     else if (a === 'kxAddPdf') { kxAddClose(); S.tab = 'add'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxAddWrite') { kxAddClose(); kxWrInit(); S.tab = 'write'; render(); window.scrollTo(0, 0); }
     else if (a === 'kxNews') { KX.news = null; kxLoadNews(true); render(); }
-    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.sortOn = true; if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
+    else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.arOn = false; KX.sortOn = true; KX.matchOn = false; keep('carnet.patronMatch.active', false); if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
@@ -7508,6 +8479,7 @@
     else if (a === 'kxNeedleDel') { var nd = curPj(); if (nd) { var nl3 = needleListOf(nd).slice(); nl3.splice(parseInt(v, 10), 1); needleSet(nd, nl3); render(); } }
     else if (a === 'kxFixFake') fixFakeAuthors();
     else if (a.indexOf('kxWr') === 0) kxWrAct(a, b, v);
+    else if (a.indexOf('kxAiRg') === 0) arAct(a, b, v);
     else if (a.indexOf('kxSort') === 0) kxSortAct(a, b, v);
     else if (a.indexOf('kxPin') === 0) kxPinSortAct(a, b, v);
     else if (a === 'kxArchiveHistoryBack') { KX.historyView = ''; if (v === 'pins') KX.pinSortOn = true; else KX.sortOn = true; render(); }
@@ -8078,7 +9050,10 @@
     else if (repWin === 'mini') {
       var nt0 = REP.notes[REP.row] || '', dn = Date.now() < repMsg;
       el.innerHTML = '<div class="rep__mini"><button type="button" class="rep__mmain" data-rp="open" aria-label="Agrandir les répétitions"><span class="rep__mring" style="--p:' + Math.round(REP.row / REP.n * 100) + '"><b>' + (REP.row + 1) + '</b></span><span class="rep__mtxt"><b>' + (dn ? '✨ Terminé !' : 'Rang ' + (REP.row + 1) + '/' + REP.n) + '</b><small>× ' + REP.reps + (REP.goal ? ' / ' + REP.goal : '') + '</small>' +
-        (!dn && (a1.length || nt0) ? '<small class="rep__mkm">' + (a1.length ? repIco(a1) : '✎') + (nt0 ? ' ' + esc(nt0) : '') + '</small>' : '') + '</span></button><button type="button" class="rep__mgo" data-rp="tap" aria-label="Rang fait">✓</button></div>';
+        (!dn && (a1.length || nt0) ? '<small class="rep__mkm">' + (a1.length ? repIco(a1) : '✎') + (nt0 ? ' ' + esc(nt0) : '') + '</small>' : '') + '</span></button><button type="button" class="rep__mgo" data-rp="tap" aria-label="Rang fait">✓</button><button type="button" class="rep__mdot" data-rp="dot" aria-label="Réduire en bulle">–</button></div>';
+    }
+    else if (repWin === 'dot') {
+      el.innerHTML = '<button type="button" class="rep__dotb" data-rp="undot" aria-label="Rouvrir le compteur"><span class="rep__mring" style="--p:' + Math.round(REP.row / REP.n * 100) + '"><b>' + (REP.row + 1) + '</b></span></button>';
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
@@ -8103,7 +9078,7 @@
   }
   function repDrag(ev) {
     var el = ev.currentTarget; repDragged = false;
-    if (!ev.target.closest('.sprpop__head, [data-rp="open"]') || ev.target.closest('[data-rp="mini"], [data-rp="full"]')) return;
+    if (repWin !== 'mini' && repWin !== 'dot' && (!ev.target.closest('.sprpop__head, [data-rp="open"]') || ev.target.closest('[data-rp="mini"], [data-rp="full"]'))) return;
     var r = el.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
     function move(e) { if (!repDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return; repDragged = true; repXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; repPlace(el); }
     function up() { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
@@ -8127,7 +9102,8 @@
       }
     }
     else if (a === 'clr') { if (repSel >= 0) { delete repDraft.marks[repSel]; delete repDraft.notes[repSel]; } }
-    else if (a === 'open' || a === 'mini' || a === 'full') repWin = a;
+    else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a;
+    else if (a === 'undot') repWin = 'mini';
     else if (a === 'set') repWin = 'pick';
     else if (a === 'x') repWin = '';
     else if (a === 'zero') { REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
@@ -8406,9 +9382,10 @@
       return;
     }
     if (t.id === 'bulkBoard') { S.bulkBoard = t.value; return; }
+    if (t.dataset.aigemextra) { S.ai.geminiExtra = t.value; GEM_DEAD = {}; delete S.aiTestStatus.gemini; saveAiCfg(); return; }
     if (t.id === 'bulkTag') { S.bulkTag = t.value; return; }
     if (t.dataset.ideafilter) { S.ideaTag = t.value; render(); return; }
-    if (t.dataset.aikey || t.dataset.aiurl) { render(); return; }
+    if (t.dataset.aikey || t.dataset.aiurl || t.dataset.aigemextra) { render(); return; }
     if (t.id === 'pdfIn' && t.files && t.files.length) {
       var fs = Array.from(t.files); t.value = ''; handleFiles(fs); return;
     }
@@ -8632,7 +9609,7 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
-      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; if (v === 'lib') KX.sortOn = !!load('carnet.archiveBureau.patterns.active', false); if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
+      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; KX.arOn = false; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
@@ -8646,11 +9623,15 @@
       }
     }
     else if (a === 'gaTab') { S.r3.tab = v; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaSet') { S.r3[b.dataset.k] = v; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaEven') { S.r3.even = !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
-    else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaSet' || a === 'gaAdd') {
+      var gk = b.dataset.k; S.r3[gk] = a === 'gaSet' ? v : String(Math.max(0, Math.round((r3Num(S.r3[gk]) + (parseFloat(b.dataset.d) || 0)) * 100) / 100)).replace('.', ','); toolsSave('carnet.r3', S.r3);
+      var gin = document.querySelector('[data-r3="' + gk + '"]'); if (gin) gin.value = S.r3[gk]; var gvv = viewToolGauge(); patchFrom(gvv, 'gaRes'); patchFrom(gvv, 'gaUnit');
+    }
+    else if (a === 'gaSwap') { var tmp = S.r3.ra; S.r3.ra = S.r3.rb; S.r3.rb = tmp; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaEven') { S.r3.even = b.dataset.v !== undefined ? b.dataset.v === '1' : !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
+    else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows', 'ra', 'rb', 'rc'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaCopy') { var gr = document.getElementById('gaRes'), gt = gr ? gr.innerText.replace(/\s*\n\s*/g, ' ').trim() : ''; if (gt && navigator.clipboard) navigator.clipboard.writeText(gt).then(function() { toast('Résultat copié !'); }); }
-    else if (a === 'toolOpen') { toolSheetOpen(v === 'r3' ? 'gauge' : v); }
+    else if (a === 'toolOpen') { if (TOOL_PAGE.indexOf(v) >= 0 && !S.toolSheet) { S.toolSub = v; toolRecentPush(v); render(); window.scrollTo(0, 0); } else toolSheetOpen(v === 'r3' ? 'gauge' : v); }
     else if (a === 'toolClose') { toolSheetClose(); }
     else if (a === 'toolSnap') { if (S.toolSheet) { S.toolSheet.snap = S.toolSheet.snap === 'full' ? 'half' : 'full'; toolSheetSync(); } }
     else if (a === 'toolFav') { toolFavToggle(v); render(); }

@@ -1,0 +1,21 @@
+# Patch 169 — Patron Match (jeu « Tinder » de la Bibliothèque) (cache v196)
+Fichiers : app.js, theme/components.css, sw.js (cache v194 → v196).
+- Nouveau bouton « 💘 Patron Match » à côté de « Ranger mes patrons » dans la Bibliothèque.
+- Réglages : dossiers (plusieurs possibles), pièces (pull, robe…), filtres (pas déjà tricotés, pas déjà en cours, favoris seulement, cacher mes refus des 30 derniers jours), paquet de 20 / 40 / tous.
+- Swipe : → oui, ← non, ↑ coup de cœur (aussi boutons et flèches du clavier), annulation, 👁 pour ouvrir le PDF, infos sur la carte (niveau, fil, déjà en attente).
+- Mes matchs : retirer (✕) ou passer en coup de cœur (★) ; on peut continuer avec un autre paquet.
+- Duels : « Lequel tu tricotes en premier ? » (toucher ou glisser). Insertion dichotomique : ≈ log2 n duels par patron ; les coups de cœur sont classés devant. Égalité possible, annulation possible.
+- Classement : podium + liste, boutons ↑↓ pour ajuster, « ＋ Projet » (crée un projet « En attente ») ou « Créer les projets du top 3 ».
+- Le classement est enregistré ; la Bibliothèque affiche « Prochain à tricoter » (1er patron du classement ni terminé ni en cours).
+- Aucun champ ajouté aux patrons. Nouvelles clés localStorage : carnet.patronMatch.session / .active / .nopes / .ranking.
+- Le bouton principal des écrans Réglages et Matchs est en position fixe (le <body> a overflow-x:hidden, « sticky » ne colle jamais).
+- Version 2 : glisser vers le bas ou « ? » = plus tard (la carte revient une fois en fin de paquet, sans compter comme un refus) ; toucher la carte (ou Entrée) affiche fil, aiguilles, tailles, saison, construction ; petite démo de swipe au tout premier lancement ; 🎲 tirage au sort parmi les matchs ; « Garder seulement mes coups de cœur » quand il y a beaucoup de duels ; « Copier la liste » du classement ; confettis une seule fois à la fin des duels ; vibration légère sur mobile ; carte un peu plus grande.
+- Nouvelle clé localStorage : carnet.patronMatch.seen.
+- Version 3 (façon Tinder) :
+  - Super likes ★ limités par paquet (3, 5 ou illimités, réglage dans le setup), pastille du nombre restant sur le bouton ★, secousse + message quand il n'y en a plus (le glissé vers le haut revient en place). Ils passent devant dans le classement.
+  - Effet plein écran « SUPER LIKE ! » (étoile + éclats), cœurs qui montent à chaque oui, bandeau de palier (3, 5, 8, 12… matchs !), petite pile d'avatars des derniers matchs, bouton rembobiner ↶ dans la rangée de boutons, 3 cartes empilées.
+  - Plusieurs photos sur une carte (photo du patron + photos de l'ouvrage fini) : toucher le bord droit/gauche pour changer, barres de progression en haut ; toucher le centre = détails (bouton « i »).
+  - Fil en stock : bouton 🧶 sur la carte (« J'ai déjà le fil »), pastille sur les cartes, dans les duels et le classement, filtre « 🧶 J'ai déjà le fil » dans le setup. Données : clé carnet.patronMatch.stock ({idPatron: 1}). Quand le vrai stock de fils existera : modifier uniquement mtYarnMap / mtHasYarn(p) dans app.js (section Patron Match).
+  - Fin des duels : bandeau « À TRICOTER EN PREMIER » sur le n°1, confettis, vibration, sons synthétisés (respectent le réglage son existant).
+  - Nouvelles clés localStorage : carnet.patronMatch.seen, carnet.patronMatch.stock.
+- Non validé par l'utilisatrice.
