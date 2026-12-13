@@ -1791,6 +1791,7 @@
     [/shawl|ch[aâ]le/i, 'Châle'], [/\bsocks?\b|chaussettes/i, 'Chaussettes'],
     [/mittens?|gloves?|mitaines|gants/i, 'Mitaines / gants'], [/blanket|couverture|plaid/i, 'Couverture'],
     [/\bdress\b|\brobe\b/i, 'Robe'], [/\bskirt\b|\bjupe\b/i, 'Jupe'],
+    [/\b(?:tee|t-?shirt)\b/i, 'Top / débardeur'],
     [/\b(?:trousers?|pants?|shorts?)\b|\bpantalon(?:s)?\b|\bshort\b/i, 'Pantalon / short'],
     [/\b(?:tank|top|d[eé]bardeur)\b/i, 'Top / débardeur'], [/\bvest\b/i, 'Gilet sans manches'],
     [/\bbag\b|\bsac\b/i, 'Sac']
@@ -6541,7 +6542,7 @@
      Quand Gemini atteint sa limite, la boucle s'arrête (jamais de bascule vers une IA plus faible), le travail est enregistré
      et peut reprendre exactement où il s'est arrêté, même après fermeture de l'appli. */
   var AR_KEY = 'carnet.aiRanger';
-  var AR = { live: false, ctl: null, job: null, screen: '', draft: null, cur: '', step: '', wait: 0, wake: null, arm: '' };
+  var AR = { ok: 0, mult: 0.8, live: false, ctl: null, job: null, screen: '', draft: null, cur: '', step: '', wait: 0, wake: null, arm: '' };
   function arDefaults() { return { model: 'gemini-pro-latest', fill: true, file: true, mode: 'author', create: true, grids: false, ocr: false, scope: 'unfiled' }; }
   function arGet() {
     if (AR.job) return AR.job;
@@ -6557,7 +6558,7 @@
   function arPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
   function arFixM(m) { return m === 'gemini-2.5-flash' ? 'gemini-flash-latest' : m === 'gemini-2.5-pro' ? 'gemini-pro-latest' : m; }
   function arModelName(o) { return arFixM(o.model || S.ai.models.gemini || 'gemini-flash-latest'); }
-  function arPace(o) { var m = arModelName(o); return /pro/i.test(m) ? 13000 : /lite/i.test(m) ? 4500 : 6500; }
+  function arPace(o) { var m = arModelName(o); return (/pro/i.test(m) ? 13000 : /lite/i.test(m) ? 4500 : 6500) * (AR.mult || 0.8); }
   function arCandidates(o) {
     return S.patterns.filter(function(p) { return o.scope === 'all' || (o.scope === 'incomplete' ? completeness(p) < 0.7 : !p.folder); }).map(function(p) { return p.id; });
   }
@@ -6601,11 +6602,14 @@
   async function arCall(j, fn) {
     var tries = 0;
     for (;;) {
-      try { var r = await fn(); j.stats.calls++; await arSleep(arPace(j.opt)); return r; }
+      try { var r = await fn(); j.stats.calls++; if (++AR.ok % 15 === 0) AR.mult = Math.max(0.5, (AR.mult || 0.8) * 0.9); await arSleep(arPace(j.opt)); return r; }
       catch (e) {
         var k = arClassify(e); e.ar = k;
+        if (k.kind === 'rate') AR.mult = Math.min(2.5, (AR.mult || 0.8) * 1.5);
+        if (k.kind === 'net' && tries < 3) { tries++; await arCountdown(10 * tries, 'Connexion perdue, nouvel essai'); continue; }
         if (k.kind === 'rate' && tries < 3) { tries++; await arCountdown(k.wait + 2, 'Petite limite par minute atteinte, pause'); continue; }
         if (k.kind === 'rate') e.ar = { kind: 'quota' };
+        if (e.ar.kind === 'quota' && !j.liteFall && !/lite/i.test(arModelName(j.opt))) { j.liteFall = 1; j.opt.model = 'gemini-flash-lite-latest'; arLog(j, 'info', null, 'Limite atteinte : passage au modèle Flash-Lite (autre quota).'); arSave(j); tries = 0; continue; }
         if (k.kind === 'busy' && tries < 2) { tries++; arLog(j, 'warn', null, 'Gemini : ' + String(e.message || e.status || '').slice(0, 160)); await arCountdown(15 * tries, 'Gemini est occupé, nouvel essai'); continue; }
         if ((k.kind === 'busy' || k.kind === 'model') && !j.swapped) { j.swapped = 1; var nm = await arPickModel(j.opt); if (nm) { arLog(j, 'info', null, 'Modèle remplacé : ' + nm + ' (erreur : ' + String(e.message || e.status || '').slice(0, 100) + ')'); j.opt.model = nm; arSave(j); tries = 0; continue; } }
         throw e;
@@ -6641,7 +6645,7 @@
   function arFile(j, p, it) {
     var o = j.opt, raw = p.raw || '';
     var a = realAuthor(p) || (function() { var g = guessAuthor(raw); return g && !isFakeAuthor(g) ? normAuthor(g) : ''; })();
-    var g = String(p.f.garment || '') || guessGarment(raw) || '';
+    var g = (p.f.garment && !(p.ai && p.ai.garment)) ? String(p.f.garment) : (guessGarment(p.title) || String(p.f.garment || '') || guessGarment(raw) || '');
     var name = o.mode === 'garment' ? (g || a) : (a || g);
     if (!name) { it.r = 'skip'; it.note = 'auteur et pièce introuvables : à ranger à la main'; arLog(j, 'warn', p, 'Pas assez d’informations pour la ranger.'); return; }
     var k = gkey(name), had = S.folders.find(function(x) { return gkey(x.name) === k; });
@@ -6649,7 +6653,7 @@
     var f = had || folderFor(name), prev = { a: p.f.designer || '', g: p.f.garment || '' };
     j.undo.push({ id: p.id, created: had ? '' : f.id }); it.prev = prev;
     if (a && !realAuthor(p)) patSetFact(p, 'designer', a);
-    if (g && !String(p.f.garment || '')) patSetFact(p, 'garment', g);
+    if (g && String(p.f.garment || '') !== g && !(p.f.garment && !(p.ai && p.ai.garment))) patSetFact(p, 'garment', g);
     patSetFolder(p, f.id); persist();
     if (!had) j.created.push(f.id);
     it.r = 'done'; it.folder = f.name; j.stats.filed++;
@@ -6677,6 +6681,15 @@
     arLog(j, 'warn', p, '🚩 Signalé mal rangé (« ' + wrong + ' »), à reranger.');
     if (j.status === 'done') { j.status = 'paused'; j.reason = 'flag'; j.hint = 'Des patrons signalés attendent un nouveau rangement : appuie sur Reprendre.'; }
     arSave(j); toast('Signalé : il sera rerangé.');
+  }
+  function arFlaggable(p) { var j = AR.job || load(AR_KEY, null), it = j && j.st && j.st[p.id]; return !!(it && it.r === 'done' && p.folder); }
+  async function arFlagNow(id) {
+    var j = arGet(); if (!j || AR.live) { if (AR.live) { arFlag(j, id); } return; }
+    arFlag(j, id); var it = j.st[id], p = arPat(id); if (!p || it.r !== 'todo') return;
+    AR.ctl = new AbortController(); toast('Nouveau rangement en cours…');
+    try { await arRefile(p, j, it); it.flag = ''; arFile(j, p, it); arSave(j); toast('Rerangé → « ' + (it.folder || '?') + ' »'); }
+    catch (e) { toast('Signalé, mais le re-rangement a échoué : appuie sur Reprendre dans Atelier.'); }
+    render();
   }
   function arFatal(k) { return k === 'user' || k === 'quota' || k === 'key' || k === 'model' || k === 'net'; }
   async function arProcess(j, id) {
@@ -6732,11 +6745,11 @@
     if (kind === 'user') return 'Tu as mis le travail en pause.';
     return 'Le travail s’est arrêté.';
   }
-  async function arRun() {
+  async function arRun(silent) {
     var j = arGet(); if (!j || AR.live) return;
     if (!provReady('gemini')) { toast('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
-    AR.live = true; AR.ctl = new AbortController(); AR.fails = 0; AR.screen = 'job'; AR.arm = '';
-    j.status = 'running'; j.reason = ''; j.hint = ''; arSave(j); arWake(true); KX.arOn = true; S.tab = 'lib'; render();
+    AR.live = true; AR.ctl = new AbortController(); AR.fails = 0; if (!silent) AR.screen = 'job'; AR.arm = ''; j.auto = 1;
+    j.status = 'running'; j.reason = ''; j.hint = ''; arSave(j); arWake(true); if (!silent) { KX.arOn = true; S.tab = 'lib'; } render();
     try {
       for (var i = 0; i < j.ids.length * 2; i++) {
         var id = j.ids[i % j.ids.length], it = j.st[id];
@@ -6750,7 +6763,7 @@
       toast('Rangement IA terminé !');
     } catch (e) {
       var k = (e && e.ar && e.ar.kind) || arClassify(e).kind;
-      j.status = 'paused'; j.reason = k; j.hint = arHint(j, k, e);
+      j.status = 'paused'; j.reason = k; j.hint = arHint(j, k, e); if (k === 'user') j.auto = 0;
       if (k === 'quota') j.stats.quota = (j.stats.quota || 0) + 1;
       arLog(j, k === 'user' ? 'info' : 'err', null, k === 'quota' ? 'Limite Gemini atteinte : arrêt.' : k === 'user' ? 'Pause.' : 'Arrêt : ' + String((e && e.message) || k).slice(0, 100) + (k === 'other' ? ' @ ' + String(e && e.stack || '').split('\n').slice(0, 2).join(' | ').slice(0, 140) : ''));
       arSave(j);
@@ -6773,6 +6786,11 @@
       } else if (AR.aud) AR.aud.pause();
     } catch (_) { /* facultatif */ }
   }
+  AR.autoN = 0;
+  function arAuto() { var j = arGet(); if (j && !AR.live && j.status === 'paused' && j.auto && (j.reason === 'net' || j.reason === 'interrupted') && AR.autoN < 40 && provReady('gemini')) { AR.autoN++; arRun(true); } }
+  window.addEventListener('online', function() { setTimeout(arAuto, 1500); });
+  setTimeout(arAuto, 3000);
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && !AR.live) setTimeout(arAuto, 1000); });
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && AR.live) { arWake(true); arKeep(true); } });
   function arWake(on) {
     arKeep(on);
@@ -6896,6 +6914,7 @@
     else if (a === 'kxAiRgResume') { AR.screen = 'job'; arRun(); return; }
     else if (a === 'kxAiRgFlash') { if (j) { j.opt.model = 'gemini-flash-latest'; arLog(j, 'info', null, 'Modèle changé : Flash.'); arSave(j); AR.screen = 'job'; arRun(); } return; }
     else if (a === 'kxAiRgFlag') { arFlag(j, v); }
+    else if (a === 'kxAiRgFlagPat') { arFlagNow(v); return; }
     else if (a === 'kxAiRgPause') { if (AR.ctl) AR.ctl.abort(); return; }
     else if (a === 'kxAiRgCopy') { var tx = j ? arSummaryText(j) : ''; try { navigator.clipboard.writeText(tx); toast('Compte-rendu copié.'); } catch (_) { toast('Copie impossible.'); } return; }
     else if (a === 'kxAiRgUndo') { if (AR.arm === 'undo') { AR.arm = ''; arUndoAll(); } else { AR.arm = 'undo'; setTimeout(function() { if (AR.arm === 'undo') { AR.arm = ''; if (KX.arOn) render(); } }, 5000); } }
@@ -7940,7 +7959,7 @@
         '<div class="dos-row dos-wrap dos-detacts">' +
         (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
-        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button></div>' +
+        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button>' + (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
         bEdit +
         '<div class="dos-seg dos-seg--wrap">' + subs.map(function(s) { return '<button type="button" data-act="sub" data-v="' + s[0] + '"' + bs(S.sub === s[0]) + '>' + s[1] + '</button>'; }).join('') + '</div>' +
         '' + (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn" style="margin-top:12px"><div>Ce PDF semble scanné. <button class="btn small" data-act="aiRead" style="margin-top:8px">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div style="height:12px"></div>' + tabTexte(p)) : tabChecks(p));
