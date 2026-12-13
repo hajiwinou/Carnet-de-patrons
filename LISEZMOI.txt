@@ -5,4 +5,4 @@ Remplace ces fichiers (mêmes chemins) :
   theme/components.css
 Nouveau fichier :
   docs/patchs/PATCH-169-PATRON-MATCH.md
-Le cache du service worker passe de v194 à v195 : recharge l'appli une fois (ou ferme/rouvre) pour voir le jeu.
+Le cache du service worker passe de v194 à v196 : recharge l'appli une fois (ou ferme/rouvre) pour voir le jeu.
