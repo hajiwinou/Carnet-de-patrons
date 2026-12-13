@@ -7344,6 +7344,8 @@
     else if (a === 'kxMtOpt') { if (/^(hideDone|hideWip|favOnly|yarnOnly|hideNope)$/.test(v)) m[v] = !m[v]; }
     else if (a === 'kxMtPack') m.pack = parseInt(v, 10) || 0;
     else if (a === 'kxMtStart') { if (!mtPool(m).length) { toast('Aucun patron avec ces réglages.'); return; } mtStart(); window.scrollTo(0, 0); }
+    else if (a === 'kxMtFav') { var fp = mtPat(v); if (!fp) return; if (fp.fav) delete fp.fav; else fp.fav = true; persist(); toast(fp.fav ? 'Ajouté aux favoris ♥' : 'Retiré des favoris'); }
+    else if (a === 'kxMtFavAll') { var fn = 0; mtMatches(m).forEach(function(id) { var q = mtPat(id); if (q && !q.fav) { q.fav = true; fn++; } }); persist(); toast(fn + ' patron' + (fn > 1 ? 's' : '') + ' ajouté' + (fn > 1 ? 's' : '') + ' aux favoris ♥'); }
     else if (a === 'kxMtDuelCancel') { m.d = null; m.phase = 'review'; window.scrollTo(0, 0); toast('Duels annulés : tes likes et super likes sont gardés.'); }
     else if (a === 'kxMtGallery') { m.phase = 'gallery'; m.galF = 'all'; m.galSelOn = false; m.galSel = []; window.scrollTo(0, 0); }
     else if (a === 'kxMtGalBack') { m.phase = (m.rank || []).length ? 'result' : 'setup'; window.scrollTo(0, 0); }
@@ -7522,11 +7524,12 @@
       return '<li class="mt-tile' + (sup ? ' is-super' : '') + '"><span class="mt-tile__img">' + coverImgHtml(p, p.title) + '</span>' + (mtHasYarn(p) ? '<span class="mt-tile__yarn" title="J’ai le fil">🧶</span>' : '') +
         '<button type="button" class="mt-tile__b mt-tile__star" data-act="kxMtToggleSuper" data-v="' + esc(id) + '" aria-pressed="' + sup + '" aria-label="' + (sup ? 'Retirer le super like' : 'Passer en super like') + '">★</button>' +
         '<button type="button" class="mt-tile__b mt-tile__x" data-act="kxMtDrop" data-v="' + esc(id) + '" aria-label="Retirer des matchs">✕</button>' +
+        '<button type="button" class="mt-tile__b mt-tile__fav" data-act="kxMtFav" data-v="' + esc(id) + '" aria-pressed="' + !!p.fav + '" aria-label="' + (p.fav ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + (p.fav ? '♥' : '♡') + '</button>' +
         '<span class="mt-tile__t">' + esc(p.title) + '</span></li>';
     }).join('');
     return '<div class="mt mt--review">' + mtBar({ title: 'Mes matchs · ' + ids.length, undo: m.undo.length > 0, undoLabel: 'Revenir au dernier patron' }) +
       (ids.length ? '<p class="mt-lead">Touche ★ pour un super like (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
-      '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
+      '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (ids.some(function(id) { return !mtPat(id).fav; }) ? '<button type="button" class="dos-btn" data-act="kxMtFavAll">♥ Tout mettre en favoris (' + ids.filter(function(id) { return !mtPat(id).fav; }).length + ')</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
       (ids.length ? '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtDuel" data-focus="1">' + (ids.length > 1 ? 'Lancer les duels ⚔ · ≈ ' + est + ' max.' : 'Voir mon résultat') + '</button></div>' : '') + '</div>';
   }
   function mtDuelCard(p, role, side) {
