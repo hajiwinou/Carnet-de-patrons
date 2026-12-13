@@ -1738,7 +1738,7 @@
         if (i > 0) toast('Bascule automatique vers ' + AI_PROVIDERS[provId].name + '.');
         return { data: result, provider: AI_PROVIDERS[provId].name, providerId: provId };
       } catch (e) {
-        if (e && (e.name === 'AbortError' || e.code === 'cancelled')) { e.code = 'cancelled'; throw e; }
+        if (e && (e.name === 'AbortError' || e.code === 'cancelled')) { var ce2 = new Error('Annulé'); ce2.code = 'cancelled'; throw ce2; }
         lastErr = e;
         if (i + 1 < queue.length) {
           S.busy = AI_PROVIDERS[provId].name + ' indisponible → bascule vers ' + AI_PROVIDERS[queue[i + 1]].name + '…';
@@ -6725,7 +6725,24 @@
       AR.live = false; AR.cur = ''; AR.step = ''; AR.wait = 0; arWake(false); render();
     }
   }
+  function arKeep(on) {
+    try {
+      if (on) {
+        if (!AR.aud) {
+          var n = 8000, b = new ArrayBuffer(44 + n), v = new DataView(b), w = function(o, t) { for (var i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+          w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+          v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+          for (var i = 0; i < n; i++) v.setUint8(44 + i, 128);
+          AR.aud = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); AR.aud.loop = true; AR.aud.volume = 0.01;
+          if (navigator.mediaSession) navigator.mediaSession.metadata = new MediaMetadata({ title: 'Rangement IA en cours…', artist: 'knittingOS' });
+        }
+        AR.aud.play().catch(function() {});
+      } else if (AR.aud) AR.aud.pause();
+    } catch (_) { /* facultatif */ }
+  }
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && AR.live) { arWake(true); arKeep(true); } });
   function arWake(on) {
+    arKeep(on);
     try {
       if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function(l) { AR.wake = l; }).catch(function() {});
       else if (!on && AR.wake) { AR.wake.release(); AR.wake = null; }
