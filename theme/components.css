@@ -2222,3 +2222,13 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 
 .mt-tile__fav { right: var(--sp-1); top: calc(var(--tap) + var(--sp-2)); font-size: 20px; color: #e0457b; }
 .mt-tile__fav[aria-pressed="true"] { background: #ffd9e6; }
+
+/* Patch 166 : favoris en miniatures, images des matchs cliquables */
+.dos-favgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
+@media (min-width: 600px) { .dos-favgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.dos-favtile { position: relative; display: grid; gap: var(--sp-1); align-content: start; }
+.dos-favtile__img { display: block; width: 100%; padding: 0; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); cursor: pointer; font: inherit; color: inherit; }
+.dos-favtile__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-favtile__star { position: absolute; top: var(--sp-1); right: var(--sp-1); width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: var(--border); border-radius: 50%; background: var(--yellow); color: inherit; font-size: 18px; cursor: pointer; }
+.dos-favtile__t { padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--fs-sm); line-height: 1.25; text-align: left; color: inherit; cursor: pointer; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; color: inherit; }
