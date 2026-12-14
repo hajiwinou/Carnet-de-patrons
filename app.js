@@ -206,6 +206,7 @@
 
   async function saveBlob(id, blob) {
     blobs.set(id, blob);
+    dbxSoon(60000);
     if (blobUrls.has(id)) {
       URL.revokeObjectURL(blobUrls.get(id));
       blobUrls.delete(id);
@@ -1115,6 +1116,7 @@
       catch(e) { storageFailure(e); throw e; }
       try { localStorage.setItem('carnet.patterns',json); localStorage.setItem('carnet.ts',JSON.stringify(ts)); }
       catch(e) { console.warn('Cache local plein, copie IndexedDB conservée',e); }
+      dbxSoon();
     });
     durableQueue.catch(function() {}); return durableQueue;
   }
@@ -4496,6 +4498,9 @@
   async function restoreFull(zipObj) {
     var data = JSON.parse(await zipObj.file('data.json').async('string'));
     await restoreBlobsFrom(zipObj);
+    await restoreData(data);
+  }
+  async function restoreData(data) {
     patternsReplace(mergeById(S.patterns, data.patterns));
     foldersReplace(mergeById(S.folders, data.folders));
     projectsReplace(mergeById(S.projects, data.projects));
@@ -5993,6 +5998,8 @@
       aiCards +
       '</div></details>' +
 
+      dbxCardHtml() +
+
       /* 4. Export Dataset & Sauvegarde complète */
       '<details class="sec"><summary><h3>Sauvegarde et export IA</h3></summary><div class="body">' +
       '<p class="sub num">' + ps.length + ' patron(s) · ' + S.docs.length + ' article(s) · ' + S.ideas.length + ' idée(s)</p>' +
@@ -6952,6 +6959,142 @@
     else if (a === 'kxAiRgCopy') { var tx = j ? arSummaryText(j) : ''; try { navigator.clipboard.writeText(tx); toast('Compte-rendu copié.'); } catch (_) { toast('Copie impossible.'); } return; }
     else if (a === 'kxAiRgUndo') { if (AR.arm === 'undo') { AR.arm = ''; arUndoAll(); } else { AR.arm = 'undo'; setTimeout(function() { if (AR.arm === 'undo') { AR.arm = ''; if (KX.arOn) render(); } }, 5000); } }
     render();
+  }
+
+  /* ============ Sauvegarde automatique Dropbox (patch 174) ============ */
+  var DBX_KEY = 'carnet.dbx', DBXF = { app: '', code: '' }, DBXR = { running: false, again: false, timer: null, msg: '', busy: false };
+  function dbxGet() { var d = load(DBX_KEY, null); return (d && typeof d === 'object') ? d : {}; }
+  function dbxPut(d) { keep(DBX_KEY, d); }
+  function dbxOn() { var d = dbxGet(); return !!(d.refresh && d.app); }
+  function b64url(buf) { var s = ''; new Uint8Array(buf).forEach(function(c) { s += String.fromCharCode(c); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function dbxPrepare(app) {
+    app = String(app || '').trim(); var d = dbxGet();
+    if (!app) { d.app = ''; d.pending = null; dbxPut(d); return; }
+    var arr = new Uint8Array(48); crypto.getRandomValues(arr);
+    var ver = b64url(arr), ch = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+    d.app = app; d.pending = { ver: ver, url: 'https://www.dropbox.com/oauth2/authorize?client_id=' + encodeURIComponent(app) + '&response_type=code&token_access_type=offline&code_challenge_method=S256&code_challenge=' + ch };
+    dbxPut(d);
+  }
+  async function dbxTokenReq(params) {
+    var r = await fetch('https://api.dropboxapi.com/oauth2/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(params).toString() });
+    var j = await r.json().catch(function() { return null; });
+    if (!r.ok || !j || !j.access_token) { var e = new Error((j && (j.error_description || j.error)) || ('Erreur ' + r.status)); e.status = r.status; throw e; }
+    return j;
+  }
+  async function dbxConnect() {
+    var d = dbxGet(), code = String(DBXF.code || '').trim();
+    if (!d.app || !d.pending) { toast('Colle d’abord la clé de ton app Dropbox.'); return; }
+    if (!code) { toast('Colle le code donné par Dropbox.'); return; }
+    DBXR.busy = true; render();
+    try {
+      var j = await dbxTokenReq({ grant_type: 'authorization_code', code: code, client_id: d.app, code_verifier: d.pending.ver });
+      d.refresh = j.refresh_token; d.access = j.access_token; d.exp = Date.now() + (j.expires_in || 14400) * 1000; d.pending = null; d.up = {}; d.types = {}; d.err = ''; d.auto = true;
+      dbxPut(d); DBXF.code = ''; toast('Dropbox connecté ! Première sauvegarde en cours…'); DBXR.busy = false; render(); dbxSync(true);
+    } catch (e) { DBXR.busy = false; toast('Code refusé : ' + (e.message || 'réessaie') + '. Refais l’étape 1 pour obtenir un nouveau code.'); render(); }
+  }
+  async function dbxToken() {
+    var d = dbxGet();
+    if (d.access && d.exp && d.exp > Date.now() + 60000) return d.access;
+    var j = await dbxTokenReq({ grant_type: 'refresh_token', refresh_token: d.refresh, client_id: d.app });
+    d = dbxGet(); d.access = j.access_token; d.exp = Date.now() + (j.expires_in || 14400) * 1000; dbxPut(d); return d.access;
+  }
+  function dbxArg(o) { return JSON.stringify(o).replace(/[\u007f-￿]/g, function(c) { return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); }); }
+  async function dbxUp(path, body) {
+    var r = await fetch('https://content.dropboxapi.com/2/files/upload', { method: 'POST', headers: { 'Authorization': 'Bearer ' + await dbxToken(), 'Content-Type': 'application/octet-stream', 'Dropbox-API-Arg': dbxArg({ path: path, mode: 'overwrite', mute: true }) }, body: body });
+    if (!r.ok) { var t = await r.text().catch(function() { return ''; }); var e = new Error('Dropbox ' + r.status + (/insufficient_space/.test(t) ? ' : espace Dropbox plein' : /missing_scope/.test(t) ? ' : permissions manquantes sur l’app' : '')); e.status = r.status; throw e; }
+  }
+  async function dbxDown(path) {
+    var r = await fetch('https://content.dropboxapi.com/2/files/download', { method: 'POST', headers: { 'Authorization': 'Bearer ' + await dbxToken(), 'Dropbox-API-Arg': dbxArg({ path: path }) } });
+    if (!r.ok) { var e = new Error('Dropbox ' + r.status); e.status = r.status; throw e; }
+    return r.blob();
+  }
+  async function dbxList(path) {
+    var out = [], url = 'https://api.dropboxapi.com/2/files/list_folder', body = { path: path, limit: 2000 };
+    for (var n = 0; n < 50; n++) {
+      var r = await fetch(url, { method: 'POST', headers: { 'Authorization': 'Bearer ' + await dbxToken(), 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      var j = await r.json().catch(function() { return null; });
+      if (!r.ok) { if (r.status === 409) return out; var e = new Error('Dropbox ' + r.status + (j && /missing_scope/.test(JSON.stringify(j)) ? ' : permission « files.metadata.read » manquante' : '')); e.status = r.status; throw e; }
+      (j.entries || []).forEach(function(x) { if (x['.tag'] === 'file') out.push(x.name); });
+      if (!j.has_more) break;
+      url = 'https://api.dropboxapi.com/2/files/list_folder/continue'; body = { cursor: j.cursor };
+    }
+    return out;
+  }
+  function dbxCollect() {
+    var data = { v: 1, at: Date.now(), patterns: S.patterns.map(lite), folders: S.folders, projects: S.projects, grids: S.grids, docs: S.docs, ideas: S.ideas, wish: S.wish, boards: S.boards, scratchpad: S.scratchpad, ui: { wallpaperId: S.ui.wallpaperId || '', stats: S.ui.stats || null, island: S.ui.island || null } };
+    data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+    data.photosIg = load('carnet.photosIg', []);
+    return data;
+  }
+  function dbxSoon(ms) {
+    if (!DBXR || !dbxOn() || dbxGet().auto === false) return;
+    clearTimeout(DBXR.timer); DBXR.timer = setTimeout(function() { dbxSync(false); }, ms || 25000);
+  }
+  async function dbxSync(manual) {
+    if (!dbxOn()) return;
+    if (DBXR.running) { DBXR.again = true; return; }
+    if (S.importRunning) { dbxSoon(60000); return; }
+    if (!navigator.onLine) { if (manual) toast('Pas de connexion : la sauvegarde se fera plus tard.'); dbxSoon(120000); return; }
+    DBXR.running = true; DBXR.msg = 'Sauvegarde en cours…'; if (S.tab === 'set') render();
+    try {
+      try { await persistNow(); } catch (e) {}
+      var d = dbxGet(); d.up = d.up || {}; d.types = d.types || {};
+      var keys = Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k) { return !String(k).startsWith('meta_'); });
+      var todo = [];
+      for (var i = 0; i < keys.length; i++) { var bl0 = blobs.get(keys[i]) || await IDB.get(keys[i]); if (bl0 instanceof Blob && d.up[keys[i]] !== bl0.size) todo.push([keys[i], bl0]); }
+      for (var j = 0; j < todo.length; j++) {
+        DBXR.msg = 'Fichiers : ' + (j + 1) + ' / ' + todo.length; if (S.tab === 'set') render();
+        await dbxUp('/blobs/' + todo[j][0], todo[j][1]);
+        d = dbxGet(); d.up = d.up || {}; d.types = d.types || {}; d.up[todo[j][0]] = todo[j][1].size; d.types[todo[j][0]] = todo[j][1].type || ''; dbxPut(d);
+      }
+      d = dbxGet();
+      await dbxUp('/types.json', JSON.stringify(d.types || {}));
+      await dbxUp('/data.json', JSON.stringify(dbxCollect()));
+      d = dbxGet(); d.last = Date.now(); d.err = ''; dbxPut(d); keep('carnet.lastBackup', d.last);
+      DBXR.msg = '';
+    } catch (e) {
+      var d2 = dbxGet(); d2.err = (e && e.message) || 'Erreur'; if (e && (e.status === 400 || e.status === 401)) d2.err = 'Dropbox refuse l’accès : reconnecte-toi. (' + d2.err + ')'; dbxPut(d2); DBXR.msg = '';
+      if (manual) toast('Sauvegarde Dropbox impossible : ' + d2.err); else dbxSoon(300000);
+    }
+    DBXR.running = false;
+    if (S.tab === 'set') render();
+    if (DBXR.again) { DBXR.again = false; dbxSoon(5000); }
+  }
+  async function dbxRestore() {
+    if (!dbxOn()) return;
+    if (!await askConfirm('Restaurer depuis Dropbox ?', 'Les patrons, projets, idées… de Dropbox sont ajoutés à ceux de cet appareil. Rien de ce qui est ici n’est supprimé.', 'Restaurer')) return;
+    S.busy = 'Lecture de Dropbox…'; render();
+    try {
+      var data = JSON.parse(await (await dbxDown('/data.json')).text()), types = {};
+      try { types = JSON.parse(await (await dbxDown('/types.json')).text()); } catch (e) {}
+      var names = await dbxList('/blobs'), have = new Set(Array.from(await IDB.keys()).concat(Array.from(blobs.keys()))), miss = names.filter(function(n) { return !have.has(n); });
+      for (var i = 0; i < miss.length; i++) {
+        S.busy = 'Fichiers : ' + (i + 1) + ' / ' + miss.length; render();
+        var raw = await dbxDown('/blobs/' + miss[i]);
+        await saveBlob(miss[i], new Blob([raw], { type: types[miss[i]] || (miss[i].indexOf('pdf_') === 0 ? 'application/pdf' : 'image/jpeg') }));
+      }
+      await restoreData(data);
+            S.busy = ''; render(); toast('Restauré depuis Dropbox : ' + (data.patterns || []).length + ' patrons, ' + miss.length + ' fichiers.');
+    } catch (e) { S.busy = ''; render(); toast(e && e.status === 409 ? 'Aucune sauvegarde trouvée sur Dropbox.' : 'Restauration impossible : ' + ((e && e.message) || 'erreur')); }
+  }
+  function dbxCardHtml() {
+    var d = dbxGet(), on = dbxOn(), h = '<details class="sec"' + ((!on && (d.app || DBXF.app)) || DBXR.running || DBXR.busy || d.err ? ' open' : '') + '><summary><h3>Sauvegarde automatique (Dropbox)</h3></summary><div class="body"><div class="stack">';
+    if (on) {
+      h += '<div class="note ' + (d.err ? 'bad' : 'ok') + '"><div class="grow"><b>' + (DBXR.running ? esc(DBXR.msg || 'Sauvegarde en cours…') : d.err ? 'Problème : ' + esc(d.err) : 'Connecté à Dropbox') + '</b><br><span class="sub">' + (d.last ? 'Dernière sauvegarde : ' + new Date(d.last).toLocaleString('fr-BE') : 'Pas encore de sauvegarde.') + '</span></div></div>' +
+        '<label class="toggle"><input type="checkbox" data-dbxauto="1"' + (d.auto === false ? '' : ' checked') + '> Sauvegarder automatiquement après chaque modification</label>' +
+        '<button class="btn primary" data-act="dbxNow"' + (DBXR.running ? ' disabled' : '') + '>Sauvegarder maintenant</button>' +
+        '<button class="btn" data-act="dbxRestore">Restaurer depuis Dropbox</button>' +
+        '<button class="btn" data-act="dbxOff">Déconnecter Dropbox</button>' +
+        '<p class="sub">Tout est copié dans le dossier Dropbox « Applications » de ton app : patrons, projets, idées, photos et PDF. Dropbox garde aussi les anciennes versions pendant 30 jours.</p>';
+    } else {
+      h += '<p class="sub">À faire une seule fois (5 min) :</p><ol class="sub"><li>Sur ordinateur ou iPhone, va sur <b>dropbox.com/developers/apps</b> → « Create app » → <b>Scoped access</b> → <b>App folder</b> → donne un nom.</li><li>Onglet <b>Permissions</b> : coche <b>files.metadata.read</b>, <b>files.content.read</b> et <b>files.content.write</b>, puis « Submit ».</li><li>Onglet <b>Settings</b> : copie l’<b>App key</b> et colle-la ci-dessous.</li></ol>' +
+        '<input class="in" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-dbx="app" placeholder="App key Dropbox" value="' + esc(d.app || DBXF.app || '') + '" aria-label="App key Dropbox">';
+      if (d.app && d.pending) h += '<a class="btn primary" href="' + esc(d.pending.url) + '" target="_blank" rel="noopener noreferrer">1. Autoriser dans Dropbox ↗</a><p class="sub">Dropbox affiche un code : copie-le, reviens ici et colle-le.</p>' +
+        '<input class="in" type="text" autocapitalize="off" autocorrect="off" spellcheck="false" data-dbx="code" placeholder="Code donné par Dropbox" value="' + esc(DBXF.code || '') + '" aria-label="Code Dropbox">' +
+        '<button class="btn primary" data-act="dbxConnect"' + (DBXR.busy ? ' disabled' : '') + '>2. Connecter</button>';
+      h += '<p class="sub">Ta clé de connexion reste sur cet appareil et n’est jamais incluse dans les sauvegardes.</p>';
+    }
+    return h + '</div></div></details>';
   }
 
   /* ============ Pin Papers : rangement des épingles ============ */
@@ -9317,6 +9460,7 @@
       return;
     }
 
+    if (t.dataset.dbx) { DBXF[t.dataset.dbx] = t.value.trim(); return; }
     /* Réglages Multi-IA */
     if (t.dataset.aikey || t.dataset.aiurl) {
       var pid = t.dataset.aikey || t.dataset.aiurl;
@@ -9408,6 +9552,8 @@
     if (t.dataset.aigemextra) { S.ai.geminiExtra = t.value; GEM_DEAD = {}; delete S.aiTestStatus.gemini; saveAiCfg(); return; }
     if (t.id === 'bulkTag') { S.bulkTag = t.value; return; }
     if (t.dataset.ideafilter) { S.ideaTag = t.value; render(); return; }
+    if (t.dataset.dbx === 'app') { dbxPrepare(t.value).then(function() { render(); }); return; }
+    if (t.dataset.dbxauto) { var dd = dbxGet(); dd.auto = !!t.checked; dbxPut(dd); if (t.checked) dbxSoon(3000); return; }
     if (t.dataset.aikey || t.dataset.aiurl || t.dataset.aigemextra) { render(); return; }
     if (t.id === 'pdfIn' && t.files && t.files.length) {
       var fs = Array.from(t.files); t.value = ''; handleFiles(fs); return;
@@ -10107,6 +10253,10 @@
     }
     else if (a === 'bkHide') { S.bkHide = true; render(); }
     else if (a === 'stHide') { S.stHide = true; render(); }
+    else if (a === 'dbxConnect') dbxConnect();
+    else if (a === 'dbxNow') dbxSync(true);
+    else if (a === 'dbxRestore') dbxRestore();
+    else if (a === 'dbxOff') { askConfirm('Déconnecter Dropbox ?', 'Les sauvegardes déjà dans Dropbox restent là. L’appli n’en fera plus de nouvelles.', 'Déconnecter').then(function(ok) { if (ok) { var d = dbxGet(); dbxPut({ app: d.app || '' }); render(); } }); }
     else if (a === 'fullBackup') fullBackup();
     else if (a === 'dupBoth' && D) { D.step = 2; renderDupe(); }
     else if (a === 'dupNo' && D) { D.step = 3; renderDupe(); }
@@ -10416,6 +10566,7 @@
     migratePjV32();
     if (S.patterns.length) persist();
     checkStorage();
+    setTimeout(function() { var d = dbxGet(); if (dbxOn() && d.auto !== false && (!d.last || Date.now() - d.last > 20 * 3600000)) dbxSoon(8000); }, 3000);
   }).catch(function(error) {
     legacyStatus = 'degraded';
     console.warn('[dreamOS] Restauration legacy partiellement dégradée', error);

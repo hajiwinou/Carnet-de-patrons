@@ -5,13 +5,13 @@
    ============================================================= */
 @font-face {
   font-family: 'Pixelify Sans'; font-weight: 500; font-style: normal; font-display: swap;
-  src: local('Pixelify Sans Medium'), local('PixelifySans-Medium'), url('../fonts/PixelifySans-Medium.ttf') format('truetype');
+  src: local('Pixelify Sans Medium'), local('PixelifySans-Medium'), url('../fonts/PixelifySans-Medium.woff2') format('woff2'), url('../fonts/PixelifySans-Medium.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Pixelify Sans'; font-weight: 600; font-style: normal; font-display: swap;
-  src: local('Pixelify Sans SemiBold'), local('PixelifySans-SemiBold'), url('../fonts/PixelifySans-SemiBold.ttf') format('truetype');
+  src: local('Pixelify Sans SemiBold'), local('PixelifySans-SemiBold'), url('../fonts/PixelifySans-SemiBold.woff2') format('woff2'), url('../fonts/PixelifySans-SemiBold.ttf') format('truetype');
 }
 @font-face {
   font-family: 'DM Sans'; font-weight: 400 700; font-style: normal; font-display: swap;
-  src: url('../fonts/DMSans-Variable.ttf') format('truetype');
+  src: url('../fonts/DMSans-Variable.woff2') format('woff2'), url('../fonts/DMSans-Variable.ttf') format('truetype');
 }
