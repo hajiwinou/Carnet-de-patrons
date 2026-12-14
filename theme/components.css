@@ -2220,37 +2220,16 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .mt-gal__bar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 5; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 10px; margin-top: 12px; border: 2px solid var(--ink, #2b1f26); border-radius: 18px; background: var(--surface, #fff); box-shadow: 0 6px 18px rgba(43,31,38,.2); }
 .mt-galentry, .mt-resume { width: 100%; margin-bottom: 8px; }
 
-.mt-tile__fav { right: var(--sp-1); top: calc(var(--tap) + var(--sp-2)); font-size: 20px; color: #e0457b; }
-.mt-tile__fav[aria-pressed="true"] { background: #ffd9e6; }
-
-/* Patch 166 : favoris en miniatures, images des matchs cliquables */
-.dos-favgrid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
-@media (min-width: 600px) { .dos-favgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.dos-favtile { position: relative; display: grid; gap: var(--sp-1); align-content: start; }
-.dos-favtile__img { display: block; width: 100%; padding: 0; aspect-ratio: 3 / 4; overflow: hidden; background: var(--paper); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); cursor: pointer; font: inherit; color: inherit; }
-.dos-favtile__img img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.dos-favtile__star { position: absolute; top: var(--sp-1); right: var(--sp-1); width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: var(--border); border-radius: 50%; background: var(--yellow); color: inherit; font-size: 18px; cursor: pointer; }
-.dos-favtile__t { padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--fs-sm); line-height: 1.25; text-align: left; color: inherit; cursor: pointer; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; color: inherit; }
-
-/* patch 167 — pastilles de filtre rapides (bibliothèque) */
-.dos-libchips { flex-wrap: nowrap; overflow-x: auto; margin: 8px 0; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.dos-libchips::-webkit-scrollbar { display: none; }
-.dos-libchips .dos-chipbtn { flex: 0 0 auto; white-space: nowrap; }
-
-/* patch 168 — accueil bibliothèque */
-.lib-biggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
-.lib-big { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 124px; padding: var(--sp-3); background: var(--surface, #fff); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); font: inherit; color: inherit; cursor: pointer; text-align: center; }
-.lib-big b { font-size: 1.15rem; }
-.lib-big small { color: var(--muted, #666); }
-.lib-big__ico { font-size: 2.2rem; line-height: 1; }
-.lib-biggrid--sm .lib-big { min-height: 92px; }
-.lib-minirow { margin-bottom: var(--sp-3); }
-.lib-recent { margin-top: var(--sp-3); }
-.lib-recent__row { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: var(--sp-3); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.lib-recent__row::-webkit-scrollbar { display: none; }
-.lib-recent__row .dos-favtile { flex: 0 0 96px; }
-.lib-pick { position: relative; }
-.lib-pick__ck { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; background: var(--yellow); border: var(--border); font-weight: 700; }
-.lib-pick.is-on { outline: 3px solid var(--yellow); }
-.lib-pick.is-on .lib-pick__ck { display: grid; }
+/* Patch 171 : bibliothèque — boutons Jeux + 4 grandes tuiles de rangement */
+.lg-title { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+.lg-games { margin: var(--sp-3) 0; }
+.lg-gamerow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); }
+.lg-game { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 76px; padding: var(--sp-2) 2px; }
+.lg-game__ico { font-size: 28px; line-height: 1; }
+.lg-game__lab { font-size: var(--fs-sm); font-weight: 700; }
+.lg-modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin-bottom: var(--sp-4); }
+.lg-mode { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 104px; }
+.lg-mode__ico { font-size: 34px; line-height: 1; }
+.lg-mode b { font-size: var(--fs-lg); }
+.lg-mode small { color: var(--ink); opacity: .7; }
+.lg-mode[aria-pressed="true"] { background: var(--pink); box-shadow: inset 0 0 0 3px var(--ink); }
