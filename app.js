@@ -2959,7 +2959,7 @@
     if (!D) { el.hidden = true; return; }
     var h = '';
     if (D.step === 1) {
-      h = '<h2>Ce fichier existe déjà</h2><p>« ' + esc(D.f.name) + ' » porte le même nom qu\'un patron déjà présent dans votre carnet (« ' + esc(D.old.title) + ' »).</p><p><b>Voulez-vous garder les deux ?</b></p>' +
+      h = '<h2>Ce fichier existe déjà</h2><p>« ' + esc(D.f.name) + ' » ' + (D_WHY === 'same' ? 'a exactement le même contenu qu\'un patron déjà présent (« ' + esc(D.old.title) + ' »), même avec un autre nom.' : 'porte le même nom qu\'un patron déjà présent dans votre carnet (« ' + esc(D.old.title) + ' »).') + '</p><p><b>Voulez-vous garder les deux ?</b></p>' +
         '<div class="row"><button class="btn primary grow" data-act="dupBoth">Oui, garder les deux</button><button class="btn grow" data-act="dupNo">Non</button></div>' +
         (D.total > 1 ? '<div class="stack" style="gap:8px;border-top:1px solid var(--line);padding-top:10px"><span class="sub"><b>' + D.total + ' fichiers</b> de cet import sont déjà dans votre carnet. Une seule réponse pour tous :</span>' +
           '<button class="btn" data-act="dupAllBoth">Tout garder (les deux versions)</button>' +
@@ -3418,7 +3418,8 @@
         item.status='Format non supporté'; S.log.unshift({ ok: 0, m: f.name + ' : format non supporté (PDF uniquement).' });
         continue;
       }
-      var fname = f.name, old = findDup(f);
+      var fname = f.name, old = findDup(f), fHash = await dupHashFile(f); D_WHY = '';
+      if (!old && fHash) { var hp = S.patterns.find(function(x) { return x.source && x.source.hash === fHash; }); if (hp) { old = hp; D_WHY = 'same'; } }
       if (old) {
         var dd;
         if (dupAll) dd = { action: dupAll };
@@ -3452,6 +3453,7 @@
         var pdfId = patmIdFor('pdf_', p.id);
         await patmSave(pdfId, f);
         patSetSourcePdf(p, pdfId);
+        if (fHash) { p.source.hash = fHash; p.source.size = f.size; }
         pdfs.set(p.id, r);
         if (S.opts.autoFile) autoFile(p, S.opts.autoFile);
         if (S.opts.autoProj) newProject({ name: p.title, patternId: p.id, stage: 'attente' });
@@ -4950,6 +4952,7 @@
   }
 
   var TOOLS = [
+    ['dup', 'Doublons & ménage', 'Repère les patrons en double (même PDF, même couverture, noms proches) et fusionne-les.'],
     ['eb', 'À partir d\'une ébauche', 'Composez votre pull (construction, col, côtes, laine) et obtenez le patron.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
@@ -5338,7 +5341,8 @@
   var TOOL_GROUPS = [
     ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
     ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'rag', 'chart', 'feed']],
-    ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']]
+    ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
+    ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
   var TOOL_BIG = ['sr', 'gauge'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
@@ -8713,6 +8717,37 @@
       '</div></section>';
   }
   /* Patch 150 : mode histoire (histoire.js), chargé à la première ouverture. */
+  var D_WHY = '';
+  function dupOpen() {
+    var go = function() {
+      window.kxDup({
+        pats: function() { return S.patterns; },
+        load: loadBlob,
+        evict: function(id) { blobs.delete(id); if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); } },
+        persist: function() { try { persist(); } catch (e) {} },
+        projCount: function(p) { return S.projects.filter(function(x) { return x.patternId === p.id; }).length; },
+        snapshot: function() { return safetySnapshot(); },
+        toast: toast,
+        view: function(id) { var vp = S.patterns.find(function(x) { return x.id === id; }); if (vp) openViewer(vp); },
+        merge: async function(kid, others) {
+          var K = S.patterns.find(function(x) { return x.id === kid; }); if (!K) return;
+          others.forEach(function(oid) {
+            var o = S.patterns.find(function(x) { return x.id === oid; }); if (!o) return;
+            pjRelinkPattern(o.id, K.id);
+            if (o.folder && !K.folder) patSetFolder(K, o.folder);
+            if (o.fav && !K.fav) K.fav = true;
+            pdfs.delete(o.id); removeP(o);
+          });
+          await persistNow(); render();
+        }
+      });
+    };
+    if (window.kxDup) return go();
+    var sc = document.createElement('script'); sc.src = 'doublons.js'; sc.onload = go; sc.onerror = function() { toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc);
+  }
+  async function dupHashFile(f) {
+    try { if (!window.kxDupHash) await new Promise(function(r) { var sc = document.createElement('script'); sc.src = 'doublons.js'; sc.onload = r; sc.onerror = r; document.head.appendChild(sc); }); return window.kxDupHash ? await window.kxDupHash.hashBlob(f) : ''; } catch (e) { return ''; }
+  }
   function palStory() {
     var go = function() {
       window.kxStory({ names: HM_NAMES, pal: hmPal, pel: function() { return GAME.pel; },
@@ -9652,6 +9687,7 @@
         render();
       }
     }
+    else if ((a === 'toolOpen' || a === 'toolSub') && v === 'dup') dupOpen();
     else if (a === 'toolSub') { if (v === 'r3') v = 'gauge'; S.toolSub = v; if (v && TOOLS.some(function(t) { return t[0] === v; })) { S.toolRecent = [v].concat(S.toolRecent.filter(function(x) { return x !== v; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); } render(); }
     else if (a === 'kcKey') kcKey(v);
     else if (a === 'igGo') igGo();
