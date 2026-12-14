@@ -1780,6 +1780,7 @@
 
   /* ============ Heuristiques & Contrôles ============ */
   function guessAuthor(t) {
+    if (/madeby\.?\s*rosh|roshni\s+brooks/i.test(String(t || '').slice(0, 8000))) return 'Roshni Brooks';
     var ph = patHost(); if (ph) return ph.engine.guessAuthor(t);
     t = String(t || '').slice(0, 8000);
     var junk = /^(copyright|copyrights|copy|all|tous|toutes|droits?|rights?|reserved|r[eé]serv[eé]s?|pattern|patron|design|designs|www|http)(?![\p{L}])/iu;
@@ -2797,6 +2798,32 @@
     el.innerHTML = dz('<div class="box dos-pjpop" role="dialog" aria-modal="true" aria-label="' + title + '">' + body + '<button type="button" class="btn" data-act="kxPjPopClose">Fermer</button></div>');
     el.hidden = false;
   }
+  /* Tableur → formulaire (tableur.js, chargé à la demande) */
+  var XLS_AUTHOR_RE = /roshni|madeby\.?\s*rosh|rosh\s*brooks/i;
+  function xlsAuthorOf(p) { return !!(p && XLS_AUTHOR_RE.test([p.f && p.f.designer, p.title, String(p.raw || '').slice(0, 3000)].join(' '))); }
+  function xlsHost() {
+    return { S: S, esc: esc, toast: toast, render: render, saveBlob: saveBlob, loadBlob: loadBlob, delBlob: function(id) { blobs.delete(id); return IDB.del(id); }, needZip: needZip, askConfirm: askConfirm,
+      saveProjects: saveProjects, savePattern: function(p) { saveSoon(p); }, hasPdf: function(p) { return !!(pdfs.has(p.id) || (p.source && p.source.pdf)); } };
+  }
+  function xlsOpen(pid, pj) {
+    var go = function() { window.knTableur.open(xlsHost(), pid, pj); };
+    if (window.knTableur && window.knTableur.open) { go(); return; }
+    toast('Ouverture du tableur…');
+    var sc = document.createElement('script'); sc.src = 'tableur.js'; sc.onload = go; sc.onerror = function() { toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc);
+  }
+  function xlsBtnHtml(p, pj) {
+    if (!p) return '';
+    var has = !!p.sheet, au = xlsAuthorOf(p);
+    var h = '<button type="button" class="dos-btn' + (has ? ' dos-btn--primary' : '') + '" data-act="xlsOpen" data-id="' + esc(p.id) + '"' + (pj ? ' data-pj="' + esc(pj) + '"' : '') + '>📊 ' + (has ? 'Tableur / formulaire' : 'Ajouter le tableur') + '</button>';
+    if (au && !has) h += '<span class="dos-muted">Patron Roshni Brooks : le tableur se remplit ici.</span>';
+    return h;
+  }
+  function xlsSummaryHtml(p) {
+    var l = p && p.sheetLast; if (!l || !l.out || !l.out.length) return '';
+    var d = new Date(l.at).toLocaleDateString('fr-FR');
+    return '<details class="dos-xls-sum"><summary>📊 Mes chiffres du tableur <span class="dos-muted">(' + d + (l.pjName ? ' · ' + esc(l.pjName) : '') + ')</span></summary><div class="dos-xls-chips">' +
+      l.out.map(function(o) { var sh = /^[A-Za-z]{1,3}$/.test(o.l); return '<span class="dos-chip" title="' + esc(o.l) + '">' + (sh ? '<b>[' + esc(o.l) + ']</b>' : esc(String(o.l).slice(0, 24))) + ' ' + String(o.v).replace('.', ',') + '</span>'; }).join('') + '</div></details>';
+  }
   function viewPjd() {
     var pr = curPj();
     if (!pr) { S.tab = 'pj'; return viewPj(); }
@@ -2808,7 +2835,7 @@
     var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
-    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
+    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + (p && (p.sheet || xlsAuthorOf(p)) ? '<section class="dos-panel dos-xls-card"><div class="dos-panel__body"><div class="dos-row dos-wrap">' + xlsBtnHtml(p, pr.id) + '</div>' + xlsSummaryHtml(p) + '</div></section>' : '') + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
       (st === 'wip' ? dz(pjMatCardHtml(pr, p, st)) + pjFold('matedit', dz(pjMatEditHtml(pr)), '<b>Modifier le matériel</b>', false) : pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true)) +
@@ -6077,7 +6104,7 @@
   }
   function blissIco(n) { var t = S.themeId; var f = t && t !== 'bliss' ? 'icones/themes/sprite-' + t + '.svg' : 'icones/icones-sprite.svg'; return '<svg class="dos-icon" aria-hidden="true" focusable="false"><use href="' + f + '#ic-' + n + '"/></svg>'; }
   
-  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav' || S.tab === 'write')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd')) || S.tab === t; }
+  function blissOn(t) { return (t === 'lib' && (S.tab === 'lib' || S.tab === 'det' || S.tab === 'add' || S.tab === 'fav' || S.tab === 'write')) || (t === 'pj' && (S.tab === 'pj' || S.tab === 'pjd' || S.tab === 'xls')) || S.tab === t; }
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
@@ -6098,7 +6125,7 @@
     return '<div class="dos-seg dos-seg--one dos-atelier" role="group" aria-label="Bibliothèque ou projets">' + [['lib', 'Bibliothèque'], ['pj', 'Projets']].map(function(x) { return '<button type="button" data-act="tab" data-v="' + x[0] + '" aria-pressed="' + (S.tab === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>';
   }
   function blissBottomNav() {
-    if (S.tab === 'pj' || S.tab === 'pjd') S.atl = 'pj'; else if (blissOn('lib')) S.atl = 'lib';
+    if (S.tab === 'pj' || S.tab === 'pjd' || S.tab === 'xls') S.atl = 'pj'; else if (blissOn('lib')) S.atl = 'lib';
     var T = [['home', 'Accueil', 'home', 'Accueil'], [S.atl || 'lib', 'Atelier', 'nav-lib', 'Bibliothèque et projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
@@ -8337,6 +8364,7 @@
       return '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + '</div>' +
         '<div class="dos-row dos-wrap dos-detmeta">' + metaChips.join('') + '</div>' +
         '<button type="button" class="dos-btn dos-btn--primary dos-detnew" data-act="newProjFor" data-id="' + esc(p.id) + '">Nouveau projet depuis ce patron</button>' +
+        '<div class="dos-row dos-wrap dos-xls-fiche">' + xlsBtnHtml(p, '') + '</div>' + xlsSummaryHtml(p) +
         '<div class="dos-row dos-wrap dos-detacts">' +
         (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
@@ -8451,6 +8479,7 @@
     else if (S.tab === 'det') h = viewDet();
     else if (S.tab === 'pj') h = atelierSw() + viewPj();
     else if (S.tab === 'pjd') h = viewPjd();
+    else if (S.tab === 'xls') h = window.knTableur && window.knTableur.view ? window.knTableur.view() : '<p class="dos-muted">Chargement…</p>';
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();
     else if (S.tab === 'wish') h = viewWish();
@@ -10144,6 +10173,7 @@
       var sp = S.patterns.find(function(x) { return x.id === b.dataset.id; });
       if (sp) { var np2 = newProject({ name: sp.title, patternId: sp.id, stage: 'attente' }); S.curProj = np2.id; S.tab = 'pjd'; S.pjDel = false; render(); window.scrollTo(0, 0); toast('Projet créé, il est « En attente ».'); }
     }
+    else if (a === 'xlsOpen') { xlsOpen(b.dataset.id, b.dataset.pj || ''); }
     else if (a === 'openPj') { S.pjTab = 'suivi'; S.pjCoverOpen = false; S.curProj = b.dataset.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
     else if (a === 'pjCInc') { var pc = curPj(), cc = pc && (pc.counters || []).find(function(x) { return x.id === b.dataset.id; }); if (cc) { cc.v = Math.max(0, (cc.v || 0) + parseInt(v, 10)); saveProjects(); render(); } }
     else if (a === 'pjCDel') { var pd = curPj(); if (pd && pd.counters) { pd.counters = pd.counters.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); render(); } }

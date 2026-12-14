@@ -2331,3 +2331,20 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .kx-sw input { position: absolute; opacity: 0; }
 .kx-sw input:checked + img { border-color: currentColor; }
 .kx-qty { width: 5em; }
+
+/* Tableur → formulaire (patch 178) */
+.u-hidden { display: none; }
+.dos-xls { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-xls-row { display: flex; flex-direction: column; gap: var(--sp-1); }
+.dos-xls-lab { display: flex; flex-direction: column; font-size: var(--fs-sm); color: var(--ink); }
+.dos-xls-lab small { font-size: var(--fs-xs); }
+.dos-xls-fld { display: flex; align-items: center; gap: var(--sp-2); }
+.dos-xls-fld .dos-input { flex: 1; min-height: var(--tap); }
+.dos-xls-unit { min-width: 2.5em; color: var(--muted); font-size: var(--fs-sm); }
+.dos-xls-orow { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-3); padding: var(--sp-1) 0; border-bottom: 1px dashed var(--line); }
+.dos-xls-ol { display: flex; flex-direction: column; font-size: var(--fs-sm); }
+.dos-xls-ov { font-family: var(--font-title); font-size: var(--fs-md); white-space: nowrap; }
+.dos-xls-list { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: var(--sp-2); font-size: var(--fs-sm); }
+.dos-xls-sum { margin-top: var(--sp-2); }
+.dos-xls-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
+.dos-xls-fiche { margin-top: var(--sp-2); }
