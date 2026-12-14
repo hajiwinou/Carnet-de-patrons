@@ -2286,3 +2286,6 @@ body .u-overflow-wrap-anywhere { overflow-wrap:anywhere; }
 body .u-padding-8px-10px { padding:8px 10px; }
 body .u-webkit-text-security-disc-font-family-monospace { -webkit-text-security:disc;font-family:monospace; }
 body .u-width-110px-flex-none-border-radius-8px { width:110px;flex:none;border-radius:8px; }
+
+/* Patch 175 : l'iPhone zoome tout seul sur un champ dont le texte fait moins de 16 px */
+html body.bliss-preview input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), html body.bliss-preview select, html body.bliss-preview textarea, html body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]), html body select, html body textarea { font-size: 16px; }
