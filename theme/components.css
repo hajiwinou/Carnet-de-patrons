@@ -2237,3 +2237,20 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .dos-libchips { flex-wrap: nowrap; overflow-x: auto; margin: 8px 0; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
 .dos-libchips::-webkit-scrollbar { display: none; }
 .dos-libchips .dos-chipbtn { flex: 0 0 auto; white-space: nowrap; }
+
+/* patch 168 — accueil bibliothèque */
+.lib-biggrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); margin: var(--sp-3) 0; }
+.lib-big { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 124px; padding: var(--sp-3); background: var(--surface, #fff); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); font: inherit; color: inherit; cursor: pointer; text-align: center; }
+.lib-big b { font-size: 1.15rem; }
+.lib-big small { color: var(--muted, #666); }
+.lib-big__ico { font-size: 2.2rem; line-height: 1; }
+.lib-biggrid--sm .lib-big { min-height: 92px; }
+.lib-minirow { margin-bottom: var(--sp-3); }
+.lib-recent { margin-top: var(--sp-3); }
+.lib-recent__row { list-style: none; margin: 0; padding: 0 0 6px; display: flex; gap: var(--sp-3); overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.lib-recent__row::-webkit-scrollbar { display: none; }
+.lib-recent__row .dos-favtile { flex: 0 0 96px; }
+.lib-pick { position: relative; }
+.lib-pick__ck { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; background: var(--yellow); border: var(--border); font-weight: 700; }
+.lib-pick.is-on { outline: 3px solid var(--yellow); }
+.lib-pick.is-on .lib-pick__ck { display: grid; }
