@@ -5607,11 +5607,11 @@
   function viewFavRaw() {
     var ps = S.patterns.filter(function(p) { return p.fav; });
     {
-      return (ps.length ? '<div class="dos-favlist">' + ps.map(function(p) {
-        var m = [p.f && p.f.garment ? 'Dossier · ' + esc(p.f.garment) : ''].filter(Boolean).join('');
-        return '<div class="dos-favrow"><button type="button" class="dos-favrow__main" data-act="open" data-id="' + esc(p.id) + '"><span class="dos-favrow__thumb">' + coverImgHtml(p, '') + '</span><span class="dos-favrow__txt"><strong>' + esc(p.title) + '</strong>' + (m ? '<span class="dos-muted">' + m + '</span>' : '') + '</span></button>' +
-          '<button type="button" class="dos-btn dos-btn--icon" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button></div>';
-      }).join('') + '<p class="dos-muted dos-favlist__foot">Un clic ouvre la fiche du patron.</p></div>' :
+      return (ps.length ? '<ul class="dos-favgrid">' + ps.map(function(p) {
+        return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' +
+          '<button type="button" class="dos-favtile__star" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button>' +
+          '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button></li>';
+      }).join('') + '</ul><p class="dos-muted dos-favlist__foot">Touche l’image pour ouvrir le PDF, le titre pour ouvrir la fiche.</p>' :
         '<div class="dos-empty"><p>Aucun favori pour l’instant. Appuyez sur l’étoile d’un patron pour le retrouver ici.</p><button type="button" class="dos-btn" data-act="tab" data-v="lib">Voir mes patrons</button></div>');
     }
     return '<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1 class="grow">Mes favoris</h1><span class="chip mute num">' + ps.length + '</span></div>' +
@@ -7521,14 +7521,14 @@
     var ids = mtMatches(m), nS = m.supers.filter(function(id) { return !!mtPat(id); }).length, nL = ids.length - nS, est = mtEst(nS, nL), more = m.i >= m.queue.length;
     var tiles = ids.map(function(id) {
       var p = mtPat(id), sup = m.supers.indexOf(id) >= 0;
-      return '<li class="mt-tile' + (sup ? ' is-super' : '') + '"><span class="mt-tile__img">' + coverImgHtml(p, p.title) + '</span>' + (mtHasYarn(p) ? '<span class="mt-tile__yarn" title="J’ai le fil">🧶</span>' : '') +
+      return '<li class="mt-tile' + (sup ? ' is-super' : '') + '"><button type="button" class="mt-tile__img" data-act="viewPdf" data-id="' + esc(id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, p.title) + '</button>' + (mtHasYarn(p) ? '<span class="mt-tile__yarn" title="J’ai le fil">🧶</span>' : '') +
         '<button type="button" class="mt-tile__b mt-tile__star" data-act="kxMtToggleSuper" data-v="' + esc(id) + '" aria-pressed="' + sup + '" aria-label="' + (sup ? 'Retirer le super like' : 'Passer en super like') + '">★</button>' +
         '<button type="button" class="mt-tile__b mt-tile__x" data-act="kxMtDrop" data-v="' + esc(id) + '" aria-label="Retirer des matchs">✕</button>' +
         '<button type="button" class="mt-tile__b mt-tile__fav" data-act="kxMtFav" data-v="' + esc(id) + '" aria-pressed="' + !!p.fav + '" aria-label="' + (p.fav ? 'Retirer des favoris' : 'Ajouter aux favoris') + '">' + (p.fav ? '♥' : '♡') + '</button>' +
         '<span class="mt-tile__t">' + esc(p.title) + '</span></li>';
     }).join('');
     return '<div class="mt mt--review">' + mtBar({ title: 'Mes matchs · ' + ids.length, undo: m.undo.length > 0, undoLabel: 'Revenir au dernier patron' }) +
-      (ids.length ? '<p class="mt-lead">Touche ★ pour un super like (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
+      (ids.length ? '<p class="mt-lead">Touche l’image pour ouvrir le PDF, ★ pour un super like (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
       '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (ids.some(function(id) { return !mtPat(id).fav; }) ? '<button type="button" class="dos-btn" data-act="kxMtFavAll">♥ Tout mettre en favoris (' + ids.filter(function(id) { return !mtPat(id).fav; }).length + ')</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
       (ids.length ? '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtDuel" data-focus="1">' + (ids.length > 1 ? 'Lancer les duels ⚔ · ≈ ' + est + ' max.' : 'Voir mon résultat') + '</button></div>' : '') + '</div>';
   }
