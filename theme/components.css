@@ -2323,3 +2323,11 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .lib-pick__ck { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; display: none; place-items: center; background: var(--yellow); border: var(--border); font-weight: 700; }
 .lib-pick.is-on { outline: 3px solid var(--yellow); }
 .lib-pick.is-on .lib-pick__ck { display: grid; }
+
+.kx-games { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.kx-game { aspect-ratio: 1; display: grid; place-content: center; justify-items: center; padding: 4px; background: var(--surface, #fff); border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); font: inherit; color: inherit; cursor: pointer; }
+.kx-game span { font-size: 1.8rem; }
+.kx-sw img { width: 44px; height: 44px; object-fit: cover; border-radius: 8px; border: 3px solid transparent; }
+.kx-sw input { position: absolute; opacity: 0; }
+.kx-sw input:checked + img { border-color: currentColor; }
+.kx-qty { width: 5em; }

@@ -2808,7 +2808,7 @@
     var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
-    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + pjTabsHtml(pr, st))) +
+    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
       (st === 'wip' ? dz(pjMatCardHtml(pr, p, st)) + pjFold('matedit', dz(pjMatEditHtml(pr)), '<b>Modifier le matériel</b>', false) : pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true)) +
@@ -6084,6 +6084,7 @@
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS</button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="shop" aria-label="Centre de laine">' + blissIco('yarn') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="wish" aria-label="Wishlist"' + (S.tab === 'wish' ? ' aria-current="page"' : '') + '>' + blissIco('top-wish') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('top-add') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('top-add') + '<span class="dos-topbar__long">Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
@@ -6457,7 +6458,7 @@
     var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
     var nAct = (S.fStatus !== 'all' ? 1 : 0), nPat = S.patterns.length;
     var fake = fakeFolders().length + fakeAuthorPatterns().length;
-    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><div class="mt-entrybtns"><button type="button" class="dos-btn mt-entry" data-act="kxMtOpen">💘 Patron Match</button><button type="button" class="dos-btn mt-entry" data-act="kxAiRgOpen">🤖 Ranger avec Gemini</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></div></header>' + arLibCardHtml() + mtLibCardHtml() +
+    return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div></header>' + kxGamesHtml() + arLibCardHtml() + mtLibCardHtml() +
       (nPat || S.folders.length ?
         '<div class="dos-searchrow"' + (S.libColl && !S.collPick ? ' hidden' : '') + '><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +
@@ -8019,6 +8020,57 @@
     render();
   }
 
+  /* ============ Centre de laine + patrons combinés (patch 178) ============ */
+  var YARNS = [['Lana Grossa','Cool Wool Baby','50 g · 220 m'],['Lana Grossa','Cool Wool','50 g · 160 m'],['Drops','Baby Merino','50 g · 175 m'],['Drops','Air','50 g · 150 m'],['Sandnes Garn','Tynn Merinoull','50 g · 175 m'],['Sandnes Garn','Double Sunday','50 g · 108 m'],['KFO','Merino','50 g · 250 m'],['KFO','Soft Silk Mohair','25 g · 210 m'],['Isager','Alpaca 2','50 g · 250 m'],['Isager','Silk Mohair','25 g · 212 m'],['Lang Yarns','Merino 120','50 g · 120 m'],['Lang Yarns','Mohair Luxe','25 g · 175 m']];
+  function shopCard(y, i, opts) {
+    var sw = '';
+    if (i === 0) for (var n = 1; n <= 19; n++) sw += '<label class="kx-sw"><input type="radio" name="sc0" value="' + n + '" aria-label="Teinte ' + n + '"><img src="assets/wish/c' + (n < 10 ? '0' : '') + n + '.jpg" alt="" loading="lazy"></label>';
+    return '<article class="dos-yarn"><div class="dos-yarn__img"><span class="dos-yarn__ph" aria-hidden="true">' + blissIco('yarn') + '</span></div><div class="dos-yarn__body"><small class="dos-yarn__brand">' + y[0] + '</small><h2 class="dos-yarn__name">' + y[1] + '</h2><p class="dos-muted">' + y[2] + '</p>' +
+      '<h3 class="dos-yarn__h">Couleur</h3>' + (sw ? '<div class="dos-yarn__colors">' + sw + '</div>' : '<input class="dos-input" id="scol' + i + '" type="text" placeholder="N° ou nom de la couleur">') +
+      '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="sq' + i + '" type="number" min="1" value="1"></label><select class="dos-input dos-grow" id="sp' + i + '" aria-label="Projet">' + opts + '</select></div>' +
+      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxShopAdd" data-v="' + i + '">Ajouter au projet</button><a class="dos-btn" href="https://lindehobby.be/" target="_blank" rel="noopener noreferrer">Voir sur Lindehobby</a></div></div></article>';
+  }
+  function viewShop() {
+    var cur = KX.shopBrand || 'Lana Grossa', brands = [];
+    YARNS.forEach(function(y) { if (brands.indexOf(y[0]) < 0) brands.push(y[0]); });
+    var opts = '<option value="">Choisir un projet…</option>' + S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }).map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.name || 'Projet') + '</option>'; }).join('');
+    return '<header class="dos-pagehead"><h1 class="dos-h1">Centre de laine</h1><p class="dos-muted">Choisis ta laine et ajoute-la à un projet.</p></header><div class="dos-chiprow">' +
+      brands.map(function(b) { return '<button type="button" class="dos-chipbtn" data-act="kxShopBrand" data-v="' + b + '" aria-pressed="' + (b === cur) + '">' + b + '</button>'; }).join('') + '</div><div class="dos-yarns">' +
+      YARNS.map(function(y, i) { return y[0] === cur ? shopCard(y, i, opts) : ''; }).join('') + '</div>';
+  }
+  function kxPjExtraHtml(pr) {
+    var row = function(txt, act, id, extra) { return '<div class="dos-row dos-between">' + txt + '<button type="button" class="dos-btn dos-btn--sm" data-act="' + act + '" data-id="' + esc(pr.id) + '" data-v="' + esc(id) + '" aria-label="Retirer">✕</button></div>'; };
+    var yarns = (pr.yarnShop || []).map(function(y) { return row('<span>' + esc(y.name) + ' · ' + esc(y.color) + ' · ' + y.qty + ' pelote' + (y.qty > 1 ? 's' : '') + '</span>', 'kxShopDel', y.id); }).join('');
+    var ex = pr.extraPatterns || [];
+    var pats = ex.map(function(id) { var p = S.patterns.find(function(x) { return x.id === id; }); return p ? row('<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(id) + '">' + esc(p.title) + '</button>', 'kxShopUnlink', id) : ''; }).join('');
+    var opts = S.patterns.filter(function(p) { return p.id !== pr.patternId && ex.indexOf(p.id) < 0; }).map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
+    return '<section class="dos-panel dos-col"><h2 class="dos-h3">Patrons combinés</h2>' + pats + '<div class="dos-row"><select class="dos-input dos-grow" id="kxExtra" aria-label="Patron à ajouter">' + opts + '</select><button type="button" class="dos-btn" data-act="kxShopLink" data-id="' + esc(pr.id) + '">Lier</button></div>' +
+      '<h2 class="dos-h3">Laines choisies</h2>' + yarns + '<button type="button" class="dos-btn" data-act="tab" data-v="shop">+ Centre de laine</button></section>';
+  }
+  function kxShopAct(a, b, v) {
+    if (a === 'kxShopBrand') KX.shopBrand = v;
+    else if (a === 'kxShopAdd') {
+      var y = YARNS[v], sel = $('#sp' + v), pr = S.projects.find(function(p) { return p.id === sel.value; });
+      var r = v === '0' ? document.querySelector('input[name="sc0"]:checked') : $('#scol' + v), col = r ? r.value.trim() : '';
+      if (!col) { toast('Choisis une couleur.'); return; }
+      if (!pr) { toast('Choisis un projet (crées-en un s’il n’y en a pas).'); return; }
+      (pr.yarnShop = pr.yarnShop || []).push({ id: 'ys' + uid(), name: y[0] + ' ' + y[1], color: v === '0' ? 'teinte ' + col : col, qty: Math.max(1, parseInt($('#sq' + v).value, 10) || 1) });
+      saveProjects(); toast('Laine ajoutée à « ' + (pr.name || 'Projet') + ' ».'); return;
+    } else {
+      var id = b.dataset.id, p = S.projects.find(function(x) { return x.id === id; });
+      if (!p) return;
+      if (a === 'kxShopDel') p.yarnShop = (p.yarnShop || []).filter(function(x) { return x.id !== v; });
+      else if (a === 'kxShopUnlink') p.extraPatterns = (p.extraPatterns || []).filter(function(x) { return x !== v; });
+      else { var s = $('#kxExtra'); if (!s || !s.value) return; (p.extraPatterns = p.extraPatterns || []).push(s.value); }
+      saveProjects();
+    }
+    render();
+  }
+  function kxGamesHtml() {
+    var g = function(act, ico, t) { return '<button type="button" class="kx-game" data-act="' + act + '"><span aria-hidden="true">' + ico + '</span><small>' + t + '</small></button>'; };
+    return '<section aria-label="Jeux"><h2 class="dos-h2">Jeux</h2><div class="kx-games">' + g('kxMtOpen', '💘', 'Patron Match') + g('kxGoSort', '🗂️', 'Rangement') + g('kxAiRgOpen', '🤖', 'Gemini') + g('kxAddWrite', '✏️', 'Éditeur') + '</div></section>';
+  }
+
   /* ============ Sets de WIP (patch 97) : un set = un nom + des WIP (champ « wipSet » du projet) ============ */
   function setGroups(list) {
     var m = {}, ord = [], rest = [];
@@ -8402,6 +8454,7 @@
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();
     else if (S.tab === 'wish') h = viewWish();
+    else if (S.tab === 'shop') h = viewShop();
     else if (S.tab === 'calc') h = S.toolSheet ? toolWithSub(S.toolSheet.prevSub, viewTools) : viewTools();
     else if (S.tab === 'doc') h = viewDocs();
     else if (S.tab === 'idea') h = KX.historyView === 'pins' ? viewArchiveHistory('pins') : viewIdeas();
@@ -8771,6 +8824,7 @@
     else if (a.indexOf('kxPin') === 0) kxPinSortAct(a, b, v);
     else if (a === 'kxArchiveHistoryBack') { KX.historyView = ''; if (v === 'pins') KX.pinSortOn = true; else KX.sortOn = true; render(); }
     else if (a.indexOf('kxWish') === 0) kxWishAct(a, b, v);
+    else if (a.indexOf('kxShop') === 0) kxShopAct(a, b, v);
     else if (a.indexOf('kxSet') === 0) kxSetAct(a, b, v);
   }
 
