@@ -1143,7 +1143,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 
 
 /* Jalon 9 — cartes de thèmes illustrées, micro-interactions douces */
-.dos-pagehead::before,.dos-pagehead::after{content:none!important;display:none!important}
+.dos-pagehead::before,.dos-pagehead::after{content:none;display:none}
 .dos-theme-panel .dos-themegrid{gap:clamp(10px,2.4vw,16px)}
 .dos-themecard{position:relative;overflow:hidden;isolation:isolate;min-height:112px;justify-content:space-between;transition:transform .22s ease,box-shadow .22s ease,filter .22s ease}
 .dos-themecard::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.22;background:radial-gradient(circle at 82% 18%,rgba(255,255,255,.9),transparent 34%)}
@@ -1161,7 +1161,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-themecard--ethereal .dos-themecard__motif{color:#9a83b9}
 .dos-themecard--circus .dos-themecard__motif{color:#f4d36a}
 @media(prefers-reduced-motion:no-preference){.dos-themecard{animation:theme-card-in .42s both}.dos-themecard:nth-child(2){animation-delay:.035s}.dos-themecard:nth-child(3){animation-delay:.07s}.dos-themecard:nth-child(4){animation-delay:.105s}.dos-themecard:nth-child(5){animation-delay:.14s}.dos-themecard:nth-child(6){animation-delay:.175s}@keyframes theme-card-in{from{opacity:.55;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}}
-@media(prefers-reduced-motion:reduce){.dos-themecard,.dos-themecard *{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){body .dos-themecard,body .dos-themecard *{animation:none;transition:none}}
 @media(max-width:420px){.dos-themecard{min-height:102px;padding:12px;font-size:clamp(15px,4vw,18px)}.dos-themecard__motif{width:32px;height:32px;flex-basis:32px}}
 
 
@@ -1179,11 +1179,11 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 
 
 /* PATCH 103 — Navigation illustrée + guichets d'archives */
-.dos-topbar__homeicon{
-  width:42px; min-width:42px; height:42px; padding:0!important;
+.dos-topbar__homeicon.dos-topbar__homeicon{
+  width:42px; min-width:42px; height:42px; padding:0;
   display:inline-flex; align-items:center; justify-content:center;
-  border-radius:14px!important; background:var(--surface-alt)!important;
-  border:var(--border)!important; color:var(--ink);
+  border-radius:14px; background:var(--surface-alt);
+  border:var(--border); color:var(--ink);
 }
 .dos-topbar__homeicon .dos-icon{width:25px;height:25px}
 .dos-bottomnav > button .dos-icon{
@@ -1440,7 +1440,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-set--col .dos-setthumb { flex: none; width: 72px; height: auto; display: block; border: 0; background: transparent; }
 .dos-set--col .dos-setthumb > :first-child { display: grid; place-items: center; width: 72px; height: 96px; object-fit: cover; object-position: top; border: var(--border); border-radius: var(--radius-sm, 8px); box-sizing: border-box; background: var(--surface-alt); }
 .dos-setthumb small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 11px; line-height: 1.6; }
-.dos-sethead > .dos-btn { flex: none; width: auto !important; min-width: 40px; margin: 0; }
+.dos-sethead > .dos-btn.dos-btn { flex: none; width: auto; min-width: 40px; margin: 0; }
 
 /* Patch 124 : un seul bouton Sprint sur la fiche WIP ; durées dans la fenêtre */
 .dos-sprbtn { width: 100%; }
@@ -1606,7 +1606,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .rep__r em{position:relative;z-index:1;margin-left:auto;margin-right:6px;font-size:11px;font-style:normal;font-weight:700;background:rgba(255,255,255,.8);color:#111;border-radius:6px;padding:0 5px}
 .rep__new{animation:repNew .35s ease-out}
 .rep__pop{animation:repPop .4s ease-out}
-.rep__go{flex:1;font-weight:700;background:var(--accent)!important;color:#fff!important}
+#reppop .rep__go{flex:1;font-weight:700;background:var(--accent);color:#fff}
 @keyframes repNew{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 @keyframes repPop{0%{transform:scale(1.06)}100%{transform:none}}
 @keyframes repCur{50%{box-shadow:0 0 0 3px rgba(192,57,122,.3)}}
@@ -1729,7 +1729,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .rep__leg i { display: block; width: 14px; height: 5px; border-radius: 3px; }
 #reppop .rep__btns { display: flex; flex-wrap: nowrap; gap: 8px; width: 100%; }
 #reppop .rep__btns button { min-height: 56px; padding: 0 16px; border: 0; border-radius: 18px; background: var(--surface-alt, #f1e9e4); font-size: 22px; }
-#reppop .rep__btns .rep__go { flex: 1; font-size: 19px; font-weight: 700; background: var(--accent, #c0397a) !important; color: #fff !important; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
+#reppop .rep__btns .rep__go { flex: 1; font-size: 19px; font-weight: 700; background: var(--accent, #c0397a); color: #fff; box-shadow: 0 4px 0 rgba(0, 0, 0, .18); }
 #reppop .rep__btns .rep__go:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, .18); }
 .rep__tot { font-size: 12px; opacity: .65; }
 /* bulle réduite : anneau + grand bouton ✓ pour compter sans ouvrir */
@@ -1936,7 +1936,7 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .mt-dock .dos-btn { width: 100%; justify-content: center; }
 .mt--setup, .mt--review { padding-bottom: 96px; }
 .mt-cta .dos-btn { justify-content: center; min-height: var(--tap); }
-.mt-cta__btn { min-height: 52px !important; font-size: var(--fs-md); box-shadow: var(--shadow-card); }
+.mt-cta__btn.mt-cta__btn { min-height: 52px; font-size: var(--fs-md); box-shadow: var(--shadow-card); }
 .mt-cta .mt-hint { text-align: center; }
 
 /* Pile de cartes */
@@ -2119,8 +2119,8 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .mt-yarn { font-style: normal; font-size: 20px; filter: grayscale(.9); opacity: .9; }
 .mt-yarn[aria-pressed="true"] { background: var(--green); filter: none; opacity: 1; }
 .has-yarn { box-shadow: var(--shadow-window), 0 0 0 3px var(--green); }
-.mt-yc { display: none; background: var(--green) !important; }
-.has-yarn .mt-yc { display: inline-block; }
+.mt-yc.mt-yc { display: none; background: var(--green); }
+.has-yarn .mt-yc.mt-yc { display: inline-block; }
 .mt-card.is-back .mt-card__back { padding-right: var(--sp-4); }
 
 /* Boutons d'action façon Tinder */
@@ -2233,3 +2233,56 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .lg-mode b { font-size: var(--fs-lg); }
 .lg-mode small { color: var(--ink); opacity: .7; }
 .lg-mode[aria-pressed="true"] { background: var(--pink); box-shadow: inset 0 0 0 3px var(--ink); }
+
+/* Patch 172 : zones tactiles et accessibilité */
+.dos-btn--sm { min-height: var(--tap); }
+.toggle, .dos-toggle { min-height: var(--tap); display: flex; align-items: center; gap: var(--sp-2); }
+.toggle input[type="checkbox"], .toggle input[type="radio"] { width: 24px; height: 24px; flex: none; }
+summary { min-height: var(--tap); display: flex; align-items: center; cursor: pointer; }
+
+/* Patch 172 : remplace les style="" statiques de app.js */
+body .u-align-items-center { align-items:center; }
+body .u-align-self-flex-start { align-self:flex-start; }
+body .u-border-1px-solid-var-line-border-radius-12px-padding-8px-max-height-60vh-overflow-auto { border:1px solid var(--line);border-radius:12px;padding:8px;max-height:60vh;overflow:auto; }
+body .u-border-color-var-accent { border-color:var(--accent); }
+body .u-border-top-1px-solid-var-line-padding-top-10px { border-top:1px solid var(--line);padding-top:10px; }
+body .u-color-var-ink { color:var(--ink); }
+body .u-cursor-pointer { cursor:pointer; }
+body .u-display-block-margin-top-6px { display:block;margin-top:6px; }
+body .u-flex-wrap-nowrap { flex-wrap:nowrap; }
+body .u-flex-wrap-nowrap-gap-10px-border-top-1px-solid-var-line-padding-top-10px { flex-wrap:nowrap;gap:10px;border-top:1px solid var(--line);padding-top:10px; }
+body .u-font-size-13px { font-size:13px; }
+body .u-font-size-14px { font-size:14px; }
+body .u-font-size-14px-font-weight-500-display-flex-gap-6px-align-items-center { font-size:14px;font-weight:500;display:flex;gap:6px;align-items:center; }
+body .u-font-size-14px-font-weight-600 { font-size:14px;font-weight:600; }
+body .u-gap-12px-align-items-flex-start-flex-wrap-nowrap { gap:12px;align-items:flex-start;flex-wrap:nowrap; }
+body .u-gap-14px { gap:14px; }
+body .u-gap-2px { gap:2px; }
+body .u-gap-4px { gap:4px; }
+body .u-gap-6px { gap:6px; }
+body .u-gap-6px-align-items-flex-start { gap:6px;align-items:flex-start; }
+body .u-gap-6px-font-variant-numeric-tabular-nums { gap:6px;font-variant-numeric:tabular-nums; }
+body .u-gap-6px-margin-top-6px { gap:6px;margin-top:6px; }
+body .u-gap-8px { gap:8px; }
+body .u-gap-8px-border-top-1px-solid-var-line-padding-top-10px { gap:8px;border-top:1px solid var(--line);padding-top:10px; }
+body .u-gap-8px-margin-top-4px { gap:8px;margin-top:4px; }
+body .u-gap-8px-padding-10px-border-1px-solid-var-line-border-radius-12px { gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px; }
+body .u-height-12px { height:12px; }
+body .u-justify-content-center { justify-content:center; }
+body .u-justify-content-flex-start-text-align-left { justify-content:flex-start;text-align:left; }
+body .u-justify-content-space-between-text-align-left { justify-content:space-between;text-align:left; }
+body .u-margin-0 { margin:0; }
+body .u-margin-bottom-10px { margin-bottom:10px; }
+body .u-margin-bottom-12px { margin-bottom:12px; }
+body .u-margin-bottom-14px { margin-bottom:14px; }
+body .u-margin-right-6px { margin-right:6px; }
+body .u-margin-top-12px { margin-top:12px; }
+body .u-margin-top-4px-color-var-ink { margin-top:4px;color:var(--ink); }
+body .u-margin-top-6px { margin-top:-6px; }
+body .u-margin-top-8px { margin-top:8px; }
+body .u-max-height-240px-object-fit-contain-border-radius-12px-align-self-center { max-height:240px;object-fit:contain;border-radius:12px;align-self:center; }
+body .u-max-width-120px { max-width:120px; }
+body .u-overflow-wrap-anywhere { overflow-wrap:anywhere; }
+body .u-padding-8px-10px { padding:8px 10px; }
+body .u-webkit-text-security-disc-font-family-monospace { -webkit-text-security:disc;font-family:monospace; }
+body .u-width-110px-flex-none-border-radius-8px { width:110px;flex:none;border-radius:8px; }
