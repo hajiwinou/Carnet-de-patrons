@@ -11,7 +11,7 @@ export function createGeminiAdapter(fetchImpl = globalThis.fetch) {
   return { async generate(request, config) {
     const key = String(config.keys?.gemini || '').trim();
     let model = String(config.models?.gemini || 'gemini-flash-latest').trim();
-    if (model === 'gemini-2.5-flash') model = 'gemini-flash-latest'; else if (model === 'gemini-2.5-pro') model = 'gemini-pro-latest';
+    model = (globalThis.GEMINI_MODELS && globalThis.GEMINI_MODELS.fix) ? globalThis.GEMINI_MODELS.fix(model) : model;
     if (!key) throw new AIServiceError('Clé API non configurée.', { code: 'no_key', provider: 'gemini' });
     const parts = [{ text: String(request.prompt || '') }];
     for (const blob of request.images || []) {
