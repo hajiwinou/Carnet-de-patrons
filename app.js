@@ -508,7 +508,7 @@
     ig: { url: '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false },
     igCfg: Object.assign({ endpoint: '', key: '' }, load('carnet.igApi', {})),
     collapsedGroups: load('carnet.collapsed', {}),
-    fStatus: 'all', fFav: false, fNoFolder: false, fProj: false, fGar: '',
+    libHub: true, libColl: false, collOpen: '', collPick: '', fStatus: 'all', fFav: false, fNoFolder: false, fProj: false, fGar: '',
     fStage: 'all',
     newAuth: null,
     stor: null,
@@ -3668,6 +3668,7 @@
   }
 
   async function openViewer(p, pjId, docId) {
+    recentPush(p.id);
     S.busy = 'Ouverture du PDF…';
     render();
     var d = await getPdf(p, docId);
@@ -4217,6 +4218,7 @@
   });
 
   function openP(id) {
+    recentPush(id);
     S.cur = id;
     S.tab = 'det';
     S.sub = 'fiche';
@@ -6289,6 +6291,8 @@
   }
 
   function listHtml() {
+    if (hubActive()) return hubHtml();
+    if (S.libColl) return collHtml();
     var ps = filteredPatterns();
     if ((!S.patterns.length)) return '<div class="dos-panel dos-panel--dashed dos-empty"><h2 class="dos-h2">Aucun patron pour l\'instant</h2><p class="dos-muted">Importez vos patrons PDF ou collez un texte pour construire votre bibliothèque et entraîner votre futur générateur.</p><div class="dos-row dos-center"><button type="button" class="dos-btn dos-btn--primary" data-act="kxAdd">+ Importer un patron</button><label class="dos-btn" for="restoreIn2">Restaurer une sauvegarde</label><input id="restoreIn2" class="dos-sr-only" type="file" multiple accept=".zip,.jsonl,application/zip,application/json"></div></div>';
     if ((S.patterns.length) && !ps.length) return '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun patron ne correspond à vos filtres.</p><button type="button" class="dos-btn" data-act="resetFilters">Réinitialiser</button></div>';
@@ -6373,6 +6377,51 @@
     return '<div class="dos-panel dos-resume">' + blissIco('wip') + '<div class="dos-resume__txt"><small class="dos-muted">REPRENDRE</small><b>' + esc(pr.name || 'Projet') + '</b>' + (pr.rows ? '<span class="dos-muted">rang ' + esc(pr.rows) + '</span>' : '') + '</div>' +
       '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
   }
+  /* ---- Accueil de la bibliothèque : récents + 4 gros boutons ; collections (plusieurs par patron, contrairement aux dossiers) ---- */
+  var RECENT = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.recentOpen') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } })();
+  function recentPush(id) { RECENT = [id].concat(RECENT.filter(function(x) { return x !== id; })).slice(0, 16); try { localStorage.setItem('knitos.recentOpen', JSON.stringify(RECENT)); } catch (e) {} }
+  var COLL = (function() { try { var c = JSON.parse(localStorage.getItem('knitos.collections') || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
+  function collSave() { try { localStorage.setItem('knitos.collections', JSON.stringify(COLL)); } catch (e) {} }
+  function collPats(c) { return c.ids.map(function(id) { return S.patterns.find(function(p) { return p.id === id; }); }).filter(Boolean); }
+  function hubActive() { return S.libHub && !S.libColl && !S.q.trim() && !S.fFav && !S.fNoFolder && !S.fProj && !S.fGar && S.fStatus === 'all'; }
+  function patTile(p, extra) {
+    return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' + (extra || '') +
+      '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button></li>';
+  }
+  function hubHtml() {
+    var ids = RECENT.filter(function(id) { return S.patterns.some(function(p) { return p.id === id; }); }), rl, ttl = 'Derniers ouverts';
+    rl = ids.map(function(id) { return S.patterns.find(function(p) { return p.id === id; }); });
+    if (rl.length < 4) { ttl = rl.length ? 'Derniers ouverts' : 'Derniers ajoutés'; S.patterns.slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); }).forEach(function(p) { if (rl.length < 10 && rl.indexOf(p) < 0) rl.push(p); }); }
+    var nAu = {}, nGa = {}; S.patterns.forEach(function(p) { if (p.f.designer) nAu[gkey(p.f.designer)] = 1; if (p.f.garment) nGa[gkey(p.f.garment)] = 1; });
+    var nFav = S.patterns.filter(function(p) { return p.fav; }).length, nIn = unfiledPatterns().length;
+    var big = function(act, ico, t, n) { return '<button type="button" class="lib-big" data-act="' + act + '"><span class="lib-big__ico" aria-hidden="true">' + ico + '</span><b>' + t + '</b><small>' + n + '</small></button>'; };
+    return (rl.length ? '<section class="lib-recent"><h2 class="dos-h2">' + ttl + '</h2><ul class="lib-recent__row">' + rl.map(function(p) { return patTile(p); }).join('') + '</ul></section>' : '') +
+      '<div class="lib-biggrid">' + big('libGo', '✍️', 'Auteurs', Object.keys(nAu).length) .replace('data-act="libGo"', 'data-act="libGo" data-v="author"') +
+      big('libGo', '👗', 'Pièces', Object.keys(nGa).length).replace('data-act="libGo"', 'data-act="libGo" data-v="garment"') +
+      big('libGo', '🗂️', 'Collections', COLL.length).replace('data-act="libGo"', 'data-act="libGo" data-v="coll"') +
+      big('libGo', '★', 'Favoris', nFav).replace('data-act="libGo"', 'data-act="libGo" data-v="fav"') + '</div>' +
+      '<div class="dos-chiprow lib-minirow"><button type="button" class="dos-chipbtn" data-act="libGo" data-v="folder">📂 Dossiers</button><button type="button" class="dos-chipbtn" data-act="libGo" data-v="all">📋 Tous (' + S.patterns.length + ')</button>' + (nIn ? '<button type="button" class="dos-chipbtn" data-act="libGo" data-v="inbox">📥 À classer (' + nIn + ')</button>' : '') + '</div>';
+  }
+  function collHtml() {
+    var c = S.collOpen && COLL.find(function(x) { return x.id === S.collOpen; });
+    if (S.collOpen && !c) S.collOpen = '';
+    if (c && S.collPick) {
+      var ps = filteredPatterns();
+      return '<div class="dos-row dos-wrap"><h2 class="dos-h2 dos-grow">Ajouter à « ' + esc(c.name) + ' »</h2><button type="button" class="dos-btn dos-btn--primary" data-act="collPickEnd">Terminé</button></div><p class="dos-muted">Touche les patrons à ajouter ou retirer. Utilise la recherche ci-dessus pour les trouver.</p>' +
+        '<ul class="dos-favgrid">' + ps.slice(0, 150).map(function(p) { var on = c.ids.indexOf(p.id) >= 0; return '<li class="dos-favtile"><button type="button" class="dos-favtile__img lib-pick' + (on ? ' is-on' : '') + '" data-act="collTog" data-id="' + esc(p.id) + '" aria-pressed="' + on + '">' + coverImgHtml(p, '') + '<span class="lib-pick__ck">✓</span></button><span class="dos-favtile__t">' + esc(p.title) + '</span></li>'; }).join('') + '</ul>' + (ps.length > 150 ? '<p class="dos-muted">150 premiers résultats : affine la recherche.</p>' : '');
+    }
+    if (c) {
+      var cp = collPats(c);
+      return '<div class="dos-row dos-wrap"><h2 class="dos-h2 dos-grow">' + esc(c.name) + ' <small class="dos-muted">' + cp.length + '</small></h2></div><div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="collPick">＋ Ajouter des patrons</button><button type="button" class="dos-btn" data-act="collRen">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="collDel">Supprimer</button></div>' +
+        (cp.length ? '<ul class="dos-favgrid" style="margin-top:12px">' + cp.map(function(p) { return patTile(p, '<button type="button" class="dos-favtile__star" data-act="collRm" data-id="' + esc(p.id) + '" aria-label="Retirer de la collection">✕</button>'); }).join('') + '</ul>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Collection vide. Ajoute des patrons avec le bouton ci-dessus.</p></div>');
+    }
+    return '<div class="dos-row dos-wrap"><h2 class="dos-h2 dos-grow">Mes collections</h2><button type="button" class="dos-btn dos-btn--primary" data-act="collNew">＋ Nouvelle</button></div><p class="dos-muted">Une collection regroupe ce que tu veux (« Pulls d’hiver », « Cadeaux »…). Un patron peut être dans plusieurs.</p>' +
+      (COLL.length ? '<div class="lib-biggrid lib-biggrid--sm">' + COLL.map(function(x) { var cp = collPats(x); return '<button type="button" class="lib-big" data-act="collOpen" data-id="' + esc(x.id) + '"><span class="lib-big__ico" aria-hidden="true">🗂️</span><b>' + esc(x.name) + '</b><small>' + cp.length + ' patron' + (cp.length > 1 ? 's' : '') + '</small></button>'; }).join('') + '</div>' : '');
+  }
+  function libBackHtml() {
+    var t = S.collPick ? '← ' + esc((COLL.find(function(x) { return x.id === S.collOpen; }) || {}).name || '') : S.collOpen ? '← Collections' : '← Accueil';
+    return '<div class="dos-row" style="margin:6px 0"><button type="button" class="dos-btn" data-act="libHome">' + t + '</button></div>';
+  }
   function libCountUpd() {
     var el = document.getElementById('libCount'); if (!el) return;
     var n = S.patterns.length, f = (S.q.trim() || S.fFav || S.fNoFolder || S.fProj || S.fGar || S.fStatus !== 'all') ? filteredPatterns().length : n;
@@ -6389,15 +6438,16 @@
     var fake = fakeFolders().length + fakeAuthorPatterns().length;
     return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Ma bibliothèque</h1><p class="dos-muted" id="libCount">' + nPat + ' patron' + (nPat > 1 ? 's' : '') + '</p></div><div class="mt-entrybtns"><button type="button" class="dos-btn mt-entry" data-act="kxMtOpen">💘 Patron Match</button><button type="button" class="dos-btn mt-entry" data-act="kxAiRgOpen">🤖 Ranger avec Gemini</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxGoSort">Ranger mes patrons →</button></div></header>' + arLibCardHtml() + mtLibCardHtml() +
       (nPat || S.folders.length ?
-        '<div class="dos-searchrow"><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
+        '<div class="dos-searchrow"' + (S.libColl && !S.collPick ? ' hidden' : '') + '><input class="dos-input dos-search" id="q" type="search" aria-label="Rechercher un patron, auteur, fil" placeholder="Rechercher un patron, auteur, fil…" value="' + esc(S.q) + '">' +
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +
         (S.filtOpen ? '<div class="dos-filters" id="libFilters"><div class="dos-seg dos-seg--wrap" role="group" aria-label="Statut du patron">' + statuses.map(function(st) { return '<button type="button" data-act="fStatus" data-v="' + esc(st[0]) + '"' + bs(S.fStatus === st[0]) + '>' + esc(st[1]) + '</button>'; }).join('') + '</div>' +
           '<div class="dos-seg" role="group" aria-label="Regrouper par">' + modes.map(function(m) { return '<button type="button" data-act="grp" data-v="' + m[0] + '"' + bs(S.group === m[0]) + '>' + m[1] + '</button>'; }).join('') + '</div></div>' : '') : '') +
-      (nPat ? libChipsHtml() : '') +
+      (nPat && !hubActive() && !S.libColl ? libChipsHtml() : '') +
+      (!hubActive() && S.tab === 'lib' ? libBackHtml() : '') +
       (fake ? '<div class="dos-panel dos-notice" role="status"><span>« Copyright » n’est pas une auteure : ' + (fakeFolders().length ? 'un faux dossier existe' : 'des patrons l’ont comme auteur') + '.</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxFixFake">Corriger</button></div>' : '') +
       backupBanner() +
-      foldersSectionHtml() +
-      (S.group === 'folder' ? folderToolsBliss() : '') +
+      (hubActive() || S.libColl ? '' : foldersSectionHtml()) +
+      (!hubActive() && !S.libColl && S.group === 'folder' ? folderToolsBliss() : '') +
       '<div id="list">' + listHtml() + '</div>';
   }
 
@@ -9313,7 +9363,7 @@
     if (t.dataset.pj && t.tagName !== 'SELECT') { var pj0 = curPj(); if (pj0) { pjSetField(pj0, t.dataset.pj, t.value); saveSoonPj(); } return; }
     if (t.id === 'dupOld') { if (D) D.oldName = t.value; return; }
     if (t.id === 'dupNew') { if (D) D.newName = t.value; return; }
-    if (t.id === 'q') { S.q = t.value; $('#list').innerHTML = listHtml(); libCountUpd(); resolveLazyMedia(); return; }
+    if (t.id === 'q') { var wasHub = hubActive(); S.q = t.value; if (wasHub !== hubActive()) { render(); var qi = $('#q'); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (er) {} } return; } $('#list').innerHTML = listHtml(); libCountUpd(); resolveLazyMedia(); return; }
     if (t.id === 'scratchpad') { S.scratchpad = t.value; toolsSave('carnet.scratchpad', S.scratchpad); return; }
     if (t.id === 'igUrl') { S.ig.url = t.value; return; }
     if (t.id === 'igTitle') { S.ig.title = t.value; return; }
@@ -9680,7 +9730,7 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
-      S.tab = v; S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; KX.arOn = false; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
+      var fromDet = S.tab === 'det'; S.tab = v; if (v === 'lib' && !fromDet) { S.libHub = true; S.libColl = false; S.collOpen = ''; S.collPick = ''; S.q = ''; S.fFav = S.fNoFolder = S.fProj = false; S.fGar = ''; S.fOpen = ''; } S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; KX.arOn = false; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
@@ -10141,7 +10191,27 @@
       render();
       if (remIdea) deferDelete('Épingle supprimée.', function() { ideasInsertAt(Math.min(rdi, S.ideas.length), remIdea); }, function() { if (remIdea.mediaId) ideamDiscard(remIdea.mediaId); });
     }
-    else if (a === 'libChip') { if (v === 'fav') S.fFav = !S.fFav; else if (v === 'nof') S.fNoFolder = !S.fNoFolder; else if (v === 'proj') S.fProj = !S.fProj; else if (v.indexOf('g:') === 0) S.fGar = S.fGar === v.slice(2) ? '' : v.slice(2); if (S.group !== 'all') { S.group = 'all'; S.fOpen = ''; } render(); }
+    else if (a === 'libChip') { S.libHub = false; S.libColl = false; if (v === 'fav') S.fFav = !S.fFav; else if (v === 'nof') S.fNoFolder = !S.fNoFolder; else if (v === 'proj') S.fProj = !S.fProj; else if (v.indexOf('g:') === 0) S.fGar = S.fGar === v.slice(2) ? '' : v.slice(2); if (S.group !== 'all') { S.group = 'all'; S.fOpen = ''; } render(); }
+    else if (a === 'libGo') {
+      S.libHub = false; S.libColl = false; S.collOpen = ''; S.collPick = ''; S.fOpen = '';
+      if (v === 'author' || v === 'garment' || v === 'folder' || v === 'all') patSetGroup(v);
+      else if (v === 'coll') S.libColl = true;
+      else if (v === 'fav') { S.fFav = true; patSetGroup('all'); }
+      else if (v === 'inbox') { patSetGroup('folder'); S.fOpen = 'inbox'; }
+      render(); window.scrollTo(0, 0);
+    }
+    else if (a === 'libHome') {
+      if (S.collPick) { S.collPick = ''; S.q = ''; } else if (S.collOpen) S.collOpen = ''; else { S.libHub = true; S.libColl = false; S.q = ''; S.fFav = S.fNoFolder = S.fProj = false; S.fGar = ''; S.fOpen = ''; }
+      render(); window.scrollTo(0, 0);
+    }
+    else if (a === 'collNew') { var nn = (prompt('Nom de la collection :') || '').trim(); if (nn) { var nc = { id: 'c' + Date.now().toString(36), name: nn.slice(0, 60), ids: [] }; COLL.push(nc); collSave(); S.collOpen = nc.id; S.collPick = nc.id; S.q = ''; render(); } }
+    else if (a === 'collOpen') { S.collOpen = b.dataset.id; render(); window.scrollTo(0, 0); }
+    else if (a === 'collPick') { S.collPick = S.collOpen; S.q = ''; render(); }
+    else if (a === 'collPickEnd') { S.collPick = ''; S.q = ''; render(); }
+    else if (a === 'collTog') { var cc = COLL.find(function(x) { return x.id === S.collOpen; }); if (cc) { var ix = cc.ids.indexOf(b.dataset.id); if (ix >= 0) cc.ids.splice(ix, 1); else cc.ids.push(b.dataset.id); collSave(); b.classList.toggle('is-on', ix < 0); b.setAttribute('aria-pressed', ix < 0); } }
+    else if (a === 'collRm') { var c2 = COLL.find(function(x) { return x.id === S.collOpen; }); if (c2) { c2.ids = c2.ids.filter(function(x) { return x !== b.dataset.id; }); collSave(); render(); } }
+    else if (a === 'collRen') { var c3 = COLL.find(function(x) { return x.id === S.collOpen; }); if (c3) { var n3 = (prompt('Nouveau nom :', c3.name) || '').trim(); if (n3) { c3.name = n3.slice(0, 60); collSave(); render(); } } }
+    else if (a === 'collDel') { var c4 = COLL.find(function(x) { return x.id === S.collOpen; }); if (c4 && confirm('Supprimer la collection « ' + c4.name + ' » ? (les patrons ne sont pas supprimés)')) { COLL = COLL.filter(function(x) { return x !== c4; }); collSave(); S.collOpen = ''; render(); } }
     else if (a === 'fStatus') { S.fStatus = v; render(); }
     else if (a === 'fStage') { S.fStage = (S.fStage === v ? 'all' : v); render(); }
     else if (a === 'stage') { var sp0 = S.patterns.find(function(x) { return x.id === b.dataset.id; }); if (sp0) setStage(sp0, v); }
