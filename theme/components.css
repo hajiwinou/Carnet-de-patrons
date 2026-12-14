@@ -2232,3 +2232,8 @@ body.dos-tsheet-open #toast, body.dos-tsheet-open #dlg { z-index: 1200; }
 .dos-favtile__star { position: absolute; top: var(--sp-1); right: var(--sp-1); width: var(--tap); height: var(--tap); display: grid; place-items: center; padding: 0; border: var(--border); border-radius: 50%; background: var(--yellow); color: inherit; font-size: 18px; cursor: pointer; }
 .dos-favtile__t { padding: 0; border: 0; background: transparent; font: inherit; font-size: var(--fs-sm); line-height: 1.25; text-align: left; color: inherit; cursor: pointer; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; color: inherit; }
+
+/* patch 167 — pastilles de filtre rapides (bibliothèque) */
+.dos-libchips { flex-wrap: nowrap; overflow-x: auto; margin: 8px 0; padding-bottom: 4px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.dos-libchips::-webkit-scrollbar { display: none; }
+.dos-libchips .dos-chipbtn { flex: 0 0 auto; white-space: nowrap; }
