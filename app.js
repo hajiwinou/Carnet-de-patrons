@@ -508,7 +508,7 @@
     ig: { url: '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false },
     igCfg: Object.assign({ endpoint: '', key: '' }, load('carnet.igApi', {})),
     collapsedGroups: load('carnet.collapsed', {}),
-    fStatus: 'all',
+    fStatus: 'all', fFav: false, fNoFolder: false, fProj: false, fGar: '',
     fStage: 'all',
     newAuth: null,
     stor: null,
@@ -6251,15 +6251,41 @@
     return h + '</div>';
   }
 
+  var PIDX = {};
+  function patIdx(p, body) {
+    var k = p.id + '|' + (p._v || 0) + '|' + (p.title || '') + '|' + (p.folder || '') + '|' + (p.raw || '').length, c = PIDX[p.id];
+    if (!c || c.k !== k) {
+      var fo = p.folder && S.folders.find(function(f) { return f.id === p.folder; });
+      c = PIDX[p.id] = { k: k, h: gkey([p.title, p.source && p.source.file, p.f.garment, p.f.designer, p.f.yarn_name, fo && fo.name].join(' ')), b: null };
+    }
+    if (body && c.b === null) c.b = gkey((p.raw || '').slice(0, 30000));
+    return body ? c.h + ' ' + c.b : c.h;
+  }
+  function chipOn(p) {
+    if (S.fFav && !p.fav) return false;
+    if (S.fNoFolder && p.folder) return false;
+    if (S.fProj && !S.projects.some(function(x) { return x.patternId === p.id; })) return false;
+    if (S.fGar && gkey(p.f.garment) !== S.fGar) return false;
+    return true;
+  }
   function filteredPatterns() {
-    var q = S.q.trim().toLowerCase();
+    var words = gkey(S.q).split(' ').filter(Boolean), deep = words.join('').length >= 3;
     return S.patterns.filter(function(p) {
       if (S.fStatus !== 'all' && p.status !== S.fStatus) return false;
       if (S.fStage !== 'all' && stageOf(p) !== S.fStage) return false;
       if (S.fDiff !== 'all' && p.f.difficulty !== S.fDiff) return false;
-      if (q && (p.title + ' ' + (p.f.garment || '') + ' ' + (p.f.designer || '') + ' ' + (p.f.yarn_name || '')).toLowerCase().indexOf(q) < 0) return false;
+      if (!chipOn(p)) return false;
+      if (words.length) { var h = patIdx(p, false); if (!words.every(function(w) { return h.indexOf(w) >= 0; })) { if (!deep) return false; var hb = patIdx(p, true); if (!words.every(function(w) { return hb.indexOf(w) >= 0; })) return false; } }
       return true;
     });
+  }
+  function libChipsHtml() {
+    var gc = {}, top;
+    S.patterns.forEach(function(p) { var g = gkey(p.f.garment); if (g) gc[g] = (gc[g] || 0) + 1; });
+    top = Object.keys(gc).sort(function(a, b) { return gc[b] - gc[a]; }).slice(0, 8);
+    var ch = function(act, v, on, label) { return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + label + '</button>'; };
+    return '<div class="dos-chiprow dos-libchips" role="group" aria-label="Filtres rapides">' + ch('libChip', 'fav', S.fFav, '★ Favoris') + ch('libChip', 'nof', S.fNoFolder, '📂 Sans dossier') + ch('libChip', 'proj', S.fProj, '🧶 En projet') +
+      top.map(function(g) { return ch('libChip', 'g:' + g, S.fGar === g, esc(g.charAt(0).toUpperCase() + g.slice(1)) + ' <small>' + gc[g] + '</small>'); }).join('') + '</div>';
   }
 
   function listHtml() {
@@ -6347,6 +6373,11 @@
     return '<div class="dos-panel dos-resume">' + blissIco('wip') + '<div class="dos-resume__txt"><small class="dos-muted">REPRENDRE</small><b>' + esc(pr.name || 'Projet') + '</b>' + (pr.rows ? '<span class="dos-muted">rang ' + esc(pr.rows) + '</span>' : '') + '</div>' +
       '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
   }
+  function libCountUpd() {
+    var el = document.getElementById('libCount'); if (!el) return;
+    var n = S.patterns.length, f = (S.q.trim() || S.fFav || S.fNoFolder || S.fProj || S.fGar || S.fStatus !== 'all') ? filteredPatterns().length : n;
+    el.textContent = f === n ? n + ' patron' + (n > 1 ? 's' : '') : f + ' / ' + n + ' patrons';
+  }
   function viewLib() {
     if (KX.arOn) return viewArGame();
     if (KX.matchOn) return viewMatchGame();
@@ -6362,6 +6393,7 @@
         '<button type="button" class="dos-btn dos-btn--filter" data-act="kxFilt" aria-expanded="' + !!S.filtOpen + '" aria-controls="libFilters">' + blissIco('filter') + 'Filtrer' + (nAct ? '<span class="dos-badge" aria-label="' + nAct + ' filtre actif">' + nAct + '</span>' : '') + '</button></div>' +
         (S.filtOpen ? '<div class="dos-filters" id="libFilters"><div class="dos-seg dos-seg--wrap" role="group" aria-label="Statut du patron">' + statuses.map(function(st) { return '<button type="button" data-act="fStatus" data-v="' + esc(st[0]) + '"' + bs(S.fStatus === st[0]) + '>' + esc(st[1]) + '</button>'; }).join('') + '</div>' +
           '<div class="dos-seg" role="group" aria-label="Regrouper par">' + modes.map(function(m) { return '<button type="button" data-act="grp" data-v="' + m[0] + '"' + bs(S.group === m[0]) + '>' + m[1] + '</button>'; }).join('') + '</div></div>' : '') : '') +
+      (nPat ? libChipsHtml() : '') +
       (fake ? '<div class="dos-panel dos-notice" role="status"><span>« Copyright » n’est pas une auteure : ' + (fakeFolders().length ? 'un faux dossier existe' : 'des patrons l’ont comme auteur') + '.</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxFixFake">Corriger</button></div>' : '') +
       backupBanner() +
       foldersSectionHtml() +
@@ -9281,7 +9313,7 @@
     if (t.dataset.pj && t.tagName !== 'SELECT') { var pj0 = curPj(); if (pj0) { pjSetField(pj0, t.dataset.pj, t.value); saveSoonPj(); } return; }
     if (t.id === 'dupOld') { if (D) D.oldName = t.value; return; }
     if (t.id === 'dupNew') { if (D) D.newName = t.value; return; }
-    if (t.id === 'q') { S.q = t.value; $('#list').innerHTML = listHtml(); resolveLazyMedia(); return; }
+    if (t.id === 'q') { S.q = t.value; $('#list').innerHTML = listHtml(); libCountUpd(); resolveLazyMedia(); return; }
     if (t.id === 'scratchpad') { S.scratchpad = t.value; toolsSave('carnet.scratchpad', S.scratchpad); return; }
     if (t.id === 'igUrl') { S.ig.url = t.value; return; }
     if (t.id === 'igTitle') { S.ig.title = t.value; return; }
@@ -10109,6 +10141,7 @@
       render();
       if (remIdea) deferDelete('Épingle supprimée.', function() { ideasInsertAt(Math.min(rdi, S.ideas.length), remIdea); }, function() { if (remIdea.mediaId) ideamDiscard(remIdea.mediaId); });
     }
+    else if (a === 'libChip') { if (v === 'fav') S.fFav = !S.fFav; else if (v === 'nof') S.fNoFolder = !S.fNoFolder; else if (v === 'proj') S.fProj = !S.fProj; else if (v.indexOf('g:') === 0) S.fGar = S.fGar === v.slice(2) ? '' : v.slice(2); if (S.group !== 'all') { S.group = 'all'; S.fOpen = ''; } render(); }
     else if (a === 'fStatus') { S.fStatus = v; render(); }
     else if (a === 'fStage') { S.fStage = (S.fStage === v ? 'all' : v); render(); }
     else if (a === 'stage') { var sp0 = S.patterns.find(function(x) { return x.id === b.dataset.id; }); if (sp0) setStage(sp0, v); }
@@ -10142,7 +10175,7 @@
       renderDupe();
     }
     else if (a === 'fDiff') { S.fDiff = (S.fDiff === v ? 'all' : v); render(); }
-    else if (a === 'resetFilters') { S.q = ''; S.fStatus = 'all'; S.fDiff = 'all'; S.fStage = 'all'; render(); }
+    else if (a === 'resetFilters') { S.fFav = S.fNoFolder = S.fProj = false; S.fGar = ''; S.q = ''; S.fStatus = 'all'; S.fDiff = 'all'; S.fStage = 'all'; render(); }
     else if (a === 'open') openP(b.dataset.id);
     else if (a === 'back') { if (p) persist(); S.tab = 'lib'; render(); window.scrollTo(0, 0); }
     else if (a === 'sub') { S.sub = v; render(); }
