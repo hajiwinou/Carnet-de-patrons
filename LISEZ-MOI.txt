@@ -1,1 +1,1 @@
-Patch 171 - bibliotheque : boutons Jeux + tuiles. Remplace ces 4 fichiers (memes chemins) + ajoute le doc.
+Patch 172 : remplace/ajoute ces fichiers (memes chemins). models.js est NOUVEAU (a la racine).
