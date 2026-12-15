@@ -5710,7 +5710,8 @@
     return '<section class="tarot bujo-cal" aria-label="Calendrier du mois">' + tarotArt(1) + '<h2 class="tarot__title">' + d.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</h2><div class="bujo-grid">' + h + '</div></section>';
   }
   /* Patch 190 : pages bujo du Journal (Level 10 Life, habitudes, livres, films, séries). */
-  var BJ_TABS = [['', '✦ Cartes'], ['mood', 'Mood'], ['level', 'Level 10'], ['habit', 'Habitudes'], ['books', 'Livres'], ['movies', 'Films'], ['series', 'Séries']];
+  var BJ_TABS = [['', '✦ Cartes'], ['mood', 'Mood'], ['level', 'Level 10'], ['habit', 'Habitudes'], ['books', 'Livres'], ['movies', 'Films'], ['series', 'Séries'], ['lune', '🌙 Lune'], ['me', 'Moi & futur moi'], ['hair', 'Routine cheveux'], ['flags', 'Drapeaux'], ['week', 'Semaine diner'], ['maze', 'Labyrinthe']];
+  var BJ_PLUS = ['lune', 'me', 'hair', 'flags', 'week', 'maze'], bjPlusBusy = false;
   var BJ_COL = ['#e8679a', '#a88bd0', '#6c7fd8', '#4fa8a0', '#e0705a', '#f0a04b', '#e7c94f', '#c77dca', '#6dbd7a', '#62b6d9'];
   var BJ_AREAS = ['Famille & amis', 'Développement perso', 'Spiritualité', 'Finances', 'Carrière', 'Amour', 'Loisirs', 'Partage', 'Environnement', 'Santé & forme'];
   function bjData() {
@@ -5730,6 +5731,7 @@
     var x = b.pages; if (!x) return;
     if (!load('knitos.bujo', null)) { keep('knitos.bujo', x); return; }
     var d = bjData();
+    if (x.plus) { d.plus = d.plus || {}; Object.keys(x.plus).forEach(function(k) { var o = d.plus[k], n = x.plus[k]; if (o === undefined) d.plus[k] = n; else if (k === 'flags' || k === 'moon') d.plus[k] = Object.assign({}, n, o); else if (k === 'week') d.plus[k] = Object.assign({}, n, o); }); }
     ['mood', 'moodStyle'].forEach(function(k) { d[k] = Object.assign({}, x[k], d[k]); });
     (x.areas || []).forEach(function(a, i) { var c = d.areas[i]; if (c && !c.v && !c.goal) d.areas[i] = a; });
     (x.habits || []).forEach(function(h) { var c = d.habits.filter(function(y) { return y.n === h.n; })[0]; if (c) c.done = Object.assign({}, h.done, c.done); else d.habits.push(h); });
@@ -5739,6 +5741,20 @@
   function bjMonth() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth() + (S.bjOff || 0), 1); }
   function bjKey(m, day) { return m.getFullYear() + '-' + (m.getMonth() + 1) + '-' + day; }
   function bjB(act, v, t, cls, label) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + t + '</button>'; }
+  function bjSwitch(act, cur, opts) { return '<div class="bj-switch" role="group">' + opts.map(function(o) { return bjB(act, o[0], o[1], 'dos-btn dos-btn--sm' + (cur === o[0] ? ' is-active' : '')); }).join('') + '</div>'; }
+  /* Level 10 en bocaux : le bocal se remplit d'étoiles (10 tranches cliquables, comme les barres). */
+  function bjJars(d) {
+    return '<div class="bj-jars">' + d.areas.map(function(a, i) {
+      var c = ''; for (var n = 10; n >= 1; n--) c += bjB('kxBjLvl', i + ':' + n, '', n <= a.v ? 'is-on' : '', a.n + ' : ' + n + ' sur 10');
+      return '<div class="bj-jar" style="--c:' + BJ_COL[i] + '"><i class="bj-jar__lid"></i><div class="bj-jar__body">' + c + '</div><b class="bj-jar__tag">♥</b><span>' + esc(a.n) + '</span></div>';
+    }).join('') + '</div>';
+  }
+  /* Habitudes en barres (style « besoins ») : jours faits / jours du mois. */
+  function bjHabBars(d, m, max) {
+    var h = '<div class="bj-needs">';
+    d.habits.forEach(function(x, i) { var n = 0; for (var j = 1; j <= max; j++) if (x.done[bjKey(m, j)]) n++; h += '<div class="bj-need"><b>' + bjB('kxBjSel', i, esc(x.n), 'bj-link') + '</b><div class="bj-need__bar" role="img" aria-label="' + n + ' jours sur ' + max + '"><i style="width:' + Math.round(n / max * 100) + '%"></i></div><small>' + n + '/' + max + '</small></div>'; });
+    return h + (d.habits.length ? '' : '<p class="dos-muted">Ajoute une habitude ci-dessous.</p>') + '</div>';
+  }
   function bjAdd(ph) { return '<div class="dos-row"><input class="dos-input" id="bjNew" maxlength="60" placeholder="' + ph + '" aria-label="' + ph + '">' + bjB('kxBjAdd', '', 'Ajouter', 'dos-btn dos-btn--sm') + '</div>'; }
   function bjTitle(t, sub) { return '<h2 class="bj-title">' + t + '</h2><p class="bj-sub">' + sub + '</p>'; }
   /* Patch 191 : mood tracker, un style au choix par mois. Nouveau style = une entrée dans MOOD_STYLES. */
@@ -5805,6 +5821,35 @@
     return '<div class="mo-grid mo-racks mo-shelves">' + moBtns('mo-plant', max, day, function(n, o) {
       return moSvg('0 0 60 60', '<path d="' + leaf[(n * 5) % 4] + '" fill="' + (o.c || '#fff') + '"/><path d="M17 36h26l-4 22H21Z" fill="#d89a6a"/>') + '<small>' + n + '</small>'; }) + '</div>';
   } };
+  /* Patch 195 : jus d'orange, néon diner, boulangerie. */
+  MOOD_STYLES.juice = { n: '🍊 Jus d’orange', col: ['#ffe08a', '#ffc04d', '#f58a1f', '#b6d36a', '#4f7f35'], draw: function(max, day) {
+    var rows = function(a, b) { var h = ''; for (var n = a; n <= b; n++) { var o = day(n); h += '<button type="button" class="mo-stripe" ' + o.a + '><small>' + (n < 10 ? '0' : '') + n + '</small><i style="background:' + (o.c || 'transparent') + '"></i></button>'; } return h; }, half = Math.ceil(max / 2);
+    return '<div class="mo-glasses"><div class="mo-glass">' + rows(1, half) + '</div><div class="mo-glass mo-glass--small">' + rows(half + 1, max) + '</div></div>';
+  } };
+  MOOD_STYLES.neon = { n: '🛣️ Néon diner', col: ['#ff7aa8', '#55c7ef', '#3a5bd0', '#4b3f8f', '#1a1a1a'], draw: function(max, day) {
+    return '<div class="mo-neon"><div class="mo-neon__sign">MOOD</div><div class="mo-bulbs">' + moBtns('mo-bulb', max, day, function(n, o) { return '<span style="background:' + (o.c || '#fff') + ';color:' + (o.i > 2 ? '#fff' : '#222') + '">' + n + '</span>'; }) + '</div><div class="mo-checker"></div></div>';
+  } };
+  MOOD_STYLES.bakery = { n: '🧁 Boulangerie', col: ['#e6d4fa', '#c3a5ee', '#9a76d8', '#6f4cb5', '#40287f'], draw: function(max, day) {
+    var sh = ['M16 30h28l-4 22H20ZM13 30c-4-12 9-16 12-10 3-9 15-9 15 0 8-2 12 7 7 10Z', 'M8 24c0-12 44-12 44 0ZM8 40c0 12 44 12 44 0ZM8 28h44v8H8Z', 'M6 46c0-24 11-36 24-36s24 12 24 36ZM18 22l4 8M30 18v10M42 22l-4 8', 'M8 30h44l-7 22H15ZM12 30c0-14 12-22 18-22s18 8 18 22'];
+    return '<div class="mo-grid mo-racks mo-shelves">' + moBtns('mo-plant', max, day, function(n, o) { return moSvg('0 0 60 56', '<path d="' + sh[(n * 5) % 4] + '" fill="' + (o.c || '#fff') + '"/>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  /* Patch 196 : Sims, sushi, Mario, potions. */
+  MOOD_STYLES.plumb = { n: '💎 Plumbob', col: ['#7fd04b', '#8fc8f0', '#f2a24d', '#3f62c8', '#e0463c'], draw: function(max, day) {
+    return '<div class="mo-grid mo-grid--5 mo-plumbs">' + moBtns('mo-plumb', max, day, function(n, o) { var s = [1, .7, 1.15, .85][(n * 3) % 4];
+      return '<span style="width:' + Math.round(44 * s) + 'px">' + moSvg('0 0 60 100', '<path d="M30 2L52 50L30 98L8 50Z" fill="' + (o.c || '#fff') + '"/><path d="M8 50h44M30 2v96M30 2L20 50l10 48M30 2l10 48-10 48"/>') + '</span><small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.sushi = { n: '🍣 Sushi', col: ['#f58c5a', '#8dc063', '#3a3a3a', '#f2b134', '#d9d9d9'], draw: function(max, day) {
+    return '<div class="mo-grid mo-grid--5">' + moBtns('mo-sushi', max, day, function(n, o) {
+      return moSvg('0 0 60 60', '<rect x="4" y="8" width="52" height="46" rx="16" fill="' + (o.c || '#fff') + '"/><circle cx="30" cy="31" r="17" fill="#fff"/><circle cx="25" cy="29" r="5" fill="#f58c5a"/><circle cx="35" cy="33" r="4" fill="#8dc063"/>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.mario = { n: '🍄 Mario', col: ['#6bbf59', '#f7c52e', '#e85a4f', '#f59a23', '#8a5a44'], icon: ['🍄', '⭐', '🌸', '🪙', '💥'], draw: function(max, day) {
+    var self = this;
+    return '<div class="mo-grid mo-blocks">' + moBtns('mo-qblock', max, day, function(n, o) { return '<em>' + (o.i >= 0 ? self.icon[o.i] : '') + '</em><b>?</b><small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.potions = { n: '🧪 Potions', col: ['#3f9d4a', '#3b6fd0', '#d9453a', '#e8c53a', '#b58f6a'], draw: function(max, day) {
+    return '<div class="mo-grid mo-racks mo-bottles">' + moBtns('mo-bottle', max, day, function(n, o) { var sh = ['M24 4h12v10c10 6 16 14 16 26a14 14 0 0 1-14 14H22A14 14 0 0 1 8 40c0-12 6-20 16-26Z', 'M26 4h8v12l14 14v18a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V30l14-14Z', 'M22 4h16v14c8 4 12 10 12 20a16 16 0 0 1-16 16h-8A16 16 0 0 1 10 38c0-10 4-16 12-20Z'][(n * 7) % 3];
+      return moSvg('0 0 60 58', '<clipPath id="pb' + n + '"><path d="' + sh + '"/></clipPath><path d="' + sh + '" fill="#f2f2f2"/>' + (o.c ? '<rect x="0" y="30" width="60" height="30" fill="' + o.c + '" clip-path="url(#pb' + n + ')"/>' : '') + '<path d="' + sh + '"/>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
   function moPage(d) {
     var m = bjMonth(), ym = m.getFullYear() + '-' + (m.getMonth() + 1), id = MOOD_STYLES[d.moodStyle[ym]] ? d.moodStyle[ym] : 'orange', st = MOOD_STYLES[id], pick = S.bjMood;
     var day = function(n) { var v = d.mood[bjKey(m, n)], ok = v !== undefined; return { i: ok ? v : -1, c: ok ? st.col[v] : '', a: 'data-act="kxBjMood" data-v="' + n + '" role="button" aria-label="Jour ' + n + (ok ? ' : ' + MOODS[v] : '') + '"' }; };
@@ -5829,12 +5874,13 @@
   }
   function bjPage() {
     var t = S.bj, d = bjData(), h = '';
-    if (t === 'mood') h = moPage(d);
+    if (BJ_PLUS.indexOf(t) >= 0) { if (window.BJ_PLUS) h = window.BJ_PLUS.render(t, bjCtx()); else { bjPlusLoad(); h = '<p class="dos-muted">Chargement…</p>'; } }
+    else if (t === 'mood') h = moPage(d);
     else if (t === 'level') {
-      h = bjTitle('Level 10 Life', 'be the best version of you') + '<div class="bj-bars">' + d.areas.map(function(a, i) {
+      h = bjTitle('Level 10 Life', 'be the best version of you') + bjSwitch('kxBjLvlStyle', d.lvlStyle || 'bars', [['bars', 'Barres'], ['jars', 'Bocaux']]) + (d.lvlStyle === 'jars' ? bjJars(d) : '<div class="bj-bars">' + d.areas.map(function(a, i) {
         var c = ''; for (var n = 10; n >= 1; n--) c += bjB('kxBjLvl', i + ':' + n, '', n <= a.v ? 'is-on' : '', a.n + ' : ' + n + ' sur 10');
         return '<div class="bj-bar" style="--c:' + BJ_COL[i] + '"><div class="bj-cells">' + c + '</div><span>' + esc(a.n) + '</span></div>';
-      }).join('') + '</div><h3 class="bj-h">Level 10 goals</h3>' + d.areas.map(function(a, i) {
+      }).join('') + '</div>') + '<h3 class="bj-h">Level 10 goals</h3>' + d.areas.map(function(a, i) {
         return '<label class="bj-goal" style="--c:' + BJ_COL[i] + '"><b>' + esc(a.n) + '</b><textarea rows="2" data-bjgoal="' + i + '" placeholder="Mon objectif…">' + esc(a.goal) + '</textarea></label>';
       }).join('');
     } else if (t === 'habit') {
@@ -5849,6 +5895,8 @@
         '<div class="dos-row dos-between">' + bjB('kxBjMonth', -1, '‹', 'dos-btn dos-btn--sm', 'Mois précédent') + bjTitle(m.toLocaleDateString('fr-BE', { month: 'long' }), m.getFullYear()).replace(/<p.*p>/, '') + bjB('kxBjMonth', 1, '›', 'dos-btn dos-btn--sm', 'Mois suivant') + '</div>' +
         '<div class="bj-scroll" data-m="' + bjKey(m, 0) + '"><table class="bj-habits"><thead><tr><th>Habits tracker</th>' + head + '</tr></thead><tbody>' + (rows || '<tr><th>…</th><td colspan="' + max + '"></td></tr>') + '</tbody></table></div>';
       bjScroll(bjKey(m, 0));
+      if (S.bjHabBars) h = h.replace(/<div class="bj-scroll"[\s\S]*<\/table><\/div>/, bjHabBars(d, m, max));
+      h = bjSwitch('kxBjHabView', S.bjHabBars ? 'bars' : 'table', [['table', 'Tableau'], ['bars', 'Barres']]) + h;
       if (d.habits[S.bjSel]) h += '<div class="dos-row dos-wrap">' + bjB('kxBjDel', S.bjSel, 'Retirer « ' + esc(d.habits[S.bjSel].n) + ' »', 'dos-btn dos-btn--sm') + '</div>';
       h += bjAdd('Nouvelle habitude');
     } else {
@@ -5878,8 +5926,16 @@
     }
     return '<section class="bj-page bujo">' + h + '</section>';
   }
+  function bjCtx() { return { S: S, esc: esc, bjB: bjB, bjTitle: bjTitle, bjMonth: bjMonth, bjKey: bjKey, bjData: bjData, toast: toast, persist: function(d) { keep('knitos.bujo', d); dbxSoon(); } }; }
+  function bjPlusLoad() {
+    if (bjPlusBusy) return; bjPlusBusy = true;
+    var sc = document.createElement('script'); sc.src = 'bujo-plus.js'; sc.onload = function() { bjPlusBusy = false; render(); }; sc.onerror = function() { bjPlusBusy = false; toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc);
+  }
   function bjAct(a, v) {
-    if (a === 'kxBjTab') { S.bj = v; S.bjSel = -1; S.bjOff = 0; render(); return; }
+    if (a === 'kxBjTab') { S.bj = v; S.bjSel = -1; S.bjOff = 0; S.bjPSel = ''; render(); return; }
+    if (a === 'kxBjLvlStyle') { var ld = bjData(); ld.lvlStyle = v; bjSave(ld); return; }
+    if (a === 'kxBjHabView') { S.bjHabBars = v === 'bars'; render(); return; }
+    if (a === 'kxBjP') { if (!window.BJ_PLUS) return; var pd = bjData(), pr = window.BJ_PLUS.act(v, pd, bjCtx()); if (pr === 'quiet') { keep('knitos.bujo', pd); dbxSoon(); } else if (pr === 'render') render(); else if (pr) bjSave(pd); return; }
     if (a === 'kxBjNew') { var f = $('#bjNew'); if (f) f.focus(); return; }
     if (a === 'kxBjSel') { S.bjSel = +v; render(); return; }
     if (a === 'kxBjMonth') { S.bjOff = (S.bjOff || 0) + +v; render(); return; }
