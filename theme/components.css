@@ -2360,3 +2360,69 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 /* Export pour Claude (patch 180) */
 .dos-cp-list { display: flex; flex-direction: column; gap: var(--sp-1); max-height: 50vh; overflow: auto; }
 .dos-cp-row { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); font-size: var(--fs-sm); }
+
+
+/* ===== Patch 182 : modes d'affichage des projets (grille, mosaïque, compact) ===== */
+.dos-pvswitch { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin: 0 0 var(--sp-3); }
+.dos-pvswitch .dos-btn[aria-pressed="true"] { background: var(--pink); font-weight: 700; }
+.dos-pcard--row[hidden], .dos-pvcard[hidden], .dos-pvmos[hidden], .dos-pvrow[hidden] { display: none; }
+
+/* Grille : couverture + titre dessous */
+.dos-pgrid.dos-pv-grid { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--sp-3); }
+@media (max-width: 600px) { .dos-pgrid.dos-pv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dos-pvcard { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.dos-pvcard__cover { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; width: 100%; padding: 0; border: 0; border-bottom: var(--border); background: var(--pink-soft); cursor: pointer; overflow: hidden; }
+.dos-pvcard__cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pvcard__body { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); min-width: 0; flex: 1; }
+.dos-pvcard__title { font: 700 var(--fs-md) var(--font-body); color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.dos-pvcard__body .dos-muted { font-size: var(--fs-sm); }
+.dos-pvcard__act { margin-top: auto; width: 100%; }
+
+/* Mosaïque : style Pinterest, photos seules avec le titre en surimpression */
+.dos-pgrid.dos-pv-mosaic { display: block; columns: 150px; column-gap: var(--sp-3); }
+.dos-pgrid.dos-pv-mosaic > * { break-inside: avoid; margin-bottom: var(--sp-3); }
+.dos-pvmos { position: relative; border: var(--border); border-radius: var(--radius); overflow: hidden; background: var(--pink-soft); }
+.dos-pvmos__main { position: relative; display: block; width: 100%; padding: 0; border: 0; background: transparent; cursor: pointer; text-align: left; color: #fff; }
+.dos-pvmos__main > img { display: block; width: 100%; height: auto; }
+.dos-pvmos__ph { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; font: 700 var(--fs-lg) var(--font-body); color: var(--ink); }
+.dos-pvmos__cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 2px; padding: 28px var(--sp-2) var(--sp-2); background: linear-gradient(transparent, rgba(0, 0, 0, .72)); }
+.dos-pvmos__cap b { font: 700 var(--fs-sm) var(--font-body); line-height: 1.2; }
+.dos-pvmos__cap small { font-size: var(--fs-xs); opacity: .9; }
+.dos-pvmos__bar { display: block; height: 4px; margin-top: 3px; border-radius: 3px; background: rgba(255, 255, 255, .35); overflow: hidden; }
+.dos-pvmos__bar > i { display: block; height: 100%; background: var(--accent); }
+.dos-pvmos__quick { position: absolute; top: var(--sp-2); right: var(--sp-2); min-width: var(--tap); height: var(--tap); border: 0; border-radius: 999px; background: var(--accent); color: var(--on-accent); font: 700 var(--fs-md) var(--font-body); box-shadow: 0 2px 6px rgba(0, 0, 0, .3); cursor: pointer; }
+
+/* Compact : une ligne fine par projet */
+.dos-pgrid.dos-pv-compact { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--sp-2); }
+.dos-pvrow { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-2) var(--sp-3); }
+.dos-pvrow__main { display: flex; align-items: center; gap: var(--sp-3); flex: 1; min-width: 0; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.dos-pvrow__thumb { flex: none; width: 36px; height: 48px; display: flex; align-items: center; justify-content: center; border: var(--border); border-radius: var(--radius); background: var(--pink-soft); overflow: hidden; }
+.dos-pvrow__thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dos-pvrow__txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.dos-pvrow__txt b { font: 700 var(--fs-md) var(--font-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dos-pvrow__txt .dos-meter { height: 6px; }
+.dos-pvrow__act { flex: none; min-width: var(--tap); font-weight: 700; }
+
+
+/* ===== Patch 183 : Patrons combinés (bouton Modifier + recherche) ===== */
+.dos-xpat { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); }
+.dos-xpat__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.dos-xpat__head .dos-h3, .dos-xpat > .dos-h3 { margin: 0; }
+.dos-xpat .dos-btn { width: auto; align-self: flex-start; }
+.dos-xpat .dos-xpat__head .dos-btn { align-self: center; }
+.dos-xpat .dos-xrow .dos-btn { flex: none; }
+.dos-xrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+.dos-xrow__name, .dos-xrow__txt { flex: 1; min-width: 0; padding: var(--sp-2) 0; border: 0; background: transparent; color: var(--ink); font: 600 var(--fs-md) var(--font-body); text-align: left; overflow: hidden; text-overflow: ellipsis; }
+.dos-xrow__name { cursor: pointer; text-decoration: underline; text-decoration-color: var(--line); }
+.dos-xpick { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-xpick__pop { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface); }
+.dos-xpick__pop[hidden] { display: none; }
+.dos-xpick__list { display: flex; flex-direction: column; gap: var(--sp-1); max-height: min(44vh, 320px); overflow-y: auto; }
+.dos-xpick__opt { min-height: var(--tap); text-align: left; padding: 0 var(--sp-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.dos-xpick__opt:hover, .dos-xpick__opt:focus-visible { background: var(--pink-soft); }
+.dos-xpick__opt[hidden], .dos-xpick__none[hidden] { display: none; }
+
+/* ===== Patch 184 : patrons combinés dans la boîte « Patron lié » ===== */
+.dos-xblock { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; margin-top: var(--sp-2); }
+.dos-xblock .dos-btn { width: auto; align-self: flex-start; }
+.dos-xblock .dos-xrow .dos-btn { flex: none; align-self: center; }
