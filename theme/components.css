@@ -2349,10 +2349,14 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .dos-xls-chips { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-2); }
 .dos-xls-fiche { margin-top: var(--sp-2); }
 
-/* Correctif 178c : marges de « Patrons combinés » et titres longs */
-.dos-panel.dos-col { padding: 14px; gap: var(--sp-3); }
-.dos-pcard__main > * { min-width: 0; }
-.dos-pcard__main, .dos-pcard__title, .dos-pcard__info { overflow-wrap: anywhere; white-space: normal; }
+/* Adapter à ma gauge (patch 179) */
+.dos-gau { display: flex; flex-direction: column; gap: var(--sp-3); }
+.dos-gau-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3); }
+.dos-gau-grid label, .dos-gau label { display: flex; flex-direction: column; gap: var(--sp-1); font-size: var(--fs-sm); }
+.dos-gau-text { white-space: pre-wrap; font-size: var(--fs-sm); line-height: 1.5; }
+.dos-gau-auto { background: var(--green); color: var(--ink); border-radius: var(--radius); padding: 0 var(--sp-1); }
+.dos-gau-warn { background: var(--yellow); color: var(--ink); border-radius: var(--radius); padding: 0 var(--sp-1); }
 
-.pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; margin: 8px 0; }
-.pick-list .btn { text-align: left; }
+/* Export pour Claude (patch 180) */
+.dos-cp-list { display: flex; flex-direction: column; gap: var(--sp-1); max-height: 50vh; overflow: auto; }
+.dos-cp-row { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); font-size: var(--fs-sm); }
