@@ -5685,7 +5685,188 @@
   /* dreamOS 3.11 : la logique pure de Documentation (brouillon, publication, types de médias, libellés) est déléguée au module
      Documentation quand il est engagé ; sinon code d'origine. Les données et le rendu restent ici. */
   function docHost() { var h = window.DreamOSDocumentationHost; return h && h.enabled ? h : null; }
-  function viewDocs() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div>')) + dzp(viewDocsRaw()); }
+  /* Patch 189 : journal façon bullet journal, cartes de tarot, catégories personnelles. */
+  function docCats() {
+    var l = load('knitos.docCats', null), dcx = docHost();
+    return Array.isArray(l) ? l : (dcx ? dcx.engine.CATEGORIES : ['Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre']).slice();
+  }
+  function docCatAdd(name) {
+    name = String(name || '').trim().slice(0, 30); if (!name) { toast('Écris le nom de la catégorie.'); return; }
+    var l = docCats(); if (l.indexOf(name) < 0) { l.push(name); keep('knitos.docCats', l); }
+    S.docDraft.category = name; if (!S.docEditorOpen) S.docCat = name; render();
+  }
+  function tarotRoman(n) { var o = ''; [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(function(r) { while (n >= r[0]) { o += r[1]; n -= r[0]; } }); return o; }
+  var TAROT_ART = ['<circle cx="60" cy="20" r="9"/><path d="M60 3v5M60 32v5M43 20h5M72 20h5M48 8l4 4M68 28l4 4M72 8l-4 4M52 28l-4 4"/>',
+    '<path d="M66 8a13 13 0 1 0 0 24a10 10 0 1 1 0-24Z"/><path d="M40 12v8M36 16h8M84 22v8M80 26h8"/>',
+    '<path d="M60 5l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><circle cx="34" cy="20" r="2"/><circle cx="86" cy="20" r="2"/>'];
+  function tarotArt(i) { return '<svg class="tarot__art" viewBox="0 0 120 40" aria-hidden="true">' + TAROT_ART[i % 3] + '</svg>'; }
+  function bujoMonth() {
+    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), has = {};
+    S.docs.forEach(function(p) { var x = new Date(p.created); if (x.getFullYear() === y && x.getMonth() === m) has[x.getDate()] = 1; });
+    var h = ''; ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function(j) { h += '<b>' + j + '</b>'; });
+    for (var e = (new Date(y, m, 1).getDay() + 6) % 7; e > 0; e--) h += '<i></i>';
+    for (var n = 1, max = new Date(y, m + 1, 0).getDate(); n <= max; n++) h += '<i class="' + (has[n] ? 'is-on' : '') + (n === d.getDate() ? ' is-today' : '') + '">' + n + '</i>';
+    return '<section class="tarot bujo-cal" aria-label="Calendrier du mois">' + tarotArt(1) + '<h2 class="tarot__title">' + d.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</h2><div class="bujo-grid">' + h + '</div></section>';
+  }
+  /* Patch 190 : pages bujo du Journal (Level 10 Life, habitudes, livres, films, séries). */
+  var BJ_TABS = [['', '✦ Cartes'], ['mood', 'Mood'], ['level', 'Level 10'], ['habit', 'Habitudes'], ['books', 'Livres'], ['movies', 'Films'], ['series', 'Séries']];
+  var BJ_COL = ['#e8679a', '#a88bd0', '#6c7fd8', '#4fa8a0', '#e0705a', '#f0a04b', '#e7c94f', '#c77dca', '#6dbd7a', '#62b6d9'];
+  var BJ_AREAS = ['Famille & amis', 'Développement perso', 'Spiritualité', 'Finances', 'Carrière', 'Amour', 'Loisirs', 'Partage', 'Environnement', 'Santé & forme'];
+  function bjData() {
+    var d = load('knitos.bujo', null) || {};
+    d.areas = d.areas || BJ_AREAS.map(function(n) { return { n: n, v: 0, goal: '' }; });
+    ['habits', 'books', 'movies', 'series'].forEach(function(k) { d[k] = d[k] || []; });
+    d.mood = d.mood || {}; d.moodStyle = d.moodStyle || {};
+    return d;
+  }
+  function bjSave(d) { keep('knitos.bujo', d); render(); }
+  function bjMonth() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth() + (S.bjOff || 0), 1); }
+  function bjKey(m, day) { return m.getFullYear() + '-' + (m.getMonth() + 1) + '-' + day; }
+  function bjB(act, v, t, cls, label) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + t + '</button>'; }
+  function bjAdd(ph) { return '<div class="dos-row"><input class="dos-input" id="bjNew" maxlength="60" placeholder="' + ph + '" aria-label="' + ph + '">' + bjB('kxBjAdd', '', 'Ajouter', 'dos-btn dos-btn--sm') + '</div>'; }
+  function bjTitle(t, sub) { return '<h2 class="bj-title">' + t + '</h2><p class="bj-sub">' + sub + '</p>'; }
+  /* Patch 191 : mood tracker, un style au choix par mois. Nouveau style = une entrée dans MOOD_STYLES. */
+  var MOODS = ['Super', 'Bien', 'Moyen', 'Bof', 'Mal'];
+  function moSvg(box, inner) { return '<svg viewBox="' + box + '" aria-hidden="true">' + inner + '</svg>'; }
+  var MOOD_STYLES = {
+    orange: { n: '🍊 Agrume', col: ['#fdf3a7', '#ffe14d', '#fcc53a', '#f59a23', '#e8631c'], draw: function(max, day) {
+      var pt = function(a, r) { a = (a - 90) * Math.PI / 180; return (150 + r * Math.cos(a)).toFixed(1) + ' ' + (150 + r * Math.sin(a)).toFixed(1); };
+      var h = '<circle cx="150" cy="150" r="146" fill="#f5b325" stroke="#222"/><circle cx="150" cy="150" r="133" fill="#fffdf4" stroke="#222"/>';
+      for (var i = 0; i < 30; i++) {
+        var a = Math.floor(i / 3) * 36 + 3 + (i % 3) * 10, o = day(i + 1);
+        var path = '<path d="M' + pt(a + 5, 16) + 'L' + pt(a, 124) + 'A124 124 0 0 1 ' + pt(a + 10, 124) + 'Z" fill="' + (o.c || '#fff') + '" stroke="#222"/><text x="' + pt(a + 5, 110).split(' ')[0] + '" y="' + pt(a + 5, 110).split(' ')[1] + '">' + (i + 1 <= max ? i + 1 : '') + '</text>';
+        h += i + 1 <= max ? '<g ' + o.a + '>' + path + '</g>' : path;
+      }
+      if (max === 31) { var z = day(31); h += '<g ' + z.a + '><circle cx="150" cy="150" r="15" fill="' + (z.c || '#fff') + '" stroke="#222"/><text x="150" y="150">31</text></g>'; }
+      return '<svg class="mo-wheel" viewBox="0 0 300 300">' + h + '</svg>';
+    } },
+    cards: { n: '🃏 Cartes', col: ['#e7a21a', '#d8243c', '#d8243c', '#1c1c1c', '#1c1c1c'], icon: ['★', '♦', '♥', '♠', '♣'], draw: function(max, day) {
+      var h = ''; for (var n = 1; n <= max; n++) { var o = day(n); h += '<button type="button" class="mo-card" ' + o.a + ' style="color:' + (o.c || '#222') + '"><small>' + n + '</small><b>' + (o.i >= 0 ? this.icon[o.i] + '︎' : '') + '</b><small>' + n + '</small></button>'; }
+      return '<div class="mo-grid mo-grid--5">' + h + '</div>';
+    } },
+    coffee: { n: '☕ Cafés', col: ['#e9a46a', '#e3a21a', '#8c4a2f', '#4e2230', '#1f1a24'], draw: function(max, day) {
+      var cup = ['M8 12h36v30q0 6-6 6H14q-6 0-6-6Z', 'M14 4h26v44H14Z', 'M6 18h40L32 46H20Z', 'M10 22h34v20q0 6-6 6H16q-6 0-6-6Z'], h = '';
+      for (var n = 1; n <= max; n++) { var o = day(n), s = (n * 7) % 4; h += '<button type="button" class="mo-cup" ' + o.a + '>' + moSvg('0 0 60 52', '<path d="' + cup[s] + '" fill="#fff"/><path d="' + cup[s] + '" fill="' + (o.c || 'none') + '" transform="translate(5 9) scale(.8)"/><path d="M' + [44, 40, 40, 44][s] + ' 22q14 0 10 9t-13 7"/>') + '<small>' + n + '</small></button>'; }
+      return '<div class="mo-grid mo-grid--5">' + h + '</div>';
+    } },
+    tea: { n: '🫖 Thé', col: ['#e0485a', '#ef8354', '#f7e06a', '#d5e77f', '#a98463'], draw: function(max, day) {
+      var h = '';
+      for (var n = 1; n <= max; n++) { var o = day(n); h += '<button type="button" class="mo-tea" ' + o.a + ' style="transform:rotate(' + ((n * 37) % 17 - 8) + 'deg)">' + moSvg('0 0 60 92', '<path d="M30 28c-12-8 10-10 0-16s4-12 8-8"/><path d="M12 30l6-7h24l6 7 6 52-10 6H10l-4-6Z" fill="#fff"/>' + (o.c ? '<path d="M8 62q22-7 43 0l3 20-10 6H10l-4-6Z" fill="' + o.c + '"/>' : '') + '<path d="M16 72h1M26 68h1M36 74h1M44 69h1M21 80h1M32 82h1M42 81h1M12 77h1" stroke-width="2.5"/><path d="M12 30h36M48 30l-4 58"/><circle cx="30" cy="28" r="2"/>') + '<small>' + n + '</small></button>'; }
+      return '<div class="mo-grid mo-grid--5">' + h + '</div>';
+    } },
+    chess: { n: '♛︎ Échecs', col: ['#ffffff', '#cfcfcf', '#9a9a9a', '#5f5f5f', '#161616'], draw: function(max, day) {
+      var back = '♜♞♝♛♚♝♞♜', h = '';
+      for (var r = 0; r < 8; r++) for (var c = 0; c < 8; c++) {
+        var cls = 'mo-sq' + ((r + c) % 2 ? ' is-dark' : ''), n = r < 2 ? r * 8 + c + 1 : r > 5 ? (r - 4) * 8 + c + 1 : 0;
+        if (!n || n > max) { h += '<i class="' + cls + '"></i>'; continue; }
+        var o = day(n), pc = (r === 0 || r === 7) ? back.charAt(c) : '♟';
+        h += '<button type="button" class="' + cls + '" ' + o.a + '><span style="background:' + (o.c || 'transparent') + ';color:' + (o.i > 2 ? '#fff' : o.i >= 0 ? '#111' : 'inherit') + '">' + pc + '︎</span><small>' + n + '</small></button>';
+      }
+      return '<div class="mo-chess">' + h + '</div>';
+    } }
+  };
+  /* Patch 192 : éprouvettes, microbes, clavier, ciel étoilé, plantes. */
+  function moBtns(cls, max, day, inner) { var h = ''; for (var n = 1; n <= max; n++) { var o = day(n); h += '<button type="button" class="' + cls + '" ' + o.a + '>' + inner(n, o) + '</button>'; } return h; }
+  MOOD_STYLES.tubes = { n: '🧪 Labo', col: ['#b5c92e', '#69b3e7', '#a996e0', '#5560b8', '#2c2f6e'], draw: function(max, day) {
+    return '<div class="mo-grid mo-racks">' + moBtns('mo-tube', max, day, function(n, o) { var t = 'M8 8v50a12 12 0 0 0 24 0V8';
+      return moSvg('0 0 40 74', (o.c ? '<path d="M8 30q6-5 12 0t12 0v28a12 12 0 0 1-24 0Z" fill="' + o.c + '"/>' : '') + '<path d="' + t + 'M5 8h30"/>' + (n % 4 === 1 ? '<path d="M11 2h18l-2 8H13Z" fill="#c99a5b"/>' : '') + '<circle cx="16" cy="44" r="2"/><circle cx="24" cy="52" r="3"/><circle cx="18" cy="58" r="1.5"/>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.microbes = { n: '🦠 Microbes', col: ['#a6d63b', '#4fbf45', '#c3a6dd', '#9b4fc4', '#6d5ccc'], draw: function(max, day) {
+    var sh = [['M14 22q16-14 32 0t-32 14q-10-7 0-14Z', ''], ['M30 6l6 9 11-3-2 11 10 6-10 6 2 11-11-3-6 9-6-9-11 3 2-11-10-6 10-6-2-11 11 3Z', ''], ['M10 40Q6 20 26 24t22-14q12 12-4 22T10 40Z', ''], ['M30 10a20 20 0 1 0 .1 0Z', 'M30 4v6M30 50v6M4 30h6M50 30h6M11 11l5 5M44 44l5 5M49 11l-5 5M16 44l-5 5'], ['M12 30a18 12 0 1 0 36 0a18 12 0 1 0-36 0Z', 'M12 24l-7-6M14 40l-8 5M48 24l7-6M46 40l8 5M28 18l-2-9M34 42l2 9']];
+    return '<div class="mo-grid mo-grid--5">' + moBtns('mo-bug', max, day, function(n, o) { var s = sh[(n * 3) % 5];
+      return moSvg('0 0 60 60', '<g transform="rotate(' + (n * 47) % 90 + ' 30 30)"><path d="' + s[0] + '" fill="' + (o.c || '#fff') + '"/><path d="' + s[1] + '"/><circle cx="24" cy="28" r="3" fill="#fff"/><circle cx="35" cy="33" r="2" fill="#fff"/></g>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.keys = { n: '⌨️ Clavier', col: ['#b8418f', '#ab8fdc', '#5ec8e0', '#1c9aa6', '#3b39c4'], draw: function(max, day) {
+    var lab = ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P', 'A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L', '⇧', 'Z', 'X', 'C', 'V', 'B', 'N', 'M', '⌫', '123', 'space', 'return'];
+    return '<div class="mo-keys">' + moBtns('mo-key', max, day, function(n, o) { return '<span style="background:' + (o.c || '#fff') + ';color:' + (o.i > 2 ? '#fff' : '#222') + '">' + lab[n - 1] + '<small>' + n + '</small></span>'; }) + '</div>';
+  } };
+  MOOD_STYLES.stars = { n: '⭐ Étoiles', col: ['#8ccf4d', '#ffd23f', '#d9b877', '#f7b6c8', '#f06a52'], draw: function(max, day) {
+    return '<div class="mo-grid mo-grid--5">' + moBtns('mo-star', max, day, function(n, o) {
+      return moSvg('0 0 60 60', '<g transform="rotate(' + ((n * 29) % 40 - 20) + ' 30 30)"><path d="M30 4l8 16 18 3-13 13 3 18-16-8-16 8 3-18L4 23l18-3Z" fill="' + (o.c || '#fff') + '"/>' + (o.i < 0 ? '' : '<path d="M24 29h.1M36 29h.1" stroke-width="3.5"/><path d="' + ['M23 35q7 10 14 0Z', 'M24 36q6 6 12 0', 'M25 37h10', 'M25 39q5-5 10 0', 'M24 40q6-9 12 0Z'][o.i] + '"/>') + '</g>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  MOOD_STYLES.plants = { n: '🪴 Plantes', col: ['#d8efc4', '#a9d65c', '#6db33f', '#3f8a3a', '#245c2c'], draw: function(max, day) {
+    var leaf = ['M30 36C10 34 10 14 14 10c14 4 18 14 16 26ZM30 36c20-2 22-20 18-26-14 4-20 14-18 26Z', 'M23 36V14a7 7 0 0 1 14 0v22ZM23 28q-12 2-11-12h5q0 8 6 7M37 24q11 2 11-10h-5q0 7-6 6', 'M30 36L12 18l14 8-2-22 9 20 11-16-6 24 12-6-16 18Z', 'M30 6c14 0 22 10 16 18 6 8-6 16-16 12-10 4-22-4-16-12C8 16 16 6 30 6Z'];
+    return '<div class="mo-grid mo-racks mo-shelves">' + moBtns('mo-plant', max, day, function(n, o) {
+      return moSvg('0 0 60 60', '<path d="' + leaf[(n * 5) % 4] + '" fill="' + (o.c || '#fff') + '"/><path d="M17 36h26l-4 22H21Z" fill="#d89a6a"/>') + '<small>' + n + '</small>'; }) + '</div>';
+  } };
+  function moPage(d) {
+    var m = bjMonth(), ym = m.getFullYear() + '-' + (m.getMonth() + 1), id = MOOD_STYLES[d.moodStyle[ym]] ? d.moodStyle[ym] : 'orange', st = MOOD_STYLES[id], pick = S.bjMood || 0;
+    var day = function(n) { var v = d.mood[bjKey(m, n)], ok = v !== undefined; return { i: ok ? v : -1, c: ok ? st.col[v] : '', a: 'data-act="kxBjMood" data-v="' + n + '" role="button" aria-label="Jour ' + n + (ok ? ' : ' + MOODS[v] : '') + '"' }; };
+    return '<div class="dos-row dos-between">' + bjB('kxBjMonth', -1, '‹', 'dos-btn dos-btn--sm', 'Mois précédent') + bjTitle('mood', '').replace(/<p.*p>/, '') + bjB('kxBjMonth', 1, '›', 'dos-btn dos-btn--sm', 'Mois suivant') + '</div>' +
+      '<p class="mo-month">' + m.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</p><div class="bj-tabs" aria-label="Style du mois">' + Object.keys(MOOD_STYLES).map(function(k) { return bjB('kxBjStyle', k, MOOD_STYLES[k].n, 'dos-btn dos-btn--sm' + (k === id ? ' is-sel' : '')); }).join('') + '</div>' +
+      '<div class="mo-legend">' + MOODS.map(function(t, i) { return bjB('kxBjPick', i, '<i style="background:' + (id === 'cards' ? '#fff' : st.col[i]) + ';color:' + st.col[i] + '">' + (id === 'cards' ? st.icon[i] + '︎' : '') + '</i>' + t, i === pick ? 'is-sel' : ''); }).join('') + '</div>' +
+      st.draw(Math.round(new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), day);
+  }
+  function bjPage() {
+    var t = S.bj, d = bjData(), h = '';
+    if (t === 'mood') h = moPage(d);
+    else if (t === 'level') {
+      h = bjTitle('Level 10 Life', 'be the best version of you') + '<div class="bj-bars">' + d.areas.map(function(a, i) {
+        var c = ''; for (var n = 10; n >= 1; n--) c += bjB('kxBjLvl', i + ':' + n, '', n <= a.v ? 'is-on' : '', a.n + ' : ' + n + ' sur 10');
+        return '<div class="bj-bar" style="--c:' + BJ_COL[i] + '"><div class="bj-cells">' + c + '</div><span>' + esc(a.n) + '</span></div>';
+      }).join('') + '</div><h3 class="bj-h">Level 10 goals</h3>' + d.areas.map(function(a, i) {
+        return '<label class="bj-goal" style="--c:' + BJ_COL[i] + '"><b>' + esc(a.n) + '</b><textarea rows="2" data-bjgoal="' + i + '" placeholder="Mon objectif…">' + esc(a.goal) + '</textarea></label>';
+      }).join('');
+    } else if (t === 'habit') {
+      var m = bjMonth(), max = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), head = '', rows = '';
+      for (var j = 1; j <= max; j++) head += '<th class="' + ([0, 6].indexOf(new Date(m.getFullYear(), m.getMonth(), j).getDay()) >= 0 ? 'is-we' : '') + '">' + j + '</th>';
+      d.habits.forEach(function(x, i) {
+        rows += '<tr><th scope="row">' + bjB('kxBjSel', i, esc(x.n), 'bj-link') + '</th>';
+        for (var j = 1; j <= max; j++) { var on = x.done[bjKey(m, j)]; rows += '<td>' + bjB('kxBjDay', i + ':' + j, '', on ? 'is-on' : '', x.n + ', jour ' + j + (on ? ' fait' : '')) + '</td>'; }
+        rows += '</tr>';
+      });
+      h = '<svg class="bj-mount" viewBox="0 0 300 50" aria-hidden="true"><path d="M0 48L45 10l20 20 30-24 40 42 30-30 25 22 35-36 40 34 15-12 20 22M45 10l-5 20M95 6l-6 24M225 4l-8 26"/></svg>' +
+        '<div class="dos-row dos-between">' + bjB('kxBjMonth', -1, '‹', 'dos-btn dos-btn--sm', 'Mois précédent') + bjTitle(m.toLocaleDateString('fr-BE', { month: 'long' }), m.getFullYear()).replace(/<p.*p>/, '') + bjB('kxBjMonth', 1, '›', 'dos-btn dos-btn--sm', 'Mois suivant') + '</div>' +
+        '<div class="bj-scroll"><table class="bj-habits"><thead><tr><th>Habits tracker</th>' + head + '</tr></thead><tbody>' + (rows || '<tr><th>…</th><td colspan="' + max + '"></td></tr>') + '</tbody></table></div>';
+      if (d.habits[S.bjSel]) h += '<div class="dos-row dos-wrap">' + bjB('kxBjDel', S.bjSel, 'Retirer « ' + esc(d.habits[S.bjSel].n) + ' »', 'dos-btn dos-btn--sm') + '</div>';
+      h += bjAdd('Nouvelle habitude');
+    } else {
+      var list = d[t], item = function(i, cls, inner) { var x = list[i]; return bjB(x ? 'kxBjSel' : 'kxBjNew', i, inner, cls + (x && x.done ? ' is-done' : '') + (x && S.bjSel === i ? ' is-sel' : ''), x ? x.t : 'Ajouter'); };
+      var name = function(i) { return list[i] ? '<span>' + esc(list[i].t) + '</span>' : ''; };
+      var i, k = 0;
+      if (t === 'books') {
+        h = bjTitle('books', 'to read');
+        var total = Math.max(24, Math.ceil(list.length / 8) * 8);
+        for (i = 0; i < total; i += 8) { h += '<div class="bj-shelf">'; for (k = i; k < i + 8; k++) h += item(k, 'bj-book bj-book--' + (k % 3), name(k)).replace('<button', '<button style="--c:' + BJ_COL[k % 10] + '"'); h += '</div>'; }
+      } else if (t === 'movies') {
+        h = bjTitle('movies', 'to watch');
+        var nm = Math.max(16, Math.ceil(list.length / 4) * 4);
+        for (i = 0; i < nm; i += 4) { h += '<div class="bj-film">'; for (k = i; k < i + 4; k++) h += item(k, 'bj-frame', name(k)); h += '</div>'; }
+      } else {
+        h = bjTitle('series', 'playlist ♥') + '<div class="bj-polas">';
+        var ns = Math.max(6, list.length + (list.length % 2));
+        for (i = 0; i < ns; i++) h += item(i, 'bj-pola', '<i>' + (list[i] ? esc(list[i].t.charAt(0).toUpperCase()) : '+') + '</i>' + name(i) + '<small>' + (list[i] ? 'S' + (list[i].s || 1) + ' · Ép. ' + (list[i].e || 0) : '') + '</small><em>◂◂ ▸ ▸▸</em>').replace('<button', '<button style="--c:' + BJ_COL[i % 10] + '"');
+        h += '</div>';
+      }
+      var x = list[S.bjSel];
+      if (x) h += '<div class="bj-panel"><b>' + esc(x.t) + '</b><div class="dos-row dos-wrap">' + bjB('kxBjDone', S.bjSel, x.done ? '✓ Terminé' : (t === 'books' ? 'Marquer lu' : 'Marquer vu'), 'dos-btn dos-btn--sm dos-btn--primary') +
+        (t === 'series' ? bjB('kxBjEp', 'e', '+1 épisode', 'dos-btn dos-btn--sm') + bjB('kxBjEp', 's', '+1 saison', 'dos-btn dos-btn--sm') : '') + bjB('kxBjDel', S.bjSel, 'Retirer', 'dos-btn dos-btn--sm') + '</div></div>';
+      h += bjAdd(t === 'books' ? 'Titre du livre' : t === 'movies' ? 'Titre du film' : 'Titre de la série');
+    }
+    return '<section class="bj-page bujo">' + h + '</section>';
+  }
+  function bjAct(a, v) {
+    if (a === 'kxBjTab') { S.bj = v; S.bjSel = -1; S.bjOff = 0; render(); return; }
+    if (a === 'kxBjNew') { var f = $('#bjNew'); if (f) f.focus(); return; }
+    if (a === 'kxBjSel') { S.bjSel = +v; render(); return; }
+    if (a === 'kxBjMonth') { S.bjOff = (S.bjOff || 0) + +v; render(); return; }
+    if (a === 'kxBjPick') { S.bjMood = +v; render(); return; }
+    if (a === 'kxBjMood' || a === 'kxBjStyle') { var md = bjData(), mm = bjMonth(); if (a === 'kxBjStyle') md.moodStyle[mm.getFullYear() + '-' + (mm.getMonth() + 1)] = v; else { var mk = bjKey(mm, +v), mv = S.bjMood || 0; if (md.mood[mk] === mv) delete md.mood[mk]; else md.mood[mk] = mv; } bjSave(md); return; }
+    var d = bjData(), p = String(v).split(':'), list = S.bj === 'habit' ? d.habits : d[S.bj];
+    if (a === 'kxBjLvl') { var ar = d.areas[+p[0]]; ar.v = ar.v === +p[1] ? +p[1] - 1 : +p[1]; }
+    else if (a === 'kxBjDay') { var hb = d.habits[+p[0]], k = bjKey(bjMonth(), +p[1]); if (hb.done[k]) delete hb.done[k]; else hb.done[k] = 1; }
+    else if (a === 'kxBjAdd') { var n = (($('#bjNew') || {}).value || '').trim(); if (!n) { toast('Écris un nom.'); return; } list.push(S.bj === 'habit' ? { n: n, done: {} } : { t: n }); }
+    else if (a === 'kxBjDel') { list.splice(+v, 1); S.bjSel = -1; }
+    else if (a === 'kxBjDone') list[+v].done = !list[+v].done;
+    else if (a === 'kxBjEp') { var sr = list[S.bjSel]; if (!sr) return; if (v === 's') { sr.s = (sr.s || 1) + 1; sr.e = 0; } else sr.e = (sr.e || 0) + 1; }
+    bjSave(d);
+  }
+  document.addEventListener('change', function(e) {
+    var i = e.target && e.target.dataset ? e.target.dataset.bjgoal : undefined;
+    if (i === undefined) return;
+    var d = bjData(); d.areas[+i].goal = e.target.value; keep('knitos.bujo', d);
+  });
+  function viewDocs() { return '<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div><nav class="bj-tabs" aria-label="Pages du journal">' + BJ_TABS.map(function(x) { return bjB('kxBjTab', x[0], x[1], 'dos-btn dos-btn--chip' + ((S.bj || '') === x[0] ? ' dos-btn--primary' : '')); }).join('') + '</nav>' + (S.bj ? bjPage() : dzp(viewDocsRaw())); }
   function viewDocsRaw() {
     var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');
@@ -5694,13 +5875,14 @@
     var nHits = S.docs.filter(docHit).length;
     var editor = S.docEditorOpen ?
       '<div class="card stack u-border-color-var-accent">' +
-      '<div class="row"><h2 class="grow">Nouvel article / tutoriel</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
+      '<div class="row"><h2 class="grow">Nouvelle carte</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
       '<input class="in" id="docTitle" placeholder="Titre de l\'article (ex. : Maîtriser le montage tubulaire)" value="' + esc(draft.title) + '">' +
       '<select class="in" id="docCat">' +
-      (dcx ? dcx.engine.CATEGORIES : ['Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre']).map(function(c) {
+      docCats().map(function(c) {
         return '<option' + (draft.category === c ? ' selected' : '') + '>' + esc(c) + '</option>';
       }).join('') +
       '</select>' +
+      '<div class="row"><input class="in grow" id="docNewCat" maxlength="30" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie"><button type="button" class="btn small" data-act="docCatNew">Créer</button></div>' +
       '<textarea class="in" id="docBody" rows="6" placeholder="Rédigez vos explications, notes techniques, liens ou étapes…">' + esc(draft.content) + '</textarea>' +
       '<div class="row">' +
       '<label class="btn small" for="docMediaIn">+ Ajouter photos ou vidéos</label>' +
@@ -5726,16 +5908,16 @@
           '<img loading="lazy" data-blob-id="' + esc(m.id) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Illustration">';
       }).join('');
 
-      return '<article class="blog-post">' +
-        '<div class="row">' +
-        (((function() { var vid = (post.media || []).some(function(m) { return m.type === 'video'; }); return blissIco(vid ? 'video' : 'notebook') + '<span class="chip">' + (vid ? 'Vidéo' : 'Article') + ' · ' + esc(docCatOf(post)) + '</span>'; })())) +
-        '<span class="sub grow">' + (dcx ? dcx.engine.dateLabel(post.created) : new Date(post.created).toLocaleDateString('fr-FR')) + '</span>' +
-        '<button class="btn small danger" data-act="docDel" data-i="' + idx + '">Supprimer</button>' +
-        '</div>' +
-        '<h2>' + esc(post.title) + '</h2>' +
-        (post.content ? '<div class="blog-content">' + esc(post.content) + '</div>' : '') +
-        (mediaHtml ? '<div class="stack">' + mediaHtml + '</div>' : '') +
-        '</article>';
+      var first = (post.media || [])[0], cover = '', rest = mediaHtml;
+      if (first) { var cut = mediaHtml.indexOf(first.type === 'video' ? '</video>' : '>'); cut += first.type === 'video' ? 8 : 1; cover = mediaHtml.slice(0, cut); rest = mediaHtml.slice(cut); }
+      var txt = post.content || '', long = txt.length > 180;
+      return '<article class="tarot blog-post"><span class="tarot__num">' + tarotRoman(S.docs.length - idx) + '</span>' + tarotArt(S.docs.length - idx) +
+        (cover ? '<div class="tarot__cover">' + cover + '</div>' : '') +
+        '<h2 class="tarot__title">' + esc(post.title) + '</h2>' +
+        '<small class="tarot__meta">' + esc(docCatOf(post)) + ' ✦ ' + (dcx ? dcx.engine.dateLabel(post.created) : new Date(post.created).toLocaleDateString('fr-BE')) + '</small>' +
+        (txt ? '<div class="blog-content">' + esc(long ? txt.slice(0, 180) + '…' : txt) + '</div>' : '') +
+        (long || rest ? '<details class="tarot__more"><summary>Lire la suite</summary>' + (long ? '<div class="blog-content">' + esc(txt) + '</div>' : '') + rest + '</details>' : '') +
+        '<button type="button" class="btn small" data-act="docDel" data-i="' + idx + '">Supprimer</button></article>';
     }).join('') : '<div class="empty"><h2>Votre blog et base de connaissances</h2><p>Archivez ici vos propres tutoriels vidéo, explications de points, astuces de montage et fiches techniques.</p></div>';
 
     if (S.docs.length && dq && !nHits) posts = '<div class="empty"><p>Aucun résultat pour « ' + esc(S.docQ.trim()) + ' ».</p></div>';
@@ -5743,16 +5925,18 @@
       '<div class="row u-margin-bottom-12px"><input class="search grow u-margin-0" id="docQ" type="search" placeholder="Rechercher dans ma documentation…" autocomplete="off" value="' + esc(S.docQ) + '"><span class="sub num" id="docCount">' + (dq ? nHits + ' / ' + S.docs.length : '') + '</span></div>' : '';
     var docPill = (S.docs.length && !S.docSearch && !dq) ? '<button type="button" class="btn" data-act="docSearch" style="width:100%;justify-content:flex-start;gap:8px;margin-bottom:12px;color:var(--muted)">' + ico('find') + ' Rechercher dans ma documentation</button>' : '';
     var bTools = '';
-    if ((S.docs.length)) {
-      var cats = [], cnt = {};
-      S.docs.forEach(function(x) { var c = docCatOf(x); if (!cnt[c]) { cnt[c] = 0; cats.push(c); } cnt[c]++; });
+    {
+      var cats = docCats(), cnt = {}; cats.forEach(function(c) { cnt[c] = 0; });
+      S.docs.forEach(function(x) { var c = docCatOf(x); if (cats.indexOf(c) < 0) { cnt[c] = 0; cats.push(c); } cnt[c]++; });
       bTools = '<input type="search" class="dos-input dos-search" id="docQ" placeholder="Rechercher un article, un tutoriel…" autocomplete="off" value="' + esc(S.docQ) + '">' +
         '<div class="dos-row dos-wrap" role="group" aria-label="Catégories">' +
         [['', 'Toutes', S.docs.length]].concat(cats.map(function(c) { return [c, c, cnt[c]]; })).map(function(c) {
           return '<button type="button" class="dos-btn dos-btn--chip" data-act="docCat" data-v="' + esc(c[0]) + '" aria-pressed="' + (S.docCat === c[0]) + '">' + esc(c[1]) + ' ' + c[2] + '</button>';
-        }).join('') + '</div>';
+        }).join('') + '</div>' +
+        '<div class="dos-row"><input class="dos-input" id="docNewCatF" maxlength="30" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie"><button type="button" class="dos-btn dos-btn--sm" data-act="docCatNewF">Créer</button>' +
+        (S.docCat && docCats().indexOf(S.docCat) >= 0 && !cnt[S.docCat] ? '<button type="button" class="dos-btn dos-btn--sm" data-act="docCatDel">Retirer « ' + esc(S.docCat) + ' »</button>' : '') + '</div>';
     }
-    return '<div class="stack">' + editor + bTools + '<div class="stack" id="docList">' + posts + '</div></div>';
+    return '<div class="stack bujo">' + bujoMonth() + '' + editor + bTools + '<div class="stack" id="docList">' + posts + '</div></div>';
   }
 
   /* ============ Onglet Idées (Tableau Pinterest + Bloc-note rapide) ============ */
@@ -9349,6 +9533,7 @@
     else if (a === 'kxDefiStop') defiSet(null);
     else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
     else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
+    else if (a.indexOf('kxBj') === 0) bjAct(a, v);
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
     else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
@@ -10963,6 +11148,9 @@
     else if (a === 'a11yTog' && (v === 'motion' || v === 'contrast' || v === 'shadows')) { S.a11y[v] = !S.a11y[v]; setKeep('carnet.a11y', S.a11y); applyA11y(); render(); }
     else if (a === 'secAll' && (v === 'open' || v === 'close')) { SCHEMA.map(function(x) { return x.id; }).concat(['opts']).forEach(function(id) { S.open[id] = v === 'open' ? 1 : 0; }); render(); }
     else if (a === 'docCat') { S.docCat = v || ''; render(); }
+    else if (a === 'docCatNew') docCatAdd(($('#docNewCat') || {}).value);
+    else if (a === 'docCatNewF') docCatAdd(($('#docNewCatF') || {}).value);
+    else if (a === 'docCatDel') { keep('knitos.docCats', docCats().filter(function(c) { return c !== S.docCat; })); S.docCat = ''; render(); }
     else if (a === 'docSearch') {
       S.docSearch = !S.docSearch; if (!S.docSearch) S.docQ = '';
       render();
@@ -10972,7 +11160,9 @@
     else if (a === 'docSave') {
       var d = S.docDraft, dcx = docHost();
       if (dcx ? dcx.engine.draftIsEmpty(d) : (!d.title.trim() && !d.content.trim() && !d.media.length)) { toast('Ajoutez un titre, du texte ou une vidéo.'); return; }
-      docsAdd(dcx ? dcx.engine.buildPost(d, uid(), Date.now()) : { id: uid(), title: d.title.trim() || 'Article sans titre', category: d.category, content: d.content, media: d.media, created: Date.now() });
+      var np = dcx ? dcx.engine.buildPost(d, uid(), Date.now()) : { id: uid(), title: d.title.trim() || 'Article sans titre', content: d.content, media: d.media, created: Date.now() };
+      np.category = docCats().indexOf(d.category) >= 0 ? d.category : docCats()[0] || 'Note';
+      docsAdd(np); S.docCat = '';
       S.docDraft = dcx ? dcx.engine.emptyDraft() : { title: '', category: 'Technique', content: '', media: [] };
       S.docEditorOpen = false;
       render();

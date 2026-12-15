@@ -1,4 +1,4 @@
-Patch 188 - Défi tricot amélioré : sprint intégré, objectif de rangs, récompense, record. Chronos par partie (patch 187).
-(Contient aussi les patchs 182 à 187.)
+Patch 192 - Mood : labo, microbes, clavier, étoiles, plantes. (+ patchs précédents)
+(Contient aussi les patchs 182 à 191.)
 Remplace dans ton projet :
 app.js, sw.js, theme/components.css
