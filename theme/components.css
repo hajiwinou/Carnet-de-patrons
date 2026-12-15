@@ -2353,3 +2353,6 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .dos-panel.dos-col { padding: 14px; gap: var(--sp-3); }
 .dos-pcard__main > * { min-width: 0; }
 .dos-pcard__main, .dos-pcard__title, .dos-pcard__info { overflow-wrap: anywhere; white-space: normal; }
+
+.pick-list { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; overflow-y: auto; margin: 8px 0; }
+.pick-list .btn { text-align: left; }
