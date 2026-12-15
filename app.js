@@ -2385,7 +2385,21 @@
     var m = /^Temps tricoté : (\d+):(\d\d):(\d\d)/.exec((en && en.text) || '');
     return m ? ((+m[1] * 60 + +m[2]) * 60 + +m[3]) * 1000 : 0;
   }
-  function tmTotal(pr) { var th = toolsHost(); if (th) return th.stopwatch.total(pr); var t = tmMs(pr); (pr.log || []).forEach(function(en) { t += tmLogMs(en); }); return t; }
+  /* Patch 187 : un chrono par partie. pr.timer = chrono affiché (pr.part), pr.chronos = temps des autres. */
+  var TM_MAIN = 'Tout le projet', TM_PARTS = [TM_MAIN, 'Corps', 'Manches', 'Col'];
+  function tmPart(pr) { return pr.part || TM_MAIN; }
+  function tmOthers(pr) { var t = 0, c = pr.chronos || {}; Object.keys(c).forEach(function(k) { if (k !== tmPart(pr)) t += c[k] || 0; }); return t; }
+  function tmSelect(pr, name) {
+    name = String(name || '').trim().slice(0, 30); if (!name || name === tmPart(pr)) return;
+    pjEnsureTimer(pr);
+    var run = !!pr.timer.start, c = pr.chronos || (pr.chronos = {});
+    c[tmPart(pr)] = tmMs(pr);
+    pr.part = name; pr.timer = { acc: c[name] || 0, start: run ? Date.now() : 0 };
+    delete c[name];
+    saveProjects(); render();
+  }
+  function tmTotal(pr) { return tmOthers(pr) + tmTotalCur(pr); }
+  function tmTotalCur(pr) { var th = toolsHost(); if (th) return th.stopwatch.total(pr); var t = tmMs(pr); (pr.log || []).forEach(function(en) { t += tmLogMs(en); }); return t; }
   function tmShort(ms) {
     var th = toolsHost(); if (th) return th.stopwatch.short(ms);
     var m = Math.floor(ms / 60000), h = Math.floor(m / 60);
@@ -2652,9 +2666,17 @@
       (ms.length?'<div class="stack u-gap-6px">'+ms.map(function(m){return '<div class="row card u-padding-8px-10px"><b class="num">Rang '+esc(m.row)+'</b><span class="grow">'+esc(m.label||'Repère')+'</span><button class="btn small" data-act="stitchDel" data-id="'+esc(pr.id)+'" data-mid="'+esc(m.id)+'" aria-label="Supprimer le marqueur">✕</button></div>';}).join('')+'</div>':'<span class="sub">Aucun marqueur pour le moment.</span>')+'</div>';
   }
 
+  function tmPartsHtml(pr) {
+    var cur = tmPart(pr), c = pr.chronos || {}, names = TM_PARTS.slice();
+    Object.keys(c).concat(cur).forEach(function(k) { if (names.indexOf(k) < 0) names.push(k); });
+    return '<div class="dos-row dos-wrap">' + names.map(function(k) {
+      var ms = k === cur ? tmMs(pr) : c[k] || 0;
+      return '<button type="button" class="dos-btn dos-btn--sm' + (k === cur ? ' dos-btn--primary' : '') + '" data-act="kxTmPart" data-v="' + esc(k) + '" aria-pressed="' + (k === cur) + '">' + esc(k) + (ms >= 60000 ? ' · ' + tmShort(ms) : '') + '</button>';
+    }).join('') + '</div><div class="row"><input class="in grow" id="tmNew" maxlength="30" placeholder="Autre (ex. Capuche)" aria-label="Nom du nouveau chrono"><button type="button" class="btn small" data-act="kxTmAdd">Créer</button></div>';
+  }
   function pjTimerCardHtml(pr) {
     var run = !!(pr.timer && pr.timer.start), tms = tmMs(pr);
-    return '<div class="card stack"><h3>Chronomètre</h3><div class="timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</div>' +
+    return '<div class="card stack"><h3>Chrono · ' + esc(tmPart(pr)) + '</h3>' + tmPartsHtml(pr) + '<div class="timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</div>' +
       '<div class="row"><button class="btn primary grow" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button>' +
       '<button class="btn" data-act="tmLog">Ajouter au journal</button><button class="btn small" data-act="tmReset">Remettre à 0</button></div>' +
       '<span class="sub">Il continue de tourner même si vous changez de page.</span></div>';
@@ -2840,6 +2862,7 @@
   function pjPopSync() {
     var el = $('#dlg'); if (!el) return;
     var k = S.pjPop, pr = k && S.tab === 'pjd' ? curPj() : null;
+    if (S.defiOpen) { if (DLG) return; el.dataset.pj = '1'; el.innerHTML = dz('<div class="box dos-pjpop" role="dialog" aria-modal="true" aria-label="Défi tricot">' + defiHtml() + '<button type="button" class="btn" data-act="kxDefiClose">Fermer</button></div>'); el.hidden = false; return; }
     if (!pr) { S.pjPop = ''; if (el.dataset.pj) { delete el.dataset.pj; el.hidden = true; el.innerHTML = ''; } return; }
     el.dataset.pj = '1';
     var title = k === 'cover' ? 'Photo de couverture' : k === 'timer' ? 'Chronomètre' : 'Compteurs';
@@ -2971,8 +2994,8 @@
     /* chronomètre + compteur de rang : une ligne, deux colonnes ; « Compléter » ouvre une fenêtre */
     if (st === 'wip') {
       var tms = tmMs(pr), run = !!(pr.timer && pr.timer.start);
-      h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Compléter</button></div></div>' +
+      h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono' + (pr.part && pr.part !== TM_MAIN ? ' · ' + esc(pr.part) : '') + '</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Mes chronos</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
     }
@@ -8235,9 +8258,59 @@
     }
     render();
   }
+  /* Patch 187 : Défi tricot (finir un WIP endormi, ou mesurer sa progression sur une durée). */
+  var DEFI = load('knitos.defi', null), DEFI_DUR = [['1 h', 36e5], ['1 journée', 864e5], ['3 jours', 2592e5], ['1 semaine', 6048e5]];
+  function defiSet(v) { DEFI = v; keep('knitos.defi', v); render(); }
+  function defiWips() { return S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }); }
+  function defiAsleep(p) { var m = Math.max(1, parseInt(S.ui && S.ui.island && S.ui.island.months, 10) || 3); return !!(p.islandPin || p.islandSince) || Date.now() - pjLastTouch(p) > m * 30.44 * 864e5; }
+  function defiSnap(list) { var o = {}; list.forEach(function(p) { o[p.id] = { rows: p.rows || 0, ms: tmTotal(p) }; }); return o; }
+  function defiRecord() {
+    var l = load('knitos.defiLog', []), best = 0; l.forEach(function(e) { best = Math.max(best, e.rows); });
+    return l.length ? '<span class="sub">🏅 ' + l.length + ' défi' + (l.length > 1 ? 's' : '') + ' réussi' + (l.length > 1 ? 's' : '') + ' · record ' + best + ' rangs</span>' : '';
+  }
+  function defiHtml() {
+    var h = '<div class="card stack"><h3>🏆 Défi tricot</h3>';
+    var btn = function(act, v, t, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + t + '</button>'; };
+    if (!DEFI) {
+      var all = defiWips(), sleep = all.filter(defiAsleep), list = sleep.length ? sleep : all;
+      if (!all.length) return h + '<p class="sub">Aucun WIP pour l’instant.</p></div>';
+      return h + '<b>Finir un WIP' + (sleep.length ? ' de WIP island' : '') + '</b>' + (sleep.length ? '' : '<span class="sub">Aucun WIP endormi : choisis parmi tous tes WIP.</span>') +
+        list.map(function(p) { return btn('kxDefiFinish', p.id, esc(p.name || 'Sans nom')); }).join('') +
+        '<b>Voir ma progression pendant…</b><input class="in" id="defiGoal" type="number" min="1" inputmode="numeric" placeholder="Objectif de rangs (facultatif)" aria-label="Objectif de rangs"><div class="dos-row dos-wrap">' + DEFI_DUR.map(function(d) { return btn('kxDefiTime', d[1], d[0], 'small'); }).join('') + '</div>' +
+        '<div class="row"><input class="in grow" id="defiH" type="number" min="1" inputmode="numeric" placeholder="Nombre d’heures" aria-label="Durée en heures">' + btn('kxDefiCustom', '', 'Lancer', 'small') + '</div>' + defiRecord() + '</div>';
+    }
+    var rows = 0, ms = 0, lines = '', done = false, over = !!DEFI.end && Date.now() >= DEFI.end;
+    Object.keys(DEFI.snap).forEach(function(id) {
+      var p = S.projects.find(function(x) { return x.id === id; }); if (!p) return;
+      var r = (p.rows || 0) - DEFI.snap[id].rows, t = Math.max(0, tmTotal(p) - DEFI.snap[id].ms);
+      rows += r; ms += t; if (DEFI.type === 'finish' && pjStageOf(p) === 'termine') done = true;
+      if (r || t >= 60000 || DEFI.type === 'finish') lines += '<li>' + esc(p.name || 'Sans nom') + ' : ' + (r > 0 ? '+' : '') + r + ' rangs · ' + tmShort(t) + (p.rowsTotal > 0 ? ' · ' + Math.min(100, Math.round((p.rows || 0) / p.rowsTotal * 100)) + ' %' : '') + '</li>';
+    });
+    var nS = 0, rS = 0, ids = [];
+    S.projects.forEach(function(p) {
+      if (!DEFI.snap[p.id]) return;
+      if (pjStageOf(p) === 'wip') ids.push(p);
+      (p.sprints || []).forEach(function(e) { if (e.ts >= DEFI.start) { nS++; rS += e.rows; } });
+    });
+    var goal = DEFI.goal || 0, pct = goal ? Math.max(0, Math.min(100, Math.round(rows / goal * 100))) : 0;
+    var win = DEFI.type === 'finish' ? done : goal ? rows >= goal : over && rows > 0;
+    if (win && !DEFI.won) {
+      DEFI.won = true; keep('knitos.defi', DEFI);
+      var log = load('knitos.defiLog', []); log.unshift({ ts: Date.now(), type: DEFI.type, rows: rows, ms: ms }); keep('knitos.defiLog', log.slice(0, 30));
+      setTimeout(function() { gameGain(50, 5); }, 0);
+    }
+    var spr = '';
+    if (!done && !over && ids.length) spr = '<b>⏱ Sprint' + (nS ? ' · ' + nS + ' fait' + (nS > 1 ? 's' : '') + ' (+' + rS + ' rangs)' : '') + '</b>' + (SPR ? btn('kxDefiSprShow', '', 'Voir le sprint en cours', 'primary') :
+      (ids.length > 1 ? '<select class="in" id="defiPj" aria-label="Projet du sprint">' + ids.map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.name || 'Sans nom') + '</option>'; }).join('') + '</select>' : '') +
+      '<div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return btn('kxDefiSpr', m, m + ' min', 'small'); }).join('') + '</div>');
+    var days = Math.floor((Date.now() - DEFI.start) / 864e5), left = DEFI.end ? Math.max(0, DEFI.end - Date.now()) : 0;
+    return h + '<b>' + (DEFI.won || win ? '🎉 Défi réussi ! +50 XP · +5 🧶' : over ? '⏱ Temps écoulé !' : DEFI.type === 'finish' ? 'Jour ' + (days + 1) + ' · finis ce WIP' : 'Encore ' + tmShort(left)) + '</b>' +
+      '<div class="timer-big">' + (rows > 0 ? '+' : '') + rows + ' rangs</div>' + (goal ? '<progress max="100" value="' + pct + '" style="width:100%"></progress><span class="sub">' + pct + ' % de l’objectif (' + goal + ' rangs)</span>' : '') + '<span class="sub">' + tmShort(ms) + ' de chrono</span>' + (lines ? '<ul>' + lines + '</ul>' : '') + spr +
+      btn('kxDefiStop', '', done || over || DEFI.won ? 'Nouveau défi' : 'Abandonner le défi') + '</div>';
+  }
   function kxGamesHtml() {
     var g = function(act, ico, t) { return '<button type="button" class="kx-game" data-act="' + act + '"><span aria-hidden="true">' + ico + '</span><small>' + t + '</small></button>'; };
-    return '<section aria-label="Jeux"><h2 class="dos-h2">Jeux</h2><div class="kx-games">' + g('kxMtOpen', '💘', 'Patron Match') + g('kxGoSort', '🗂️', 'Rangement') + g('kxAiRgOpen', '🤖', 'Gemini') + g('kxAddWrite', '✏️', 'Éditeur') + '</div></section>';
+    return '<section aria-label="Jeux"><h2 class="dos-h2">Jeux</h2><div class="kx-games">' + g('kxMtOpen', '💘', 'Patron Match') + g('kxGoSort', '🗂️', 'Rangement') + g('kxAiRgOpen', '🤖', 'Gemini') + g('kxAddWrite', '✏️', 'Éditeur') + g('kxDefiOpen', '🏆', 'Défi tricot') + '</div></section>';
   }
 
   /* ============ Sets de WIP (patch 97) : un set = un nom + des WIP (champ « wipSet » du projet) ============ */
@@ -9268,6 +9341,14 @@
     else if (a === 'kxGoSort' || a === 'kxSortOpen') { S.tab = 'lib'; S.fOpen = ''; KX.arOn = false; KX.sortOn = true; KX.matchOn = false; keep('carnet.patronMatch.active', false); if (!KX.sort || KX.sort.phase === 'end') KX.sort = { day: KX.sort ? KX.sort.day : 0, total: KX.sort ? KX.sort.total : 0, mode: KX.sort ? KX.sort.mode : 'author', phase: 'intro' }; if (KX.sort.phase === 'intro' && unfiledPatterns().length) kxSortStart(); render(); window.scrollTo(0, 0); }
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
+    else if (a === 'kxTmPart' || a === 'kxTmAdd') { var tp = curPj(); if (tp) tmSelect(tp, a === 'kxTmAdd' ? ($('#tmNew') || {}).value : v); }
+    else if (a === 'kxDefiOpen') { S.defiOpen = true; render(); }
+    else if (a === 'kxDefiClose') { S.defiOpen = false; render(); }
+    else if (a === 'kxDefiSpr') { var sid = ($('#defiPj') || {}).value, dp = S.projects.filter(function(x) { return DEFI && DEFI.snap[x.id] && pjStageOf(x) === 'wip' && (!sid || x.id === sid); })[0]; if (dp) { S.defiOpen = false; sprStart(dp, +v); } }
+    else if (a === 'kxDefiSprShow') { S.defiOpen = false; sprWin = 'open'; render(); sprPopSync(); }
+    else if (a === 'kxDefiStop') defiSet(null);
+    else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
+    else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
     else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
@@ -9649,6 +9730,7 @@
   function sprSave(pr, n, ms, log) {
     if (!(n > 0) || ms < 1000) return;
     (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n, log: (log && log.length) ? log.slice(-200) : undefined }); if (pr.sprints.length > 50) pr.sprints.length = 50;
+    pjEnsureTimer(pr); if (!pr.timer.start) pr.timer.acc = (pr.timer.acc || 0) + ms;
     pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
   }
   function sprEnd(early) {
@@ -10522,7 +10604,7 @@
     else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { pjResetTimer(tmr); saveProjects(); render(); } }
     else if (a === 'tmLog') {
       var tml = curPj();
-      if (tml) { var tms2 = tmMs(tml); if (tms2 < 1000) toast('Le chronomètre est à zéro.'); else { pjAddTimeEntry(tml, tms2, 'Temps tricoté : ' + tmFmt(tms2)); saveProjects(); render(); toast('Temps ajouté au journal.'); } }
+      if (tml) { var tms2 = tmMs(tml); if (tms2 < 1000) toast('Le chronomètre est à zéro.'); else { pjAddTimeEntry(tml, tms2, 'Temps tricoté : ' + tmFmt(tms2) + (tml.part && tml.part !== TM_MAIN ? ' (' + tml.part + ')' : '')); saveProjects(); render(); toast('Temps ajouté au journal.'); } }
     }
     else if (a === 'islandBack') {
       var ibk = S.projects.find(function(x) { return x.id === b.dataset.id; });
