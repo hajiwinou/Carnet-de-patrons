@@ -1112,37 +1112,104 @@
     persistTimer=null;
     var json=JSON.stringify(S.patterns.map(lite)), ts=Date.now();
     durableQueue=durableQueue.catch(function() {}).then(async function() {
+      try { if ((+localStorage.getItem('carnet.nPat') || 0) - S.patterns.length > 20) { var old = JSON.parse(await IDB.get('meta_patterns') || '{}'); if (old.list) await IDB.put('meta_garde_' + ts, JSON.stringify({ at: ts, patterns: old.list, ideas: S.ideas, boards: S.boards })); } localStorage.setItem('carnet.nPat', S.patterns.length); } catch (e) {}
       try { await IDB.put('meta_patterns',JSON.stringify({ts:ts,list:JSON.parse(json)})); }
       catch(e) { storageFailure(e); throw e; }
       try { localStorage.setItem('carnet.patterns',json); localStorage.setItem('carnet.ts',JSON.stringify(ts)); }
       catch(e) { console.warn('Cache local plein, copie IndexedDB conservée',e); }
+      dailySnapshot();
       dbxSoon();
     });
     durableQueue.catch(function() {}); return durableQueue;
+  }
+  var dailyDone = false, POINT_LBL = {meta_daily_: 'Automatique (1 par jour)', meta_snapshot_: 'Copie de sécurité', meta_garde_: 'Gardée avant une chute', meta_point_: 'Point manuel'};
+  function pointN() { try { return JSON.parse(localStorage.getItem('carnet.pointN')) || {}; } catch (e) { return {}; } }
+  function pointCounts(o) { return [(o.patterns || []).length, (o.ideas || []).length, (o.projects || []).length, o.at || 0]; }
+  async function makePoint(prefix, keep, force) {
+    var o = {at: Date.now(), patterns: S.patterns.map(lite), projects: S.projects, folders: S.folders, docs: S.docs, ideas: S.ideas, boards: S.boards};
+    var key = prefix + (prefix === 'meta_daily_' ? new Date().toISOString().slice(0, 10) : o.at), N = pointN();
+    var keys = (await IDB.keys()).filter(function(k) { return String(k).indexOf(prefix) === 0; });
+    if (!force) { if (keys.indexOf(key) >= 0) return false; var mx = 0; keys.forEach(function(k) { if (N[k] && N[k][0] > mx) mx = N[k][0]; }); if (mx >= 20 && o.patterns.length < mx * 0.7) return false; }
+    await IDB.put(key, JSON.stringify(o)); N[key] = pointCounts(o);
+    if (keys.indexOf(key) < 0) keys.push(key); keys.sort();
+    for (var i = 0; i < keys.length - keep; i++) { await IDB.del(keys[i]); delete N[keys[i]]; }
+    try { localStorage.setItem('carnet.pointN', JSON.stringify(N)); } catch (e) {}
+    return true;
+  }
+  function dailySnapshot() { if (dailyDone) return; dailyDone = true; makePoint('meta_daily_', 14, false).catch(function() { dailyDone = false; }); }
+  async function pickRestoreOpen() {
+    var el = $('#dlg'), box = function(inner) { el.innerHTML = dz('<div class="box" role="dialog" aria-modal="true"><h2>Choisir une sauvegarde</h2>' + inner + '<div class="row"><button type="button" class="btn" data-act="pickMake">Créer un point maintenant</button><button type="button" class="btn grow" data-act="pickClose">Fermer</button></div></div>'); el.hidden = false; };
+    box('<p class="sub">Chargement…</p>');
+    var N = pointN(), keys = (await IDB.keys()).filter(function(k) { return /^meta_(snapshot|garde|daily|point)_/.test(k); }), rows = [];
+    for (var k of keys) {
+      if (!N[k]) { try { N[k] = pointCounts(JSON.parse(await IDB.get(k))); } catch (e) { continue; } }
+      rows.push({k: k, c: N[k]});
+    }
+    try { localStorage.setItem('carnet.pointN', JSON.stringify(N)); } catch (e) {}
+    rows.sort(function(a, b) { return b.c[3] - a.c[3]; });
+    var pcHtml = '';
+    if (dbxPc()) {
+      try {
+        var rv = await Promise.race([pcReq('GET', '/versions'), new Promise(function(_, rej) { setTimeout(function() { rej(new Error('t')); }, 6000); })]);
+        if (rv.ok) {
+          var vs = await rv.json();
+          pcHtml = '<p class="sub">Sauvegardes du PC</p><div class="pick-list">' + vs.map(function(v2) { return '<button type="button" class="btn" data-act="pickDo" data-v="pc:' + esc(v2.name) + '"><b>' + esc(new Date(v2.at).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) + '</b> · ' + (Math.round(v2.size / 104857.6) / 10) + ' Mo<br><small>Sur le PC</small></button>'; }).join('') + '</div>';
+        } else pcHtml = '<p class="sub">Pour voir les versions du PC, remplacez serveur-sauvegarde.js par la nouvelle version, puis relancez-le.</p>';
+      } catch (e) { pcHtml = '<p class="sub">PC injoignable : seules les sauvegardes de l’iPhone sont affichées.</p>'; }
+    }
+    box((rows.length ? '<p class="sub">Touchez une version : ce qui manque ici est ajouté, rien n’est remplacé.</p><div class="pick-list">' + rows.map(function(r) {
+      var p = Object.keys(POINT_LBL).filter(function(x) { return r.k.indexOf(x) === 0; })[0];
+      return '<button type="button" class="btn" data-act="pickDo" data-v="' + esc(r.k) + '"><b>' + esc(new Date(r.c[3]).toLocaleString('fr-FR', {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'})) + '</b> · ' + r.c[0] + ' patrons · ' + r.c[1] + ' pins · ' + r.c[2] + ' projets<br><small>' + esc(POINT_LBL[p] || '') + '</small></button>';
+    }).join('') + '</div>' : '<p class="sub">Aucune sauvegarde pour l’instant. Créez un point maintenant.</p>') + pcHtml);
+  }
+  async function pickRestoreDo(key) {
+    var el = $('#dlg'); el.hidden = true; el.innerHTML = '';
+    if (!await askConfirm('Restaurer cette sauvegarde ?', 'Ce qui manque ici (patrons, pins, projets…) est ajouté. Rien de ce qui est déjà ici n’est remplacé ni supprimé.', 'Restaurer')) return;
+    S.busy = 'Restauration…'; render();
+    try {
+      var o = key.indexOf('pc:') === 0 ? JSON.parse(await (await dbxDown('/anciennes/' + key.slice(3))).text()) : JSON.parse(await IDB.get(key)), f = function(cur, inc) { return (inc || []).filter(function(x) { return x && x.id && !cur.some(function(y) { return y.id === x.id; }); }); };
+      var d = {patterns: f(S.patterns, o.patterns), folders: f(S.folders, o.folders), projects: f(S.projects, o.projects), docs: f(S.docs, o.docs), ideas: f(S.ideas, o.ideas), boards: f(S.boards, o.boards)};
+      await restoreData(d);
+      toast(d.patterns.length + ' patron(s), ' + d.ideas.length + ' pin(s), ' + d.projects.length + ' projet(s) ajoutés.');
+    } catch (e) { storageFailure(e); }
+    S.busy = ''; render();
   }
   async function safetySnapshot() {
     await persistNow();
     var snap={at:Date.now(),patterns:S.patterns.map(lite),projects:S.projects,folders:S.folders,docs:S.docs,ideas:S.ideas,boards:S.boards,grids:S.grids,scratchpad:S.scratchpad};
     await IDB.put('meta_snapshot_'+snap.at,JSON.stringify(snap));
     var keys=(await IDB.keys()).filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort();
-    for(var i=0;i<keys.length-8;i++) await IDB.del(keys[i]);
+    var N={}; try { N=JSON.parse(localStorage.getItem('carnet.snapN'))||{}; } catch(e) {}
+    for(var q of keys) if(!N[q]) { var o=JSON.parse(await IDB.get(q)); N[q]=[(o.patterns||[]).length,(o.ideas||[]).length]; }
+    var best=[0,1].map(function(j) { return keys.reduce(function(a,b) { return N[b][j]>N[a][j]?b:a; }); });
+    for(var i=0;i<keys.length-8;i++) if(best.indexOf(keys[i])<0) await IDB.del(keys[i]);
+    try { localStorage.setItem('carnet.snapN',JSON.stringify(N)); } catch(e) {}
   }
   async function recoverLocalPatterns() {
     if(S.importRunning) { toast('Attendez la fin de l’import.'); return; }
     if(!await askConfirm('Rechercher les patrons perdus ?', 'Cette recherche peut aussi rétablir des patrons supprimés volontairement. Aucun patron actuel ne sera remplacé.', 'Rechercher')) return;
     S.busy='Recherche des patrons encore présents sur cet appareil…'; render(); var n=0;
     try {
-      var keys=await IDB.keys(), snapshots=keys.filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort().reverse();
+      var keys=await IDB.keys(), snapshots=keys.filter(function(k) { return /^meta_(snapshot|garde|daily|point)_/.test(k); }).sort().reverse(), pins=0;
       for(var k of snapshots) {
         var snap=JSON.parse(await IDB.get(k));
         (snap.patterns || []).forEach(function(p) { if(!S.patterns.some(function(x) {return x.id===p.id;})) { patternsAppend(p); n++; } });
+        (snap.boards || []).forEach(function(t) { if(!S.boards.some(function(x) {return x.id===t.id;})) boardsReplace(S.boards.concat(t), true); });
+        (snap.ideas || []).forEach(function(t) { if(!S.ideas.some(function(x) {return x.id===t.id;})) { ideasReplace(S.ideas.concat(t)); pins++; } });
       }
+      for(var k of keys.filter(function(k) {return String(k).startsWith('ideam_');})) {
+        if(S.ideas.some(function(t) {return t.mediaId===k;})) continue;
+        var m=await IDB.get(k); if(!m || !m.type) continue;
+        var vid=/^video/.test(m.type), like=S.ideas.find(function(t) {return t.mediaType && /video/.test(t.mediaType)===vid;});
+        ideasReplace(S.ideas.concat({id:'i'+uid(),created:Date.now(),title:'Pin récupéré',note:'',tag:'Inspiration',boards:[],mediaId:k,mediaType:like?like.mediaType:(vid?'video':'image')})); pins++;
+      }
+      saveIdeas();
       for(var k of keys.filter(function(k) {return String(k).startsWith('pdf_');})) {
         if(S.patterns.some(function(p) {return (p.source && p.source.pdf===k) || docsOf(p).some(function(d) { return d.id===k; });})) continue;
         var bl=await IDB.get(k); if(!bl || !bl.arrayBuffer) continue;
         patternsAppend(newPattern(bl.name ? bl.name.replace(/\.pdf$/i,'') : 'Patron récupéré '+(n+1),'',{pdf:k,file:bl.name || 'PDF récupéré'})); n++;
       }
-      await safetySnapshot(); toast(n+' patron(s) récupéré(s).');
+      await safetySnapshot(); toast(n+' patron(s) et '+pins+' pin(s) récupéré(s).');
     } catch(e) { storageFailure(e); }
     S.busy='';render();
   }
@@ -6034,6 +6101,7 @@
       dbxCardHtml() +
 
       /* 4. Export Dataset & Sauvegarde complète */
+      '<details class="sec"><summary><h3>Choisir une sauvegarde</h3></summary><div class="body"><p class="sub">Revenez à une version précise de vos patrons, pins et projets, gardée sur cet appareil.</p><button type="button" class="btn primary" data-act="pickRestore">Choisir une sauvegarde à restaurer</button></div></details>' +
       '<details class="sec"><summary><h3>Sauvegarde et export IA</h3></summary><div class="body">' +
       '<p class="sub num">' + ps.length + ' patron(s) · ' + S.docs.length + ' article(s) · ' + S.ideas.length + ' idée(s)</p>' +
       '<label class="toggle"><input type="checkbox" data-exp="valid"' + (S.exp.valid ? ' checked' : '') + '> Exporter uniquement les patrons validés</label>' +
@@ -6506,7 +6574,7 @@
     return '<section class="card stack"><h2>Import : '+done+' / '+S.importRows.length+'</h2><progress max="'+S.importRows.length+'" value="'+done+'" style="width:100%;height:22px"></progress><ul class="import-files">'+S.importRows.map(function(x){return '<li><span>'+esc(x.name)+'</span><span>'+esc(x.status)+'</span></li>';}).join('')+'</ul>'+(S.importRunning?'<button class="btn" data-act="importStop">Arrêter après ce fichier</button>':'<p>Import terminé. Pensez à créer un ZIP.</p>')+'</section>';
   }
   function safetyControlsHtml() {
-    return '<section class="card stack"><h2>Sauvegarde et récupération</h2><button class="btn" data-act="recoverLocal">Rechercher des patrons perdus sur cet appareil</button><button class="btn primary" data-act="fullBackup">Sauvegarde ZIP complète</button><p class="sub">Les instantanés restent sur cet appareil. Conservez aussi un ZIP ailleurs. La recherche peut retrouver des patrons supprimés volontairement.</p></section>';
+    return '<section class="card stack"><h2>Sauvegarde et récupération</h2><button class="btn" data-act="recoverLocal">Rechercher des patrons et pins perdus sur cet appareil</button><button class="btn primary" data-act="fullBackup">Sauvegarde ZIP complète</button><p class="sub">Les instantanés restent sur cet appareil. Conservez aussi un ZIP ailleurs. La recherche peut retrouver des patrons supprimés volontairement.</p></section>';
   }
   function viewAdd() { return dzp(viewAddRaw()); }
   function viewAddRaw() {
@@ -7169,7 +7237,10 @@
       var d = dbxGet(); d.up = d.up || {}; d.types = d.types || {};
       /* 1) les données d'abord (légères, le plus important) */
       DBXR.msg = 'Envoi des données…'; if (S.tab === 'set') render();
+      var np = S.patterns.length, ni = S.ideas.length;
+      if (!manual && ((d.nPat || 0) - np > 20 || (d.nIdea || 0) - ni > 20)) throw new Error('la liste a beaucoup diminué, sauvegarde automatique bloquée');
       await dbxUp('/data.json', JSON.stringify(dbxCollect()));
+      var dn = dbxGet(); dn.nPat = np; dn.nIdea = ni; dbxPut(dn);
       d = dbxGet(); d.lastData = Date.now(); dbxPut(d);
       var scope = d.scope || 'all';
       var keys = Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k) { return !String(k).startsWith('meta_'); });
@@ -10004,6 +10075,10 @@
       if(dp){dp.stitchMarkers=(dp.stitchMarkers||[]).filter(function(m){return m.id!==b.dataset.mid;});saveProjectsQuiet();render();}
       return;
     }
+    if(a==='pickRestore'){pickRestoreOpen();return;}
+    if(a==='pickClose'){var dl=$('#dlg');dl.hidden=true;dl.innerHTML='';return;}
+    if(a==='pickMake'){makePoint('meta_point_',20,true).then(function(){toast('Point de sauvegarde créé.');return pickRestoreOpen();});return;}
+    if(a==='pickDo'){pickRestoreDo(v);return;}
     if(a==='recoverLocal'){recoverLocalPatterns();return;}
     if(a==='importStop'){S.importStop=true;toast('Arrêt demandé après le fichier actuel.');return;}
     if(a==='sendIsland'){var ip=S.projects.find(function(p){return p.id===b.dataset.id;});if(ip){stEnableIsland();saveUiCfg();pjPinToIsland(ip);saveProjectsQuiet();render();}return;}
