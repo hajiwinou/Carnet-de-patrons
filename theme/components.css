@@ -2588,3 +2588,103 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .bj-stars { display: flex; justify-content: center; }
 .bj-page .bj-stars button { min-width: 40px; min-height: 40px; border: 0; background: none; font-size: 1.6rem; }
 .bj-page .bj-pola i img { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; max-width: none; max-height: none; margin: 0; object-fit: cover; }
+
+/* ===== Patch 195 : Journal — lune, moi & futur moi, cheveux, drapeaux, semaine diner, nouveaux moods ===== */
+.bj-page { --bjp-ink: #222; --bjp-paper: #fffdf8; --bjp-gold: #f3d34a; --bjp-pink: #f59ab3; --bjp-mint: #7fd6c2; --bjp-blue: #55c7ef; --bjp-glass: #f6e7c8; --bjp-sel: #b83a73; }
+.bj-moon__dark { fill: var(--bjp-ink); }
+.bj-moon__lit { fill: var(--bjp-gold); }
+.bj-moon__ring { fill: none; stroke: var(--bjp-ink); stroke-width: 1; }
+.bjp-today { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.bjp-arcsvg { width: 100%; max-height: 480px; overflow: visible; }
+.bjp-arc { cursor: pointer; }
+.bjp-arc text { font: 9px Georgia, serif; fill: var(--bjp-ink); }
+.bjp-arc.is-mark .bj-moon__ring { stroke: var(--bjp-sel); stroke-width: 2.5; }
+.bjp-arc.is-today text { font-weight: 700; fill: var(--bjp-sel); }
+.bjp-hint { margin: 0; text-align: center; font-size: .8rem; }
+.bjp-phases { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bjp-phases li { display: flex; align-items: center; gap: 10px; }
+.bjp-year { display: flex; flex-direction: column; gap: 2px; }
+.bjp-yrow { display: grid; grid-template-columns: 38px 1fr; align-items: center; gap: 6px; padding: 3px 0; border-bottom: 1px dotted var(--bjp-ink); }
+.bjp-yrow > b { text-transform: uppercase; font-size: .75rem; background: var(--bjp-ink); color: var(--bjp-paper); text-align: center; padding: 3px 0; }
+.bjp-evs { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.bjp-evs i { display: flex; flex-direction: column; align-items: center; font-style: normal; min-width: 44px; }
+.bjp-evs small { font-size: .72rem; }
+.bjp-evs em { font-size: .58rem; font-style: normal; text-align: center; max-width: 64px; line-height: 1.1; }
+.bjp-mind { position: relative; width: 100%; aspect-ratio: 1; }
+.bjp-mind svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.bjp-mind line { stroke: var(--bjp-ink); stroke-width: .5; }
+.bjp-mind marker path { fill: var(--bjp-ink); }
+.bjp-blob { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 16px; border: 1.5px dashed var(--bjp-ink); border-radius: 40% 60% 55% 45%; background: color-mix(in srgb, var(--bjp-blue) 40%, var(--bjp-paper)); font: italic 700 1.6rem 'Snell Roundhand', 'Segoe Script', cursive; text-align: center; }
+.bjp-mind--fut .bjp-blob { background: color-mix(in srgb, var(--bjp-pink) 40%, var(--bjp-paper)); }
+.bjp-chip { position: absolute; transform: translate(-50%, -50%); max-width: 30%; padding: 2px 4px; border: 0; background: transparent; font-size: .7rem; line-height: 1.15; text-align: center; }
+.bjp-chip.is-circled { border: 1.5px solid var(--bjp-ink); border-radius: 999px; padding: 3px 7px; }
+.bjp-chip.is-sel { outline: 3px solid var(--bjp-sel); border-radius: 8px; }
+.bjp-bar { align-items: center; justify-content: center; }
+.bjp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.bjp-list li { display: flex; align-items: center; gap: 8px; min-height: 36px; border-bottom: 1px dotted var(--bjp-ink); }
+.bjp-list li span { flex: 1; overflow-wrap: anywhere; }
+.bjp-list li.is-done span { text-decoration: line-through; opacity: .6; }
+.bjp-box { flex: none; width: 24px; height: 24px; padding: 0; border: 1.5px solid var(--bjp-ink); border-radius: 50%; background: var(--bjp-paper); }
+.bjp-list li.is-done .bjp-box { background: var(--bjp-gold); }
+.bjp-x { flex: none; width: 32px; height: 32px; border: 0; background: none; opacity: .5; }
+.bjp-notes { width: 100%; padding: 8px; border: 1px dashed var(--bjp-ink); background: transparent; font: inherit; color: inherit; resize: vertical; }
+.bjp-hair td button.is-on { background: var(--bjp-gold); }
+.bjp-count { margin: 0; text-align: center; }
+.bjp-flags { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+.bjp-flag { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; min-height: 64px; border: 1.5px solid var(--bjp-ink); border-radius: 6px; background: var(--bjp-paper); font-size: .66rem; text-align: center; }
+.bjp-flag[hidden] { display: none; }
+.bjp-flag i { font-style: normal; font-size: 1.7rem; line-height: 1.1; filter: grayscale(1); opacity: .45; }
+.bjp-flag.is-on { background: color-mix(in srgb, var(--bjp-gold) 35%, var(--bjp-paper)); }
+.bjp-flag.is-on i { filter: none; opacity: 1; }
+.bjp-wkhead { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.bjp-wkhead span { font: italic 700 1.6rem 'Snell Roundhand', 'Segoe Script', cursive; color: var(--bjp-pink); }
+.bjp-diner { display: flex; flex-direction: column; gap: 0; border: 2px solid var(--bjp-ink); }
+.bjp-day { padding: 8px 10px; border-bottom: 6px double var(--bjp-ink); }
+.bjp-day--a { background: color-mix(in srgb, var(--bjp-pink) 45%, var(--bjp-paper)); }
+.bjp-day--b { background: color-mix(in srgb, var(--bjp-mint) 45%, var(--bjp-paper)); }
+.bjp-day.is-today { outline: 3px solid var(--bjp-sel); outline-offset: -3px; }
+.bjp-day h4 { margin: 0 0 4px; text-transform: capitalize; font-family: Georgia, serif; }
+.mo-glasses { display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px; align-items: start; }
+.mo-glass { display: flex; flex-direction: column; gap: 2px; padding: 8px 6px; border: 2px solid var(--bjp-ink); border-radius: 6px 6px 22px 22px; background: var(--bjp-glass); }
+.mo-stripe { display: flex; align-items: center; gap: 4px; padding: 0; border: 0; background: none; }
+.mo-stripe small { width: 1.6em; font-size: .62rem; text-align: right; }
+.mo-stripe i { flex: 1; height: 15px; border-radius: 2px; border-bottom: 1px dashed var(--bjp-ink); }
+.mo-neon { display: flex; flex-direction: column; gap: 10px; padding: 12px 8px 0; border: 2px solid var(--bjp-ink); border-radius: 10px; overflow: hidden; }
+.mo-neon__sign { align-self: center; padding: 2px 22px; border: 3px solid var(--bjp-blue); border-radius: 8px; color: var(--bjp-pink); font: 800 1.8rem Georgia, serif; letter-spacing: .3em; text-shadow: 0 0 6px var(--bjp-pink); box-shadow: 0 0 8px var(--bjp-blue); }
+.mo-bulbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 6px; }
+.mo-bulb { padding: 0; border: 0; background: none; }
+.mo-bulb span { display: grid; place-content: center; width: 34px; height: 34px; margin: auto; border: 2px solid var(--bjp-blue); border-radius: 50%; font-size: .72rem; }
+.mo-checker { height: 44px; margin: 0 -8px; background: repeating-conic-gradient(var(--bjp-ink) 0 25%, var(--bjp-paper) 0 50%) 0 0 / 22px 22px; }
+
+.bjp-mind--empty { aspect-ratio: auto; height: 90px; }
+
+/* ===== Patch 196 : bocaux Level 10, habitudes en barres, labyrinthe, moods Sims / sushi / Mario / potions ===== */
+.bj-switch { display: flex; justify-content: center; gap: 6px; }
+.bj-switch .is-active, .bjp-chips .is-active { background: var(--bjp-ink); color: var(--bjp-paper); }
+.bj-jars { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 6px; }
+.bj-jar { display: flex; flex-direction: column; align-items: center; gap: 2px; position: relative; }
+.bj-jar__lid { display: block; width: 70%; height: 9px; border: 1.5px solid var(--bjp-ink); border-radius: 3px; background: var(--bjp-paper); }
+.bj-jar__body { width: 100%; display: flex; flex-direction: column; border: 1.5px solid var(--bjp-ink); border-radius: 8px 8px 12px 12px; overflow: hidden; background: var(--bjp-paper); }
+.bj-jar__body button { display: block; width: 100%; height: 11px; padding: 0; border: 0; background: transparent; }
+.bj-jar__body button.is-on { background: radial-gradient(circle at 30% 50%, var(--bjp-paper) 0 1px, transparent 1.5px) 0 0 / 9px 11px, var(--bjp-ink); }
+.bj-jar__tag { position: absolute; top: 14px; right: -2px; font-size: .8rem; color: var(--c); text-shadow: 0 0 0 var(--bjp-ink); }
+.bj-jar span { font-size: .62rem; text-align: center; line-height: 1.1; }
+.bj-needs { display: flex; flex-direction: column; gap: 10px; padding: 10px; border: 2px solid var(--bjp-ink); border-radius: 14px; background: color-mix(in srgb, var(--bjp-blue) 30%, var(--bjp-paper)); }
+.bj-need { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; align-items: end; }
+.bj-need b { font: 700 1.1rem Georgia, serif; }
+.bj-need__bar { grid-column: 1 / -1; height: 18px; border: 1.5px solid var(--bjp-ink); border-radius: 0 999px 999px 0; background: var(--bjp-paper); overflow: hidden; }
+.bj-need__bar i { display: block; height: 100%; background: linear-gradient(var(--bjp-mint), color-mix(in srgb, var(--bjp-mint) 55%, var(--bjp-ink))); }
+.bjp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.bjp-goal { max-width: 84px; }
+.bjp-maze { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: repeat(var(--rows), 1fr); gap: 2px; padding: 6px; border: 2px solid var(--bjp-ink); background: var(--bjp-paper); }
+.bjp-mz { aspect-ratio: 1; min-width: 0; padding: 0; border: 1px solid var(--bjp-ink); border-radius: 2px; background: var(--bjp-paper); }
+.mo-plumbs { align-items: center; }
+.mo-plumb { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; padding: 0; border: 0; background: none; }
+.mo-plumb span { display: block; }
+.mo-sushi, .mo-bottle { min-width: 0; padding: 0; border: 0; background: none; text-align: center; }
+.mo-blocks { grid-template-columns: repeat(6, 1fr); }
+.mo-qblock { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; aspect-ratio: 1; min-width: 0; margin-top: 18px; padding: 0; border: 2px solid var(--bjp-ink); border-radius: 4px; background: var(--bjp-gold); }
+.mo-qblock em { position: absolute; top: -20px; font-style: normal; font-size: 1.1rem; }
+.mo-qblock b { font-size: 1.1rem; }
+.mo-qblock small { font-size: .6rem; }
+.mo-bottles svg { fill: none; }
