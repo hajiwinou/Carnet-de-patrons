@@ -1,4 +1,4 @@
-Patch 184 - Patrons combinés dans la boîte « Patron lié » (bouton Modifier de la boîte, ajout par recherche, plusieurs patrons).
-(Contient aussi les patchs 182 et 183.)
+Patch 186 - on peut rouvrir un patron écrit dans l'éditeur (bouton « Rouvrir dans l'éditeur » sur sa fiche) et l'enregistrer par-dessus.
+(Contient aussi les patchs 182 à 185.)
 Remplace dans ton projet :
 app.js, sw.js, theme/components.css

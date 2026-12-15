@@ -8510,6 +8510,7 @@
         '<div class="dos-row dos-wrap dos-detacts">' +
         (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
+        (p.source && p.source.written ? '<button type="button" class="dos-btn" data-act="kxWrEdit" data-id="' + esc(p.id) + '">✏️ Rouvrir dans l’éditeur</button>' : '') +
         '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button>' + (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
         bEdit +
         '<div class="dos-seg dos-seg--wrap">' + subs.map(function(s) { return '<button type="button" data-act="sub" data-v="' + s[0] + '"' + bs(S.sub === s[0]) + '>' + s[1] + '</button>'; }).join('') + '</div>' +
@@ -8530,8 +8531,13 @@
       (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn u-margin-top-12px"><div>Ce PDF semble scanné. <button class="btn small u-margin-top-8px" data-act="aiRead">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div class="u-height-12px"></div>' + tabTexte(p)) : tabChecks(p));
   }
 
-  /* ============ knittingOS (patch 94) : éditeur de patron (traitement de texte) ============ */
-  var WR_BG = [['papier', 'Papier'], ['grille', 'Quadrillé'], ['ligne', 'Ligné'], ['rose', 'Rose'], ['menthe', 'Menthe'], ['lilas', 'Lilas']];
+  /* ============ Patch 185 : éditeur de patron v2 (stylet, pages, polices, couleurs, brouillons, dossier « Mes patrons ») ============ */
+  var WR_PCOL = [['papier', 'Papier', '#fffdf8'], ['rose', 'Rose', '#fbe3ea'], ['peche', 'Pêche', '#fde7d9'], ['beurre', 'Beurre', '#fdf3cf'], ['menthe', 'Menthe', '#e1f1e6'], ['ciel', 'Ciel', '#e1eef9'], ['lilas', 'Lilas', '#ebe3f5'], ['gris', 'Gris', '#eceae6'], ['nuit', 'Nuit', '#2b2a33']];
+  var WR_MODEL = [['uni', 'Uni'], ['ligne', 'Ligné'], ['grille', 'Quadrillé'], ['points', 'Pointillé'], ['mm', 'Millimétré'], ['mailles', 'Mailles']];
+  var WR_FONTS = [['douce', 'Douce', "'DM Sans', system-ui, sans-serif"], ['classique', 'Classique', "Georgia, 'Times New Roman', serif"], ['elegante', 'Élégante', "'Palatino Linotype', Palatino, 'Book Antiqua', serif"], ['machine', 'Machine à écrire', "'Courier New', Courier, monospace"], ['manuscrit', 'Manuscrit', "'Bradley Hand', 'Segoe Script', 'Snell Roundhand', 'Comic Sans MS', cursive"], ['ronde', 'Arrondie', "'Trebuchet MS', Verdana, sans-serif"], ['pixel', 'Pixel', "'Pixelify Sans', monospace"]];
+  var WR_COLS = ['#2d2a26', '#b3261e', '#d9480f', '#e0a100', '#3f8f4f', '#1f7a8c', '#2f5fb3', '#6f4bb8', '#c2418b', '#8a5a3b', '#8c8c8c', '#ffffff'];
+  var WR_LW = 800;
+  var WR_HEX = /^#[0-9a-f]{6}$/i;
   var WR_SEC = [
     ['En-tête', 'PATRON : \nNiveau : \nTailles : XS / S / M / L / XL\nTaille de l’échantillon : \n'],
     ['Matériel', 'MATÉRIEL\n- Fil : … (… m / 100 g), … pelotes\n- Aiguilles : … mm (circulaires et double pointes)\n- Marqueurs de mailles\n- Aiguille à laine\n'],
@@ -8545,58 +8551,341 @@
     ['Finitions', 'FINITIONS\nRabattre souplement. Rentrer les fils. Bloquer aux dimensions : … cm.\n']
   ];
   var WR_GARMENTS = ['Pull', 'Cardigan', 'Gilet sans manches', 'Top / débardeur', 'Robe', 'Jupe', 'Pantalon / short', 'Bonnet', 'Écharpe / snood', 'Châle', 'Chaussettes', 'Mitaines / gants', 'Couverture', 'Sac', 'Autre'];
-  function kxWrInit() {
-    if (KX.wr) return; var d = null;
-    try { d = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); } catch (e) {}
-    KX.wr = d && typeof d === 'object' ? { title: String(d.title || ''), designer: String(d.designer || ''), garment: String(d.garment || ''), bg: d.bg || 'papier', text: String(d.text || '') } : { title: '', designer: '', garment: '', bg: 'papier', text: '' };
+  function wrNewDraft() { return { id: 'wd' + uid(), title: '', designer: '', garment: '', folder: 'Mes patrons', pcol: 'papier', pmodel: 'uni', font: 'douce', size: 17, color: '', mode: 'text', tool: 'pen', pen: '', psize: 4, finger: true, h: 1100, text: '', ink: [], updated: Date.now() }; }
+  function wrHasContent(d) { return !!(String(d.title || '').trim() || String(d.text || '').trim() || (d.ink || []).length); }
+  function wrNorm(d) {
+    var n = Object.assign(wrNewDraft(), d || {});
+    if (!Array.isArray(n.ink)) n.ink = [];
+    if (d && d.bg && !d.pcol) { var m = { papier: ['papier', 'uni'], grille: ['papier', 'grille'], ligne: ['papier', 'ligne'], rose: ['rose', 'uni'], menthe: ['menthe', 'uni'], lilas: ['lilas', 'uni'] }[d.bg]; if (m) { n.pcol = m[0]; n.pmodel = m[1]; } }
+    if (!WR_PCOL.some(function(x) { return x[0] === n.pcol; })) n.pcol = 'papier';
+    if (!WR_MODEL.some(function(x) { return x[0] === n.pmodel; })) n.pmodel = 'uni';
+    if (!WR_FONTS.some(function(x) { return x[0] === n.font; })) n.font = 'douce';
+    n.size = Math.max(12, Math.min(28, +n.size || 17)); n.h = Math.max(600, Math.min(8000, +n.h || 1100)); n.psize = Math.max(1, Math.min(12, +n.psize || 4));
+    if (n.color && !WR_HEX.test(n.color)) n.color = ''; if (n.pen && !WR_HEX.test(n.pen)) n.pen = '';
+    n.mode = n.mode === 'ink' ? 'ink' : 'text'; if (['pen', 'hl', 'eraser', 'hand'].indexOf(n.tool) < 0) n.tool = 'pen';
+    return n;
   }
-  function kxWrDraft() { try { localStorage.setItem('knit.wrDraft', JSON.stringify(KX.wr)); } catch (e) {} }
-  function kxWords() { var w = KX.wr, t = $('#wrCount'); if (t) t.textContent = ((w.text.match(/\S+/g) || []).length) + ' mots'; }
+  function wrLoadAll() {
+    var l = []; try { l = JSON.parse(localStorage.getItem('knit.wrDrafts') || '[]') || []; } catch (e) {}
+    l = (Array.isArray(l) ? l : []).map(wrNorm);
+    try { var old = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); if (old && typeof old === 'object' && (old.text || old.title)) l.push(wrNorm(old)); localStorage.removeItem('knit.wrDraft'); } catch (e2) {}
+    return l;
+  }
+  function wrFavs() { var f = []; try { f = JSON.parse(localStorage.getItem('knit.wrFavCols') || '[]') || []; } catch (e) {} return f.filter(function(c) { return WR_HEX.test(c) && WR_COLS.indexOf(c) < 0; }).slice(0, 12); }
+  function wrAddFav(c) { if (!WR_HEX.test(c) || WR_COLS.indexOf(c) >= 0) return; var f = wrFavs().filter(function(x) { return x !== c; }); f.unshift(c); try { localStorage.setItem('knit.wrFavCols', JSON.stringify(f.slice(0, 12))); } catch (e) {} }
+  function wrSaveAll() {
+    var w = KX.wr, l = KX.wrL || [];
+    if (w) { w.updated = Date.now(); if (l.indexOf(w) < 0) l.unshift(w); }
+    KX.wrL = l.filter(function(d) { return d === w || wrHasContent(d); });
+    var st = $('#wrSaved');
+    try { localStorage.setItem('knit.wrDrafts', JSON.stringify(KX.wrL)); if (st) st.textContent = '✓ Brouillon enregistré'; }
+    catch (e) { if (st) st.textContent = '⚠ Mémoire pleine : brouillon non enregistré'; }
+  }
+  var wrTimer = 0;
+  function kxWrDraft() { var st = $('#wrSaved'); if (st) st.textContent = '…'; clearTimeout(wrTimer); wrTimer = setTimeout(wrSaveAll, 350); }
+  function kxWrInit() {
+    if (KX.wr) return;
+    KX.wrL = wrLoadAll().sort(function(a, b) { return (b.updated || 0) - (a.updated || 0); });
+    KX.wr = KX.wrL[0] || wrNewDraft(); KX.wrUndo = []; KX.wrRedo = [];
+  }
+  function kxWords() { var w = KX.wr, t = $('#wrCount'); if (t && w) t.textContent = ((w.text.match(/\S+/g) || []).length) + ' mots'; }
+  function wrTextColor(w) { return w.color || (w.pcol === 'nuit' ? '#f4efe6' : '#2d2a26'); }
+  function wrPenColor(w) { return w.pen || (w.pcol === 'nuit' ? '#f4efe6' : '#2d2a26'); }
+  function wrColsHtml(w) {
+    var cur = w.mode === 'ink' ? w.pen : w.color;
+    var all = WR_COLS.concat(wrFavs());
+    return '<button type="button" class="dos-wrsw dos-wrsw--auto" data-act="kxWrCol" data-v="" aria-label="Couleur automatique" aria-pressed="' + !cur + '">A</button>' +
+      all.map(function(c) { return '<button type="button" class="dos-wrsw" data-act="kxWrCol" data-v="' + c + '" style="background:' + c + '" aria-label="Couleur ' + c + '" aria-pressed="' + (cur === c) + '"></button>'; }).join('') +
+      '<label class="dos-wrsw dos-wrsw--add" aria-label="Autre couleur">+<input type="color" id="wrColIn" value="#2f5fb3"></label>';
+  }
   function viewWrite() {
-    kxWrInit(); var w = KX.wr, au = {};
+    kxWrInit(); var w = KX.wr, au = {}, fo = { 'Mes patrons': 1 };
     S.patterns.forEach(function(p) { var n = normAuthor(p.f.designer); if (n) au[n] = 1; });
-    return dzp('<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1>Écrire un patron</h1></div>' +
+    S.folders.forEach(function(f) { if (f && f.name) fo[f.name] = 1; });
+    var nDr = (KX.wrL || []).filter(wrHasContent).length;
+    var fmt = function(d) { return new Date(d.updated || Date.now()).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' }); };
+    var drafts = KX.wrShowDrafts ? '<div class="dos-wrdrafts">' + ((KX.wrL || []).filter(wrHasContent).map(function(d) {
+      var wc = (String(d.text || '').match(/\S+/g) || []).length;
+      return '<div class="dos-wrd' + (d === w ? ' is-on' : '') + '"><button type="button" class="dos-wrd__open" data-act="kxWrOpen" data-v="' + esc(d.id) + '"><b>' + esc(d.title || 'Sans titre') + '</b><small>' + fmt(d) + ' · ' + wc + ' mots' + ((d.ink || []).length ? ' · ✍️' : '') + (d.edit ? ' · modification' : '') + (d.folder ? ' · ' + esc(d.folder) : '') + '</small></button><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrDel" data-v="' + esc(d.id) + '" aria-label="Supprimer ce brouillon">✕</button></div>';
+    }).join('') || '<p class="dos-muted">Aucun brouillon pour l’instant.</p>') + '</div>' : '';
+    var pcols = WR_PCOL.map(function(c) { return '<button type="button" class="dos-wrsw" data-act="kxWrPcol" data-v="' + c[0] + '" style="background:' + c[2] + '" title="' + c[1] + '" aria-label="Page ' + c[1] + '" aria-pressed="' + (w.pcol === c[0]) + '"></button>'; }).join('');
+    var models = WR_MODEL.map(function(m) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="kxWrModel" data-v="' + m[0] + '" aria-pressed="' + (w.pmodel === m[0]) + '">' + m[1] + '</button>'; }).join('');
+    var fonts = WR_FONTS.map(function(f) { return '<option value="' + f[0] + '"' + (w.font === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('');
+    var tools = [['pen', '✏️ Stylo'], ['hl', '🖍️ Surligneur'], ['eraser', '🧽 Gomme'], ['hand', '✋ Défiler']].map(function(t) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWrTool" data-v="' + t[0] + '" aria-pressed="' + (w.tool === t[0]) + '">' + t[1] + '</button>'; }).join('');
+    return dzp('<div class="top"><button class="icon-btn" data-act="tab" data-v="lib" aria-label="Retour">' + ico('back') + '</button><h1>' + (w.edit ? 'Modifier le patron' : 'Écrire un patron') + '</h1></div>') +
       '<div class="dos-wr">' +
+      '<div class="dos-wr__bar"><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrDrafts" aria-pressed="' + !!KX.wrShowDrafts + '">📝 Brouillons (' + nDr + ')</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrNew">+ Nouveau</button><span class="dos-muted" id="wrSaved"></span></div>' + drafts +
       '<div class="dos-wr__meta"><label class="dos-wr__f"><span>Titre</span><input class="dos-input" id="wrTitle" type="text" autocomplete="off" value="' + esc(w.title) + '" placeholder="Ex. : Pull raglan, col rond"></label>' +
       '<label class="dos-wr__f"><span>Créateur·rice</span><input class="dos-input" id="wrDesigner" list="wrAuthors" type="text" autocomplete="off" value="' + esc(w.designer) + '" placeholder="Votre nom"><datalist id="wrAuthors">' + Object.keys(au).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label>' +
-      '<label class="dos-wr__f"><span>Pièce</span><select class="dos-input" id="wrGarment"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option' + (w.garment === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></label></div>' +
-      '<div class="dos-wr__bar" role="group" aria-label="Fond de la page">' + WR_BG.map(function(b) { return '<button type="button" class="dos-btn dos-btn--chip dos-wr__bg dos-wr__bg--' + b[0] + '" data-act="kxWrBg" data-v="' + b[0] + '" aria-pressed="' + (w.bg === b[0]) + '">' + b[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="dos-wr__bar" role="group" aria-label="Insérer une section">' + WR_SEC.map(function(s, i) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="kxWrSec" data-v="' + i + '">+ ' + esc(s[0]) + '</button>'; }).join('') + '</div>' +
-      '<div class="dos-wrpage dos-wrpage--' + esc(w.bg) + '" id="wrPage"><textarea class="dos-wrpage__text" id="wrText" rows="18" aria-label="Texte du patron" placeholder="Écrivez votre patron ici, ou insérez une section avec les boutons ci-dessus…">' + esc(w.text) + '</textarea></div>' +
-      '<div class="dos-row dos-wrap dos-between"><span class="dos-muted" id="wrCount">' + ((w.text.match(/\S+/g) || []).length) + ' mots</span><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxWrClear">Vider</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxWrSave">Enregistrer le patron</button></div></div>' +
-      '<p class="dos-muted">Le brouillon est gardé automatiquement sur cet appareil.</p></div>');
+      '<label class="dos-wr__f"><span>Pièce</span><select class="dos-input" id="wrGarment"><option value="">—</option>' + WR_GARMENTS.map(function(g) { return '<option' + (w.garment === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + '</select></label>' +
+      '<label class="dos-wr__f"><span>Classer dans le dossier</span><input class="dos-input" id="wrFolder" list="wrFolders" type="text" autocomplete="off" value="' + esc(w.folder) + '" placeholder="Mes patrons"><datalist id="wrFolders">' + Object.keys(fo).map(function(n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></label></div>' +
+      '<details class="dos-wrdet" open><summary>Style de la page</summary><div class="dos-wrstyle">' +
+      '<div class="dos-wrline"><span class="dos-wrlbl">Page</span><div class="dos-wrrow">' + pcols + '</div></div>' +
+      '<div class="dos-wrline"><span class="dos-wrlbl">Modèle</span><div class="dos-wrrow">' + models + '</div></div>' +
+      '<div class="dos-wrline"><span class="dos-wrlbl">Police</span><div class="dos-wrrow"><select class="dos-input dos-wrfont" id="wrFont" aria-label="Police">' + fonts + '</select><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrSize" data-v="-1" aria-label="Texte plus petit">A−</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrSize" data-v="1" aria-label="Texte plus grand">A+</button></div></div>' +
+      '<div class="dos-wrline"><span class="dos-wrlbl" id="wrColLbl">Couleur</span><div class="dos-wrrow" id="wrCols">' + wrColsHtml(w) + '</div></div></div></details>' +
+      '<div class="dos-seg dos-wrmode" role="group" aria-label="Mode d’écriture"><button type="button" data-act="kxWrMode" data-v="text" aria-pressed="' + (w.mode === 'text') + '">⌨️ Écrire</button><button type="button" data-act="kxWrMode" data-v="ink" aria-pressed="' + (w.mode === 'ink') + '">✍️ Stylet</button></div>' +
+      '<div class="dos-wr__bar" id="wrInkBar"' + (w.mode === 'ink' ? '' : ' hidden') + '>' + tools +
+      '<label class="dos-wrsize">Épaisseur <input type="range" id="wrPsize" min="1" max="12" step="0.5" value="' + w.psize + '"></label>' +
+      '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWrUndo" aria-label="Annuler">↶</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrRedo" aria-label="Rétablir">↷</button>' +
+      '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWrFinger" aria-pressed="' + !!w.finger + '">☝️ Doigt</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxWrClearInk">🗑 Effacer le dessin</button></div>' +
+      '<div class="dos-wr__bar" id="wrSecBar"' + (w.mode === 'ink' ? ' hidden' : '') + '>' + WR_SEC.map(function(sc, i) { return '<button type="button" class="dos-btn dos-btn--chip" data-act="kxWrSec" data-v="' + i + '">+ ' + esc(sc[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="dos-wrp dos-wrt--' + esc(w.pmodel) + '" id="wrPage"><textarea class="dos-wrp__text" id="wrText" aria-label="Texte du patron" placeholder="Écrivez votre patron ici, ou insérez une section avec les boutons ci-dessus…">' + esc(w.text) + '</textarea><canvas class="dos-wrp__ink" id="wrInk" aria-label="Dessin au stylet"></canvas></div>' +
+      '<button type="button" class="dos-btn dos-btn--sm dos-wrgrow" data-act="kxWrGrow">+ Agrandir la page</button>' +
+      (w.mode === 'ink' ? '<p class="dos-muted">Écris directement sur la page avec ton stylet. Dès qu’un stylet est détecté, le doigt est ignoré (bouton « Doigt » pour le réactiver). Outil ✋ pour faire défiler la page.</p>' : '') +
+      '<div class="dos-row dos-wrap dos-between"><span class="dos-muted" id="wrCount">' + ((w.text.match(/\S+/g) || []).length) + ' mots</span><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="kxWrPng">Image</button><button type="button" class="dos-btn" data-act="kxWrClear">Vider</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxWrSave">' + (w.edit ? 'Enregistrer les modifications' : 'Enregistrer le patron') + '</button></div></div>' +
+      '<p class="dos-muted">Les brouillons sont gardés automatiquement sur cet appareil. Le patron enregistré est rangé dans le dossier choisi (par défaut « Mes patrons »).</p></div>';
+  }
+  function wrMark(act, val) { document.querySelectorAll('[data-act="' + act + '"]').forEach(function(x) { x.setAttribute('aria-pressed', String(x.dataset.v === String(val))); }); }
+  function wrApplyStyle() {
+    var w = KX.wr, pg = $('#wrPage'); if (!w || !pg) return;
+    var pc = WR_PCOL.find(function(x) { return x[0] === w.pcol; }) || WR_PCOL[0], dark = pc[0] === 'nuit';
+    pg.style.setProperty('--wr-bg', pc[2]); pg.style.setProperty('--wr-line', dark ? 'rgba(255,255,255,.16)' : 'rgba(110,95,80,.28)'); pg.style.setProperty('--wr-line2', dark ? 'rgba(255,255,255,.07)' : 'rgba(110,95,80,.13)');
+    pg.className = 'dos-wrp dos-wrt--' + w.pmodel;
+    var f = WR_FONTS.find(function(x) { return x[0] === w.font; }) || WR_FONTS[0], ta = $('#wrText');
+    if (ta) { ta.style.fontFamily = f[2]; ta.style.fontSize = w.size + 'px'; ta.style.color = wrTextColor(w); ta.style.caretColor = wrTextColor(w); }
+    var ink = $('#wrInk'); if (ink) { var on = w.mode === 'ink' && w.tool !== 'hand'; ink.style.pointerEvents = on ? 'auto' : 'none'; ink.style.touchAction = on ? 'none' : 'auto'; }
+    wrMark('kxWrPcol', w.pcol); wrMark('kxWrModel', w.pmodel); wrMark('kxWrMode', w.mode); wrMark('kxWrTool', w.tool); wrMark('kxWrCol', w.mode === 'ink' ? w.pen : w.color);
+    var fg = document.querySelector('[data-act="kxWrFinger"]'); if (fg) fg.setAttribute('aria-pressed', String(!!w.finger));
+    var ib = $('#wrInkBar'), sb = $('#wrSecBar'), lb = $('#wrColLbl'); if (ib) ib.hidden = w.mode !== 'ink'; if (sb) sb.hidden = w.mode === 'ink'; if (lb) lb.textContent = w.mode === 'ink' ? 'Couleur du stylo' : 'Couleur du texte';
+  }
+  function wrFit() {
+    var w = KX.wr, pg = $('#wrPage'), c = $('#wrInk'); if (!w || !pg || !c) return;
+    var cw = pg.clientWidth; if (!cw) return;
+    var k = cw / WR_LW, hpx = Math.round(w.h * k), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    pg.style.height = hpx + 'px'; c.width = Math.round(cw * dpr); c.height = Math.round(hpx * dpr);
+    KX.wrDim = { cw: cw, ch: hpx, k: k, dpr: dpr };
+  }
+  function wrDrawStroke(ctx, st) {
+    var p = st.p, i; if (!p.length) return;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = st.c; ctx.fillStyle = st.c;
+    if (st.t === 'h') {
+      ctx.globalAlpha = 0.35; ctx.lineWidth = st.s * 5; ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]);
+      if (p.length === 1) ctx.lineTo(p[0][0] + 0.1, p[0][1]);
+      for (i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+      ctx.stroke(); ctx.globalAlpha = 1; return;
+    }
+    if (p.length === 1) { ctx.beginPath(); ctx.arc(p[0][0], p[0][1], st.s * (0.5 + p[0][2]) / 2, 0, 6.2832); ctx.fill(); return; }
+    for (i = 1; i < p.length; i++) { ctx.lineWidth = st.s * (0.5 + (p[i][2] + p[i - 1][2]) / 2); ctx.beginPath(); ctx.moveTo(p[i - 1][0], p[i - 1][1]); ctx.lineTo(p[i][0], p[i][1]); ctx.stroke(); }
+  }
+  function wrRedraw() {
+    var w = KX.wr, c = $('#wrInk'), d = KX.wrDim; if (!w || !c || !d) return;
+    var ctx = c.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, c.width, c.height);
+    ctx.setTransform(d.dpr * d.k, 0, 0, d.dpr * d.k, 0, 0);
+    w.ink.forEach(function(st) { wrDrawStroke(ctx, st); });
+  }
+  function wrAfterRender() { if (!KX.wr) return; wrApplyStyle(); wrFit(); wrRedraw(); wrGrow(); }
+  function wrGrow() {
+    var ta = $('#wrText'), d = KX.wrDim, w = KX.wr; if (!ta || !d || !w) return;
+    if (ta.scrollHeight > ta.clientHeight + 2) { w.h = Math.min(8000, Math.ceil((ta.scrollHeight + 60) / d.k)); wrFit(); wrRedraw(); }
+  }
+  var wrT2 = 0;
+  window.addEventListener('resize', function() { if (S.tab !== 'write' || !KX.wr) return; clearTimeout(wrT2); wrT2 = setTimeout(function() { wrFit(); wrRedraw(); }, 150); });
+
+  /* ---- Stylet : saisie ---- */
+  var WR_ST = null;
+  function wrPt(e) {
+    var c = $('#wrInk'), r = c.getBoundingClientRect(), k = WR_LW / r.width;
+    return [+((e.clientX - r.left) * k).toFixed(1), +((e.clientY - r.top) * k).toFixed(1), e.pointerType === 'pen' && e.pressure > 0 ? +e.pressure.toFixed(2) : 0.5];
+  }
+  function wrSegDist(p, a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+    var x = a[0] + t * dx - p[0], y = a[1] + t * dy - p[1]; return Math.sqrt(x * x + y * y);
+  }
+  function wrHit(st, pt, r) {
+    var q = st.p; if (q.length === 1) return Math.hypot(q[0][0] - pt[0], q[0][1] - pt[1]) <= r;
+    for (var i = 1; i < q.length; i++) if (wrSegDist(pt, q[i - 1], q[i]) <= r) return true;
+    return false;
+  }
+  function wrErase(pt, st) {
+    var w = KX.wr, hit = [];
+    w.ink.forEach(function(s2, i) { if (wrHit(s2, pt, 14 + (s2.t === 'h' ? s2.s * 2.5 : s2.s))) hit.push(i); });
+    if (!hit.length) return;
+    var items = []; for (var j = hit.length - 1; j >= 0; j--) { items.push({ i: hit[j], s: w.ink[hit[j]] }); w.ink.splice(hit[j], 1); }
+    st.batches.push(items); wrRedraw();
+  }
+  document.addEventListener('pointerdown', function(e) {
+    var c = e.target, w = KX.wr; if (!c || c.id !== 'wrInk' || !w || w.mode !== 'ink' || w.tool === 'hand') return;
+    if (e.pointerType === 'pen' && w.finger) { w.finger = false; wrApplyStyle(); }
+    if (e.pointerType === 'touch' && !w.finger) return;
+    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    var pt = wrPt(e);
+    if (w.tool === 'eraser') { WR_ST = { id: e.pointerId, erase: true, batches: [] }; wrErase(pt, WR_ST); return; }
+    WR_ST = { id: e.pointerId, s: { t: w.tool === 'hl' ? 'h' : 'p', c: wrPenColor(w), s: w.psize, p: [pt] } };
+    var ctx = c.getContext('2d'), d = KX.wrDim; ctx.setTransform(d.dpr * d.k, 0, 0, d.dpr * d.k, 0, 0); wrDrawStroke(ctx, WR_ST.s);
+  }, { passive: false });
+  document.addEventListener('pointermove', function(e) {
+    if (!WR_ST || e.pointerId !== WR_ST.id) return; var w = KX.wr, c = $('#wrInk'); if (!w || !c) return;
+    e.preventDefault();
+    var evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e]; if (!evs.length) evs = [e];
+    evs.forEach(function(ev) {
+      var pt = wrPt(ev);
+      if (WR_ST.erase) { wrErase(pt, WR_ST); return; }
+      var q = WR_ST.s.p, last = q[q.length - 1];
+      if (Math.hypot(pt[0] - last[0], pt[1] - last[1]) < 0.8) return;
+      q.push(pt);
+      var ctx = c.getContext('2d'), d = KX.wrDim; ctx.setTransform(d.dpr * d.k, 0, 0, d.dpr * d.k, 0, 0);
+      wrDrawStroke(ctx, { t: WR_ST.s.t, c: WR_ST.s.c, s: WR_ST.s.s, p: [last, pt] });
+    });
+  }, { passive: false });
+  function wrEnd(e) {
+    if (!WR_ST || e.pointerId !== WR_ST.id) return; var w = KX.wr, st = WR_ST; WR_ST = null; if (!w) return;
+    if (st.erase) { if (st.batches.length) { KX.wrUndo.push({ t: 'del', batches: st.batches }); KX.wrRedo = []; kxWrDraft(); } return; }
+    st.s.p.forEach(function(q) { q[2] = +q[2].toFixed(2); });
+    w.ink.push(st.s); KX.wrUndo.push({ t: 'add', s: st.s }); KX.wrRedo = []; wrRedraw(); kxWrDraft();
+  }
+  document.addEventListener('pointerup', wrEnd); document.addEventListener('pointercancel', wrEnd);
+  function wrUndo() {
+    var w = KX.wr, a = (KX.wrUndo || []).pop(); if (!w || !a) return;
+    if (a.t === 'add') { var i = w.ink.indexOf(a.s); if (i >= 0) w.ink.splice(i, 1); }
+    else for (var b = a.batches.length - 1; b >= 0; b--) a.batches[b].slice().sort(function(x, y) { return x.i - y.i; }).forEach(function(it) { w.ink.splice(Math.min(it.i, w.ink.length), 0, it.s); });
+    KX.wrRedo.push(a); wrRedraw(); kxWrDraft();
+  }
+  function wrRedo() {
+    var w = KX.wr, a = (KX.wrRedo || []).pop(); if (!w || !a) return;
+    if (a.t === 'add') w.ink.push(a.s);
+    else a.batches.forEach(function(items) { items.forEach(function(it) { var i = w.ink.indexOf(it.s); if (i >= 0) w.ink.splice(i, 1); }); });
+    KX.wrUndo.push(a); wrRedraw(); kxWrDraft();
+  }
+
+  /* ---- Export : page en image (modèle + texte + dessin) ---- */
+  function wrDrawTpl(ctx, W, H, m, line, line2, cssK) {
+    var u = 28 * cssK, x, y; ctx.lineWidth = Math.max(1, cssK);
+    function hl(yy, col) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(0, yy + 0.5); ctx.lineTo(W, yy + 0.5); ctx.stroke(); }
+    function vl(xx, col) { ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(xx + 0.5, 0); ctx.lineTo(xx + 0.5, H); ctx.stroke(); }
+    if (m === 'ligne') for (y = 16 * cssK + u; y < H; y += u) hl(y - 1, line);
+    else if (m === 'grille') { for (x = 0; x < W; x += u) vl(x, line); for (y = 0; y < H; y += u) hl(y, line); }
+    else if (m === 'points') { ctx.fillStyle = line; for (y = u / 2; y < H; y += u) for (x = u / 2; x < W; x += u) { ctx.beginPath(); ctx.arc(x, y, 1.4 * cssK, 0, 6.2832); ctx.fill(); } }
+    else if (m === 'mm') { var f = 7 * cssK, g = 35 * cssK; for (x = 0; x < W; x += f) vl(x, line2); for (y = 0; y < H; y += f) hl(y, line2); for (x = 0; x < W; x += g) vl(x, line); for (y = 0; y < H; y += g) hl(y, line); }
+    else if (m === 'mailles') { var sx = 18 * cssK, sy = 25 * cssK; for (x = 0; x < W; x += sx) vl(x, line); for (y = 0; y < H; y += sy) hl(y, line); }
+  }
+  function wrExportCanvas(w, outW) {
+    var d = KX.wrDim || { cw: 700 }, k = outW / WR_LW, cssK = outW / d.cw, H = Math.round(w.h * k);
+    var c = document.createElement('canvas'); c.width = outW; c.height = H; var ctx = c.getContext('2d');
+    var pc = WR_PCOL.find(function(x) { return x[0] === w.pcol; }) || WR_PCOL[0], dark = pc[0] === 'nuit';
+    ctx.fillStyle = pc[2]; ctx.fillRect(0, 0, outW, H);
+    wrDrawTpl(ctx, outW, H, w.pmodel, dark ? 'rgba(255,255,255,.16)' : 'rgba(110,95,80,.28)', dark ? 'rgba(255,255,255,.07)' : 'rgba(110,95,80,.13)', cssK);
+    var f = WR_FONTS.find(function(x) { return x[0] === w.font; }) || WR_FONTS[0], fs = w.size * cssK, lh = 28 * cssK, maxW = outW - 36 * cssK, y = 16 * cssK;
+    ctx.font = fs + 'px ' + f[2]; ctx.fillStyle = wrTextColor(w); ctx.textBaseline = 'alphabetic';
+    String(w.text || '').split('\n').forEach(function(par) {
+      var words = par.split(' '), ln = '';
+      function put() { ctx.fillText(ln, 18 * cssK, y + lh / 2 + fs * 0.35); y += lh; }
+      words.forEach(function(wd) { var t = ln ? ln + ' ' + wd : wd; if (ctx.measureText(t).width > maxW && ln) { put(); ln = wd; } else ln = t; });
+      put();
+    });
+    ctx.setTransform(k, 0, 0, k, 0, 0); w.ink.forEach(function(st) { wrDrawStroke(ctx, st); });
+    return c;
+  }
+  async function wrEditOpen(pid) {
+    var pt = S.patterns.find(function(x) { return x.id === pid; }); if (!pt) return;
+    kxWrInit(); wrSaveAll();
+    var ex = (KX.wrL || []).find(function(d) { return d.edit === pid; });
+    if (!ex) {
+      var d = null, raw = String(pt.raw || ''), plain = /^\(Patron écrit au stylet/.test(raw) ? '' : raw;
+      try { var bl = await loadBlob('wrsrc_' + pid); if (bl) d = wrNorm(JSON.parse(await bl.text())); } catch (e) {}
+      if (!d) d = wrNorm({});
+      d.id = 'wd' + uid(); d.edit = pid; d.updated = Date.now();
+      d.title = pt.title || ''; d.designer = pt.f.designer || ''; d.garment = pt.f.garment || ''; d.text = plain;
+      d.folder = (S.folders.find(function(f) { return f.id === pt.folder; }) || {}).name || '';
+      KX.wrL = KX.wrL || []; KX.wrL.unshift(d); ex = d;
+    }
+    KX.wr = ex; KX.wrUndo = []; KX.wrRedo = []; KX.wrShowDrafts = false; wrSaveAll(); S.tab = 'write'; render(); window.scrollTo(0, 0);
   }
   function kxWrAct(a, b, v) {
+    if (a === 'kxWrEdit') { wrEditOpen(b.dataset.id); return; }
     var w = KX.wr; if (!w) return;
-    if (a === 'kxWrBg') {
-      w.bg = v; kxWrDraft(); var pg = $('#wrPage'); if (pg) pg.className = 'dos-wrpage dos-wrpage--' + v;
-      document.querySelectorAll('.dos-wr__bg').forEach(function(x) { x.setAttribute('aria-pressed', String(x.dataset.v === v)); });
-    } else if (a === 'kxWrSec') {
-      var ta = $('#wrText'), s = WR_SEC[+v]; if (!ta || !s) return;
+    if (a === 'kxWrPcol') { w.pcol = v; wrApplyStyle(); kxWrDraft(); }
+    else if (a === 'kxWrModel') { w.pmodel = v; wrApplyStyle(); kxWrDraft(); }
+    else if (a === 'kxWrSize') { w.size = Math.max(12, Math.min(28, w.size + (+v))); wrApplyStyle(); wrGrow(); kxWrDraft(); }
+    else if (a === 'kxWrCol') { if (v && !WR_HEX.test(v)) return; if (w.mode === 'ink') w.pen = v; else w.color = v; wrApplyStyle(); kxWrDraft(); }
+    else if (a === 'kxWrMode') { w.mode = v === 'ink' ? 'ink' : 'text'; if (w.mode === 'ink' && w.tool === 'hand') w.tool = 'pen'; render(); kxWrDraft(); }
+    else if (a === 'kxWrTool') { w.tool = v; wrApplyStyle(); kxWrDraft(); }
+    else if (a === 'kxWrFinger') { w.finger = !w.finger; wrApplyStyle(); kxWrDraft(); }
+    else if (a === 'kxWrUndo') wrUndo();
+    else if (a === 'kxWrRedo') wrRedo();
+    else if (a === 'kxWrClearInk') {
+      if (!w.ink.length) return;
+      askConfirm('Effacer le dessin ?', 'Tout ce qui est écrit au stylet sur cette page sera effacé (le texte tapé reste).', 'Effacer').then(function(ok) { if (!ok) return; w.ink = []; KX.wrUndo = []; KX.wrRedo = []; wrRedraw(); kxWrDraft(); });
+    }
+    else if (a === 'kxWrGrow') { w.h = Math.min(8000, w.h + 500); wrFit(); wrRedraw(); kxWrDraft(); }
+    else if (a === 'kxWrDrafts') { KX.wrShowDrafts = !KX.wrShowDrafts; wrSaveAll(); render(); }
+    else if (a === 'kxWrNew') { wrSaveAll(); KX.wr = wrNewDraft(); KX.wrUndo = []; KX.wrRedo = []; KX.wrShowDrafts = false; render(); window.scrollTo(0, 0); }
+    else if (a === 'kxWrOpen') {
+      var o = (KX.wrL || []).find(function(x) { return x.id === v; }); if (!o) return;
+      wrSaveAll(); KX.wr = o; KX.wrUndo = []; KX.wrRedo = []; KX.wrShowDrafts = false; render(); window.scrollTo(0, 0);
+    }
+    else if (a === 'kxWrDel') {
+      var dd = (KX.wrL || []).find(function(x) { return x.id === v; }); if (!dd) return;
+      askConfirm('Supprimer ce brouillon ?', '« ' + (dd.title || 'Sans titre') + ' » sera supprimé.', 'Supprimer').then(function(ok) {
+        if (!ok) return; KX.wrL = KX.wrL.filter(function(x) { return x !== dd; });
+        if (KX.wr === dd) { KX.wr = KX.wrL.find(wrHasContent) || wrNewDraft(); KX.wrUndo = []; KX.wrRedo = []; }
+        wrSaveAll(); render();
+      });
+    }
+    else if (a === 'kxWrSec') {
+      var ta = $('#wrText'), sc = WR_SEC[+v]; if (!ta || !sc) return;
       var pos = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd, before = ta.value.slice(0, pos), after = ta.value.slice(pos);
       var pre = !before ? '' : /\n\n$/.test(before) ? '' : /\n$/.test(before) ? '\n' : '\n\n';
-      ta.value = before + pre + s[1] + '\n' + after; w.text = ta.value; kxWrDraft(); kxWords();
-      ta.focus(); ta.selectionStart = ta.selectionEnd = (before + pre + s[1]).length;
+      ta.value = before + pre + sc[1] + '\n' + after; w.text = ta.value; kxWrDraft(); kxWords(); wrGrow();
+      ta.focus(); ta.selectionStart = ta.selectionEnd = (before + pre + sc[1]).length;
     } else if (a === 'kxWrClear') {
-      askConfirm('Vider le brouillon ?', 'Le texte, le titre et les champs seront effacés.', 'Vider').then(function(ok) {
-        if (!ok) return; KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {} kxWrInit(); render();
+      askConfirm('Vider ce brouillon ?', 'Le texte, le dessin, le titre et les champs seront effacés.', 'Vider').then(function(ok) {
+        if (!ok) return; Object.assign(w, wrNewDraft(), { id: w.id, edit: w.edit, img: w.img }); KX.wrUndo = []; KX.wrRedo = []; wrSaveAll(); render();
       });
+    } else if (a === 'kxWrPng') {
+      if (!(w.text || '').trim() && !w.ink.length) { toast('La page est vide.'); return; }
+      wrExportCanvas(w, 1600).toBlob(function(bl) { if (bl) shareOrDownload(((w.title || 'patron').replace(/[^\w\- ]+/g, '_')) + '.png', bl, 'image/png'); }, 'image/png');
     } else if (a === 'kxWrSave') {
-      var title = (w.title || '').trim(), txt = (w.text || '').trim();
+      var title = (w.title || '').trim(), txt = (w.text || '').trim(), hasInk = w.ink.length > 0;
       if (!title) { toast('Donnez un titre au patron.'); var ti = $('#wrTitle'); if (ti) ti.focus(); return; }
-      if (!txt) { toast('Écrivez d’abord quelques lignes.'); return; }
-      var np = newPattern(title, txt.slice(0, 90000), { written: 1 });
-      if ((w.designer || '').trim()) patSetFact(np, 'designer', normAuthor(w.designer));
-      if (w.garment) patSetFact(np, 'garment', w.garment);
-      patternsPrepend(np); persist();
-      KX.wr = null; try { localStorage.removeItem('knit.wrDraft'); } catch (e) {}
-      openP(np.id);
+      if (!txt && !hasInk) { toast('Écrivez d’abord quelques lignes.'); return; }
+      var raw = (txt || '(Patron écrit au stylet : voir les photos du patron.)').slice(0, 90000);
+      var tp = w.edit ? S.patterns.find(function(x) { return x.id === w.edit; }) : null, isEdit = !!tp, np;
+      var des = (w.designer || '').trim() ? normAuthor(w.designer) : '';
+      if (isEdit) {
+        np = tp; patSetField(np, 'title', title); patSetRaw(np, raw); patSetFact(np, 'designer', des); patSetFact(np, 'garment', w.garment || '');
+      } else {
+        np = newPattern(title, raw, { written: 1 });
+        if (des) patSetFact(np, 'designer', des);
+        if (w.garment) patSetFact(np, 'garment', w.garment);
+        patternsPrepend(np);
+      }
+      var fname = (w.folder || '').trim();
+      try { if (fname) patSetFolder(np, folderFor(fname).id); else if (isEdit) patSetFolderField(np, ''); } catch (e) {}
+      var finish = function(imgId) {
+        w.img = imgId || '';
+        var src = Object.assign({}, w); delete src.edit;
+        saveBlob('wrsrc_' + np.id, new Blob([JSON.stringify(src)], { type: 'application/json' })).catch(function() {});
+        persist(); KX.wrL = (KX.wrL || []).filter(function(x) { return x !== w; }); KX.wr = null; wrSaveAll();
+        openP(np.id);
+      };
+      var oldImg = isEdit && w.img && (np.photos || []).some(function(x) { return x.id === w.img; }) ? w.img : '';
+      if (hasInk) {
+        wrExportCanvas(w, 1600).toBlob(function(bl) {
+          (async function() {
+            var id = oldImg;
+            try { if (!id) { id = patmNewId('img_'); await patmSave(id, bl); patAddPhoto(np, id, 'modele'); } else await patmSave(id, bl); }
+            catch (e) { toast('Le dessin n’a pas pu être enregistré.'); id = oldImg; }
+            finish(id);
+          })();
+        }, 'image/png');
+      } else {
+        if (oldImg) { var ix = (np.photos || []).findIndex(function(x) { return x.id === oldImg; }); if (ix >= 0) { var rem = np.photos.splice(ix, 1)[0]; if (rem && rem.id) patmDiscard(rem.id); } }
+        finish('');
+      }
     }
   }
   function kxWrField(e) {
     var t = e.target, w = KX.wr; if (!w || !t.id) return;
-    if (t.id === 'wrTitle') w.title = t.value; else if (t.id === 'wrDesigner') w.designer = t.value; else if (t.id === 'wrGarment') w.garment = t.value;
-    else if (t.id === 'wrText') { w.text = t.value; kxWords(); } else return;
+    if (t.id === 'wrTitle') w.title = t.value; else if (t.id === 'wrDesigner') w.designer = t.value; else if (t.id === 'wrGarment') w.garment = t.value; else if (t.id === 'wrFolder') w.folder = t.value;
+    else if (t.id === 'wrText') { w.text = t.value; kxWords(); wrGrow(); }
+    else if (t.id === 'wrFont') { w.font = t.value; wrApplyStyle(); wrGrow(); }
+    else if (t.id === 'wrPsize') { w.psize = Math.max(1, Math.min(12, +t.value || 4)); }
+    else if (t.id === 'wrColIn') {
+      if (!WR_HEX.test(t.value)) return; if (w.mode === 'ink') w.pen = t.value; else w.color = t.value;
+      if (e.type === 'change') { wrAddFav(t.value); var cb = $('#wrCols'); if (cb) cb.innerHTML = wrColsHtml(w); }
+      wrApplyStyle();
+    } else return;
     kxWrDraft();
   }
   document.addEventListener('input', kxWrField); document.addEventListener('change', kxWrField);
@@ -8660,6 +8949,7 @@
     resolveLazyMedia();
     if (S.tab === 'find' && !S.fq) { var gq0 = $('#gq'); if (gq0) gq0.focus(); }
     if (S.tab === 'lib') queueThumbs();
+    if (S.tab === 'write') wrAfterRender();
   }
 
   /* ============ Événements ============ */
@@ -10226,7 +10516,7 @@
       if (gc && gc.length) drawGrid(gc, S.chart.mode, 32).toBlob(function(bl) { shareOrDownload(((S.gridName || 'grille').replace(/[^\w\- ]+/g, '_')) + '.png', bl, 'image/png'); }, 'image/png');
     }
     else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
-    else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); render(); }
+    else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); Object.keys(SETCOL).forEach(function(k) { delete SETCOL[k]; }); try { localStorage.setItem('knitos.setcol', '{}'); } catch (e) {} render(); }
     else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); render(); }
     else if (a === 'tmToggle') { var tmp = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (tmp) tmToggle(tmp); }
     else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { pjResetTimer(tmr); saveProjects(); render(); } }
