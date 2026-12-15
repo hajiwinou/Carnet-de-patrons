@@ -1,4 +1,4 @@
-Patch 192 - Mood : labo, microbes, clavier, étoiles, plantes. (+ patchs précédents)
-(Contient aussi les patchs 182 à 191.)
+Patch 194 - Sommaire bujo, menu Style du mois, habitudes sur aujourd’hui avec série, étoiles et couvertures. (+ patchs précédents)
+(Contient aussi les patchs 182 à 193.)
 Remplace dans ton projet :
 app.js, sw.js, theme/components.css

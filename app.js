@@ -4588,7 +4588,7 @@
     try {
       // Export also works if the browser can no longer persist the catalog.
       try {await persistNow();} catch(e) {console.warn('Export de secours depuis la mémoire',e);}
-      var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
+      var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,bujo:bjBackup(),ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
       data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
       var keys=Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k){return !String(k).startsWith('meta_');});
       var required=new Set();
@@ -4675,6 +4675,7 @@
     gridsReplace(mergeById(S.grids, data.grids), true);
     docsReplace(mergeById(S.docs, data.docs));
     ideasReplace(mergeById(S.ideas, data.ideas));
+    bjRestore(data.bujo);
     if (data.wish && typeof data.wish === 'object') { S.wish.yarns = mergeById(S.wish.yarns, data.wish.yarns || []); S.wish.patterns = mergeById(S.wish.patterns, data.wish.patterns || []); wishSave(); }
     if (data.boards) { boardsReplace(mergeById(S.boards, data.boards), true); }
     if (data.scratchpad && !S.scratchpad) { S.scratchpad = data.scratchpad; toolsSave('carnet.scratchpad', S.scratchpad); }
@@ -5692,7 +5693,7 @@
   }
   function docCatAdd(name) {
     name = String(name || '').trim().slice(0, 30); if (!name) { toast('Écris le nom de la catégorie.'); return; }
-    var l = docCats(); if (l.indexOf(name) < 0) { l.push(name); keep('knitos.docCats', l); }
+    var l = docCats(); if (l.indexOf(name) < 0) { l.push(name); keep('knitos.docCats', l); dbxSoon(); }
     S.docDraft.category = name; if (!S.docEditorOpen) S.docCat = name; render();
   }
   function tarotRoman(n) { var o = ''; [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(function(r) { while (n >= r[0]) { o += r[1]; n -= r[0]; } }); return o; }
@@ -5719,7 +5720,22 @@
     d.mood = d.mood || {}; d.moodStyle = d.moodStyle || {};
     return d;
   }
-  function bjSave(d) { keep('knitos.bujo', d); render(); }
+  function bjSave(d) { keep('knitos.bujo', d); dbxSoon(); render(); }
+  function bjBackup() { return { pages: load('knitos.bujo', null), cats: load('knitos.docCats', null), defis: load('knitos.defiLog', null) }; }
+  /* Restauration : on ajoute ce qui manque, sans écraser ce qui est déjà sur l'appareil. */
+  function bjRestore(b) {
+    if (!b) return;
+    if (b.cats) keep('knitos.docCats', docCats().concat(b.cats.filter(function(c) { return docCats().indexOf(c) < 0; })));
+    if (b.defis && !load('knitos.defiLog', null)) keep('knitos.defiLog', b.defis);
+    var x = b.pages; if (!x) return;
+    if (!load('knitos.bujo', null)) { keep('knitos.bujo', x); return; }
+    var d = bjData();
+    ['mood', 'moodStyle'].forEach(function(k) { d[k] = Object.assign({}, x[k], d[k]); });
+    (x.areas || []).forEach(function(a, i) { var c = d.areas[i]; if (c && !c.v && !c.goal) d.areas[i] = a; });
+    (x.habits || []).forEach(function(h) { var c = d.habits.filter(function(y) { return y.n === h.n; })[0]; if (c) c.done = Object.assign({}, h.done, c.done); else d.habits.push(h); });
+    ['books', 'movies', 'series'].forEach(function(k) { (x[k] || []).forEach(function(it) { if (!d[k].some(function(y) { return y.t === it.t; })) d[k].push(it); }); });
+    keep('knitos.bujo', d);
+  }
   function bjMonth() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth() + (S.bjOff || 0), 1); }
   function bjKey(m, day) { return m.getFullYear() + '-' + (m.getMonth() + 1) + '-' + day; }
   function bjB(act, v, t, cls, label) { return '<button type="button" class="' + cls + '" data-act="' + act + '" data-v="' + esc(v) + '"' + (label ? ' aria-label="' + esc(label) + '"' : '') + '>' + t + '</button>'; }
@@ -5790,12 +5806,26 @@
       return moSvg('0 0 60 60', '<path d="' + leaf[(n * 5) % 4] + '" fill="' + (o.c || '#fff') + '"/><path d="M17 36h26l-4 22H21Z" fill="#d89a6a"/>') + '<small>' + n + '</small>'; }) + '</div>';
   } };
   function moPage(d) {
-    var m = bjMonth(), ym = m.getFullYear() + '-' + (m.getMonth() + 1), id = MOOD_STYLES[d.moodStyle[ym]] ? d.moodStyle[ym] : 'orange', st = MOOD_STYLES[id], pick = S.bjMood || 0;
+    var m = bjMonth(), ym = m.getFullYear() + '-' + (m.getMonth() + 1), id = MOOD_STYLES[d.moodStyle[ym]] ? d.moodStyle[ym] : 'orange', st = MOOD_STYLES[id], pick = S.bjMood;
     var day = function(n) { var v = d.mood[bjKey(m, n)], ok = v !== undefined; return { i: ok ? v : -1, c: ok ? st.col[v] : '', a: 'data-act="kxBjMood" data-v="' + n + '" role="button" aria-label="Jour ' + n + (ok ? ' : ' + MOODS[v] : '') + '"' }; };
     return '<div class="dos-row dos-between">' + bjB('kxBjMonth', -1, '‹', 'dos-btn dos-btn--sm', 'Mois précédent') + bjTitle('mood', '').replace(/<p.*p>/, '') + bjB('kxBjMonth', 1, '›', 'dos-btn dos-btn--sm', 'Mois suivant') + '</div>' +
-      '<p class="mo-month">' + m.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</p><div class="bj-tabs" aria-label="Style du mois">' + Object.keys(MOOD_STYLES).map(function(k) { return bjB('kxBjStyle', k, MOOD_STYLES[k].n, 'dos-btn dos-btn--sm' + (k === id ? ' is-sel' : '')); }).join('') + '</div>' +
+      '<p class="mo-month">' + m.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</p><label class="mo-pick">Style du mois <select id="moStyle">' + Object.keys(MOOD_STYLES).map(function(k) { return '<option value="' + k + '"' + (k === id ? ' selected' : '') + '>' + MOOD_STYLES[k].n + '</option>'; }).join('') + '</select></label>' +
       '<div class="mo-legend">' + MOODS.map(function(t, i) { return bjB('kxBjPick', i, '<i style="background:' + (id === 'cards' ? '#fff' : st.col[i]) + ';color:' + st.col[i] + '">' + (id === 'cards' ? st.icon[i] + '︎' : '') + '</i>' + t, i === pick ? 'is-sel' : ''); }).join('') + '</div>' +
       st.draw(Math.round(new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate()), day);
+  }
+  function bjStreak(h) {
+    var d = new Date(), n = 0, on = function() { return h.done[bjKey(d, d.getDate())]; };
+    if (!on()) d.setDate(d.getDate() - 1);
+    while (on()) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function bjScroll(ym) {
+    var old = document.querySelector('.bj-scroll'), x = old && old.dataset.m === ym ? old.scrollLeft : null;
+    setTimeout(function() {
+      var el = document.querySelector('.bj-scroll'); if (!el) return;
+      var t = el.querySelector('thead .is-today');
+      el.scrollLeft = x !== null ? x : t ? t.offsetLeft - el.clientWidth + t.offsetWidth + 60 : 0;
+    }, 0);
   }
   function bjPage() {
     var t = S.bj, d = bjData(), h = '';
@@ -5809,20 +5839,22 @@
       }).join('');
     } else if (t === 'habit') {
       var m = bjMonth(), max = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), head = '', rows = '';
-      for (var j = 1; j <= max; j++) head += '<th class="' + ([0, 6].indexOf(new Date(m.getFullYear(), m.getMonth(), j).getDay()) >= 0 ? 'is-we' : '') + '">' + j + '</th>';
+      for (var j = 1; j <= max; j++) head += '<th class="' + ([0, 6].indexOf(new Date(m.getFullYear(), m.getMonth(), j).getDay()) >= 0 ? 'is-we' : '') + (new Date(m.getFullYear(), m.getMonth(), j).toDateString() === new Date().toDateString() ? ' is-today' : '') + '">' + j + '</th>';
       d.habits.forEach(function(x, i) {
-        rows += '<tr><th scope="row">' + bjB('kxBjSel', i, esc(x.n), 'bj-link') + '</th>';
+        rows += '<tr><th scope="row">' + bjB('kxBjSel', i, esc(x.n) + (bjStreak(x) > 1 ? ' <small>🔥' + bjStreak(x) + '</small>' : ''), 'bj-link') + '</th>';
         for (var j = 1; j <= max; j++) { var on = x.done[bjKey(m, j)]; rows += '<td>' + bjB('kxBjDay', i + ':' + j, '', on ? 'is-on' : '', x.n + ', jour ' + j + (on ? ' fait' : '')) + '</td>'; }
         rows += '</tr>';
       });
       h = '<svg class="bj-mount" viewBox="0 0 300 50" aria-hidden="true"><path d="M0 48L45 10l20 20 30-24 40 42 30-30 25 22 35-36 40 34 15-12 20 22M45 10l-5 20M95 6l-6 24M225 4l-8 26"/></svg>' +
         '<div class="dos-row dos-between">' + bjB('kxBjMonth', -1, '‹', 'dos-btn dos-btn--sm', 'Mois précédent') + bjTitle(m.toLocaleDateString('fr-BE', { month: 'long' }), m.getFullYear()).replace(/<p.*p>/, '') + bjB('kxBjMonth', 1, '›', 'dos-btn dos-btn--sm', 'Mois suivant') + '</div>' +
-        '<div class="bj-scroll"><table class="bj-habits"><thead><tr><th>Habits tracker</th>' + head + '</tr></thead><tbody>' + (rows || '<tr><th>…</th><td colspan="' + max + '"></td></tr>') + '</tbody></table></div>';
+        '<div class="bj-scroll" data-m="' + bjKey(m, 0) + '"><table class="bj-habits"><thead><tr><th>Habits tracker</th>' + head + '</tr></thead><tbody>' + (rows || '<tr><th>…</th><td colspan="' + max + '"></td></tr>') + '</tbody></table></div>';
+      bjScroll(bjKey(m, 0));
       if (d.habits[S.bjSel]) h += '<div class="dos-row dos-wrap">' + bjB('kxBjDel', S.bjSel, 'Retirer « ' + esc(d.habits[S.bjSel].n) + ' »', 'dos-btn dos-btn--sm') + '</div>';
       h += bjAdd('Nouvelle habitude');
     } else {
       var list = d[t], item = function(i, cls, inner) { var x = list[i]; return bjB(x ? 'kxBjSel' : 'kxBjNew', i, inner, cls + (x && x.done ? ' is-done' : '') + (x && S.bjSel === i ? ' is-sel' : ''), x ? x.t : 'Ajouter'); };
-      var name = function(i) { return list[i] ? '<span>' + esc(list[i].t) + '</span>' : ''; };
+      var pic = function(x) { return x && x.img ? '<img alt="" src="' + esc(x.img) + '">' : ''; };
+      var name = function(i) { var x = list[i]; return x ? pic(x) + '<span>' + esc(x.t) + (x.r ? ' <small>' + x.r + '★</small>' : '') + '</span>' : ''; };
       var i, k = 0;
       if (t === 'books') {
         h = bjTitle('books', 'to read');
@@ -5835,11 +5867,12 @@
       } else {
         h = bjTitle('series', 'playlist ♥') + '<div class="bj-polas">';
         var ns = Math.max(6, list.length + (list.length % 2));
-        for (i = 0; i < ns; i++) h += item(i, 'bj-pola', '<i>' + (list[i] ? esc(list[i].t.charAt(0).toUpperCase()) : '+') + '</i>' + name(i) + '<small>' + (list[i] ? 'S' + (list[i].s || 1) + ' · Ép. ' + (list[i].e || 0) : '') + '</small><em>◂◂ ▸ ▸▸</em>').replace('<button', '<button style="--c:' + BJ_COL[i % 10] + '"');
+        for (i = 0; i < ns; i++) h += item(i, 'bj-pola', '<i>' + (list[i] ? pic(list[i]) || esc(list[i].t.charAt(0).toUpperCase()) : '+') + '</i>' + (list[i] ? '<span>' + esc(list[i].t) + (list[i].r ? ' <small>' + list[i].r + '★</small>' : '') + '</span>' : '') + '<small>' + (list[i] ? 'S' + (list[i].s || 1) + ' · Ép. ' + (list[i].e || 0) : '') + '</small><em>◂◂ ▸ ▸▸</em>').replace('<button', '<button style="--c:' + BJ_COL[i % 10] + '"');
         h += '</div>';
       }
       var x = list[S.bjSel];
-      if (x) h += '<div class="bj-panel"><b>' + esc(x.t) + '</b><div class="dos-row dos-wrap">' + bjB('kxBjDone', S.bjSel, x.done ? '✓ Terminé' : (t === 'books' ? 'Marquer lu' : 'Marquer vu'), 'dos-btn dos-btn--sm dos-btn--primary') +
+      if (x) h += '<div class="bj-panel">' + pic(x) + '<b>' + esc(x.t) + '</b><div class="bj-stars">' + [1, 2, 3, 4, 5].map(function(n) { return bjB('kxBjStar', n, n <= (x.r || 0) ? '★' : '☆', '', n + ' étoile' + (n > 1 ? 's' : '')); }).join('') + '</div>' +
+        '<label class="dos-btn dos-btn--sm bj-cover">' + (x.img ? 'Changer la couverture' : '+ Photo de couverture') + '<input type="file" id="bjCover" accept="image/*" hidden></label><div class="dos-row dos-wrap">' + bjB('kxBjDone', S.bjSel, x.done ? '✓ Terminé' : (t === 'books' ? 'Marquer lu' : 'Marquer vu'), 'dos-btn dos-btn--sm dos-btn--primary') +
         (t === 'series' ? bjB('kxBjEp', 'e', '+1 épisode', 'dos-btn dos-btn--sm') + bjB('kxBjEp', 's', '+1 saison', 'dos-btn dos-btn--sm') : '') + bjB('kxBjDel', S.bjSel, 'Retirer', 'dos-btn dos-btn--sm') + '</div></div>';
       h += bjAdd(t === 'books' ? 'Titre du livre' : t === 'movies' ? 'Titre du film' : 'Titre de la série');
     }
@@ -5851,22 +5884,47 @@
     if (a === 'kxBjSel') { S.bjSel = +v; render(); return; }
     if (a === 'kxBjMonth') { S.bjOff = (S.bjOff || 0) + +v; render(); return; }
     if (a === 'kxBjPick') { S.bjMood = +v; render(); return; }
-    if (a === 'kxBjMood' || a === 'kxBjStyle') { var md = bjData(), mm = bjMonth(); if (a === 'kxBjStyle') md.moodStyle[mm.getFullYear() + '-' + (mm.getMonth() + 1)] = v; else { var mk = bjKey(mm, +v), mv = S.bjMood || 0; if (md.mood[mk] === mv) delete md.mood[mk]; else md.mood[mk] = mv; } bjSave(md); return; }
+    if (a === 'kxBjMood' || a === 'kxBjStyle') { var md = bjData(), mm = bjMonth(); if (a === 'kxBjStyle') md.moodStyle[mm.getFullYear() + '-' + (mm.getMonth() + 1)] = v; else if (S.bjMood === undefined) { toast('Choisis d’abord une humeur.'); return; } else { var mk = bjKey(mm, +v), mv = S.bjMood; if (md.mood[mk] === mv) delete md.mood[mk]; else md.mood[mk] = mv; } bjSave(md); return; }
     var d = bjData(), p = String(v).split(':'), list = S.bj === 'habit' ? d.habits : d[S.bj];
     if (a === 'kxBjLvl') { var ar = d.areas[+p[0]]; ar.v = ar.v === +p[1] ? +p[1] - 1 : +p[1]; }
     else if (a === 'kxBjDay') { var hb = d.habits[+p[0]], k = bjKey(bjMonth(), +p[1]); if (hb.done[k]) delete hb.done[k]; else hb.done[k] = 1; }
     else if (a === 'kxBjAdd') { var n = (($('#bjNew') || {}).value || '').trim(); if (!n) { toast('Écris un nom.'); return; } list.push(S.bj === 'habit' ? { n: n, done: {} } : { t: n }); }
-    else if (a === 'kxBjDel') { list.splice(+v, 1); S.bjSel = -1; }
+    else if (a === 'kxBjDel') {
+      var at = +v, tab = S.bj === 'habit' ? 'habits' : S.bj, gone = list.splice(at, 1)[0]; S.bjSel = -1; bjSave(d);
+      if (gone) deferDelete('« ' + (gone.n || gone.t) + ' » retiré.', function() { var z = bjData(); z[tab].splice(at, 0, gone); bjSave(z); }, function() {});
+      return;
+    }
+    else if (a === 'kxBjStar') { var st = list[S.bjSel]; if (!st) return; st.r = st.r === +v ? 0 : +v; }
     else if (a === 'kxBjDone') list[+v].done = !list[+v].done;
     else if (a === 'kxBjEp') { var sr = list[S.bjSel]; if (!sr) return; if (v === 's') { sr.s = (sr.s || 1) + 1; sr.e = 0; } else sr.e = (sr.e || 0) + 1; }
     bjSave(d);
   }
+  function bjCover(file) {
+    var tab = S.bj, at = S.bjSel, url = URL.createObjectURL(file), im = new Image();
+    im.onload = function() {
+      var k = Math.min(1, 200 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      var d = bjData(), it = d[tab] && d[tab][at]; if (!it) return;
+      it.img = c.toDataURL('image/jpeg', 0.7);
+      try { localStorage.setItem('knitos.bujo', JSON.stringify(d)); } catch (err) { toast('Stockage plein : couverture non enregistrée.'); return; }
+      bjSave(d);
+    };
+    im.onerror = function() { URL.revokeObjectURL(url); toast('Image illisible.'); };
+    im.src = url;
+  }
   document.addEventListener('change', function(e) {
+    if (e.target && e.target.id === 'bjCover') { if (e.target.files[0]) bjCover(e.target.files[0]); return; }
+    if (e.target && e.target.id === 'moStyle') { var md = bjData(), mm = bjMonth(); md.moodStyle[mm.getFullYear() + '-' + (mm.getMonth() + 1)] = e.target.value; bjSave(md); return; }
     var i = e.target && e.target.dataset ? e.target.dataset.bjgoal : undefined;
     if (i === undefined) return;
-    var d = bjData(); d.areas[+i].goal = e.target.value; keep('knitos.bujo', d);
+    var d = bjData(); d.areas[+i].goal = e.target.value; keep('knitos.bujo', d); dbxSoon();
   });
-  function viewDocs() { return '<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div><nav class="bj-tabs" aria-label="Pages du journal">' + BJ_TABS.map(function(x) { return bjB('kxBjTab', x[0], x[1], 'dos-btn dos-btn--chip' + ((S.bj || '') === x[0] ? ' dos-btn--primary' : '')); }).join('') + '</nav>' + (S.bj ? bjPage() : dzp(viewDocsRaw())); }
+  function bjIndex() {
+    var cur = BJ_TABS.filter(function(x) { return x[0] === (S.bj || ''); })[0] || BJ_TABS[0];
+    return '<details class="bj-index"><summary>Sommaire · <b>' + cur[1] + '</b></summary><ol>' + BJ_TABS.map(function(x, i) { return '<li>' + bjB('kxBjTab', x[0], '<span>' + x[1] + '</span><i></i><em>' + (i + 1) + '</em>', x === cur ? 'is-cur' : '') + '</li>'; }).join('') + '</ol></details>';
+  }
+  function viewDocs() { return '<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div>' + bjIndex() + (S.bj ? bjPage() : dzp(viewDocsRaw())); }
   function viewDocsRaw() {
     var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');
@@ -5875,7 +5933,7 @@
     var nHits = S.docs.filter(docHit).length;
     var editor = S.docEditorOpen ?
       '<div class="card stack u-border-color-var-accent">' +
-      '<div class="row"><h2 class="grow">Nouvelle carte</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
+      '<div class="row"><h2 class="grow">' + (S.docEditId ? 'Modifier la carte' : 'Nouvelle carte') + '</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
       '<input class="in" id="docTitle" placeholder="Titre de l\'article (ex. : Maîtriser le montage tubulaire)" value="' + esc(draft.title) + '">' +
       '<select class="in" id="docCat">' +
       docCats().map(function(c) {
@@ -5892,7 +5950,7 @@
       (draft.media.length ? '<div class="row">' + draft.media.map(function(m, idx) {
         return '<span class="chip">' + (m.type === 'video' ? '🎬 Vidéo' : '🖼️ Image') + ' ' + (idx + 1) + '</span>';
       }).join('') + '</div>' : '') +
-      '<button class="btn primary" data-act="docSave">Publier dans ma documentation</button>' +
+      '<button class="btn primary" data-act="docSave">' + (S.docEditId ? 'Enregistrer' : 'Publier dans ma documentation') + '</button>' +
       '</div>' :
       '<button class="btn primary" data-act="docToggleEditor">+ Écrire un article / ajouter une vidéo</button>';
 
@@ -5917,7 +5975,7 @@
         '<small class="tarot__meta">' + esc(docCatOf(post)) + ' ✦ ' + (dcx ? dcx.engine.dateLabel(post.created) : new Date(post.created).toLocaleDateString('fr-BE')) + '</small>' +
         (txt ? '<div class="blog-content">' + esc(long ? txt.slice(0, 180) + '…' : txt) + '</div>' : '') +
         (long || rest ? '<details class="tarot__more"><summary>Lire la suite</summary>' + (long ? '<div class="blog-content">' + esc(txt) + '</div>' : '') + rest + '</details>' : '') +
-        '<button type="button" class="btn small" data-act="docDel" data-i="' + idx + '">Supprimer</button></article>';
+        '<div class="row"><button type="button" class="btn small" data-act="docEdit" data-i="' + idx + '">Modifier</button><button type="button" class="btn small" data-act="docDel" data-i="' + idx + '">Supprimer</button></div></article>';
     }).join('') : '<div class="empty"><h2>Votre blog et base de connaissances</h2><p>Archivez ici vos propres tutoriels vidéo, explications de points, astuces de montage et fiches techniques.</p></div>';
 
     if (S.docs.length && dq && !nHits) posts = '<div class="empty"><p>Aucun résultat pour « ' + esc(S.docQ.trim()) + ' ».</p></div>';
@@ -7469,7 +7527,7 @@
     return out;
   }
   function dbxCollect() {
-    var data = { v: 1, at: Date.now(), patterns: S.patterns.map(lite), folders: S.folders, projects: S.projects, grids: S.grids, docs: S.docs, ideas: S.ideas, wish: S.wish, boards: S.boards, scratchpad: S.scratchpad, ui: { wallpaperId: S.ui.wallpaperId || '', stats: S.ui.stats || null, island: S.ui.island || null } };
+    var data = { v: 1, at: Date.now(), patterns: S.patterns.map(lite), folders: S.folders, projects: S.projects, grids: S.grids, docs: S.docs, ideas: S.ideas, wish: S.wish, boards: S.boards, scratchpad: S.scratchpad, bujo: bjBackup(), ui: { wallpaperId: S.ui.wallpaperId || '', stats: S.ui.stats || null, island: S.ui.island || null } };
     data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
     data.photosIg = load('carnet.photosIg', []);
     return data;
@@ -11156,17 +11214,20 @@
       render();
       if (S.docSearch) { var dqi = $('#docQ'); if (dqi) dqi.focus(); }
     }
-    else if (a === 'docToggleEditor') { S.docEditorOpen = !S.docEditorOpen; render(); }
+    else if (a === 'docToggleEditor') { S.docEditorOpen = !S.docEditorOpen; if (S.docEditId) { S.docEditId = ''; S.docDraft = { title: '', category: 'Technique', content: '', media: [] }; } render(); }
+    else if (a === 'docEdit') { var ep = S.docs[+b.dataset.i]; if (ep) { S.docEditId = ep.id; S.docDraft = { title: ep.title, category: ep.category, content: ep.content || '', media: (ep.media || []).slice() }; S.docEditorOpen = true; render(); var et = $('#docTitle'); if (et) et.scrollIntoView({ block: 'center' }); } }
     else if (a === 'docSave') {
       var d = S.docDraft, dcx = docHost();
       if (dcx ? dcx.engine.draftIsEmpty(d) : (!d.title.trim() && !d.content.trim() && !d.media.length)) { toast('Ajoutez un titre, du texte ou une vidéo.'); return; }
       var np = dcx ? dcx.engine.buildPost(d, uid(), Date.now()) : { id: uid(), title: d.title.trim() || 'Article sans titre', content: d.content, media: d.media, created: Date.now() };
       np.category = docCats().indexOf(d.category) >= 0 ? d.category : docCats()[0] || 'Note';
-      docsAdd(np); S.docCat = '';
+      var ei = S.docEditId ? S.docs.findIndex(function(x) { return x.id === S.docEditId; }) : -1;
+      if (ei >= 0) { var old = docsRemoveAt(ei); np.id = old.id; np.created = old.created; docsInsertAt(ei, np); } else docsAdd(np);
+      S.docEditId = ''; S.docCat = '';
       S.docDraft = dcx ? dcx.engine.emptyDraft() : { title: '', category: 'Technique', content: '', media: [] };
       S.docEditorOpen = false;
       render();
-      toast('Article publié !');
+      toast('Carte enregistrée !');
     }
     else if (a === 'docDel') {
       var rdd = +b.dataset.i, remDoc = docsRemoveAt(rdd), dcx = docHost();
