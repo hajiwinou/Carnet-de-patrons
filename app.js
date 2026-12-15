@@ -1126,24 +1126,54 @@
     var snap={at:Date.now(),patterns:S.patterns.map(lite),projects:S.projects,folders:S.folders,docs:S.docs,ideas:S.ideas,boards:S.boards,grids:S.grids,scratchpad:S.scratchpad};
     await IDB.put('meta_snapshot_'+snap.at,JSON.stringify(snap));
     var keys=(await IDB.keys()).filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort();
-    for(var i=0;i<keys.length-8;i++) await IDB.del(keys[i]);
+    for(var i=0;i<keys.length-10;i++) await IDB.del(keys[i]);
   }
+  var autoSnapBusy=false;
+  async function autoSnapshot() {
+    if(autoSnapBusy || S.importRunning || Date.now()-load('carnet.lastSnap',0)<6*3600000) return;
+    autoSnapBusy=true;
+    try { await safetySnapshot(); keep('carnet.lastSnap',Date.now()); } catch(e) { console.warn('Instantané auto échoué',e); }
+    autoSnapBusy=false;
+  }
+  document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'hidden') autoSnapshot(); });
+  setTimeout(autoSnapshot, 10000);
   async function recoverLocalPatterns() {
     if(S.importRunning) { toast('Attendez la fin de l’import.'); return; }
-    if(!await askConfirm('Rechercher les patrons perdus ?', 'Cette recherche peut aussi rétablir des patrons supprimés volontairement. Aucun patron actuel ne sera remplacé.', 'Rechercher')) return;
-    S.busy='Recherche des patrons encore présents sur cet appareil…'; render(); var n=0;
+    S.busy='Analyse des données encore présentes sur cet appareil…'; render();
     try {
       var keys=await IDB.keys(), snapshots=keys.filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort().reverse();
+      var COLS=['patterns','projects','folders','grids','docs','ideas','boards'], LAB={patterns:'patron(s)',projects:'projet(s)',folders:'dossier(s)',grids:'grille(s)',docs:'document(s)',ideas:'idée(s)',boards:'tableau(x)'};
+      var found={}, seen={}, orphans=[];
+      COLS.forEach(function(c) { found[c]=[]; seen[c]={}; (S[c]||[]).forEach(function(x) { if(x && x.id) seen[c][x.id]=1; }); });
+      function take(c, list) { (list||[]).forEach(function(x) { if(x && x.id && !seen[c][x.id]) { seen[c][x.id]=1; found[c].push(x); } }); }
+      /* sources, de la plus récente à la plus ancienne : copies miroir puis instantanés */
+      try { var m=JSON.parse(await IDB.get('meta_patterns')); take('patterns', m && (m.list || m)); } catch(e) {}
+      try { take('patterns', JSON.parse(localStorage.getItem('carnet.patterns')||'[]')); } catch(e) {}
       for(var k of snapshots) {
-        var snap=JSON.parse(await IDB.get(k));
-        (snap.patterns || []).forEach(function(p) { if(!S.patterns.some(function(x) {return x.id===p.id;})) { patternsAppend(p); n++; } });
+        var snap; try { snap=JSON.parse(await IDB.get(k)); } catch(e) { continue; }
+        COLS.forEach(function(c) { take(c, snap[c]); });
       }
-      for(var k of keys.filter(function(k) {return String(k).startsWith('pdf_');})) {
-        if(S.patterns.some(function(p) {return (p.source && p.source.pdf===k) || docsOf(p).some(function(d) { return d.id===k; });})) continue;
-        var bl=await IDB.get(k); if(!bl || !bl.arrayBuffer) continue;
-        patternsAppend(newPattern(bl.name ? bl.name.replace(/\.pdf$/i,'') : 'Patron récupéré '+(n+1),'',{pdf:k,file:bl.name || 'PDF récupéré'})); n++;
+      /* PDF présents sans fiche */
+      var known={}; S.patterns.concat(found.patterns).forEach(function(p) { if(p.source && p.source.pdf) known[p.source.pdf]=1; docsOf(p).forEach(function(d) { known[d.id]=1; }); });
+      for(var k of keys.filter(function(k) { return String(k).startsWith('pdf_') && !known[k]; })) {
+        var bl=await IDB.get(k); if(bl && bl.arrayBuffer) orphans.push({k:k, name:bl.name||''});
       }
-      await safetySnapshot(); toast(n+' patron(s) récupéré(s).');
+      var allStr=''; try { allStr=JSON.stringify([S.patterns,S.projects,S.folders,S.grids,S.docs,S.ideas,S.boards,S.wish].concat(COLS.map(function(c) { return found[c]; }))); } catch(e) {}
+      var photoOrph=keys.filter(function(k) { return String(k).startsWith('img_') && allStr.indexOf(k)<0; });
+      var lines=COLS.filter(function(c) { return found[c].length; }).map(function(c) { return found[c].length+' '+LAB[c]; });
+      if(orphans.length) lines.push(orphans.length+' PDF sans fiche');
+      if(photoOrph.length) lines.push(photoOrph.length+' photo(s) sans fiche');
+      S.busy=''; render();
+      if(!lines.length) { toast('Rien à récupérer : tout est déjà présent.'); return; }
+      var ex=found.patterns.slice(0,3).map(function(p) { return p.title || 'Sans titre'; }).concat(orphans.slice(0,3-Math.min(3,found.patterns.length)).map(function(o) { return o.name || 'PDF'; }));
+      if(!await askConfirm('Rétablir ces données ?', 'Trouvé : '+lines.join(', ')+'.'+(ex.length ? ' Par ex. : '+ex.join(', ')+'.' : '')+' Cela inclut des éléments peut-être supprimés volontairement. Rien d’actuel ne sera remplacé.', 'Rétablir')) return;
+      S.busy='Rétablissement…'; render();
+      found.patterns.forEach(function(p) { patternsAppend(p); });
+      var rest={}; COLS.forEach(function(c) { if(c!=='patterns') rest[c]=found[c]; });
+      if(COLS.some(function(c) { return c!=='patterns' && found[c].length; })) await restoreData(rest);
+      orphans.forEach(function(o,i) { patternsAppend(newPattern(o.name ? o.name.replace(/\.pdf$/i,'') : 'Patron récupéré '+(i+1),'',{pdf:o.k,file:o.name || 'PDF récupéré'})); });
+      if(photoOrph.length) { var pp=newPattern('Photos récupérées ('+photoOrph.length+')','',{file:'Photos récupérées'}); photoOrph.forEach(function(id) { patAddPhoto(pp,id,'modele'); }); patternsAppend(pp); }
+      await safetySnapshot(); toast('Récupéré : '+lines.join(', ')+'.');
     } catch(e) { storageFailure(e); }
     S.busy='';render();
   }
@@ -1157,6 +1187,7 @@
       el.innerHTML = dz('<div class="box" role="' + (o.input ? 'dialog' : 'alertdialog') + '" aria-modal="true" aria-labelledby="dlgT"' + (o.text ? ' aria-describedby="dlgD"' : '') + '>' +
         '<h2 id="dlgT">' + esc(o.title) + '</h2>' +
         (o.text ? '<p class="sub u-font-size-14px" id="dlgD">' + esc(o.text) + '</p>' : '') +
+        (o.choices ? '<div class="stack" style="max-height:50vh;overflow:auto">' + o.choices.map(function(c, i) { return '<label class="note" style="display:block;cursor:pointer"><input type="radio" name="dlgCh" value="' + i + '"' + (i === 0 ? ' checked' : '') + '> <b>' + esc(c.label) + '</b><br><span class="sub">' + esc(c.sub) + '</span></label>'; }).join('') + '</div>' : '') +
         (o.input ? '<input class="in" id="dlgIn" type="text" maxlength="80" autocomplete="off" value="' + esc(o.value || '') + '" placeholder="' + esc(o.placeholder || '') + '" aria-label="' + esc(o.title) + '"><div class="note bad" id="dlgErr" role="alert" hidden></div>' : '') +
         '<div class="row"><button type="button" class="btn grow" data-act="dlgNo" id="dlgNo">Annuler</button><button type="button" class="btn grow ' + (o.danger ? 'danger' : 'primary') + '" data-act="dlgYes" id="dlgYes">' + esc(o.ok || 'OK') + '</button></div></div>');
       el.hidden = false;
@@ -1173,6 +1204,7 @@
   }
   function dlgSubmit() {
     if (!DLG) return;
+    if (DLG.o.choices) { var rc = $('#dlg input[name=dlgCh]:checked'); dlgClose(rc ? +rc.value : null); return; }
     if (!DLG.o.input) { dlgClose(true); return; }
     var v = ($('#dlgIn').value || '').trim(), err = '';
     if (!v) err = 'Entrez un nom.';
@@ -4713,8 +4745,33 @@
       console.error(e);
     }
   }
+  async function pickBackup(list) {
+    var groups = {}, order = [];
+    list.forEach(function(f) { var key = /\.zip$/i.test(f.name) ? f.name.replace(/-partie-\d+-sur-\d+/i, '') : f.name; if (!groups[key]) { groups[key] = []; order.push(key); } groups[key].push(f); });
+    var infos = [];
+    try { await needZip(); } catch (e) { return list; }
+    for (var key of order) {
+      var fs = groups[key].slice().sort(function(a, b) { return a.name.localeCompare(b.name); }), info = null;
+      if (/\.zip$/i.test(fs[0].name)) {
+        try { var z = await JSZip.loadAsync(fs[0]), de = z.file('data.json'); if (de) info = JSON.parse(await de.async('string')); } catch (e) {}
+      }
+      var size = fs.reduce(function(t, f) { return t + f.size; }, 0), mm = /-sur-(\d+)/i.exec(fs[0].name), exp = mm ? +mm[1] : 1;
+      var when = new Date(info && info.at ? info.at : fs[0].lastModified).toLocaleString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      var parts = [];
+      if (info) [['patterns', 'patron(s)'], ['projects', 'projet(s)'], ['grids', 'grille(s)'], ['docs', 'document(s)'], ['ideas', 'idée(s)'], ['folders', 'dossier(s)']].forEach(function(c) { if ((info[c[0]] || []).length) parts.push(info[c[0]].length + ' ' + c[1]); });
+      else parts.push('contenu non détaillé (ancien format ou partie sans données)');
+      parts.push((size / 1048576).toFixed(1) + ' Mo' + (exp > 1 ? ' · ' + fs.length + '/' + exp + ' partie(s)' + (fs.length < exp ? ' ⚠ incomplet' : '') : ''));
+      infos.push({ label: when + ' — ' + fs[0].name.replace(/-partie-\d+-sur-\d+/i, ''), sub: parts.join(' · '), files: fs, full: !!info });
+    }
+    if (infos.length === 1 && !infos[0].full) return list;
+    infos.sort(function(a, b) { return b.label < a.label ? -1 : 1; });
+    var i = await dlgOpen({ title: infos.length > 1 ? 'Quelle sauvegarde restaurer ?' : 'Restaurer cette sauvegarde ?', text: 'Les éléments existants sont fusionnés, ceux de la sauvegarde remplacent leurs doublons.', choices: infos, ok: 'Restaurer' });
+    return i === null || i === undefined ? null : infos[i].files;
+  }
   async function restoreBackup(arg) {
-    var list = Array.isArray(arg) ? arg : [arg], file = list[0];
+    var list = Array.isArray(arg) ? arg : [arg];
+    if (list.length && list[0] && list[0].name) { S.busy = 'Lecture des sauvegardes…'; render(); var pk = await pickBackup(list); S.busy = ''; render(); if (!pk) return; list = pk; }
+    var file = list[0];
     if (list.length > 1 || /-partie-\d+-sur-\d+/i.test(file.name || '')) { return restoreParts(list); }
     S.busy = 'Restauration en cours…';
     render();
@@ -6940,7 +6997,7 @@
     return '<section class="card stack"><h2>Import : '+done+' / '+S.importRows.length+'</h2><progress max="'+S.importRows.length+'" value="'+done+'" style="width:100%;height:22px"></progress><ul class="import-files">'+S.importRows.map(function(x){return '<li><span>'+esc(x.name)+'</span><span>'+esc(x.status)+'</span></li>';}).join('')+'</ul>'+(S.importRunning?'<button class="btn" data-act="importStop">Arrêter après ce fichier</button>':'<p>Import terminé. Pensez à créer un ZIP.</p>')+'</section>';
   }
   function safetyControlsHtml() {
-    return '<section class="card stack"><h2>Sauvegarde et récupération</h2><button class="btn" data-act="recoverLocal">Rechercher des patrons perdus sur cet appareil</button><button class="btn primary" data-act="fullBackup">Sauvegarde ZIP complète</button><p class="sub">Les instantanés restent sur cet appareil. Conservez aussi un ZIP ailleurs. La recherche peut retrouver des patrons supprimés volontairement.</p></section>';
+    return '<section class="card stack"><h2>Sauvegarde et récupération</h2><button class="btn" data-act="recoverLocal">Récupérer les données perdues sur cet appareil</button><button class="btn primary" data-act="fullBackup">Sauvegarde ZIP complète</button><p class="sub">Un instantané automatique est pris au moins toutes les 6 h (10 conservés) mais reste sur cet appareil. Conservez aussi un ZIP ailleurs. La récupération peut rétablir des éléments supprimés volontairement.</p></section>';
   }
   function viewAdd() { return dzp(viewAddRaw()); }
   function viewAddRaw() {
@@ -7635,10 +7692,25 @@
   }
   async function dbxRestore() {
     if (!dbxOn()) return;
-    if (!await askConfirm('Restaurer depuis Dropbox ?', 'Les patrons, projets, idées… de Dropbox sont ajoutés à ceux de cet appareil. Rien de ce qui est ici n’est supprimé.', 'Restaurer')) return;
+    var dataPath = '/data.json', who = dbxPc() ? 'mon PC' : 'Dropbox', vs = null;
+    if (dbxPc()) {
+      try { var rv = await pcReq('GET', '/versions'); if (rv.ok) vs = await rv.json(); } catch (e) { toast('Restauration impossible : ' + ((e && e.message) || 'PC injoignable')); return; }
+    }
+    if (vs && vs.length) {
+      var fmt = function(t) { return new Date(t).toLocaleString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+      var LB = [['patterns', 'patron(s)'], ['projects', 'projet(s)'], ['grids', 'grille(s)'], ['docs', 'document(s)'], ['ideas', 'idée(s)'], ['folders', 'dossier(s)']];
+      var ch = vs.map(function(v) {
+        var p = LB.filter(function(c) { return v[c[0]]; }).map(function(c) { return v[c[0]] + ' ' + c[1]; });
+        p.push((v.size / 1048576).toFixed(1) + ' Mo');
+        return { label: (v.current ? 'Dernière sauvegarde — ' : '') + fmt(v.savedAt || v.at), sub: p.join(' · ') };
+      });
+      var pick = await dlgOpen({ title: 'Quelle sauvegarde restaurer ?', text: 'Les éléments sont ajoutés à ceux de cet appareil ; en cas de doublon, la version de la sauvegarde l’emporte.', choices: ch, ok: 'Restaurer' });
+      if (pick === null || pick === undefined) return;
+      if (!vs[pick].current) dataPath = '/anciennes/' + vs[pick].name;
+    } else if (!await askConfirm('Restaurer depuis ' + who + ' ?', 'Les patrons, projets, idées… de ' + who + ' sont ajoutés à ceux de cet appareil. Rien de ce qui est ici n’est supprimé.', 'Restaurer')) return;
     S.busy = 'Lecture de la sauvegarde…'; render();
     try {
-      var data = JSON.parse(await (await dbxDown('/data.json')).text()), types = {};
+      var data = JSON.parse(await (await dbxDown(dataPath)).text()), types = {};
       try { types = JSON.parse(await (await dbxDown('/types.json')).text()); } catch (e) {}
       var names = await dbxList('/blobs'), have = new Set(Array.from(await IDB.keys()).concat(Array.from(blobs.keys()))), miss = names.filter(function(n) { return !have.has(n); });
       for (var i = 0; i < miss.length; i++) {
@@ -7647,7 +7719,7 @@
         await saveBlob(miss[i], new Blob([raw], { type: types[miss[i]] || (miss[i].indexOf('pdf_') === 0 ? 'application/pdf' : 'image/jpeg') }));
       }
       await restoreData(data);
-            S.busy = ''; render(); toast('Restauré depuis Dropbox : ' + (data.patterns || []).length + ' patrons, ' + miss.length + ' fichiers.');
+            S.busy = ''; render(); toast('Restauré depuis ' + who + ' : ' + (data.patterns || []).length + ' patrons, ' + miss.length + ' fichiers.');
     } catch (e) { S.busy = ''; render(); toast(e && e.status === 409 ? 'Aucune sauvegarde trouvée sur Dropbox.' : 'Restauration impossible : ' + ((e && e.message) || 'erreur')); }
   }
   function dbxCardHtml() {
