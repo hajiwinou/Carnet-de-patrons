@@ -2426,3 +2426,39 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .dos-xblock { display: flex; flex-direction: column; gap: var(--sp-2); width: 100%; margin-top: var(--sp-2); }
 .dos-xblock .dos-btn { width: auto; align-self: flex-start; }
 .dos-xblock .dos-xrow .dos-btn { flex: none; align-self: center; }
+
+
+/* ===== Patch 185 : éditeur de patron v2 + sélecteur d'affichage ===== */
+.dos-pvswitch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-2); margin: 0 0 var(--sp-3); }
+.dos-pvswitch .dos-btn { width: 100%; min-width: 0; flex-direction: column; gap: 2px; padding: 6px 2px; font-size: var(--fs-xs); min-height: var(--tap); }
+.dos-pvswitch .dos-btn > span { font-size: var(--fs-lg); line-height: 1; }
+.dos-wr__bar[hidden] { display: none; }
+.dos-wr .dos-wr__bar .dos-btn, .dos-wr .dos-wrrow .dos-btn { width: auto; }
+.dos-wrdrafts { display: flex; flex-direction: column; gap: var(--sp-2); }
+.dos-wrd { display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+.dos-wrd.is-on { background: var(--pink-soft); }
+.dos-wrd__open { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: var(--sp-2) 0; border: 0; background: transparent; color: var(--ink); text-align: left; cursor: pointer; }
+.dos-wrd__open b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dos-wrd__open small { color: var(--muted, inherit); opacity: .75; }
+.dos-wrdet > summary { cursor: pointer; font-weight: 700; padding: var(--sp-2) 0; }
+.dos-wrstyle { display: grid; gap: var(--sp-3); }
+.dos-wrline { display: grid; gap: var(--sp-1); }
+.dos-wrlbl { font-size: var(--fs-sm); font-weight: 600; }
+.dos-wrrow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.dos-wrfont { flex: 1; min-width: 140px; }
+.dos-wrsw { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: 2px solid var(--line); border-radius: 50%; background: var(--surface-alt); color: var(--ink); font: 700 var(--fs-sm) var(--font-body); cursor: pointer; overflow: hidden; }
+.dos-wrsw[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.dos-wrsw--add input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.dos-wrmode { display: flex; width: 100%; }
+.dos-wrmode > button { flex: 1; }
+.dos-wrsize { display: inline-flex; align-items: center; gap: var(--sp-2); font-size: var(--fs-sm); font-weight: 600; }
+.dos-wrsize input { width: 110px; }
+.dos-wrp { position: relative; overflow: hidden; border: var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); background-color: var(--wr-bg, #fffdf8); min-height: 300px; }
+.dos-wrp__text { position: absolute; inset: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 16px 18px; border: 0; background: transparent; resize: none; overflow: auto; outline: none; line-height: 28px; }
+.dos-wrp__ink { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.dos-wrt--ligne { background-image: repeating-linear-gradient(transparent 0 27px, var(--wr-line) 27px 28px); background-position: 0 16px; }
+.dos-wrt--grille { background-image: linear-gradient(var(--wr-line) 1px, transparent 1px), linear-gradient(90deg, var(--wr-line) 1px, transparent 1px); background-size: 28px 28px; }
+.dos-wrt--points { background-image: radial-gradient(circle, var(--wr-line) 1.4px, transparent 1.8px); background-size: 28px 28px; }
+.dos-wrt--mm { background-image: linear-gradient(var(--wr-line) 1px, transparent 1px), linear-gradient(90deg, var(--wr-line) 1px, transparent 1px), linear-gradient(var(--wr-line2) 1px, transparent 1px), linear-gradient(90deg, var(--wr-line2) 1px, transparent 1px); background-size: 35px 35px, 35px 35px, 7px 7px, 7px 7px; }
+.dos-wrt--mailles { background-image: linear-gradient(var(--wr-line) 1px, transparent 1px), linear-gradient(90deg, var(--wr-line) 1px, transparent 1px); background-size: 18px 25px; }
+.dos-wrgrow { align-self: flex-start; width: auto; }
