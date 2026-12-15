@@ -1,3 +1,4 @@
-Patch 170b - plusieurs clés Gemini. Remplace dans ton projet :
-app.js, sw.js, theme/components.css, docs/patchs/PATCH-170-RANGEMENT-IA.md
-Puis Réglages > IA > Gemini > "Autres clés Gemini".
+Patch 184 - Patrons combinés dans la boîte « Patron lié » (bouton Modifier de la boîte, ajout par recherche, plusieurs patrons).
+(Contient aussi les patchs 182 et 183.)
+Remplace dans ton projet :
+app.js, sw.js, theme/components.css

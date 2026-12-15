@@ -527,6 +527,7 @@
     gridDel: null,
     projects: load('carnet.projects', []),
     pjStage: load('carnet.pjStage', 'wip'),
+    pjView: load('carnet.pjView', 'list'),
     curProj: null,
     pjDraft: '',
     pjDel: false,
@@ -2138,6 +2139,54 @@
       (pjHasPdf(pr) ? '<button class="btn small" data-act="viewPdf" data-id="' + esc(pr.patternId) + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>' : '') +
       '</div></div></div>';
   }
+  /* ===== Patch 182 : plusieurs modes d'affichage des projets (liste, grille, mosaïque, compact) ===== */
+  var PJ_VIEWS = [['list', 'Liste', '☰'], ['grid', 'Grille', '▦'], ['mosaic', 'Mosaïque', '▥'], ['compact', 'Compact', '≡']];
+  function pjViewMode() { var m = S.pjView; return S.pjRank || !PJ_VIEWS.some(function(x) { return x[0] === m; }) ? 'list' : m; }
+  function pjGridCls() { return 'dos-pgrid dos-pv-' + pjViewMode(); }
+  function pjMetaLine(pr, st) {
+    var p = patternOf(pr), tot2 = pr.rowsTotal || 0, rw = pr.rows || 0, out = [];
+    if (st === 'wip') out.push(tot2 > 0 ? 'Rang ' + rw + '/' + tot2 + ' · ' + Math.min(100, Math.round(rw / tot2 * 100)) + ' %' : 'Rang ' + rw);
+    else if (st === 'termine') { if (ratingAvg(pr)) out.push('★ ' + ratingAvg(pr)); if (pr.stageAt && pr.stageAt.termine) out.push(new Date(pr.stageAt.termine).toLocaleDateString('fr-BE')); }
+    else { var pt = pjPlannedTotal(pr); if (pt > 0) out.push('🧶 ' + pt + ' pelote' + (pt > 1 ? 's' : '')); }
+    if (!out.length && p) out.push(esc(p.title));
+    return out.join(' · ');
+  }
+  function pjActionBtn(pr, st, cls) {
+    var pid = esc(pr.id), nm = esc(pr.name || 'ce projet');
+    if (st === 'wip') return '<button type="button" class="' + cls + '" data-act="pjQuick" data-id="' + pid + '" aria-label="Ajouter un rang à ' + nm + '">+1</button>';
+    if (st === 'attente') return '<button type="button" class="' + cls + '" data-act="pjStep" data-v="wip" data-id="' + pid + '" aria-label="Démarrer ' + nm + '">Démarrer</button>';
+    return '';
+  }
+  function pjCardMode(pr, ix) {
+    var mode = pjViewMode();
+    if (mode === 'list') return pjCardHtml(pr, ix);
+    var st = pjStageOf(pr), cid = pjCoverId(pr), p = patternOf(pr), pid = esc(pr.id);
+    var key = esc(((pr.name || '') + ' ' + (p ? p.title : '')).toLowerCase());
+    var hid = S.pjQ && ((pr.name || '') + ' ' + (p ? p.title : '')).toLowerCase().indexOf(S.pjQ.toLowerCase().trim()) < 0 ? ' hidden' : '';
+    var stKey = st === 'attente' ? 'waiting' : st === 'wip' ? 'wip' : 'done';
+    var tot2 = pr.rowsTotal || 0, pct = tot2 > 0 ? Math.min(100, Math.round((pr.rows || 0) / tot2 * 100)) : 0;
+    var title = esc(pr.name || 'Sans nom'), rank = typeof ix === 'number' ? ix + 1 : 0;
+    var img = cid ? blobImg(cid, pr.name) : '<span class="dos-muted">' + esc(String(pr.name || '?').charAt(0).toUpperCase()) + '</span>';
+    var meter = st === 'wip' && tot2 > 0 ? '<span class="dos-meter" role="img" aria-label="Avancement ' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '';
+    var head = ' data-pjq="' + key + '"' + hid + ' data-status="' + stKey + '"';
+    if (mode === 'grid') {
+      return '<article class="dos-panel dos-pvcard"' + head + '><button type="button" class="dos-pvcard__cover" data-act="openPj" data-id="' + pid + '" aria-label="Ouvrir ' + title + '">' + img + '<i class="dos-pcard__rank">' + (rank || '') + '</i></button>' +
+        '<div class="dos-pvcard__body"><b class="dos-pvcard__title">' + title + '</b><span class="dos-muted">' + pjMetaLine(pr, st) + '</span>' + meter + pjActionBtn(pr, st, 'dos-btn dos-btn--primary dos-pvcard__act') + '</div></article>';
+    }
+    if (mode === 'mosaic') {
+      return '<article class="dos-pvmos"' + head + '><button type="button" class="dos-pvmos__main" data-act="openPj" data-id="' + pid + '" aria-label="Ouvrir ' + title + '">' + (cid ? img : '<span class="dos-pvmos__ph">' + img + '</span>') +
+        '<span class="dos-pvmos__cap"><b>' + title + '</b><small>' + pjMetaLine(pr, st) + '</small>' + (st === 'wip' && tot2 > 0 ? '<span class="dos-pvmos__bar"><i style="width:' + pct + '%"></i></span>' : '') + '</span></button>' +
+        (st === 'wip' ? pjActionBtn(pr, st, 'dos-pvmos__quick') : '') + '</article>';
+    }
+    return '<article class="dos-panel dos-pvrow"' + head + '><button type="button" class="dos-pvrow__main" data-act="openPj" data-id="' + pid + '"><span class="dos-pvrow__thumb">' + img + '</span>' +
+      '<span class="dos-pvrow__txt"><b>' + title + '</b><small class="dos-muted">' + pjMetaLine(pr, st) + '</small>' + meter + '</span></button>' + pjActionBtn(pr, st, 'dos-btn dos-pvrow__act') + '</article>';
+  }
+  function pjViewSwitchHtml() {
+    var cur = pjViewMode();
+    return '<div class="dos-pvswitch" role="group" aria-label="Affichage des projets">' + PJ_VIEWS.map(function(x) {
+      return '<button type="button" class="dos-btn dos-btn--sm" data-act="pjView" data-v="' + x[0] + '" aria-pressed="' + (cur === x[0]) + '"' + (S.pjRank ? ' disabled' : '') + '><span aria-hidden="true">' + x[2] + '</span> ' + x[1] + '</button>';
+    }).join('') + '</div>';
+  }
   /* ===== v32 : journal daté, fils multiples, statistiques configurables ===== */
   var PJ_STATS = [
     ['days', 'Jours depuis le début (ou date de fin)'],
@@ -2397,22 +2446,22 @@
     };
     if (S.pjIsland && st === 'wip') {
       return '<div class="top"><button class="icon-btn" data-act="islandClose" aria-label="Retour aux WIP">' + ico('back') + '</button><h1 class="grow">WIP island</h1><span class="chip mute num">' + isl.length + '</span></div>' +
-        '<div class="pgrid">' + isl.map(function(x, i) { return pjCardHtml(x, i); }).join('') + '</div>';
+        '<div class="' + pjGridCls() + '">' + isl.map(function(x, i) { return pjCardMode(x, i); }).join('') + '</div>';
     }
     var list = st === 'wip' ? all.filter(function(x) { return !isIsland(x); }) : all;
     pjListLen = list.length; var cards, setsHtml = '';
-    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return kxSetSel(x, pjCardHtml(x, ixc.n++)); }).join(''); }
-    else cards = list.map(function(x, i) { return pjCardHtml(x, i); }).join('');
+    if (st === 'wip' && !S.pjRank) { var gr = setGroups(list), ixc = { n: 0 }; setsHtml = setSectionsHtml(gr.sets, ixc); cards = gr.rest.map(function(x) { return kxSetSel(x, pjCardMode(x, ixc.n++)); }).join(''); }
+    else cards = list.map(function(x, i) { return pjCardMode(x, i); }).join('');
     return '<header class="dos-pagehead dos-row dos-between"><div><h1 class="dos-h1">Mes projets</h1><p class="dos-muted">Vos tricots, avec leurs compteurs et leur journal.</p> </div><span class="dos-row"><button type="button" class="dos-btn" data-act="pjRank" aria-pressed="' + !!S.pjRank + '">' + (S.pjRank ? 'OK' : 'Classer') + '</button>' + (st === 'wip' && list.length > 1 ? '<button type="button" class="dos-btn" data-act="kxSetMode" aria-pressed="' + !!KX.setMode + '">Lier en set</button>' : '') + '<button type="button" class="dos-btn dos-btn--primary" data-act="newPj">Nouveau projet</button></span></header>' +
       (S.pjRank ? '<p class="dos-muted">Classez vos projets par priorité : le 1 passe en premier.</p>' : '') +
       '<input type="search" class="dos-input dos-pjsearch" id="pjSearch" placeholder="Rechercher un projet" aria-label="Rechercher un projet" value="' + esc(S.pjQ || '') + '">' +
       '<div class="dos-seg dos-seg--one dos-spaced" role="group" aria-label="État des projets">' + PJ_STAGES.map(function(x) {
         var n = S.projects.filter(function(p) { return pjStageOf(p) === x[0]; }).length;
-        return '<button type="button" data-act="pjStage" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + ' (' + n + ')</button>'; }).join('') + '</div>' +
+        return '<button type="button" data-act="pjStage" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + ' (' + n + ')</button>'; }).join('') + '</div>' + pjViewSwitchHtml() +
       (st === 'wip' && KX.setMode ? setPanelHtml(list) : '') +
       (st === 'wip' ? islandNoteHtml(isl.filter(function(x) { return !x.islandSeen; })) : '') +
       (st === 'wip' && isl.length ? islandFolderHtml(isl.length) : '') +
-      setsHtml + (cards ? '<div class="dos-pgrid">' + cards + '</div>' : setsHtml ? '' :
+      setsHtml + (cards ? '<div class="' + pjGridCls() + '">' + cards + '</div>' : setsHtml ? '' :
         '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">' + esc(empty[st]) + '</p><button type="button" class="dos-btn dos-btn--primary" data-act="newPj">+ Nouveau projet</button></div>');
     
   }
@@ -2812,18 +2861,38 @@
     var sc = document.createElement('script'); sc.src = 'tableur.js'; sc.onload = go; sc.onerror = function() { toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc);
   }
   /* Exporter un lot de patrons pour les envoyer à Claude (zip : PDF + texte + rapport de lecture) */
+  function cpInfoText() {
+    var sel = S.cpSel || {}, n = 0, sz = 0, unk = 0;
+    S.patterns.forEach(function(p) { if (!sel[p.id]) return; n++; if (S.cpPdf) { if (p.source && p.source.size) sz += p.source.size; else if (p.source && p.source.pdf) unk++; } });
+    if (!n) return 'Aucun patron coché.';
+    return n + ' patron(s) · ' + (S.cpPdf ? 'avec PDF : environ ' + (Math.round(sz / 104857.6) / 10) + ' Mo' + (unk ? ' + ' + unk + ' PDF de taille inconnue' : '') : 'texte seul : très léger (quelques Ko)');
+  }
   function cpCardHtml() {
     var list = S.patterns.slice().sort(function(a, b) { return String(a.title).localeCompare(String(b.title), 'fr'); });
     if (!list.length) return '';
-    return '<details class="dos-panel dos-cp"><summary class="dos-panel__head"><h2 class="dos-h3">Exporter des patrons pour Claude</h2></summary><div class="dos-panel__body">' +
-      '<p class="dos-muted">Coche des patrons : l’appli crée un zip (PDF + texte + rapport de lecture : gauge, tailles, passages compris ou non) que tu peux envoyer dans la conversation avec Claude. 10 à 15 patrons par lot, c’est l’idéal.</p>' +
+    var sel = S.cpSel || {};
+    return '<details class="dos-panel dos-cp"' + (S.cpOpen ? ' open' : '') + '><summary class="dos-panel__head"><h2 class="dos-h3">Exporter des patrons pour Claude</h2></summary><div class="dos-panel__body">' +
+      '<p class="dos-muted">Par défaut, le zip ne contient que le texte des patrons et un rapport de lecture (gauge, tailles, passages compris ou non) : c’est léger et ça suffit pour améliorer l’outil. Coche « Inclure les PDF » seulement si je te le demande.</p>' +
+      '<label class="dos-cp-row"><input type="checkbox" data-cppdf="1"' + (S.cpPdf ? ' checked' : '') + '> <span>Inclure les PDF (plus lourd)</span></label>' +
       '<div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="cpAll">Tout cocher / décocher</button><button type="button" class="dos-btn dos-btn--primary" data-act="cpMake">Créer le zip</button></div>' +
+      '<p class="dos-muted" data-cpinfo>' + esc(cpInfoText()) + '</p>' +
       '<div class="dos-cp-list">' + list.map(function(p) { var has = !!(p.source && p.source.pdf);
-        return '<label class="dos-cp-row"><input type="checkbox" data-cp="' + esc(p.id) + '"> <span>' + esc(p.title) + (has ? '' : ' <i class="dos-muted">(sans PDF)</i>') + '</span></label>'; }).join('') + '</div></div></details>';
+        return '<label class="dos-cp-row"><input type="checkbox" data-cp="' + esc(p.id) + '"' + (sel[p.id] ? ' checked' : '') + '> <span>' + esc(p.title) + (has ? '' : ' <i class="dos-muted">(sans PDF)</i>') + '</span></label>'; }).join('') + '</div></div></details>';
+  }
+  if (!window.__cpInit) {
+    window.__cpInit = true;
+    document.addEventListener('change', function(e) {
+      var el = e.target; if (!el || !el.dataset) return;
+      if (el.dataset.cp) { S.cpSel = S.cpSel || {}; S.cpSel[el.dataset.cp] = el.checked; }
+      else if (el.dataset.cppdf) { S.cpPdf = el.checked; }
+      else return;
+      var inf = document.querySelector('[data-cpinfo]'); if (inf) inf.textContent = cpInfoText();
+    });
+    document.addEventListener('toggle', function(e) { if (e.target && e.target.classList && e.target.classList.contains('dos-cp')) S.cpOpen = e.target.open; }, true);
   }
   function cpName(s) { return String(s || 'patron').replace(/[^\p{L}\p{N} ._-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'patron'; }
   async function cpMake() {
-    var ids = Array.from(document.querySelectorAll('input[data-cp]:checked')).map(function(x) { return x.dataset.cp; });
+    var ids = S.patterns.filter(function(p) { return S.cpSel && S.cpSel[p.id]; }).map(function(p) { return p.id; });
     if (!ids.length) { toast('Coche au moins un patron.'); return; }
     toast('Création du zip…');
     try {
@@ -2834,7 +2903,7 @@
         var p = S.patterns.find(function(x) { return x.id === ids[i]; }); if (!p) continue;
         var nm = cpName(p.title); if (used[nm]) nm += ' ' + (++used[nm]); else used[nm] = 1;
         var line = [(i + 1) + '. ' + p.title + (p.f && p.f.designer ? ' — ' + p.f.designer : '')];
-        if (p.source && p.source.pdf) { var b = await loadBlob(p.source.pdf); if (b) { z.file(nm + '.pdf', b); line.push('   PDF : oui (' + Math.round(b.size / 1024) + ' Ko)'); } else line.push('   PDF : introuvable'); } else line.push('   PDF : aucun');
+        if (p.source && p.source.pdf && !S.cpPdf) line.push('   PDF : non inclus (texte seul)'); else if (p.source && p.source.pdf) { var b = await loadBlob(p.source.pdf); if (b) { z.file(nm + '.pdf', b); line.push('   PDF : oui (' + Math.round(b.size / 1024) + ' Ko)'); } else line.push('   PDF : introuvable'); } else line.push('   PDF : aucun');
         docsOf(p).forEach(function(d) { line.push('   autre document : ' + (d.name || d.id)); });
         if (p.sheet) { var xb = await loadBlob('xls_' + p.id); if (xb) { z.file(nm + ' (tableur).xlsx', xb); line.push('   tableur : oui'); } }
         if (p.raw) z.file('texte/' + nm + '.txt', p.raw);
@@ -2877,7 +2946,7 @@
     var kPdf = ('<button type="button" class="dos-btn dos-btn--primary" data-act="viewPdf" data-id="' + (p ? esc(p.id) : '') + '" data-pj="' + esc(pr.id) + '">Voir le PDF</button>');
     var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? blobImg(cv, 'Miniature') : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
-        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+        (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + kxXpatHtml(pr) + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + (p ? '<section class="dos-panel dos-xls-card"><div class="dos-panel__body"><div class="dos-row dos-wrap">' + gauBtnHtml(p) + (p.sheet || xlsAuthorOf(p) ? xlsBtnHtml(p, pr.id) : '') + '</div>' + xlsSummaryHtml(p) + '</div></section>' : '') + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
@@ -8109,17 +8178,46 @@
       brands.map(function(b) { return '<button type="button" class="dos-chipbtn" data-act="kxShopBrand" data-v="' + b + '" aria-pressed="' + (b === cur) + '">' + b + '</button>'; }).join('') + '</div><div class="dos-yarns">' +
       YARNS.map(function(y, i) { return y[0] === cur ? shopCard(y, i, opts) : ''; }).join('') + '</div>';
   }
+  /* Patrons combinés : dans la boîte « Patron lié », modifiables avec le bouton Modifier de la boîte */
+  function kxXpatHtml(pr) {
+    var ex = pr.extraPatterns || [], edit = !!S.pjHeadEdit, open = edit && KX.xpatOpen;
+    if (!ex.length && !edit) return '';
+    var pats = ex.map(function(id) {
+      var p = S.patterns.find(function(x) { return x.id === id; });
+      if (!p) return '';
+      var nm = '<button type="button" class="dos-xrow__name" data-act="viewPdf" data-id="' + esc(id) + '">' + esc(p.title) + '</button>';
+      return '<div class="dos-xrow">' + nm + (edit ? '<button type="button" class="dos-btn dos-btn--sm" data-act="kxShopUnlink" data-id="' + esc(pr.id) + '" data-v="' + esc(id) + '" aria-label="Retirer ce patron">✕</button>' : '') + '</div>';
+    }).join('');
+    var cands = S.patterns.filter(function(p) { return p.id !== pr.patternId && ex.indexOf(p.id) < 0; });
+    var picker = '';
+    if (edit) {
+      picker = '<div class="dos-xpick"><button type="button" class="dos-btn dos-xpick__btn" data-act="kxShopPickOpen" aria-expanded="' + !!open + '">+ Ajouter un patron <span aria-hidden="true">' + (open ? '▴' : '▾') + '</span></button>' +
+        '<div class="dos-xpick__pop"' + (open ? '' : ' hidden') + '><input class="dos-input" type="search" id="xpatQ" placeholder="Rechercher un patron…" autocomplete="off" autocapitalize="none" aria-label="Rechercher un patron à combiner">' +
+        '<div class="dos-xpick__list" role="listbox">' + cands.map(function(p) {
+          return '<button type="button" class="dos-xpick__opt" role="option" data-act="kxShopPick" data-id="' + esc(pr.id) + '" data-v="' + esc(p.id) + '" data-k="' + esc(gkey((p.title || '') + ' ' + ((p.f && p.f.designer) || ''))) + '">' + esc(p.title) + '</button>';
+        }).join('') + '<div class="dos-muted dos-xpick__none" hidden>Aucun patron ne correspond.</div></div></div></div>';
+    }
+    return '<div class="dos-xblock"><span class="dos-label">Patrons combinés</span>' + pats + picker + '</div>';
+  }
   function kxPjExtraHtml(pr) {
-    var row = function(txt, act, id, extra) { return '<div class="dos-row dos-between">' + txt + '<button type="button" class="dos-btn dos-btn--sm" data-act="' + act + '" data-id="' + esc(pr.id) + '" data-v="' + esc(id) + '" aria-label="Retirer">✕</button></div>'; };
-    var yarns = (pr.yarnShop || []).map(function(y) { return row('<span>' + esc(y.name) + ' · ' + esc(y.color) + ' · ' + y.qty + ' pelote' + (y.qty > 1 ? 's' : '') + '</span>', 'kxShopDel', y.id); }).join('');
-    var ex = pr.extraPatterns || [];
-    var pats = ex.map(function(id) { var p = S.patterns.find(function(x) { return x.id === id; }); return p ? row('<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(id) + '">' + esc(p.title) + '</button>', 'kxShopUnlink', id) : ''; }).join('');
-    var opts = S.patterns.filter(function(p) { return p.id !== pr.patternId && ex.indexOf(p.id) < 0; }).map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.title) + '</option>'; }).join('');
-    return '<section class="dos-panel dos-col"><h2 class="dos-h3">Patrons combinés</h2>' + pats + '<div class="dos-row"><select class="dos-input dos-grow" id="kxExtra" aria-label="Patron à ajouter">' + opts + '</select><button type="button" class="dos-btn" data-act="kxShopLink" data-id="' + esc(pr.id) + '">Lier</button></div>' +
-      '<h2 class="dos-h3">Laines choisies</h2>' + yarns + '<button type="button" class="dos-btn" data-act="tab" data-v="shop">+ Centre de laine</button></section>';
+    var yarns = (pr.yarnShop || []).map(function(y) { return '<div class="dos-xrow"><span class="dos-xrow__txt">' + esc(y.name) + ' · ' + esc(y.color) + ' · ' + y.qty + ' pelote' + (y.qty > 1 ? 's' : '') + '</span><button type="button" class="dos-btn dos-btn--sm" data-act="kxShopDel" data-id="' + esc(pr.id) + '" data-v="' + esc(y.id) + '" aria-label="Retirer">✕</button></div>'; }).join('');
+    return '<section class="dos-panel dos-xpat"><h2 class="dos-h3">Laines choisies</h2>' + yarns + '<button type="button" class="dos-btn" data-act="tab" data-v="shop">+ Centre de laine</button></section>';
+  }
+  function xpatFilter(q) {
+    var k = gkey(q), n = 0, root = document.querySelector('.dos-xpick__list');
+    if (!root) return;
+    root.querySelectorAll('.dos-xpick__opt').forEach(function(b) { var show = !k || (b.dataset.k || '').indexOf(k) >= 0; b.hidden = !show; if (show) n++; });
+    var none = root.querySelector('.dos-xpick__none'); if (none) none.hidden = !(k && !n);
   }
   function kxShopAct(a, b, v) {
     if (a === 'kxShopBrand') KX.shopBrand = v;
+    else if (a === 'kxShopEdit') { KX.xpatEdit = KX.xpatEdit === b.dataset.id ? null : b.dataset.id; KX.xpatOpen = false; }
+    else if (a === 'kxShopPickOpen') { KX.xpatOpen = !KX.xpatOpen; render(); if (KX.xpatOpen) setTimeout(function() { var q = document.getElementById('xpatQ'); if (q) q.focus(); }, 30); return; }
+    else if (a === 'kxShopPick') {
+      var xp = S.projects.find(function(x) { return x.id === b.dataset.id; });
+      if (xp && v && (xp.extraPatterns || []).indexOf(v) < 0) { (xp.extraPatterns = xp.extraPatterns || []).push(v); saveProjects(); toast('Patron ajouté.'); }
+      KX.xpatOpen = true; render(); setTimeout(function() { var q = document.getElementById('xpatQ'); if (q) q.focus(); }, 30); return;
+    }
     else if (a === 'kxShopAdd') {
       var y = YARNS[v], sel = $('#sp' + v), pr = S.projects.find(function(p) { return p.id === sel.value; });
       var r = v === '0' ? document.querySelector('input[name="sc0"]:checked') : $('#scol' + v), col = r ? r.value.trim() : '';
@@ -8173,8 +8271,8 @@
         (col ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetDissolve" data-v="' + esc(g.name) + '">Délier</button>') +
         '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetFold" data-v="' + esc(g.name) + '" aria-expanded="' + !col + '" aria-label="' + (col ? 'Déplier' : 'Réduire') + ' le set">' + (col ? '▸' : '▾') + '</button></div>';
       if (col) { g.items.forEach(function() { ix.n++; }); return head + '<div class="dos-setthumbs">' + g.items.map(setThumbHtml).join('') + '</div></section>'; }
-      return head + '<div class="dos-pgrid">' +
-        g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardHtml(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
+      return head + '<div class="' + pjGridCls() + '">' +
+        g.items.map(function(x) { return '<div class="dos-setcard">' + kxSetSel(x, pjCardMode(x, ix.n++)) + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxSetOut" data-id="' + esc(x.id) + '">Sortir du set</button></div>'; }).join('') + '</div></section>';
     }).join('');
   }
   function kxSetAct(a, b, v) {
@@ -9636,6 +9734,7 @@
     if (t.id === 'pdfNoteText') { S.pdfNote = t.value; return; }
     if (t.id === 'toolJournalDescription') { S.toolJournalDescription = t.value; return; }
     if (t.id === 'patPickQ') { patPickFilter(t.value); return; }
+    if (t.id === 'xpatQ') { xpatFilter(t.value); return; }
     if (t.dataset.pcplan) {
       var pq = curPj(), pc1 = pq && (pq.plannedColors || []).find(function(x) { return x.id === t.dataset.pcplan; });
       if (pc1) { pjSetPlannedCount(pc1, t.value); var ptt = document.querySelector('[data-pjplantotal]'); if (ptt) ptt.textContent = pjPlannedTotal(pq); saveSoonPj(); }
@@ -10127,6 +10226,7 @@
       if (gc && gc.length) drawGrid(gc, S.chart.mode, 32).toBlob(function(bl) { shareOrDownload(((S.gridName || 'grille').replace(/[^\w\- ]+/g, '_')) + '.png', bl, 'image/png'); }, 'image/png');
     }
     else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
+    else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); render(); }
     else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); render(); }
     else if (a === 'tmToggle') { var tmp = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (tmp) tmToggle(tmp); }
     else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { pjResetTimer(tmr); saveProjects(); render(); } }
@@ -10218,7 +10318,7 @@
       var sp = S.patterns.find(function(x) { return x.id === b.dataset.id; });
       if (sp) { var np2 = newProject({ name: sp.title, patternId: sp.id, stage: 'attente' }); S.curProj = np2.id; S.tab = 'pjd'; S.pjDel = false; render(); window.scrollTo(0, 0); toast('Projet créé, il est « En attente ».'); }
     }
-    else if (a === 'cpAll') { var cbs = document.querySelectorAll('input[data-cp]'), allOn = Array.prototype.every.call(cbs, function(x) { return x.checked; }); cbs.forEach(function(x) { x.checked = !allOn; }); }
+    else if (a === 'cpAll') { var allOn = S.patterns.every(function(p) { return S.cpSel && S.cpSel[p.id]; }); S.cpSel = {}; S.patterns.forEach(function(p) { S.cpSel[p.id] = !allOn; }); document.querySelectorAll('input[data-cp]').forEach(function(x) { x.checked = !allOn; }); var inf = document.querySelector('[data-cpinfo]'); if (inf) inf.textContent = cpInfoText(); }
     else if (a === 'cpMake') { cpMake(); }
     else if (a === 'gauOpen') { gauOpen(b.dataset.id); }
     else if (a === 'xlsOpen') { xlsOpen(b.dataset.id, b.dataset.pj || ''); }
