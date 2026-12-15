@@ -1906,6 +1906,7 @@
   async function pjAudStart(btn, pointerId) {
     if (pjAud || !pjAudSupported()) { if (!pjAudSupported()) toast('Les notes vocales ne sont pas disponibles sur cet appareil.'); return; }
     var me = { st: 'req' }; pjAud = me;
+    me.forEdit = (btn && btn.closest && btn.closest('[data-pjedit]')) ? S.pjEdit : null;
     try { if (btn && pointerId != null && btn.setPointerCapture) btn.setPointerCapture(pointerId); } catch (e) {}
     var stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
@@ -1921,7 +1922,7 @@
       if (pjAud !== me) return;
       if (me.cancel || ms < PJ_AUD_MIN || !chunks.length) { pjAud = null; if (!me.cancel) toast('Maintenez le bouton pour enregistrer.'); render(); return; }
       var blob = new Blob(chunks, { type: rec.mimeType || mime || 'audio/webm' });
-      pjAud = { st: 'ready', blob: blob, ms: ms, url: URL.createObjectURL(blob), pid: me.pid }; render();
+      pjAud = { st: 'ready', blob: blob, ms: ms, url: URL.createObjectURL(blob), pid: me.pid, forEdit: me.forEdit }; render();
     };
     rec.start();
     var bt = document.querySelector('[data-act="pjRecHold"]'); if (bt) { bt.classList.add('is-rec'); bt.setAttribute('aria-pressed', 'true'); }
@@ -1944,8 +1945,9 @@
     window.addEventListener('blur', function() { if (pjAud && pjAud.st === 'rec') pjAudStop(false); });
   }
   function pjAudCheck() { if (pjAud && pjAud.st === 'ready' && pjAud.pid !== S.curProj) pjAudClear(); }   /* une note prête n'appartient qu'au projet où elle a été enregistrée */
-  function pjAudHtml() {
+  function pjAudHtml(inEdit) {
     pjAudCheck();
+    if (pjAud && !!pjAud.forEdit !== !!inEdit) return '<span class="dos-muted">Une note vocale est déjà en cours dans ' + (inEdit ? 'le brouillon d’une nouvelle entrée.' : 'la modification d’une entrée.') + '</span>';
     if (!pjAudSupported()) return '<span class="dos-muted">Les notes vocales ne sont pas disponibles sur cet appareil.</span>';
     var st = pjAud ? pjAud.st : 'idle', rec = st === 'rec' || st === 'req';
     if (st === 'ready') return '<div class="dos-aud" data-st="ready"><audio controls preload="metadata" src="' + esc(pjAud.url) + '" aria-label="Réécouter la note vocale"></audio><span class="dos-muted dos-num">' + pjAudFmt(pjAud.ms) + '</span>' +
@@ -1953,6 +1955,26 @@
     return '<div class="dos-aud" data-st="' + (rec ? 'rec' : 'idle') + '"><button type="button" class="dos-btn dos-recbtn' + (rec ? ' is-rec' : '') + '" data-act="pjRecHold" aria-pressed="' + (rec ? 'true' : 'false') + '" aria-label="Maintenir pour enregistrer une note vocale">' +
       '<svg class="dos-recbtn__ico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V22h2v-3.08A7 7 0 0 0 19 12h-2z"/></svg><span class="dos-recbtn__off">Maintenir pour parler</span><span class="dos-recbtn__on">Relâcher pour arrêter</span></button>' +
       '<span id="pjRecLive" class="dos-muted dos-num" aria-live="off"' + (rec ? '' : ' hidden') + '><span id="pjRecTime">0:00</span> / 2:00 max</span></div>';
+  }
+  /* J-04 : médias d'une entrée en cours de modification. Les retraits sont différés jusqu'à « Enregistrer » ; les photos ajoutées sont écrites tout de suite et annulées si on quitte. */
+  function pjEditReset(discard) {
+    if (discard) { (S.pjEditAdd || []).forEach(function(id) { pjmDiscard(id); }); if (pjAud && pjAud.forEdit) { if (pjAud.st === 'ready') pjAudClear(); else pjAudStop(true); } }
+    S.pjEditAdd = []; S.pjEditDrop = {}; S.pjEditAudDrop = false; S.pjEditTx = null; S.pjEditTs = null;
+  }
+  document.addEventListener('input', function(e) { if (e.target.id === 'pjEditText') S.pjEditTx = e.target.value; else if (e.target.id === 'pjEditTs') S.pjEditTs = e.target.value; });
+  function pjEditMediaHtml(en) {
+    var drop = S.pjEditDrop || {}, add = S.pjEditAdd || [], h = '<div class="dos-stack"><span>Photos et note vocale</span>';
+    var ph = (en.photos || []).concat(add);
+    if (ph.length) h += '<div class="pjph">' + ph.map(function(id) {
+      var off = !!drop[id];
+      return '<span style="display:inline-flex;flex-direction:column;gap:4px;align-items:center;' + (off ? 'opacity:.4' : '') + '">' + blobImg(id, 'Photo') + '<button type="button" class="dos-btn dos-btn--sm" data-act="pjEditRmPh" data-id="' + esc(id) + '">' + (off ? 'Annuler le retrait' : 'Retirer') + '</button></span>';
+    }).join('') + '</div>';
+    if (en.audio && en.audio.id) h += S.pjEditAudDrop
+      ? '<p class="sub">Note vocale retirée à l’enregistrement.</p><button type="button" class="dos-btn dos-btn--sm" data-act="pjEditRmAud">Annuler le retrait</button>'
+      : pjAudEntryHtml(en) + '<button type="button" class="dos-btn dos-btn--sm" data-act="pjEditRmAud">Retirer la note vocale</button>';
+    h += '<span class="dos-muted">' + (en.audio && en.audio.id && !S.pjEditAudDrop ? 'Nouvelle note vocale (remplace l’actuelle à l’enregistrement)' : 'Ajouter une note vocale') + '</span>' + pjAudHtml(true);
+    h += '<label class="dos-btn dos-btn--sm" for="pjEditPhotos">Ajouter des photos</label><input id="pjEditPhotos" class="dos-sr-only" type="file" accept="image/*" multiple></div>';
+    return h;
   }
   function pjAudEntryHtml(en) {
     if (!en || !en.audio || !en.audio.id) return '';
@@ -1962,18 +1984,18 @@
   /* Enregistre la note prête (s'il y en a une) et la rattache à l'entrée. Renvoie false si l'écriture échoue. */
   async function pjAudAttach(entry) {
     pjAudCheck();
-    if (!pjAud || pjAud.st !== 'ready' || !entry) return true;
+    if (!pjAud || pjAud.st !== 'ready' || pjAud.forEdit || !entry) return true;
     try { var id = pjmNewId('pja_'); await pjmSave(id, pjAud.blob); entry.audio = { id: id, ms: pjAud.ms }; pjAudClear(); return true; }
     catch (e) { toast('Note vocale impossible à enregistrer.'); return false; }
   }
   function pjAudCommit(pr) {
     pjAudCheck();
-    var text = S.pjDraft.trim(), withAudio = !!(pjAud && pjAud.st === 'ready');
+    var text = S.pjDraft.trim(), withAudio = !!(pjAud && pjAud.st === 'ready' && !pjAud.forEdit);
     if (!text && !withAudio) { toast('Écrivez une entrée ou enregistrez une note vocale d\'abord.'); return; }
     var e = pjAddEntry(pr, text, []);
     function done() { S.pjDraft = ''; saveProjects(); render(); }
     if (!withAudio) { done(); return; }   /* sans note vocale : strictement le comportement d'avant (synchrone) */
-    pjAudAttach(e).then(function(ok) { if (ok) done(); else pr.log = pr.log.filter(function(x) { return x !== e; }); });
+    pjAudAttach(e).then(function(ok) { if (ok) done(); else { pr.log = pr.log.filter(function(x) { return x !== e; }); saveProjects(); render(); } });
   }
   function pjRemoveEntry(pr, entryId) { var c = pjCmd(); if (c) return c.removeLogEntry(pr, entryId); var en = pr.log.find(function(x) { return x.id === entryId; }), ph = []; if (en) { ph = (en.photos || []).slice(); if (en.audio && en.audio.id) ph.push(en.audio.id); if (pr.cover && (en.photos || []).indexOf(pr.cover) >= 0) pr.cover = ''; } pr.log = pr.log.filter(function(x) { return x.id !== entryId; }); return ph; }
   function pjRemoveInspo(pr, inspoId) { var c = pjCmd(); if (c) { c.removeInspo(pr, inspoId); return; } pr.inspo = pr.inspo.filter(function(x) { return x.id !== inspoId; }); }
@@ -3039,9 +3061,9 @@
         '<span class="dos-muted">Les photos et la note vocale sont ajoutées avec le texte écrit ci-dessus. La date et l\'heure sont enregistrées automatiquement.</span></div></section>';
       (pr.log || []).forEach(function(en) {
         if (S.pjEdit === en.id) {
-          h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><label class="dos-stack"><span>Date et heure</span><input class="dos-input" type="datetime-local" id="pjEditTs" value="' + localInput(en.ts) + '"></label>' +
-            '<label class="dos-stack"><span>Texte</span><textarea class="dos-input" id="pjEditText" rows="4">' + esc(en.text || '') + '</textarea></label>' +
-            '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="pjEditCancel">Annuler</button></div></div></section>';
+          h += '<section class="dos-panel dos-pj-journal" data-pjedit="1"><div class="dos-panel__body"><label class="dos-stack"><span>Date et heure</span><input class="dos-input" type="datetime-local" id="pjEditTs" value="' + (S.pjEditTs || localInput(en.ts)) + '"></label>' +
+            '<label class="dos-stack"><span>Texte</span><textarea class="dos-input" id="pjEditText" rows="4">' + esc(S.pjEditTx != null ? S.pjEditTx : (en.text || '')) + '</textarea></label>' +
+            pjEditMediaHtml(en) + '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="pjEditCancel">Annuler</button></div></div></section>';
           return;
         }
         h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><div class="dos-row dos-between"><span class="dos-muted">' + fmtEntryDate(en.ts) + '</span><span class="dos-row">' +
@@ -5187,6 +5209,7 @@
   var TOOLS = [
     ['dup', 'Doublons & ménage', 'Repère les patrons en double (même PDF, même couverture, noms proches) et fusionne-les.'],
     ['eb', 'À partir d\'une ébauche', 'Composez votre pull (construction, col, côtes, laine) et obtenez le patron.'],
+    ['draw', 'Dessiner une inspo', 'Croque pulls, jupes et robes au stylet ou au doigt, en couleurs, puis épingle le dessin à tes idées.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
@@ -5544,6 +5567,18 @@
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
+  window.DessinHost = {
+    toast: function(m) { toast(m); }, download: function(n, b) { downloadBlob(n, b); },
+    saveIdea: async function(blob, title) {
+      try { var id = ideamNewId(); await ideamSave(id, blob); ideasAdd({ id: uid(), title: title, tag: 'Inspiration', note: '', mediaId: id, mediaType: 'image', boards: [], created: Date.now() }); toast('Dessin épinglé dans tes idées !'); }
+      catch (e) { toast('Enregistrement impossible : ' + ((e && e.message) || 'erreur')); }
+    }
+  };
+  function viewToolDessin() {
+    if (window.Dessin) return window.Dessin.view();
+    var sc = document.createElement('script'); sc.src = 'tool-dessin.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+    return '<p class="sub">Chargement de l’outil de dessin…</p>';
+  }
   function viewToolEbauche() {
     if (window.Ebauche) return window.Ebauche.view();
     var sc = document.createElement('script'); sc.src = 'tool-ebauche.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
@@ -5573,13 +5608,13 @@
      Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
   var TOOL_GROUPS = [
     ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
-    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'rag', 'chart', 'feed']],
+    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'feed']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
   var TOOL_BIG = ['sr', 'gauge'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
-  var TOOL_PAGE = ['eb', 'rag', 'chart', 'feed', 'ig'];
+  var TOOL_PAGE = ['eb', 'draw', 'rag', 'chart', 'feed', 'ig'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -5597,7 +5632,7 @@
   }
   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
   function toolBodyFor(id) {
-    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
   }
 
   /* --- Échantillon du projet → outils --- */
@@ -5781,6 +5816,17 @@
   function bjSave(d) { keep('knitos.bujo', d); dbxSoon(); render(); }
   function bjBackup() { return { pages: load('knitos.bujo', null), cats: load('knitos.docCats', null), defis: load('knitos.defiLog', null) }; }
   /* Restauration : on ajoute ce qui manque, sans écraser ce qui est déjà sur l'appareil. */
+  /* Fusion générique : le local gagne sur les valeurs simples ; objets fusionnés clé par clé ; listes complétées (par id, sinon par contenu). */
+  function bjMerge(n, o) {
+    var isO = function(v) { return v && typeof v === 'object' && !Array.isArray(v); };
+    if (isO(n) && isO(o)) { var r = Object.assign({}, n); Object.keys(o).forEach(function(k) { r[k] = k in n ? bjMerge(n[k], o[k]) : o[k]; }); return r; }
+    if (Array.isArray(n) && Array.isArray(o)) {
+      var out = o.slice(), same = function(a, b) { return (a && b && a.id !== undefined && b.id !== undefined) ? a.id === b.id : JSON.stringify(a) === JSON.stringify(b); };
+      n.forEach(function(it) { if (!out.some(function(y) { return same(y, it); })) out.push(it); });
+      return out;
+    }
+    return o === undefined || o === null || o === '' ? n : o;
+  }
   function bjRestore(b) {
     if (!b) return;
     if (b.cats) keep('knitos.docCats', docCats().concat(b.cats.filter(function(c) { return docCats().indexOf(c) < 0; })));
@@ -5788,7 +5834,7 @@
     var x = b.pages; if (!x) return;
     if (!load('knitos.bujo', null)) { keep('knitos.bujo', x); return; }
     var d = bjData();
-    if (x.plus) { d.plus = d.plus || {}; Object.keys(x.plus).forEach(function(k) { var o = d.plus[k], n = x.plus[k]; if (o === undefined) d.plus[k] = n; else if (k === 'flags' || k === 'moon') d.plus[k] = Object.assign({}, n, o); else if (k === 'week') d.plus[k] = Object.assign({}, n, o); }); }
+    if (x.plus) { d.plus = d.plus || {}; Object.keys(x.plus).forEach(function(k) { var o = d.plus[k], n = x.plus[k]; d.plus[k] = o === undefined ? n : bjMerge(n, o); }); }
     ['mood', 'moodStyle'].forEach(function(k) { d[k] = Object.assign({}, x[k], d[k]); });
     (x.areas || []).forEach(function(a, i) { var c = d.areas[i]; if (c && !c.v && !c.goal) d.areas[i] = a; });
     (x.habits || []).forEach(function(h) { var c = d.habits.filter(function(y) { return y.n === h.n; })[0]; if (c) c.done = Object.assign({}, h.done, c.done); else d.habits.push(h); });
@@ -10734,6 +10780,15 @@
       }
       return;
     }
+    if (t.id === 'pjEditPhotos' && t.files && t.files.length) {
+      var efs = Array.from(t.files), eTx = $('#pjEditText') && $('#pjEditText').value, eTs = $('#pjEditTs') && $('#pjEditTs').value, eBad = 0; t.value = '';
+      S.pjEditAdd = S.pjEditAdd || [];
+      for (var ei = 0; ei < efs.length; ei++) { try { var eb = await shrink(efs[ei], 1600), eid = pjmNewId('pjp_'); await pjmSave(eid, eb); S.pjEditAdd.push(eid); } catch (ee) { eBad++; } }
+      render();
+      if ($('#pjEditText') && eTx !== null) { $('#pjEditText').value = eTx; if ($('#pjEditTs') && eTs) $('#pjEditTs').value = eTs; }
+      if (eBad) toast(eBad + ' photo(s) impossible(s) à enregistrer.');
+      return;
+    }
     if (t.id === 'pjPhotos' && t.files && t.files.length) {
       var pj3 = curPj(), pfs = Array.from(t.files); t.value = '';
       if (pj3) {
@@ -10743,9 +10798,10 @@
           try { var pb = await shrink(pfs[pi], 1600), pid = pjmNewId('pjp_'); await pjmSave(pid, pb); ids.push(pid); } catch (er2) {}
         }
         if (ids.length) {
-          await pjAudAttach(pjAddEntry(pj3, S.pjDraft.trim(), ids));
+          var hadAud = !!(pjAud && pjAud.st === 'ready' && !pjAud.forEdit), audOk = await pjAudAttach(pjAddEntry(pj3, S.pjDraft.trim(), ids));
           S.pjDraft = ''; saveProjects();
-          toast(ids.length + ' photo(s) ajoutée(s).');
+          var lost = pfs.length - ids.length;
+          toast(!audOk ? ids.length + ' photo(s) ajoutée(s), mais la note vocale n’a PAS été enregistrée (elle reste prête : réessayez ou réenregistrez).' : ids.length + ' photo(s) ajoutée(s)' + (hadAud ? ' avec la note vocale' : '') + (lost > 0 ? ' — ' + lost + ' photo(s) non enregistrée(s)' : '') + '.');
         } else toast('Photos impossibles à enregistrer.');
         S.busy = ''; render();
       }
@@ -11116,18 +11172,40 @@
     }
     else if (a === 'islandClose') { S.pjIsland = false; render(); window.scrollTo(0, 0); }
     else if (a === 'islandAck') { pjAckIsland(); saveProjects(); render(); }
-    else if (a === 'pjEditEntry') { S.pjEdit = b.dataset.id; S.pjDelEntry = null; render(); }
-    else if (a === 'pjEditCancel') { S.pjEdit = null; render(); }
+    else if (a === 'pjEditEntry') { pjEditReset(true); S.pjEdit = b.dataset.id; S.pjDelEntry = null; render(); }
+    else if (a === 'pjEditCancel') { pjEditReset(true); S.pjEdit = null; render(); }
+    else if (a === 'pjEditRmPh') {
+      var rid = b.dataset.id, ai = (S.pjEditAdd || []).indexOf(rid);
+      if (ai >= 0) { S.pjEditAdd.splice(ai, 1); pjmDiscard(rid); } else { S.pjEditDrop = S.pjEditDrop || {}; if (S.pjEditDrop[rid]) delete S.pjEditDrop[rid]; else S.pjEditDrop[rid] = 1; }
+      var tx0 = $('#pjEditText'), ts0 = $('#pjEditTs'), keepTx = tx0 && tx0.value, keepTs = ts0 && ts0.value; render();
+      if ($('#pjEditText') && keepTx !== null) { $('#pjEditText').value = keepTx; if ($('#pjEditTs') && keepTs) $('#pjEditTs').value = keepTs; }
+    }
+    else if (a === 'pjEditRmAud') {
+      var tx1 = $('#pjEditText'), ts1 = $('#pjEditTs'), kTx = tx1 && tx1.value, kTs = ts1 && ts1.value;
+      S.pjEditAudDrop = !S.pjEditAudDrop; render();
+      if ($('#pjEditText') && kTx !== null) { $('#pjEditText').value = kTx; if ($('#pjEditTs') && kTs) $('#pjEditTs').value = kTs; }
+    }
     else if (a === 'pjEditSave') {
       var epr = curPj(), een = epr && (epr.log || []).find(function(x) { return x.id === b.dataset.id; });
       if (een) {
         var etx = ($('#pjEditText') ? $('#pjEditText').value : '').trim(), ets = new Date($('#pjEditTs') ? $('#pjEditTs').value : '').getTime();
-        if (!etx && !(een.photos || []).length) toast('Écrivez un texte, ou supprimez l\'entrée.');
+        var edrop = S.pjEditDrop || {}, ekeep = (een.photos || []).filter(function(id) { return !edrop[id]; }).concat(S.pjEditAdd || []), ekeepAud = (!!(een.audio && een.audio.id) && !S.pjEditAudDrop) || !!(pjAud && pjAud.st === 'ready' && pjAud.forEdit === een.id);
+        if (!etx && !ekeep.length && !ekeepAud) toast('Écrivez un texte, gardez un média, ou supprimez l\'entrée.');
         else {
+          var newAudRec = null;
+          if (pjAud && pjAud.st === 'ready' && pjAud.forEdit === een.id) {
+            try { var nid = pjmNewId('pja_'); await pjmSave(nid, pjAud.blob); newAudRec = { id: nid, ms: pjAud.ms }; }
+            catch (ea) { toast('Note vocale impossible à enregistrer : rien n’a été modifié.'); return; }
+          }
+          var egone = (een.photos || []).filter(function(id) { return edrop[id]; });
+          if ((S.pjEditAudDrop || newAudRec) && een.audio && een.audio.id) { egone.push(een.audio.id); delete een.audio; }
+          if (newAudRec) { een.audio = newAudRec; pjAudClear(); }
+          if (egone.length) { if (epr.cover && egone.indexOf(epr.cover) >= 0) epr.cover = ''; if (epr.photos) epr.photos = epr.photos.filter(function(id) { return egone.indexOf(id) < 0; }); }
+          een.photos = ekeep;
           een.text = etx;
           if (!isNaN(ets)) een.ts = ets;
           epr.log.sort(function(x, y) { return (y.ts || 0) - (x.ts || 0); });
-          S.pjEdit = null; saveProjects(); render(); toast('Entrée modifiée ✓');
+          S.pjEdit = null; pjEditReset(false); saveProjects(); egone.forEach(function(id) { pjmDiscard(id); }); render(); toast('Entrée modifiée ✓');
         }
       }
     }

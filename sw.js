@@ -1,5 +1,5 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
-var CACHE = 'atelier-tricot-v242';
+var CACHE = 'atelier-tricot-v246';
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -18,6 +18,7 @@ var LOCAL = [
   'bujo-plus.js',
   'models.js',
   'tool-ebauche.js',
+  'tool-dessin.js',
   'tool-photos.js',
   'histoire.js',
   'nouveautes.json',
