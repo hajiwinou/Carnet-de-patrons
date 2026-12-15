@@ -2565,3 +2565,26 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .mo-key:nth-child(29) { width: 22%; }
 .mo-key:nth-child(30) { width: 50%; }
 .mo-key:nth-child(31) { width: 22%; }
+
+/* ===== Patch 194 : sommaire, style du mois, étoiles, couvertures ===== */
+.bj-index { margin-bottom: 12px; padding: 10px 14px; background: #fffdf8; color: #222; border: 2px solid #222; border-radius: 12px; font-family: Georgia, serif; }
+.bj-index summary { cursor: pointer; }
+.bj-index ol { list-style: none; margin: 8px 0 0; padding: 0; }
+.bj-index button { display: flex; align-items: baseline; gap: 6px; width: 100%; min-height: 40px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.bj-index i { flex: 1; border-bottom: 2px dotted #222; }
+.bj-index .is-cur { font-weight: 700; }
+.mo-pick { display: flex; justify-content: center; align-items: center; gap: 8px; }
+.mo-pick select { font: inherit; min-height: 40px; padding: 4px 8px; background: #fff; color: #222; border: 1.5px solid #222; border-radius: 8px; }
+.bj-habits thead th.is-today { background: #222; color: #fff; }
+.bj-book, .bj-frame { position: relative; }
+.bj-book img, .bj-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.bj-book span, .bj-frame span { position: relative; background: rgba(255, 255, 255, .85); color: #222; }
+.bj-frame.is-done img { filter: grayscale(1); opacity: .55; }
+.bj-pola i { overflow: hidden; }
+.bj-pola i img { width: 100%; height: 100%; object-fit: cover; grid-area: 1 / 1; }
+.bj-pola i { position: relative; }
+.bj-pola i img { position: absolute; inset: 0; }
+.bj-panel > img { align-self: center; max-height: 160px; border: 1.5px solid #222; }
+.bj-stars { display: flex; justify-content: center; }
+.bj-page .bj-stars button { min-width: 40px; min-height: 40px; border: 0; background: none; font-size: 1.6rem; }
+.bj-page .bj-pola i img { position: absolute; top: 0; left: 0; width: 100% !important; height: 100% !important; max-width: none; max-height: none; margin: 0; object-fit: cover; }
