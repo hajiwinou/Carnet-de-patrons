@@ -120,3 +120,10 @@ body #reppop[data-mode="mini"] { bottom: calc(var(--bottomnav-h, 76px) + 8px + e
 .rep__chip--r{background:#00838f;color:#fff}
 .rep__chip--m{background:#795548;color:#fff}
 #reppop[data-mode="open"] > *, #reppop[data-mode="full"] > * { flex-shrink: 0; }
+
+/* Bulle du rang */
+#reppop .rep__veil { position: fixed; inset: 0; background: rgba(0,0,0,.35); z-index: 90; }
+body #reppop .rep__q { position: fixed; z-index: 91; left: 12px; right: 12px; bottom: calc(var(--bottomnav-h, 76px) + 8px + env(safe-area-inset-bottom, 0px)); max-width: 420px; max-height: 75dvh; overflow-y: auto; margin: 0 auto; padding: 14px; border-radius: 22px; background: #fffdf8; color: #222; box-shadow: 0 8px 30px rgba(0,0,0,.3); }
+#reppop .rep__qg { grid-template-columns: 1fr 1fr 1fr; }
+body #reppop .rep__qg button { padding: 2px 4px; font-size: 13px; line-height: 1.2; min-height: 48px; }
+body #reppop .rep__qr button { min-width: 40px; }

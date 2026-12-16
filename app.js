@@ -10348,7 +10348,7 @@
     var i = repQ; if (i < 0 || i >= REP.n) return '<small class="rep__hint">Touche un rang pour le modifier</small>' + repSize();
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
-    return '<div class="rep__q"><div class="rep__qh"><b>Rang ' + (i + 1) + '</b>' + b('qx', '✓ Fermer') + '</div><div class="rep__qg">' +
+    return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><b>Rang ' + (i + 1) + '</b>' + b('qx', '✓ Fermer') + '</div><div class="rep__qg">' +
       REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' +
       '<input data-f="qn" type="text" maxlength="24" aria-label="Note du rang" placeholder="Note (ex. C6F, 2 jetés)" value="' + esc(REP.notes[i] || '') + '">' +
       '<div class="rep__qr"><span>Refaire tous les</span>' + [2, 4, 6, 8].map(function(v) { return b('qev', v, v); }).join('') + '</div>' +
