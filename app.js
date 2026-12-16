@@ -10270,7 +10270,7 @@
   var REP = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.rep') || 'null'); if (r && !r.marks) { r.marks = {}; if (r.cable) r.marks[r.n - 1] = 'c'; } if (r) { Object.keys(r.marks).forEach(function(k) { if (!Array.isArray(r.marks[k])) r.marks[k] = r.marks[k] ? [r.marks[k]] : []; }); if (!r.notes) r.notes = {}; if (!r.goal) r.goal = 0; } return r; } catch (e) { return null; } })();
   var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1;
   /* Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et avoir une note libre. marks[i] = tableau de codes, notes[i] = texte. */
-  var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'], o: ['couleur', '🎨'], r: ['rangs raccourcis', '↻'], m: ['mesurer', '📏'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k', 'o', 'r', 'm'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017', o: '#e0607e', r: '#00838f', m: '#795548' };
+  var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'], o: ['couleur', '🎨'], r: ['rangs raccourcis', '↻'], m: ['mesurer', '📏'], n: ['montage (cast on)', '🧵'], f: ['rabattage (cast off)', '🏁'], w: ['double knit', '⧉'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k', 'o', 'r', 'm', 'n', 'f', 'w'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017', o: '#e0607e', r: '#00838f', m: '#795548', n: '#3949ab', f: '#c62828', w: '#607d8b' };
   function repArr(o, i) { var v = o && o[i]; return !v ? [] : Array.isArray(v) ? v : [v]; }
   var REP_LG = { n: ['Note', '📝'], e: ['Faute', '⚠'], m: ['Marqueur posé', '🔖'], k: ['Changement d’aiguilles', '🪡'] };
   function repLogOf(i) { return ((REP && REP.log) || []).filter(function(e) { return e.row === i; }); }
@@ -10338,6 +10338,7 @@
     var h = '';
     for (var i = 0; i < REP.n; i++) {
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
+      if (REP.sec && REP.sec[i]) h += '<div class="rep__sec">' + esc(REP.sec[i]) + '</div>';
       h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + (i + 1) +
         (a.length ? '<u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : (nt || repLogOf(i).length) ? '<u class="rep__un"></u>' : '') + '</button>';
     }
@@ -10351,16 +10352,19 @@
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><b>Rang ' + (i + 1) + '</b>' + b('qx', '✓ Fermer') + '</div><div class="rep__qg">' +
       REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' +
       '<input data-f="qn" type="text" maxlength="24" aria-label="Note du rang" placeholder="Note (ex. C6F, 2 jetés)" value="' + esc(REP.notes[i] || '') + '">' +
+      '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Ligne au-dessus (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' +
+      '<div class="rep__qr"><span>Répéter</span><input data-f="rx" type="number" inputmode="numeric" min="1" aria-label="Nombre de rangs à répéter" value="2"><span>rangs (dès celui-ci),</span><input data-f="rt" type="number" inputmode="numeric" min="2" aria-label="Nombre de fois au total" value="2"><span>fois en tout</span>' + b('qblk', 'OK') + '</div>' +
       '<div class="rep__qr"><span>Refaire tous les</span>' + [2, 4, 6, 8].map(function(v) { return b('qev', v, v); }).join('') + '</div>' +
       '<div class="rep__qr">' + b('qins', '+ rang après') + b('qdel', '− ce rang') + b('qclr', 'Vider') + '</div></div>' + repSize();
   }
   function repSize() { return '<div class="rep__qr"><button type="button" data-rp="less" aria-label="Un rang de moins">−</button><span>' + REP.n + ' rangs par répétition</span><button type="button" data-rp="more" aria-label="Un rang de plus">+</button></div>'; }
   /* Insère (d = 1) ou retire (d = -1) le rang à l'index « at » en décalant marques et notes. */
   function repShift(at, d) {
-    if (REP.n + d < 1 || REP.n + d > 60) { toast('Entre 1 et 60 rangs.'); return false; }
+    if (REP.n + d < 1 || REP.n + d > 300) { toast('Entre 1 et 300 rangs.'); return false; }
     ['marks', 'notes'].forEach(function(f) {
       var o = {}; Object.keys(REP[f]).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; o[i >= at ? i + d : i] = REP[f][k]; }); REP[f] = o;
     });
+    var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
@@ -10377,6 +10381,18 @@
     else if (a === 'qins') { if (repShift(i + 1, 1)) repQ = i + 1; }
     else if (a === 'qdel') { if (repShift(i, -1)) repQ = -1; }
     else if (a === 'qclr') { delete REP.marks[i]; delete REP.notes[i]; }
+    else if (a === 'qblk') {
+      var val = function(f) { return parseInt(document.querySelector('#reppop [data-f="' + f + '"]').value, 10); }, x = val('rx'), t = val('rt');
+      if (!(x >= 1 && i + x <= REP.n && t >= 2)) { toast('Il faut assez de rangs à partir de celui-ci, et au moins 2 fois.'); return; }
+      if (REP.n + x * (t - 1) > 300) { toast('Maximum 300 rangs.'); return; }
+      for (var q = 0; q < x * (t - 1); q++) {
+        var at = i + x + q, from = i + q % x;
+        repShift(at, 1);
+        if (REP.marks[from]) REP.marks[at] = REP.marks[from].slice ? REP.marks[from].slice() : REP.marks[from];
+        if (REP.notes[from]) REP.notes[at] = REP.notes[from];
+      }
+      repQ = -1; toast(x + ' rangs répétés ' + t + ' fois : ' + REP.n + ' rangs au total.');
+    }
     else if (a === 'qev') {
       var src = repArr(REP.marks, i), nt = REP.notes[i];
       if (!src.length && !nt) { toast('Coche d’abord ce qui se passe sur ce rang.'); return; }
@@ -10447,7 +10463,7 @@
     var d = repDraft;
     return '<div class="sprpop__head"><span>Répétitions</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
       '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + esc(d.label) + '" placeholder="ex. Câble 6/6"></label>' +
-      '<label>Nombre de rangs de la répétition<input data-f="n" type="number" inputmode="numeric" min="1" max="60" value="' + d.n + '" placeholder="ex. 8"></label>' +
+      '<label>Nombre de rangs de la répétition<input data-f="n" type="number" inputmode="numeric" min="1" max="300" value="' + d.n + '" placeholder="ex. 8"></label>' +
       '<div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
       '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small>' +
       '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' + '<label>Notes de session dans le journal<select data-f="jr" aria-label="Journal"><option value="grp"' + (d.jr !== 'off' ? ' selected' : '') + '>Une seule entrée regroupée</option><option value="off"' + (d.jr === 'off' ? ' selected' : '') + '>Ne pas copier dans le journal</option></select></label>' + repPjSel(d) +
@@ -10462,9 +10478,10 @@
     if (l) d.label = l.value.slice(0, 30);
     if (pjs) { if (pjs.value === 'auto') delete d.pj; else d.pj = pjs.value; }
     if (g) d.goal = Math.max(0, Math.min(999, parseInt(g.value, 10) || 0));
-    if (n) { var nb = parseInt(n.value, 10); if (nb >= 1 && nb <= 60 && nb !== d.n) { d.n = nb; Object.keys(d.marks).forEach(function(k) { if (+k >= nb) delete d.marks[k]; }); Object.keys(d.notes).forEach(function(k) { if (+k >= nb) delete d.notes[k]; }); if (repSel >= nb) repSel = -1; } }
+    if (n) { var nb = parseInt(n.value, 10); if (nb >= 1 && nb <= 300 && nb !== d.n) { d.n = nb; Object.keys(d.marks).forEach(function(k) { if (+k >= nb) delete d.marks[k]; }); Object.keys(d.notes).forEach(function(k) { if (+k >= nb) delete d.notes[k]; }); if (repSel >= nb) repSel = -1; } }
   }
   function repInput(ev) {
+    if (ev.target.dataset && ev.target.dataset.f === 'sec' && REP && repQ >= 0) { REP.sec = REP.sec || {}; var s = ev.target.value; if (s.trim()) REP.sec[repQ] = s; else delete REP.sec[repQ]; repSave(); return; }
     if (ev.target.dataset && ev.target.dataset.f === 'qn' && REP && repQ >= 0) { var v = ev.target.value; if (v) REP.notes[repQ] = v; else delete REP.notes[repQ]; repSave(); return; }
     if (repWin !== 'pick' || !repDraft || !ev.target.dataset || ev.target.dataset.f !== 'n') return;
     repReadDraft(ev.currentTarget); var c = ev.currentTarget.querySelector('[data-chips]'); if (c) c.innerHTML = repPickBlock();
@@ -10552,7 +10569,7 @@
     else if (a === 'del') { REP = null; repSave(); repWin = ''; }
     else if (a === 'ok') {
       var nb = parseInt(el.querySelector('[data-f="n"]').value, 10);
-      if (!(nb >= 1 && nb <= 60)) { toast('Entre un nombre de rangs entre 1 et 60.'); return; }
+      if (!(nb >= 1 && nb <= 300)) { toast('Entre un nombre de rangs entre 1 et 300.'); return; }
       var dr = repDraft, nts = {};
       Object.keys(dr.notes).forEach(function(k) { var t = (dr.notes[k] || '').trim(); if (t && +k < dr.n) nts[k] = t; });
       if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; if (dr.jr === 'off') REP.jr = 'off'; else delete REP.jr; if (dr.pj === undefined) delete REP.pj; else REP.pj = dr.pj; }

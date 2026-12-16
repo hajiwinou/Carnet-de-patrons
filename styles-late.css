@@ -127,3 +127,8 @@ body #reppop .rep__q { position: fixed; z-index: 91; left: 12px; right: 12px; bo
 #reppop .rep__qg { grid-template-columns: 1fr 1fr 1fr; }
 body #reppop .rep__qg button { padding: 2px 4px; font-size: 13px; line-height: 1.2; min-height: 48px; }
 body #reppop .rep__qr button { min-width: 40px; }
+
+#reppop .rep__sec { grid-column: 1 / -1; flex-basis: 100%; width: 100%; display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-weight: 700; }
+#reppop .rep__sec::before, #reppop .rep__sec::after { content: ""; flex: 1; border-top: 2px solid currentColor; opacity: .35; }
+body #reppop .rep__qr input[type="number"] { width: 58px; min-height: 40px; font-size: 16px; text-align: center; }
+.rep__chip--n{background:#3949ab;color:#fff}.rep__chip--f{background:#c62828;color:#fff}.rep__chip--w{background:#607d8b;color:#fff}
