@@ -1187,7 +1187,7 @@
       el.innerHTML = dz('<div class="box" role="' + (o.input ? 'dialog' : 'alertdialog') + '" aria-modal="true" aria-labelledby="dlgT"' + (o.text ? ' aria-describedby="dlgD"' : '') + '>' +
         '<h2 id="dlgT">' + esc(o.title) + '</h2>' +
         (o.text ? '<p class="sub u-font-size-14px" id="dlgD">' + esc(o.text) + '</p>' : '') +
-        (o.choices ? '<div class="stack" style="max-height:50vh;overflow:auto">' + o.choices.map(function(c, i) { return '<label class="note" style="display:block;cursor:pointer"><input type="radio" name="dlgCh" value="' + i + '"' + (i === 0 ? ' checked' : '') + '> <b>' + esc(c.label) + '</b><br><span class="sub">' + esc(c.sub) + '</span></label>'; }).join('') + '</div>' : '') +
+        (o.choices ? '<div class="stack" style="max-height:50vh;overflow:auto">' + o.choices.map(function(c, i) { return '<label class="note" style="display:block;cursor:pointer"><input type="' + (o.multi ? 'checkbox' : 'radio') + '" name="dlgCh" value="' + i + '"' + (o.multi ? (c.off ? '' : ' checked') : (i === 0 ? ' checked' : '')) + '> <b>' + esc(c.label) + '</b><br><span class="sub">' + esc(c.sub) + '</span></label>'; }).join('') + '</div>' : '') +
         (o.input ? '<input class="in" id="dlgIn" type="text" maxlength="80" autocomplete="off" value="' + esc(o.value || '') + '" placeholder="' + esc(o.placeholder || '') + '" aria-label="' + esc(o.title) + '"><div class="note bad" id="dlgErr" role="alert" hidden></div>' : '') +
         '<div class="row"><button type="button" class="btn grow" data-act="dlgNo" id="dlgNo">Annuler</button><button type="button" class="btn grow ' + (o.danger ? 'danger' : 'primary') + '" data-act="dlgYes" id="dlgYes">' + esc(o.ok || 'OK') + '</button></div></div>');
       el.hidden = false;
@@ -1204,6 +1204,7 @@
   }
   function dlgSubmit() {
     if (!DLG) return;
+    if (DLG.o.choices && DLG.o.multi) { dlgClose(Array.from(document.querySelectorAll('#dlg input[name=dlgCh]:checked')).map(function(x) { return +x.value; })); return; }
     if (DLG.o.choices) { var rc = $('#dlg input[name=dlgCh]:checked'); dlgClose(rc ? +rc.value : null); return; }
     if (!DLG.o.input) { dlgClose(true); return; }
     var v = ($('#dlgIn').value || '').trim(), err = '';
@@ -2478,6 +2479,16 @@
     }
     saveProjects(); render();
   }
+  /* Dernier signe d'activité depuis le démarrage du chrono : dernier rang compté ou dernière entrée du journal */
+  function tmLastAct(pr) {
+    var s = (pr.timer && pr.timer.start) || 0, best = 0, now = Date.now();
+    [pr.lastRowAt, pr.log && pr.log[0] && pr.log[0].ts].forEach(function(t) { if (t && t > s && t <= now && t > best) best = t; });
+    return best;
+  }
+  function tmWhen(t) {
+    var d = new Date(t), hm = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + hm;
+  }
   function tmBar() {
     var r = S.projects.filter(function(x) { return x.timer && x.timer.start; })[0];
     if (!r || (S.tab === 'pjd' && S.curProj === r.id)) return '';
@@ -2731,7 +2742,7 @@
   function pjTimerCardHtml(pr) {
     var run = !!(pr.timer && pr.timer.start), tms = tmMs(pr);
     return '<div class="card stack"><h3>Chrono · ' + esc(tmPart(pr)) + '</h3>' + tmPartsHtml(pr) + '<div class="timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</div>' +
-      '<div class="row"><button class="btn primary grow" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button>' +
+      '<div class="row"><button class="btn primary grow" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="tmFix" data-id="' + esc(pr.id) + '">Corriger</button>' +
       '<button class="btn" data-act="tmLog">Ajouter au journal</button><button class="btn small" data-act="tmReset">Remettre à 0</button></div>' +
       '<span class="sub">Il continue de tourner même si vous changez de page.</span></div>';
   }
@@ -3013,6 +3024,30 @@
     return '<details class="dos-xls-sum"><summary>📊 Mes chiffres du tableur <span class="dos-muted">(' + d + (l.pjName ? ' · ' + esc(l.pjName) : '') + ')</span></summary><div class="dos-xls-chips">' +
       l.out.map(function(o) { var sh = /^[A-Za-z]{1,3}$/.test(o.l); return '<span class="dos-chip" title="' + esc(o.l) + '">' + (sh ? '<b>[' + esc(o.l) + ']</b>' : esc(String(o.l).slice(0, 24))) + ' ' + String(o.v).replace('.', ',') + '</span>'; }).join('') + '</div></details>';
   }
+  function pjJournalHtml(pr) {
+    var h = '';
+    {
+      h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__head"><h2 class="dos-h3">Journal de progression</h2></div><div class="dos-panel__body">' +
+        '<textarea class="dos-input" id="pjDraft" rows="3" aria-label="Nouvelle entrée de journal" placeholder="Une entrée de journal : avancement, modifications, mesures, idées…">' + esc(S.pjDraft) + '</textarea>' +
+        pjAudHtml() + '<div class="dos-row dos-wrap"><label class="dos-btn dos-btn--primary" for="pjPhotos">Ajouter des photos</label><input id="pjPhotos" class="dos-sr-only" type="file" accept="image/*" multiple><button type="button" class="dos-btn" data-act="pjAddNote">Ajouter l\'entrée</button></div>' +
+        '<span class="dos-muted">Les photos et la note vocale sont ajoutées avec le texte écrit ci-dessus. La date et l\'heure sont enregistrées automatiquement.</span></div></section>';
+      (pr.log || []).forEach(function(en) {
+        if (S.pjEdit === en.id) {
+          h += '<section class="dos-panel dos-pj-journal" data-pjedit="1"><div class="dos-panel__body"><label class="dos-stack"><span>Date et heure</span><input class="dos-input" type="datetime-local" id="pjEditTs" value="' + (S.pjEditTs || localInput(en.ts)) + '"></label>' +
+            '<label class="dos-stack"><span>Texte</span><textarea class="dos-input" id="pjEditText" rows="4">' + esc(S.pjEditTx != null ? S.pjEditTx : (en.text || '')) + '</textarea></label>' +
+            pjEditMediaHtml(en) + '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="pjEditCancel">Annuler</button></div></div></section>';
+          return;
+        }
+        h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><div class="dos-row dos-between"><span class="dos-muted">' + fmtEntryDate(en.ts) + '</span><span class="dos-row">' +
+          '<button type="button" class="dos-btn dos-btn--icon" data-act="pjEditEntry" data-id="' + esc(en.id) + '" aria-label="Modifier l\'entrée">&#9998;</button>' +
+          (S.pjDelEntry === en.id ? '<button type="button" class="dos-btn dos-btn--danger" data-act="pjDelEntryYes" data-id="' + esc(en.id) + '">Supprimer</button><button type="button" class="dos-btn" data-act="pjDelEntryNo">Annuler</button>' : '<button type="button" class="dos-btn dos-btn--icon" data-act="pjDelEntry" data-id="' + esc(en.id) + '" aria-label="Supprimer l\'entrée">&#10005;</button>') + '</span></div>' +
+          (en.text ? '<p class="dos-entrytext">' + esc(en.text) + '</p>' : '') + pjAudEntryHtml(en) + (en.draw ? '<button type="button" class="dos-btn dos-btn--sm" data-act="pjDrawEdit" data-id="' + esc(en.id) + '">✏️ Modifier le dessin</button>' : '') +
+          ((en.photos || []).length ? '<div class="pjph">' + en.photos.map(function(id) { return '<button type="button" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Progression') + '</button>'; }).join('') + '</div>' : '') + '</div></section>';
+      });
+    }
+    return h;
+  }
+
   function viewPjd() {
     var pr = curPj();
     if (!pr) { S.tab = 'pj'; return viewPj(); }
@@ -3034,7 +3069,7 @@
       dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
     if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
     if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);
-    if (st === 'attente') return h + pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true) + pjFold('inspo', inspoHtml(pr), '</h3>', false) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' + '</div>';
+    if (st === 'attente') return h + pjFold('timer', dz(pjTimerCardHtml(pr)), '</h3>', true) + pjFold('inspo', inspoHtml(pr), '</h3>', false) + toolShortcutsHtml(pr) + pjJournalHtml(pr) + '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' + '</div>';
     if (inspoItems(pr).length) h += pjFold('inspo', inspoHtml(pr), '</h3>', false);
     /* 3. photos : carrousel */
     var phs = []; if (pjLegacyCover(pr)) phs.push(pr.cover); (pr.photos || []).forEach(function(id) { if (phs.indexOf(id) < 0) phs.push(id); });
@@ -3049,30 +3084,12 @@
     if (st === 'wip') {
       var tms = tmMs(pr), run = !!(pr.timer && pr.timer.start);
       h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono' + (pr.part && pr.part !== TM_MAIN ? ' · ' + esc(pr.part) : '') + '</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Mes chronos</button></div></div>' +
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="tmFix" data-id="' + esc(pr.id) + '">Corriger</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Mes chronos</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
-    }
+    } else h += toolShortcutsHtml(pr);   /* terminé : les outils restent accessibles */
     /* journal */
-    {
-      h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__head"><h2 class="dos-h3">Journal de progression</h2></div><div class="dos-panel__body">' +
-        '<textarea class="dos-input" id="pjDraft" rows="3" aria-label="Nouvelle entrée de journal" placeholder="Une entrée de journal : avancement, modifications, mesures, idées…">' + esc(S.pjDraft) + '</textarea>' +
-        pjAudHtml() + '<div class="dos-row dos-wrap"><label class="dos-btn dos-btn--primary" for="pjPhotos">Ajouter des photos</label><input id="pjPhotos" class="dos-sr-only" type="file" accept="image/*" multiple><button type="button" class="dos-btn" data-act="pjAddNote">Ajouter l\'entrée</button></div>' +
-        '<span class="dos-muted">Les photos et la note vocale sont ajoutées avec le texte écrit ci-dessus. La date et l\'heure sont enregistrées automatiquement.</span></div></section>';
-      (pr.log || []).forEach(function(en) {
-        if (S.pjEdit === en.id) {
-          h += '<section class="dos-panel dos-pj-journal" data-pjedit="1"><div class="dos-panel__body"><label class="dos-stack"><span>Date et heure</span><input class="dos-input" type="datetime-local" id="pjEditTs" value="' + (S.pjEditTs || localInput(en.ts)) + '"></label>' +
-            '<label class="dos-stack"><span>Texte</span><textarea class="dos-input" id="pjEditText" rows="4">' + esc(S.pjEditTx != null ? S.pjEditTx : (en.text || '')) + '</textarea></label>' +
-            pjEditMediaHtml(en) + '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="pjEditSave" data-id="' + esc(en.id) + '">Enregistrer</button><button type="button" class="dos-btn" data-act="pjEditCancel">Annuler</button></div></div></section>';
-          return;
-        }
-        h += '<section class="dos-panel dos-pj-journal"><div class="dos-panel__body"><div class="dos-row dos-between"><span class="dos-muted">' + fmtEntryDate(en.ts) + '</span><span class="dos-row">' +
-          '<button type="button" class="dos-btn dos-btn--icon" data-act="pjEditEntry" data-id="' + esc(en.id) + '" aria-label="Modifier l\'entrée">&#9998;</button>' +
-          (S.pjDelEntry === en.id ? '<button type="button" class="dos-btn dos-btn--danger" data-act="pjDelEntryYes" data-id="' + esc(en.id) + '">Supprimer</button><button type="button" class="dos-btn" data-act="pjDelEntryNo">Annuler</button>' : '<button type="button" class="dos-btn dos-btn--icon" data-act="pjDelEntry" data-id="' + esc(en.id) + '" aria-label="Supprimer l\'entrée">&#10005;</button>') + '</span></div>' +
-          (en.text ? '<p class="dos-entrytext">' + esc(en.text) + '</p>' : '') + pjAudEntryHtml(en) +
-          ((en.photos || []).length ? '<div class="pjph">' + en.photos.map(function(id) { return '<button type="button" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Progression') + '</button>'; }).join('') + '</div>' : '') + '</div></section>';
-      });
-    }
+    h += pjJournalHtml(pr);
     h += '</div>';
     return h;
   }
@@ -3962,7 +3979,7 @@
     }
     return false;
   }
-  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0 && d <= 200) gameRows(d);
+  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0) pr.lastRowAt = Date.now(); if (d > 0 && d <= 200) gameRows(d);
     try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (e) {}
     return r; }
   function rowsApplyRaw(pr, n) {
@@ -5563,14 +5580,14 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', feed: 'image' };
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
   window.DessinHost = {
     toast: function(m) { toast(m); }, download: function(n, b) { downloadBlob(n, b); },
-    saveIdea: async function(blob, title) {
-      try { var id = ideamNewId(); await ideamSave(id, blob); ideasAdd({ id: uid(), title: title, tag: 'Inspiration', note: '', mediaId: id, mediaType: 'image', boards: [], created: Date.now() }); toast('Dessin épinglé dans tes idées !'); }
+    saveIdea: async function(blob, title, json) {
+      try { var id = ideamNewId(), jid = json ? ideamNewId() : ''; await ideamSave(id, blob); if (jid) await ideamSave(jid, new Blob([json], { type: 'application/json' })); ideasAdd({ id: uid(), title: title, tag: 'Inspiration', note: '', mediaId: id, draw: jid, mediaType: 'image', boards: [], created: Date.now() }); toast('Dessin épinglé dans tes idées !'); }
       catch (e) { toast('Enregistrement impossible : ' + ((e && e.message) || 'erreur')); }
     }
   };
@@ -5612,11 +5629,11 @@
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
-  var TOOL_BIG = ['sr', 'gauge'];
+  var TOOL_BIG = ['sr', 'gauge', 'draw'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
   var TOOL_PAGE = ['eb', 'draw', 'rag', 'chart', 'feed', 'ig'];
-  var TOOL_SHORT = ['calc', 'sr', 'gauge'];
-  var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon' };
+  var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw'];
+  var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon', draw: 'Dessin' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
   function toolWithSub(sub, fn) { var o = S.toolSub; S.toolSub = sub || ''; try { return fn(); } finally { S.toolSub = o; } }
   function toolFavs() {
@@ -5663,8 +5680,8 @@
     }
     return out;
   }
-  function toolShortcutsHtml(pr) {
-    return '<section class="dos-panel dos-pj-shortcuts" aria-label="Outils rapides"><div class="dos-pj-shortcuts__row">' + TOOL_SHORT.map(function(id) {
+  function toolShortcutsHtml(pr, ids) {
+    return '<section class="dos-panel dos-pj-shortcuts" aria-label="Outils rapides"><div class="dos-pj-shortcuts__row">' + (ids || TOOL_SHORT).map(function(id) {
       var t = toolById(id); if (!t) return '';
       return '<button type="button" class="dos-pj-shortcut" data-act="toolOpen" data-v="' + id + '" title="' + esc(t[1]) + '" aria-label="' + esc(t[1]) + ' : s’ouvre par-dessus le projet">' + blissIco(TOOL_ICO[id] || 'flask') + '<span>' + esc(TOOL_SHORT_LBL[id] || t[1]) + '</span></button>';
     }).join('') + '</div></section>';
@@ -5683,6 +5700,7 @@
   }
   function toolSheetClose() {
     var ts = S.toolSheet; if (!ts) return;
+    if (ts.editing && window.Dessin) { window.Dessin.load(S.drStash || null); S.drStash = null; }
     S.toolSheet = null; S.toolSub = ts.prevSub || '';
     toolSheetSync();
     if (S.tab === 'calc') render();
@@ -5703,10 +5721,13 @@
       (ts.filled && ts.filled.length ? '<div class="dos-tsheet__filled">✓ Rempli avec ton projet : ' + esc(ts.filled.join(' · ')) + '</div>' : '') + '</div>';
   }
   function toolSheetBodyHtml(ts, t, pr) {
-    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr || t[0] === 'feed' ? '' : toolNoteHtml());
+    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr || t[0] === 'feed' || t[0] === 'draw' ? '' : toolNoteHtml());
   }
   function toolSheetFootHtml(pr) {
+    var ted = S.toolSheet && S.toolSheet.id === 'draw' && S.toolSheet.editing;
+    if (ted) return '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="tsDrawUpdate">Mettre à jour le dessin</button>' + (pr && ted.kind === 'entry' ? '<button type="button" class="dos-btn dos-btn--big" data-act="tsDraw">Enregistrer comme nouvelle entrée</button>' : '');
     if (!pr) return '';
+    if (S.toolSheet && S.toolSheet.id === 'draw') return '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="tsDraw" title="Ajoute ce dessin au journal de « ' + esc(pr.name) + ' »">Ajouter au journal du projet</button>';
     return '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="tsNote" title="Ajoute le résultat affiché au journal de « ' + esc(pr.name) + ' »">Ajouter aux notes du projet</button>';
   }
   function toolSheetSync() {
@@ -5730,7 +5751,7 @@
     panel.setAttribute('aria-label', t[1]);
     top.innerHTML = dz(toolSheetHeadHtml(ts, t));
     body.innerHTML = dz(toolSheetBodyHtml(ts, t, pr));
-    foot.innerHTML = dz(toolSheetFootHtml(pr)); foot.hidden = !pr;
+    foot.innerHTML = dz(toolSheetFootHtml(pr)); foot.hidden = !pr && !ts.editing;
     el.dataset.tool = ts.id;
     body.scrollTop = same ? st : 0;
     if (fresh) { try { panel.focus({ preventScroll: true }); } catch (e) {} }
@@ -6187,10 +6208,10 @@
   function viewFavRaw() {
     var ps = S.patterns.filter(function(p) { return p.fav; });
     {
-      return (ps.length ? '<ul class="dos-favgrid">' + ps.map(function(p) {
+      return (ps.length ? '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="favToPjAll">Créer des projets depuis mes favoris</button></div><ul class="dos-favgrid">' + ps.map(function(p) {
         return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' +
           '<button type="button" class="dos-favtile__star" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button>' +
-          '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button></li>';
+          '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="favToPj" data-id="' + esc(p.id) + '">＋ Projet</button></li>';
       }).join('') + '</ul><p class="dos-muted dos-favlist__foot">Touche l’image pour ouvrir le PDF, le titre pour ouvrir la fiche.</p>' :
         '<div class="dos-empty"><p>Aucun favori pour l’instant. Appuyez sur l’étoile d’un patron pour le retrouver ici.</p><button type="button" class="dos-btn" data-act="tab" data-v="lib">Voir mes patrons</button></div>');
     }
@@ -6226,7 +6247,7 @@
     var more = '<details class="dos-pin__more"><summary class="dos-btn dos-btn--sm">Options</summary><div class="dos-col"><div class="dos-row"><select class="in" data-pintag="' + idx + '" aria-label="Catégorie">' +
       ideaTags().map(function(t) { return '<option' + (tg2 === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select><button class="btn small danger" data-act="ideaDel" data-i="' + idx + '" aria-label="Supprimer l\'idée">✕</button></div>' +
       '<div class="chips">' + (names.length ? names.map(function(n) { return '<span class="chip mute">' + esc(n) + '</span>'; }).join('') : '<span class="sub">Sans tableau</span>') + '</div>' + inspoChipsFor(item.id) +
-      '<button class="btn small" data-act="pinBoards" data-id="' + esc(item.id) + '">' + (open ? 'Fermer' : 'Classer dans…') + '</button>' +
+      (item.draw ? '<button class="btn small" data-act="ideaDrawEdit" data-id="' + esc(item.id) + '">✏️ Modifier le dessin</button>' : '') + '<button class="btn small" data-act="pinBoards" data-id="' + esc(item.id) + '">' + (open ? 'Fermer' : 'Classer dans…') + '</button>' +
       (open ? (S.boards.length ? S.boards.map(function(b) { return '<label class="toggle"><input type="checkbox" data-pinboard="' + idx + '" data-bid="' + esc(b.id) + '"' + (ids.indexOf(b.id) >= 0 ? ' checked' : '') + '> ' + esc(b.name) + '</label>'; }).join('') : '<span class="sub">Créez d\'abord un tableau.</span>') : '') + '</div></details>';
     return '<div class="pin' + (picked ? ' picked' : '') + '"><button type="button" class="pin-pick' + (picked ? ' on' : '') + '" data-act="pinPick" data-id="' + esc(item.id) + '" aria-pressed="' + picked + '" aria-label="Sélectionner l\'idée ' + esc(item.title || '') + '"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 32 32" fill="' + (picked ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 29s-9-8-9-15a9 9 0 0 1 18 0c0 7-9 15-9 15z"/><circle cx="16" cy="14" r="3.5" fill="var(--surface)"/></svg></button>' +
       (mediaTag || '<div class="dos-pin__ph" style="background:var(' + hue[hi] + ')"></div>') + '<div class="pin-body">' +
@@ -6972,7 +6993,7 @@
   function hubActive() { return S.libHub && !S.libColl && !S.q.trim() && !S.fFav && !S.fNoFolder && !S.fProj && !S.fGar && S.fStatus === 'all'; }
   function patTile(p, extra) {
     return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' + (extra || '') +
-      '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button></li>';
+      '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="favToPj" data-id="' + esc(p.id) + '">＋ Projet</button></li>';
   }
   function hubHtml() {
     var ids = RECENT.filter(function(id) { return S.patterns.some(function(p) { return p.id === id; }); }), rl, ttl = 'Derniers ouverts';
@@ -10249,9 +10270,11 @@
   var REP = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.rep') || 'null'); if (r && !r.marks) { r.marks = {}; if (r.cable) r.marks[r.n - 1] = 'c'; } if (r) { Object.keys(r.marks).forEach(function(k) { if (!Array.isArray(r.marks[k])) r.marks[k] = r.marks[k] ? [r.marks[k]] : []; }); if (!r.notes) r.notes = {}; if (!r.goal) r.goal = 0; } return r; } catch (e) { return null; } })();
   var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false;
   /* Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et avoir une note libre. marks[i] = tableau de codes, notes[i] = texte. */
-  var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'] }, REP_ORD = ['c', 'd', 'a', 'l'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad' };
+  var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017' };
   function repArr(o, i) { var v = o && o[i]; return !v ? [] : Array.isArray(v) ? v : [v]; }
-  function repSpec(i) { return repArr(REP.marks, i).length > 0 || !!(REP.notes && REP.notes[i]); }
+  var REP_LG = { n: ['Note', '📝'], e: ['Faute', '⚠'], m: ['Marqueur posé', '🔖'], k: ['Changement d’aiguilles', '🪡'] };
+  function repLogOf(i) { return ((REP && REP.log) || []).filter(function(e) { return e.row === i; }); }
+  function repSpec(i) { return repArr(REP.marks, i).length > 0 || !!(REP.notes && REP.notes[i]) || repLogOf(i).length > 0; }
   function repIco(a) { return a.map(function(k) { return REP_MK[k][1]; }).join(' '); }
   function repNom(a, nt) { var s = a.map(function(k) { return REP_MK[k][0]; }).join(' + '); return s && nt ? s + ' · ' + nt : (s || nt || ''); }
   function repStripe(a) { var p = 100 / a.length; return 'background:linear-gradient(to bottom,' + a.map(function(k, j) { return REP_COL[k] + ' ' + (j * p) + '% ' + ((j + 1) * p) + '%'; }).join(',') + ')'; }
@@ -10300,7 +10323,8 @@
     var n = REP.n, r = REP.row, st = skip ? 1 : 0, k, j;
     for (k = st; k < n + st; k++) { j = (r + k) % n; if (repSpec(j)) break; }
     if (k >= n + st) return '';
-    var a = repArr(REP.marks, j), t = repNom(a, REP.notes[j]), ic = a.length ? repIco(a) + ' ' : '✎ ';
+    var a = repArr(REP.marks, j), t = repNom(a, REP.notes[j]), ic = a.length ? repIco(a) + ' ' : '✎ ', lg = repLogOf(j);
+    if (lg.length) { var l0 = lg[lg.length - 1]; t = (t ? t + ' · ' : '') + REP_LG[l0.t][1] + ' ' + (l0.txt || REP_LG[l0.t][0]) + ' (rép. ' + l0.rep + ')'; }
     return k === 0 ? '⚠ Rang ' + t + ' maintenant !' : 'Ensuite : ' + ic + t + ' ' + (k === 1 ? 'au prochain rang' : 'dans ' + k + ' rangs');
   }
   /* Ce qu'il faut faire sur un rang : pastilles lisibles (câble, aug., dim., dentelle, note) */
@@ -10315,9 +10339,39 @@
     for (var i = 0; i < REP.n; i++) {
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
       h += '<span class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + (i + 1) +
-        (a.length ? '<u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : nt ? '<u class="rep__un"></u>' : '') + '</span>';
+        (a.length ? '<u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : (nt || repLogOf(i).length) ? '<u class="rep__un"></u>' : '') + '</span>';
     }
     repAnim = repPopI = -1; return h;
+  }
+  function repHist() {
+    var lg = repLogOf(REP.row); if (!lg.length) return '';
+    return '<div class="rep__hist" role="status"><b>Déjà noté sur ce rang :</b>' + lg.slice(-3).reverse().map(function(e) { return '<div>' + REP_LG[e.t][1] + ' rép. ' + e.rep + ' · ' + esc(e.txt || REP_LG[e.t][0]) + '</div>'; }).join('') + '</div>';
+  }
+  function repLgBtns() { return '<div class="rep__lgb"><button type="button" data-rp="lg" data-k="n">📝 Note</button><button type="button" data-rp="lg" data-k="e">⚠ Faute</button><button type="button" data-rp="lg" data-k="m">🔖</button><button type="button" data-rp="lg" data-k="k">🪡 Aiguilles</button></div>'; }
+  (function() { var st = document.createElement('style'); st.textContent = '.rep__lgb{display:flex;gap:6px;margin:8px 0}.rep__lgb button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.7);font:inherit;font-size:.85em}.rep__hist{margin:6px 0;padding:6px 10px;border-radius:12px;background:rgba(185,83,76,.1);font-size:.9em;text-align:left}.rep__ttl{background:none;border:0;font:inherit;font-weight:700;color:inherit;padding:0}.rep__tag--k{background:#d4a017;color:#fff}.rep__chip--k{background:#d4a017;color:#fff}.rep__t--k.rep__t--on{background:#d4a017;color:#fff}'; document.head.appendChild(st); })();
+  /* ajoute une note / faute / marqueur sur le rang en cours ; copié dans le journal du projet lié, et rappelé aux prochaines répétitions */
+  async function repAddLog(k) {
+    if (!REP) return;
+    var T = REP_LG[k], row = REP.row, rep = REP.reps + 1;
+    var txt = await dlgOpen({ title: T[1] + ' ' + T[0] + ' · rang ' + (row + 1) + ' (rép. ' + rep + ')', input: true, ok: 'Ajouter', placeholder: k === 'e' ? 'ex. aug. oubliée, à refaire' : k === 'm' ? 'ex. marqueur rouge à gauche' : k === 'k' ? 'ex. passer en 4 mm (facultatif)' : 'ex. changer d’aiguille' });
+    if (txt === null || txt === undefined) return;
+    txt = String(txt).trim().slice(0, 80);
+    if (!txt && k !== 'm' && k !== 'k') { toast('Écris une courte note.'); return; }
+    (REP.log = REP.log || []).push({ rep: rep, row: row, t: k, txt: txt, ts: Date.now() });
+    var pr = repPj();
+    if (pr) {
+      try {
+        if (REP.jr !== 'off') {
+          var line = '· rép. ' + rep + ' · rang ' + (row + 1) + ' — ' + T[1] + ' ' + (txt || T[0]);
+          var en = REP.jrId && (pr.log || []).find(function(x) { return x.id === REP.jrId && x.repLog; });
+          if (en && Date.now() - en.ts < 12 * 3600000) en.text += '\n' + line;
+          else { var ne = pjAddEntry(pr, '🧶 ' + (REP.label || 'Répétitions') + ' — notes de session\n' + line, []); if (ne) { ne.repLog = 1; REP.jrId = ne.id; } }
+        }
+        if (k === 'm') (pr.stitchMarkers = pr.stitchMarkers || []).push({ id: 'sm' + uid(), row: Math.max(1, pr.rows || 1), label: (REP.label ? REP.label + ' · ' : '') + (txt || 'Marqueur posé'), created: Date.now() });
+        saveProjectsQuiet(); if (S.tab === 'pjd') render();
+      } catch (e) {}
+    }
+    repSave(); repSync(); toast(T[1] + ' ajouté au rang ' + (row + 1) + (pr && REP.jr !== 'off' ? ' et au journal' : ''));
   }
   function repLegend() {
     var used = {}, any = false, nts = false;
@@ -10344,21 +10398,22 @@
   }
   function repPickBlock() { return '<div class="rep__chips">' + repChips() + '</div>' + repEdit(); }
   function repPickHtml() {
-    if (!repDraft) repDraft = REP ? { n: REP.n, marks: JSON.parse(JSON.stringify(REP.marks)), notes: JSON.parse(JSON.stringify(REP.notes || {})), label: REP.label || '', goal: REP.goal || 0, pj: REP.pj } : { n: 8, marks: { 7: ['c'] }, notes: {}, label: '', goal: 0 };
+    if (!repDraft) repDraft = REP ? { n: REP.n, marks: JSON.parse(JSON.stringify(REP.marks)), notes: JSON.parse(JSON.stringify(REP.notes || {})), label: REP.label || '', goal: REP.goal || 0, pj: REP.pj, jr: REP.jr } : { n: 8, marks: { 7: ['c'] }, notes: {}, label: '', goal: 0 };
     var d = repDraft;
     return '<div class="sprpop__head"><span>Répétitions</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
       '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + esc(d.label) + '" placeholder="ex. Câble 6/6"></label>' +
       '<label>Nombre de rangs de la répétition<input data-f="n" type="number" inputmode="numeric" min="1" max="60" value="' + d.n + '" placeholder="ex. 8"></label>' +
       '<div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
       '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small>' +
-      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' + repPjSel(d) +
-      '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' +
+      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' + '<label>Notes de session dans le journal<select data-f="jr" aria-label="Journal"><option value="grp"' + (d.jr !== 'off' ? ' selected' : '') + '>Une seule entrée regroupée</option><option value="off"' + (d.jr === 'off' ? ' selected' : '') + '>Ne pas copier dans le journal</option></select></label>' + repPjSel(d) +
+      '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' + (REP && REP.log && REP.log.length ? '<div class="sprpop__btns"><button type="button" data-rp="clrlog">Effacer les ' + REP.log.length + ' notes de session</button></div>' : '') +
       (REP ? '<div class="sprpop__btns"><button type="button" data-rp="zero">Remettre à 0</button><button type="button" data-rp="del">Supprimer</button></div>' : '');
   }
   function repReadDraft(el) {
     var d = repDraft; if (!d) return;
-    var q = function(f) { return el.querySelector('[data-f="' + f + '"]'); }, l = q('label'), n = q('n'), g = q('goal'), nt = q('note'), pjs = q('pj');
+    var q = function(f) { return el.querySelector('[data-f="' + f + '"]'); }, jrs = q('jr'), l = q('label'), n = q('n'), g = q('goal'), nt = q('note'), pjs = q('pj');
     if (nt && repSel >= 0 && repSel < d.n) { if (nt.value) d.notes[repSel] = nt.value.slice(0, 24); else delete d.notes[repSel]; }
+    if (jrs) d.jr = jrs.value;
     if (l) d.label = l.value.slice(0, 30);
     if (pjs) { if (pjs.value === 'auto') delete d.pj; else d.pj = pjs.value; }
     if (g) d.goal = Math.max(0, Math.min(999, parseInt(g.value, 10) || 0));
@@ -10390,13 +10445,13 @@
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
-      el.innerHTML = '<div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span>' + esc(REP.label || 'Répétitions') + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+      el.innerHTML = '<div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><button type="button" data-rp="set" class="rep__ttl" aria-label="Nommer cette partie">' + esc(REP.label || 'Répétitions') + ' ✎</button>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + (REP.row + 1) + '</b><span>sur ' + REP.n + '</span></div>' +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small><div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        '<div class="rep__cells">' + repCells() + '</div>' + repLegend() +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="set" aria-label="Réglages">⚙</button></div>' +
+        repHist() + '<div class="rep__cells">' + repCells() + '</div>' + repLegend() +
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="set" aria-label="Réglages">⚙</button></div>' + repLgBtns() +
         '<small class="rep__lk">' + repLinkTxt() + '</small>' +
         '<small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
@@ -10423,6 +10478,8 @@
     var a = b.dataset.rp, el = ev.currentTarget;
     if (repWin === 'pick') repReadDraft(el);
     if (a === 'tap') repTap();
+    else if (a === 'lg') { repAddLog(b.dataset.k); return; }
+    else if (a === 'clrlog') { if (REP) { REP.log = []; repSave(); toast('Notes de session effacées.'); } }
     else if (a === 'undo') repUndo();
     else if (a === 'chip') { var ci = +b.dataset.i; repSel = repSel === ci ? -1 : ci; repEdView = repSel >= 0; repVib(8); }
     else if (a === 'tg') {
@@ -10446,7 +10503,7 @@
       if (!(nb >= 1 && nb <= 60)) { toast('Entre un nombre de rangs entre 1 et 60.'); return; }
       var dr = repDraft, nts = {};
       Object.keys(dr.notes).forEach(function(k) { var t = (dr.notes[k] || '').trim(); if (t && +k < dr.n) nts[k] = t; });
-      if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; if (dr.pj === undefined) delete REP.pj; else REP.pj = dr.pj; }
+      if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; if (dr.jr === 'off') REP.jr = 'off'; else delete REP.jr; if (dr.pj === undefined) delete REP.pj; else REP.pj = dr.pj; }
       else REP = { n: dr.n, marks: dr.marks, notes: nts, label: dr.label.trim(), goal: dr.goal, pj: dr.pj, row: 0, reps: 0 };
       repSave(); repWin = 'open';
     }
@@ -10983,6 +11040,107 @@
     else if (a === 'toolClose') { toolSheetClose(); }
     else if (a === 'toolSnap') { if (S.toolSheet) { S.toolSheet.snap = S.toolSheet.snap === 'full' ? 'half' : 'full'; toolSheetSync(); } }
     else if (a === 'toolFav') { toolFavToggle(v); render(); }
+    else if (a === 'pjDrawEdit' || a === 'ideaDrawEdit') {
+      var isIdea = a === 'ideaDrawEdit', ePr = isIdea ? null : curPj();
+      var eEn = isIdea ? S.ideas.find(function(x) { return x.id === b.dataset.id; }) : ePr && (ePr.log || []).find(function(x) { return x.id === b.dataset.id; });
+      if (!eEn || !eEn.draw) { toast('Ce dessin n’a pas de traits enregistrés : seul l’image existe.'); }
+      else {
+        try {
+          var jb = await IDB.get(eEn.draw); if (!jb) throw new Error('données du dessin introuvables');
+          var jt = typeof jb === 'string' ? jb : await jb.text();
+          if (!window.Dessin) await new Promise(function(ok, ko) { var sc = document.createElement('script'); sc.src = 'tool-dessin.js'; sc.onload = ok; sc.onerror = function() { ko(new Error('outil indisponible')); }; document.head.appendChild(sc); });
+          var stash = window.Dessin.hasInk() ? window.Dessin.snapshot() : null;
+          if (S.toolSheet && S.toolSheet.editing) stash = S.drStash;
+          toolSheetOpen('draw'); S.toolSheet.editing = { kind: isIdea ? 'idea' : 'entry', id: eEn.id }; S.drStash = stash;
+          window.Dessin.load(jt); toolSheetSync();
+        } catch (ee) { toast('Impossible de rouvrir le dessin : ' + ((ee && ee.message) || 'erreur')); }
+      }
+    }
+    else if (a === 'tsDrawUpdate') {
+      var ed = S.toolSheet && S.toolSheet.editing;
+      if (!ed || !window.Dessin) return;
+      if (!window.Dessin.hasInk()) { toast('Le dessin est vide.'); return; }
+      try {
+        var nBlob = await window.Dessin.exportBlob(), nJson = new Blob([window.Dessin.snapshot()], { type: 'application/json' }), old = [];
+        if (ed.kind === 'entry') {
+          var uPr = toolSheetProject(), uEn = uPr && (uPr.log || []).find(function(x) { return x.id === ed.id; });
+          if (!uEn) throw new Error('entrée introuvable');
+          var ni = pjmNewId('pjp_'), nj = pjmNewId('pjp_'); await pjmSave(ni, nBlob); await pjmSave(nj, nJson);
+          var oi = uEn.drawImg, oj = uEn.draw, swap = function(id) { return id === oi ? ni : id; };
+          uEn.photos = (uEn.photos || []).map(swap); if (oi && uEn.photos.indexOf(ni) < 0) uEn.photos.push(ni);
+          if (uPr.cover === oi) uPr.cover = ni; if (uPr.photos) uPr.photos = uPr.photos.map(swap);
+          uEn.draw = nj; uEn.drawImg = ni; saveProjectsQuiet(); old = [oi, oj].filter(Boolean).map(function(id) { return function() { pjmDiscard(id); }; });
+        } else {
+          var uId = S.ideas.find(function(x) { return x.id === ed.id; }); if (!uId) throw new Error('idée introuvable');
+          var ni2 = ideamNewId(), nj2 = ideamNewId(); await ideamSave(ni2, nBlob); await ideamSave(nj2, nJson);
+          var oi2 = uId.mediaId, oj2 = uId.draw; uId.mediaId = ni2; uId.draw = nj2; saveIdeas();
+          old = [oi2, oj2].filter(Boolean).map(function(id) { return function() { ideamDiscard(id); }; });
+        }
+        toast('Dessin mis à jour ✓'); toolSheetClose(); old.forEach(function(f) { f(); }); render();
+      } catch (eu) { toast('Mise à jour impossible : ' + ((eu && eu.message) || 'erreur')); }
+    }
+    else if (a === 'tmFix') {
+      var fPr = S.projects.find(function(x) { return x.id === b.dataset.id; });
+      if (!fPr) return;
+      pjEnsureTimer(fPr);
+      var ft = fPr.timer, fNow = Date.now();
+      if (ft.start) {
+        var fs = ft.start, la = tmLastAct(fPr), ch = [], act = [];
+        if (la) { ch.push({ label: 'Arrêter à ' + tmWhen(la), sub: 'Dernier rang compté ou dernière entrée du journal · session gardée : ' + tmShort(la - fs) }); act.push('last'); }
+        ch.push({ label: 'Arrêter maintenant', sub: 'Session de ' + tmShort(fNow - fs) + ' (démarrée ' + tmWhen(fs) + ')' }); act.push('now');
+        ch.push({ label: 'Choisir l’heure de fin…', sub: 'Tu saisis l’heure, par exemple 01:20' }); act.push('custom');
+        ch.push({ label: 'Ne pas compter cette session', sub: 'Retire les ' + tmShort(fNow - fs) + ' écoulés depuis ' + tmWhen(fs) }); act.push('drop');
+        var fi = await dlgOpen({ title: 'Corriger le chrono en cours', text: 'Le chrono tourne depuis ' + tmWhen(fs) + '. ' + (la ? 'Dernière activité détectée : ' + tmWhen(la) + '.' : 'Aucune activité détectée depuis.'), choices: ch, ok: 'Appliquer' });
+        if (fi === null || fi === undefined) return;
+        var kind = act[fi], end = fNow;
+        if (kind === 'last') end = la;
+        else if (kind === 'custom') {
+          var hv = await dlgOpen({ title: 'Heure de fin (HH:MM)', input: true, placeholder: 'ex. 01:20', ok: 'Valider' });
+          if (hv === null || hv === undefined) return;
+          var hm = /^(\d{1,2})\s*[:h]\s*(\d{2})$/i.exec(String(hv).trim());
+          if (!hm) { toast('Heure non reconnue : écris par exemple 01:20.'); return; }
+          var dd = new Date(); dd.setHours(+hm[1], +hm[2], 0, 0); if (dd.getTime() > fNow) dd.setDate(dd.getDate() - 1);
+          end = dd.getTime(); if (end <= fs) { toast('Cette heure est avant le démarrage du chrono.'); return; }
+        }
+        if (kind === 'drop') ft.start = 0; else { ft.acc = (ft.acc || 0) + (end - fs); ft.start = 0; fPr.workAt = end; }
+        saveProjects(); render(); toast(kind === 'drop' ? 'Session ignorée ✓' : 'Chrono arrêté à ' + tmWhen(end) + ' ✓');
+      } else {
+        var fj = await dlgOpen({ title: 'Corriger le temps', text: 'Temps actuel : ' + tmFmt(ft.acc || 0) + '. Indique les minutes à retirer (négatif pour en ajouter).', input: true, placeholder: 'ex. 45', ok: 'Appliquer' });
+        if (fj === null || fj === undefined) return;
+        var mins = parseFloat(String(fj).replace(',', '.'));
+        if (!isFinite(mins)) { toast('Entre un nombre de minutes.'); return; }
+        ft.acc = Math.max(0, (ft.acc || 0) - Math.round(mins * 60000)); saveProjects(); render(); toast('Temps corrigé : ' + tmFmt(ft.acc) + ' ✓');
+      }
+    }
+    else if (a === 'favToPj') {
+      var fp2 = S.patterns.find(function(x) { return x.id === b.dataset.id; });
+      if (fp2) { var np2 = newProject({ name: fp2.title || 'Nouveau projet', patternId: fp2.id, stage: 'attente' }); toast('Projet « ' + np2.name + ' » créé (en attente) ✓'); render(); }
+    }
+    else if (a === 'favToPjAll') {
+      var favs = S.patterns.filter(function(p) { return p.fav; });
+      if (!favs.length) return;
+      var fch = favs.map(function(p) { var ex = projectsOf(p.id).length; return { label: p.title || 'Sans titre', sub: ex ? ex + ' projet(s) déjà lié(s) à ce patron' : 'Aucun projet pour l’instant', off: ex > 0 }; });
+      var picked = await dlgOpen({ title: 'Créer des projets depuis mes favoris', text: 'Coche les patrons dont tu veux faire un projet. Ils seront créés « en attente ».', choices: fch, multi: true, ok: 'Créer' });
+      if (picked && picked.length) {
+        picked.forEach(function(i) { var p = favs[i]; newProject({ name: p.title || 'Nouveau projet', patternId: p.id, stage: 'attente' }); });
+        toast(picked.length + ' projet' + (picked.length > 1 ? 's' : '') + ' créé' + (picked.length > 1 ? 's' : '') + ' (en attente) ✓'); render();
+      }
+    }
+    else if (a === 'tsDraw') {
+      var dPr = toolSheetProject();
+      if (!dPr) toast('Ce projet n’est plus disponible.');
+      else if (!window.Dessin || !window.Dessin.hasInk()) toast('Dessine quelque chose d’abord.');
+      else {
+        try {
+          var dBlob = await window.Dessin.exportBlob(), dId = pjmNewId('pjp_'), dJid = pjmNewId('pjp_');
+          await pjmSave(dId, dBlob); await pjmSave(dJid, new Blob([window.Dessin.snapshot()], { type: 'application/json' }));
+          if (!Array.isArray(dPr.log)) dPr.log = [];
+          var dEn = pjAddEntry(dPr, window.Dessin.title() + (dPr.size ? ' · taille ' + dPr.size : ''), [dId]);
+          if (dEn) { dEn.draw = dJid; dEn.drawImg = dId; }
+          saveProjectsQuiet(); toast('Dessin ajouté au journal de « ' + dPr.name + ' » ✓'); render();
+        } catch (ed) { toast('Enregistrement impossible : ' + ((ed && ed.message) || 'erreur')); }
+      }
+    }
     else if (a === 'tsNote') {
       var tsPr = toolSheetProject(), tsTxt = toolNoteText();
       if (!tsPr) toast('Ce projet n’est plus disponible.');
