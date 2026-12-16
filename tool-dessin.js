@@ -199,8 +199,8 @@
     title: title,
     exportBlob: exportBlob,
     view: function () {
-      return '<div class="stack" id="drRoot"><p class="sub">Dessine au stylet ou au doigt. Tes traits sont gardés automatiquement sur cet appareil jusqu’à ce que tu effaces.</p>' +
-        '<div style="position:relative;width:100%;max-width:640px;aspect-ratio:' + W + '/' + H + ';margin:0 auto;border:1px solid #d6cdbd;border-radius:12px;overflow:hidden;background:' + S.paper + '">' +
+      return '<div class="stack" id="drRoot"><p class="sub">Dessine au stylet ou au doigt. Les outils sont sous la feuille (fais défiler par les côtés). Tes traits sont gardés automatiquement sur cet appareil jusqu’à ce que tu effaces.</p>' +
+        '<div style="position:relative;width:100%;max-width:min(640px,38.5vh);aspect-ratio:' + W + '/' + H + ';margin:0 auto;border:1px solid #d6cdbd;border-radius:12px;overflow:hidden;background:' + S.paper + '">' +
         '<canvas id="drBg" width="' + W + '" height="' + H + '" style="position:absolute;inset:0;width:100%;height:100%"></canvas>' +
         '<canvas id="drInk" width="' + W + '" height="' + H + '" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:crosshair"></canvas></div>' +
         '<div class="stack" id="drBar">' + barHtml() + '</div></div>';
