@@ -154,3 +154,10 @@ body #reppop button.rep__sec { border: 0; background: none; color: inherit; font
 body #reppop .rep__step label.rep__chk { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
 body #reppop .rep__step .rep__chk input { width: 24px !important; min-height: 24px; }
 #reppop .rep__glob { display: block; opacity: .7; }
+
+/* Rien ne dépasse en largeur (nom de projet long) ; les rangs gardent leur hauteur. */
+body #reppop[data-mode="open"], body #reppop[data-mode="full"] { overflow-x: hidden; grid-template-columns: minmax(0, 1fr); touch-action: pan-y; }
+body #reppop[data-mode="open"] *, body #reppop[data-mode="full"] * { box-sizing: border-box; min-width: 0; }
+body #reppop .rep__sw { display: block; width: 100%; max-width: 100%; text-overflow: ellipsis; }
+body #reppop[data-mode] .rep__cells { flex: 0 0 auto !important; height: 190px !important; min-height: 190px !important; max-height: 190px !important; width: 100%; overflow-x: hidden; }
+body #reppop .rep__q { overflow-x: hidden; }

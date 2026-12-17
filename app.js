@@ -10365,13 +10365,13 @@
   /* Section en cours et dernier compte de mailles noté jusqu'au rang actuel. */
   function repWhere() {
     var sec = '', st = '';
-    for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + (i + 1) + ')' : ''); }
+    for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + repNo(i) + ')' : ''); }
     return [sec, st].filter(Boolean).join(' · ');
   }
   /* Section en cours et dernier compte de mailles noté jusqu'au rang actuel. */
   function repWhere() {
     var sec = '', st = '';
-    for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + (i + 1) + ')' : ''); }
+    for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + repNo(i) + ')' : ''); }
     return [sec, st].filter(Boolean).join(' · ');
   }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
@@ -10560,6 +10560,7 @@
     var top0 = el ? el.scrollTop : 0;
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
+    if (REP && !REP.free && Object.keys(REP.steps || {}).length) { REP.free = true; repSave(); }
     el.dataset.mode = repWin; el.dataset.free = REP && REP.free ? '1' : '';
     var a1 = REP && repWin !== 'pick' ? repArr(REP.marks, REP.row) : [];
     el.dataset.mk = a1.length ? a1[0] : (REP && repWin !== 'pick' && REP.notes[REP.row] ? 'n' : '');
@@ -10623,7 +10624,7 @@
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
     else if (a === 'rpt') { repEd = -1; repRp = true; repQ = -1; }
     else if (a === 'plus') repPlus = !repPlus;
-    else if (a === 'free') { REP.free = !REP.free; if (REP.free) REP.reps = 0; repSave(); }
+    else if (a === 'free') { REP.free = !REP.free; repSave(); }
     else if (a === 'more' || a === 'less' || a.charAt(0) === 'q') repQuickAct(a, b.dataset.k);
     else if (a === 'chip') { var ci = +b.dataset.i; repSel = repSel === ci ? -1 : ci; repEdView = repSel >= 0; repVib(8); }
     else if (a === 'tg') {
