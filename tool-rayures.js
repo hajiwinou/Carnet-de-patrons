@@ -7,7 +7,7 @@
 (function(g) {
   'use strict';
   var KEY = 'knitos.stripes', R = g.Rayures = g.Rayures || {};
-  var S = { colors: [], seq: [], times: 2, target: 0, start: 1, sel: -1, ready: false };
+  var S = { colors: [], seq: [], times: 2, target: 0, start: 1, sel: -1, colEdit: false, ready: false };
   var PALETTE = ['#1c1c1c', '#4a4a4a', '#8a8a8a', '#d9d4c7', '#f4efe3', '#ffffff', '#b5532f', '#c8782a', '#e6a93a', '#f0d264', '#c2185b', '#8e2b45',
     '#1f2a5a', '#2d5da8', '#6fa8dc', '#3f8f87', '#6f9a5a', '#2f5d3a', '#f2b8c6', '#d9a7d6', '#8c6bb1', '#caa98a', '#7b5a46', '#e8cfc2'];
   function uid() { return 'c' + Math.random().toString(36).slice(2, 7); }
@@ -89,7 +89,7 @@
       '.rz-seg button[aria-pressed=true]{background:var(--accent,#b5305f);color:var(--on-accent,#fff);font-weight:700}' +
       '.rz-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rz-line>span{font-size:16px}' +
       '.rz-total{font-size:15px;opacity:.85}' +
-      '.rz-res{width:100%;max-width:360px;margin:0 auto;max-height:440px;overflow-y:auto;border:3px solid rgba(0,0,0,.4);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
+      '.rz-res{width:100%;max-width:440px;margin:0 auto;max-height:560px;overflow-y:auto;border:3px solid rgba(0,0,0,.4);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
       '.rz-res__b{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;font-size:13px;font-weight:700;overflow:hidden}' +
       '.rz-res__b.is-dark{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}.rz-res__b.is-light{color:#222;text-shadow:0 1px 2px rgba(255,255,255,.8)}' +
       '.rz-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.rz-leg span{display:inline-flex;align-items:center;gap:6px}' +
@@ -99,11 +99,24 @@
       '.rz-col input{flex:1;min-width:0;height:48px;padding:0 12px;border-radius:14px;border:2px solid rgba(0,0,0,.25);background:var(--surface,#fff);color:inherit;font:inherit;font-size:17px}' +
       '.rz-x{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid rgba(0,0,0,.2);background:transparent;color:inherit;font-size:18px;cursor:pointer}' +
       '.rz-row{display:flex;flex-wrap:wrap;gap:8px}.rz-row .rz-btn{flex:1 1 auto}' +
+      '.rz-top{align-items:stretch}' +
+      '.rz-pal{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px}' +
+      '.rz-cdot{display:flex;flex-direction:column;align-items:center;gap:4px;width:66px}.rz-cdot small{font-size:12px;line-height:1.15;text-align:center;max-width:66px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.rz-pal .rz-dot{width:56px;height:56px;font-size:26px}' +
+      '.rz-link{align-self:center;min-height:44px;padding:0 14px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;text-decoration:underline;cursor:pointer}' +
+      '.rz-sw{width:100%;max-width:440px;margin:0 auto}' +
+      '.rz-bw{position:relative;transition:transform .15s}' +
+      '.rz-bw.is-drag{z-index:5;transition:none;opacity:.95;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}' +
+      '.rz-bw.is-drag .rz-band{outline:4px solid var(--accent,#b5305f);outline-offset:2px}' +
+      '.rz-band{padding-right:64px}' +
+      '.rz-grip{position:absolute;right:0;top:0;width:58px;display:flex;align-items:center;justify-content:center;border-radius:0 14px 14px 0;background:rgba(0,0,0,.32);color:#fff;font-size:28px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
+      '.rz-grip:active{background:rgba(0,0,0,.5)}' +
+      '.rz-hint{margin:-4px 0 0;font-size:13px;opacity:.75;text-align:center}' +
       '.st-pick__head input{flex:1;min-width:0;margin-right:10px;height:44px;padding:0 12px;border-radius:12px;border:2px solid rgba(0,0,0,.25);background:transparent;color:inherit;font:inherit;font-size:18px;font-weight:700}';
     document.head.appendChild(st);
   }
   function tone(hex) { return lum(hex) < .55 ? 'is-dark' : 'is-light'; }
-  var ROW_H = 22, QUICK = [1, 2, 3, 4, 6, 8, 10];
+  var ROW_H = 30, QUICK = [1, 2, 3, 4, 6, 8, 10];
   function stepper(act, i, val, label, small) {
     return '<div class="rz-stepper' + (small ? ' rz-stepper--sm' : '') + '"><button type="button" data-st="' + act + '" data-i="' + i + '" data-d="-1" aria-label="' + label + ' : moins">−</button>' +
       '<input type="text" inputmode="numeric" data-st="' + act + 'v" data-i="' + i + '" value="' + val + '" aria-label="' + label + '">' +
@@ -118,50 +131,54 @@
       (S.colors.length < 8 ? '<button type="button" class="rz-dot rz-dot--new" data-st="newc" data-i="' + i + '" aria-label="Nouvelle couleur">+</button>' : '') + '</div>' +
       '<div class="rz-lab">Nombre de rangs</div>' + stepper('n', i, b.n, 'Rangs de cette bande') +
       '<div class="rz-quick">' + QUICK.map(function(q) { return '<button type="button" data-st="setn" data-i="' + i + '" data-d="' + q + '" aria-pressed="' + (b.n === q) + '">' + q + '</button>'; }).join('') + '</div>' +
-      '<div class="rz-acts"><button type="button" data-st="up" data-i="' + i + '"' + (i ? '' : ' disabled') + '>▲ Monter</button><button type="button" data-st="down" data-i="' + i + '"' + (i < S.seq.length - 1 ? '' : ' disabled') + '>▼ Descendre</button>' +
-      '<button type="button" data-st="dup" data-i="' + i + '">⧉ Dupliquer</button><button type="button" data-st="del" data-i="' + i + '" class="rz-btn--danger">🗑 Retirer</button></div>' +
+      '<div class="rz-acts"><button type="button" data-st="dup" data-i="' + i + '">⧉ Dupliquer</button><button type="button" data-st="del" data-i="' + i + '" class="rz-btn--danger">🗑 Retirer</button></div>' +
       '<button type="button" class="rz-btn rz-btn--main" data-st="sel" data-i="-1">✓ Terminé</button></div>';
+  }
+  function colEditor() {
+    return S.colors.map(function(c) {
+      return '<div class="rz-col">' + dot(c, 'data-st="pick" data-i="' + c.id + '"', null, '', 'rz-dot--lg') +
+        '<input type="text" data-st="name" data-i="' + c.id + '" value="' + esc(c.name) + '" maxlength="24" aria-label="Nom de la couleur"><button type="button" class="rz-x" data-st="delcol" data-i="' + c.id + '" aria-label="Retirer la couleur ' + esc(c.name) + '">✕</button></div>';
+    }).join('') + '<div class="rz-row">' + (host() && host().yarns && host().yarns.length ? '<button type="button" class="rz-btn" data-st="yarns">🧶 Prendre les fils du projet</button>' : '') + '</div>';
   }
   R.view = function() {
     init(); css();
     if (S.sel >= S.seq.length) S.sel = -1;
     var list = rows(), bs = bands(list), per = {}, one = S.seq.reduce(function(a, b) { return a + b.n; }, 0), pos = 0, h = '<div class="stack rz" id="stRoot">';
     list.forEach(function(c) { per[c] = (per[c] || 0) + 1; });
-    h += '<p class="rz-help">🧶 Touche une bande pour la modifier : couleur, nombre de rangs, ordre. Le swatch se met à jour tout de suite.</p>';
-    /* 1. Mon motif = un swatch éditable */
-    h += '<section class="rz-card"><h3>① Mon motif <small>· ' + one + ' rang' + (one > 1 ? 's' : '') + ' avant de répéter</small></h3>';
+    /* ① Choix des couleurs, tout en haut */
+    h += '<section class="rz-card rz-top"><h3>🎨 Mes couleurs</h3><p class="rz-help">Touche une couleur pour ajouter une bande à ton swatch.</p><div class="rz-pal">' +
+      S.colors.map(function(c) { return '<div class="rz-cdot">' + dot(c, 'data-st="add" data-i="' + c.id + '"', null, '+') + '<small>' + esc(c.name) + '</small></div>'; }).join('') +
+      (S.colors.length < 8 ? '<div class="rz-cdot"><button type="button" class="rz-dot rz-dot--new" data-st="addnew" aria-label="Nouvelle couleur">🎨</button><small>Nouvelle</small></div>' : '') + '</div>' +
+      '<button type="button" class="rz-link" data-st="coledit" aria-expanded="' + S.colEdit + '">' + (S.colEdit ? '▴ Fermer' : '✎ Modifier ou renommer mes couleurs') + '</button>' + (S.colEdit ? colEditor() : '') + '</section>';
+    /* ② Le swatch du motif : grand, centré, on déplace les bandes avec le doigt */
+    h += '<section class="rz-card"><h3>🧶 Mon swatch <small>· ' + one + ' rang' + (one > 1 ? 's' : '') + ' avant de répéter</small></h3>';
     if (S.seq.length) {
-      h += '<div class="rz-bands">' + S.seq.map(function(b, i) {
-        var c = col(b.c), hgt = Math.max(60, Math.min(b.n * ROW_H, 260)), a = pos + 1, z = pos + b.n, sel = S.sel === i; pos += b.n;
-        return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
-          '<span class="rz-band__rows">' + (b.n > 1 ? a + '–' + z : a) + '</span><span class="rz-band__name">' + esc(c.name) + '</span><span class="rz-band__n">' + b.n + ' rang' + (b.n > 1 ? 's' : '') + '</span><span class="rz-band__edit" aria-hidden="true">' + (sel ? '▴' : '✎') + '</span></button>' + (sel ? bandTool(b, i) : '') + '</div>';
-      }).join('') + '</div>';
-    } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br>Choisis une couleur ci-dessous pour poser ta première bande 👇</div>';
-    h += '<div class="rz-lab">＋ Ajouter une bande</div><div class="rz-dots">' + S.colors.map(function(c) { return dot(c, 'data-st="add" data-i="' + c.id + '"', null, '+'); }).join('') +
-      (S.colors.length < 8 ? '<button type="button" class="rz-dot rz-dot--new" data-st="addnew" aria-label="Nouvelle couleur">🎨</button>' : '') + '</div></section>';
-    /* 2. Répéter */
+      h += '<div class="rz-sw"><div class="rz-bands" id="rzBands">' + S.seq.map(function(b, i) {
+        var c = col(b.c), hgt = Math.max(72, Math.min(b.n * ROW_H, 300)), a = pos + 1, z = pos + b.n, sel = S.sel === i; pos += b.n;
+        return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '" data-bi="' + i + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
+          '<span class="rz-band__rows">' + (b.n > 1 ? a + '–' + z : a) + '</span><span class="rz-band__name">' + esc(c.name) + '</span><span class="rz-band__n">' + b.n + ' rang' + (b.n > 1 ? 's' : '') + '</span></button>' +
+          '<span class="rz-grip" role="button" aria-label="Déplacer la bande ' + (i + 1) + ' : garde le doigt appuyé et glisse" data-grip="' + i + '" style="height:' + hgt + 'px">⠿</span>' + (sel ? bandTool(b, i) : '') + '</div>';
+      }).join('') + '</div></div>' + (S.seq.length > 1 ? '<p class="rz-hint">☝️ Glisse ⠿ avec ton doigt pour changer l’ordre des bandes.</p>' : '<p class="rz-hint">☝️ Touche une bande pour changer sa couleur ou son nombre de rangs.</p>');
+    } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br>Touche une couleur tout en haut pour poser ta première bande 👆</div>';
+    h += '</section>';
+    /* ③ Répéter */
     var toMode = S.target > 0;
-    h += '<section class="rz-card"><h3>② Répéter le motif</h3><div class="rz-seg" role="group" aria-label="Façon de répéter"><button type="button" data-st="mode" data-v="times" aria-pressed="' + !toMode + '">Un nombre de fois</button><button type="button" data-st="mode" data-v="to" aria-pressed="' + toMode + '">Jusqu’à un rang</button></div>';
+    h += '<section class="rz-card"><h3>🔁 Répéter le motif</h3><div class="rz-seg" role="group" aria-label="Façon de répéter"><button type="button" data-st="mode" data-v="times" aria-pressed="' + !toMode + '">Un nombre de fois</button><button type="button" data-st="mode" data-v="to" aria-pressed="' + toMode + '">Jusqu’à un rang</button></div>';
     if (toMode) h += '<div class="rz-line"><span>Tricoter jusqu’au rang</span></div>' + stepper('tgt', 0, S.target, 'Dernier rang');
     else h += '<div class="rz-line"><span>Le motif est tricoté</span></div>' + stepper('times', 0, S.times, 'Nombre de répétitions') + '<div class="rz-total">× fois → ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' au total</div>';
     h += '<div class="rz-line"><span>Je commence au rang</span></div>' + stepper('st0', 0, S.start, 'Rang de départ', true) + '</section>';
-    /* 3. Aperçu du tricot */
-    h += '<section class="rz-card"><h3>③ Mon swatch <small>· ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' · ' + Math.max(0, bs.length - 1) + ' changement' + (bs.length > 2 ? 's' : '') + ' de couleur</small></h3>';
+    /* ④ Aperçu du tricot complet : grand et centré */
+    h += '<section class="rz-card"><h3>✨ Mon tricot <small>· ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' · ' + Math.max(0, bs.length - 1) + ' changement' + (bs.length > 2 ? 's' : '') + ' de couleur</small></h3>';
     if (list.length) {
-      var rh = list.length <= 8 ? 30 : list.length <= 30 ? 18 : 11, s0 = Math.max(1, S.start) - 1;
+      var rh = list.length <= 8 ? 44 : list.length <= 30 ? 26 : 14, s0 = Math.max(1, S.start) - 1;
       h += '<div class="rz-res" role="img" aria-label="Aperçu du tricot rayé">' + bs.map(function(b) {
         var c = col(b.c);
         return '<div class="rz-res__b ' + tone(c.hex) + '" style="height:' + (b.n * rh) + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(rh * .8) + 'px ' + rh + 'px"><span>' + (s0 + b.from + 1) + (b.n > 1 ? '–' + (s0 + b.from + b.n) : '') + '</span>' + (b.n * rh >= 22 ? '<span>' + esc(c.name) + '</span>' : '') + '</div>';
       }).join('') + '</div>' +
-      '<div class="rz-leg">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
+      '<div class="rz-leg" style="justify-content:center">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
       '<details class="rz-det"><summary>📋 Voir la liste rang par rang</summary><pre>' + esc(R.text()) + '</pre></details>';
-    } else h += '<div class="rz-empty">Ton swatch apparaîtra ici dès que tu auras ajouté une bande.</div>';
+    } else h += '<div class="rz-empty">Ton tricot apparaîtra ici dès que tu auras ajouté une bande.</div>';
     h += '</section>';
-    /* 4. Couleurs */
-    h += '<section class="rz-card"><h3>④ Mes couleurs</h3><p class="rz-help">Touche le rond pour changer la teinte, écris le nom à côté.</p>' + S.colors.map(function(c) {
-      return '<div class="rz-col">' + dot(c, 'data-st="pick" data-i="' + c.id + '"', null, '', 'rz-dot--lg') +
-        '<input type="text" data-st="name" data-i="' + c.id + '" value="' + esc(c.name) + '" maxlength="24" aria-label="Nom de la couleur"><button type="button" class="rz-x" data-st="delcol" data-i="' + c.id + '" aria-label="Retirer la couleur ' + esc(c.name) + '">✕</button></div>';
-    }).join('') + (S.colors.length < 8 ? '<div class="rz-row"><button type="button" class="rz-btn" data-st="addcol">＋ Nouvelle couleur</button>' + (host() && host().yarns && host().yarns.length ? '<button type="button" class="rz-btn" data-st="yarns">🧶 Prendre les fils du projet</button>' : '') + '</div>' : '') + '</section>';
     if (list.length) h += '<div class="rz-row"><button type="button" class="rz-btn rz-btn--main" data-st="copy">📋 Copier la liste</button>' + (host() && host().send ? '<button type="button" class="rz-btn" data-st="send">➡️ Mettre dans mon compteur</button>' : '') + '<button type="button" class="rz-btn rz-btn--danger" data-st="reset">Tout effacer</button></div>';
     return h + '</div>';
   };
@@ -232,12 +249,48 @@
     pickPaint();
   }
 
+  /* ---------- Déplacer une bande avec le doigt (poignée ⠿) ---------- */
+  function dragStart(ev, idx) {
+    var root = document.getElementById('rzBands'); if (!root) return;
+    ev.preventDefault();
+    root.querySelectorAll('.rz-tool').forEach(function(t) { t.remove(); });
+    var ws = [].slice.call(root.querySelectorAll('.rz-bw')); ws.forEach(function(w) { w.classList.remove('is-sel'); });
+    var me = ws[idx], grip = ev.target.closest('.rz-grip'); if (!me || !grip) return;
+    var rects = ws.map(function(w) { return w.getBoundingClientRect(); }), gap = ws.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 6,
+      hh = rects[idx].height + gap, sc = scroller(root), sc0 = sc ? sc.scrollTop : 0, w0 = window.scrollY, y0 = ev.clientY, lastY = y0, to = idx, timer = null;
+    try { grip.setPointerCapture(ev.pointerId); } catch (e) {}
+    me.classList.add('is-drag'); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    function upd() {
+      var dy = lastY - y0 + ((sc ? sc.scrollTop : 0) - sc0) + (window.scrollY - w0);
+      me.style.transform = 'translateY(' + dy + 'px)';
+      to = 0; ws.forEach(function(w, j) { if (j !== idx && rects[j].top + rects[j].height / 2 < rects[idx].top + rects[idx].height / 2 + dy) to++; });
+      ws.forEach(function(w, j) { if (j === idx) return; w.style.transform = j < idx && j >= to ? 'translateY(' + hh + 'px)' : j > idx && j <= to ? 'translateY(' + (-hh) + 'px)' : ''; });
+    }
+    function edge() {
+      var v = lastY < 80 ? -14 : lastY > innerHeight - 90 ? 14 : 0; if (!v) return;
+      if (sc && sc.scrollHeight > sc.clientHeight) sc.scrollTop += v; else window.scrollBy(0, v);
+      upd();
+    }
+    function move(e) { lastY = e.clientY; upd(); }
+    function end(cancel) {
+      grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cn); clearInterval(timer);
+      if (!cancel && to !== idx) { var it = S.seq.splice(idx, 1)[0]; S.seq.splice(to, 0, it); S.sel = -1; save(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }
+      redraw();
+    }
+    function up() { end(false); } function cn() { end(true); }
+    grip.addEventListener('pointermove', move); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cn);
+    timer = setInterval(edge, 30); upd();
+  }
+
   function bind() {
     if (R._b) return; R._b = true;
+    document.addEventListener('pointerdown', function(e) { var g = e.target.closest && e.target.closest('.rz-grip'); if (g && document.getElementById('stRoot')) dragStart(e, +g.dataset.grip); });
+    document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('.rz-grip')) e.preventDefault(); });
     document.addEventListener('click', async function(e) {
       var b = e.target.closest && e.target.closest('button[data-st]'); if (!b || !document.getElementById('stRoot')) return;
       var k = b.dataset.st, i = b.dataset.i, d = +b.dataset.d || 0;
       if (k === 'pick') { pickOpen(i); return; }
+      if (k === 'coledit') { S.colEdit = !S.colEdit; redraw(); return; }
       if (k === 'sel') { S.sel = +i < 0 || S.sel === +i ? -1 : +i; redraw(); return; }
       if (k === 'mode') { if (b.dataset.v === 'to') { if (!(S.target > 0)) S.target = Math.max(1, rows().length); } else S.target = 0; }
       else if (k === 'setc') { if (S.seq[+i]) S.seq[+i].c = b.dataset.c; }
