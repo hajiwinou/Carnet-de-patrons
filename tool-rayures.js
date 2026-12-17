@@ -1,11 +1,13 @@
 /* Rayures (stripes) : choisis tes couleurs, règle le nombre de rangs de chaque bande et vois le motif comme un vrai swatch tricoté.
    Copie la liste ou envoie-la dans le compteur de rangs. Tout reste sur l'appareil.
    Patch 197 : sélecteur de couleur maison (ne se ferme plus tout seul sur iPhone), aperçu façon swatch avec mailles en V,
-   nombre de rangs modifiable directement, s'ouvre en feuille par-dessus le projet. */
+   nombre de rangs modifiable directement, s'ouvre en feuille par-dessus le projet.
+   Patch 199 : refonte visuelle — le motif EST un swatch : chaque bande est un bloc de mailles que l'on touche pour tout modifier
+   (couleur en 1 appui, rangs avec −/+ ou raccourcis, monter/descendre/dupliquer/retirer), aperçu du tricot complet, styles intégrés. */
 (function(g) {
   'use strict';
   var KEY = 'knitos.stripes', R = g.Rayures = g.Rayures || {};
-  var S = { colors: [], seq: [], times: 2, target: 0, start: 1, ready: false };
+  var S = { colors: [], seq: [], times: 2, target: 0, start: 1, sel: -1, ready: false };
   var PALETTE = ['#1c1c1c', '#4a4a4a', '#8a8a8a', '#d9d4c7', '#f4efe3', '#ffffff', '#b5532f', '#c8782a', '#e6a93a', '#f0d264', '#c2185b', '#8e2b45',
     '#1f2a5a', '#2d5da8', '#6fa8dc', '#3f8f87', '#6f9a5a', '#2f5d3a', '#f2b8c6', '#d9a7d6', '#8c6bb1', '#caa98a', '#7b5a46', '#e8cfc2'];
   function uid() { return 'c' + Math.random().toString(36).slice(2, 7); }
@@ -18,7 +20,7 @@
     if (!S.colors.length) {
       var h = host(), y = h && h.yarns && h.yarns.length ? h.yarns : null;
       S.colors = y ? y.slice(0, 6).map(function(c) { return { id: uid(), name: c.name, hex: c.hex }; }) : [{ id: uid(), name: 'Bleu marine', hex: '#1f2a5a' }, { id: uid(), name: 'Écru', hex: '#efe6d2' }, { id: uid(), name: 'Rouille', hex: '#b5532f' }];
-      S.seq = [];
+      S.seq = [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }];
     }
   }
   function col(id) { return S.colors.find(function(c) { return c.id === id; }) || { name: '?', hex: '#cccccc' }; }
@@ -40,67 +42,133 @@
   R.text = function() { init(); var b = R.bands(); return b.length ? b.map(line).join('\n') + '\nTotal : ' + b.reduce(function(a, x) { return a + x.n; }, 0) + ' rangs' : ''; };
   function lum(hex) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!m) return 1; return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255; }
 
-  /* ---------- Aperçu façon swatch : un rang = une ligne de mailles en V ---------- */
-  function swatch(list) {
-    var W = 96, RH = 8, H = list.length * RH, out = '<svg class="st-sw__svg" viewBox="0 0 ' + W + ' ' + H + '" width="120" role="img" aria-label="Aperçu des rayures tricotées">' +
-      '<defs><pattern id="stV" width="8" height="' + RH + '" patternUnits="userSpaceOnUse"><path d="M1 2.6 L4 7 L7 2.6" fill="none" stroke="#000" stroke-opacity=".22" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>' +
-      '<path d="M1 1.4 L4 5.8 L7 1.4" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></pattern></defs>';
-    var bs = bands(list);
-    bs.forEach(function(b) { out += '<rect x="0" y="' + b.from * RH + '" width="' + W + '" height="' + b.n * RH + '" fill="' + esc(col(b.c).hex) + '"/>'; });
-    out += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="url(#stV)"/>';
-    bs.forEach(function(b) {
-      var dark = lum(col(b.c).hex) < .55, y = b.from * RH + Math.min(b.n * RH, 12) / 2 + 3;
-      out += '<text x="3" y="' + y + '" font-size="7" font-weight="700" fill="' + (dark ? '#fff' : '#222') + '" stroke="' + (dark ? '#000' : '#fff') + '" stroke-opacity=".35" stroke-width=".6" paint-order="stroke">' + (b.from + 1) + (b.n > 1 ? '–' + (b.from + b.n) : '') + '</text>';
-    });
-    return out + '</svg>';
+  /* ---------- Styles (intégrés : aucun autre fichier à changer) ---------- */
+  function css() {
+    if (document.getElementById('rz-css')) return;
+    var tile = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 20' preserveAspectRatio='none'><path d='M2 4.5 L8 16.5 L14 4.5' fill='none' stroke='#000' stroke-opacity='.24' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/><path d='M2 3 L8 15 L14 3' fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>";
+    var st = document.createElement('style'); st.id = 'rz-css';
+    st.textContent =
+      '.rz{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto}' +
+      '.rz *{box-sizing:border-box}' +
+      '.rz-help{margin:0;font-size:15px;line-height:1.4;opacity:.85}' +
+      '.rz-card{background:var(--surface,#fff);border:2px solid rgba(0,0,0,.14);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}' +
+      '.rz-card h3{margin:0;font-size:18px;line-height:1.25}.rz-card h3 small{font-weight:400;opacity:.7;font-size:13px}' +
+      '.rz-band,.rz-res__b{background-image:url("data:image/svg+xml,' + encodeURIComponent(tile) + '");background-repeat:repeat}' +
+      '.rz-bands{display:flex;flex-direction:column;gap:6px}' +
+      '.rz-bw{display:flex;flex-direction:column;gap:0;border-radius:14px}' +
+      '.rz-band{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 12px;border:2px solid rgba(0,0,0,.35);border-radius:14px;cursor:pointer;font:inherit;text-align:left;touch-action:manipulation;overflow:hidden}' +
+      '.rz-bw.is-sel .rz-band{outline:4px solid var(--accent,#b5305f);outline-offset:2px;border-radius:14px 14px 4px 4px}' +
+      '.rz-band__rows{flex:none;min-width:44px;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font-size:13px;font-weight:700;text-align:center}' +
+      '.rz-band__name{flex:1;min-width:0;font-size:18px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.rz-band__n{flex:none;font-size:16px;font-weight:700}' +
+      '.rz-band__edit{flex:none;font-size:18px;opacity:.85}' +
+      '.rz-band.is-dark{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65)}.rz-band.is-light{color:#222;text-shadow:0 1px 2px rgba(255,255,255,.7)}' +
+      '.rz-tool{display:flex;flex-direction:column;gap:12px;padding:14px;margin:0 6px;border:2px solid var(--accent,#b5305f);border-top:0;border-radius:0 0 14px 14px;background:var(--surface-alt,#f6f1ea)}' +
+      '.rz-lab{font-size:14px;font-weight:700;opacity:.8;margin-bottom:-4px}' +
+      '.rz-dots{display:flex;flex-wrap:wrap;gap:10px}' +
+      '.rz-dot{position:relative;flex:none;width:48px;height:48px;border-radius:50%;border:2px solid rgba(0,0,0,.4);padding:0;cursor:pointer;font:inherit;font-size:22px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;touch-action:manipulation}' +
+      '.rz-dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--surface,#fff),0 0 0 6px var(--accent,#b5305f)}' +
+      '.rz-dot.is-dark{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.6)}.rz-dot.is-light{color:#222}' +
+      '.rz-dot--new{background:transparent;color:inherit;border-style:dashed}' +
+      '.rz-dot--lg{width:56px;height:56px}' +
+      '.rz-stepper{display:flex;align-items:center;gap:8px}' +
+      '.rz-stepper button{flex:none;width:56px;height:56px;border-radius:16px;border:2px solid rgba(0,0,0,.3);background:var(--surface,#fff);color:inherit;font:inherit;font-size:28px;font-weight:700;cursor:pointer;touch-action:manipulation}' +
+      '.rz-stepper input{flex:1;min-width:0;max-width:110px;height:56px;border-radius:16px;border:2px solid rgba(0,0,0,.3);background:var(--surface,#fff);color:inherit;font:inherit;font-size:24px;font-weight:700;text-align:center}' +
+      '.rz-stepper--sm button,.rz-stepper--sm input{height:48px}.rz-stepper--sm button{width:48px;font-size:24px}.rz-stepper--sm input{font-size:20px;max-width:90px}' +
+      '.rz-quick{display:flex;flex-wrap:wrap;gap:6px}' +
+      '.rz-quick button{min-width:44px;height:40px;padding:0 10px;border-radius:12px;border:2px solid rgba(0,0,0,.25);background:var(--surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer}' +
+      '.rz-quick button[aria-pressed=true]{background:var(--accent,#b5305f);border-color:var(--accent,#b5305f);color:var(--on-accent,#fff)}' +
+      '.rz-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
+      '.rz-acts button,.rz-btn{min-height:48px;padding:0 12px;border-radius:14px;border:2px solid rgba(0,0,0,.28);background:var(--surface,#fff);color:inherit;font:inherit;font-size:16px;cursor:pointer;touch-action:manipulation}' +
+      '.rz-acts button:disabled{opacity:.35}' +
+      '.rz-btn--main{background:var(--accent,#b5305f);border-color:var(--accent,#b5305f);color:var(--on-accent,#fff);font-weight:700}' +
+      '.rz-btn--danger{color:var(--danger,#b3261e)}' +
+      '.rz-empty{padding:18px;text-align:center;border:2px dashed rgba(0,0,0,.25);border-radius:14px;opacity:.85}' +
+      '.rz-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:16px;background:var(--surface-alt,#f1ece4)}' +
+      '.rz-seg button{min-height:48px;border-radius:12px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}' +
+      '.rz-seg button[aria-pressed=true]{background:var(--accent,#b5305f);color:var(--on-accent,#fff);font-weight:700}' +
+      '.rz-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rz-line>span{font-size:16px}' +
+      '.rz-total{font-size:15px;opacity:.85}' +
+      '.rz-res{width:100%;max-width:360px;margin:0 auto;max-height:440px;overflow-y:auto;border:3px solid rgba(0,0,0,.4);border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.18)}' +
+      '.rz-res__b{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;font-size:13px;font-weight:700;overflow:hidden}' +
+      '.rz-res__b.is-dark{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}.rz-res__b.is-light{color:#222;text-shadow:0 1px 2px rgba(255,255,255,.8)}' +
+      '.rz-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px}.rz-leg span{display:inline-flex;align-items:center;gap:6px}' +
+      '.rz-leg i{width:16px;height:16px;border-radius:50%;border:1px solid rgba(0,0,0,.45);display:inline-block}' +
+      '.rz-det summary{cursor:pointer;font-size:15px;min-height:40px;display:flex;align-items:center}.rz-det pre{margin:6px 0 0;white-space:pre-wrap;font:inherit;font-size:14px;line-height:1.5}' +
+      '.rz-col{display:flex;align-items:center;gap:10px}' +
+      '.rz-col input{flex:1;min-width:0;height:48px;padding:0 12px;border-radius:14px;border:2px solid rgba(0,0,0,.25);background:var(--surface,#fff);color:inherit;font:inherit;font-size:17px}' +
+      '.rz-x{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid rgba(0,0,0,.2);background:transparent;color:inherit;font-size:18px;cursor:pointer}' +
+      '.rz-row{display:flex;flex-wrap:wrap;gap:8px}.rz-row .rz-btn{flex:1 1 auto}' +
+      '.st-pick__head input{flex:1;min-width:0;margin-right:10px;height:44px;padding:0 12px;border-radius:12px;border:2px solid rgba(0,0,0,.25);background:transparent;color:inherit;font:inherit;font-size:18px;font-weight:700}';
+    document.head.appendChild(st);
   }
-
-  function num(act, id, val, label) {
-    return '<span class="st-num"><button type="button" class="btn small" data-st="' + act + '" data-i="' + id + '" data-d="-1" aria-label="' + label + ' : moins">−</button>' +
-      '<input class="st-num__in" type="text" inputmode="numeric" data-st="' + act + 'v" data-i="' + id + '" value="' + val + '" aria-label="' + label + '">' +
-      '<button type="button" class="btn small" data-st="' + act + '" data-i="' + id + '" data-d="1" aria-label="' + label + ' : plus">+</button></span>';
+  function tone(hex) { return lum(hex) < .55 ? 'is-dark' : 'is-light'; }
+  var ROW_H = 22, QUICK = [1, 2, 3, 4, 6, 8, 10];
+  function stepper(act, i, val, label, small) {
+    return '<div class="rz-stepper' + (small ? ' rz-stepper--sm' : '') + '"><button type="button" data-st="' + act + '" data-i="' + i + '" data-d="-1" aria-label="' + label + ' : moins">−</button>' +
+      '<input type="text" inputmode="numeric" data-st="' + act + 'v" data-i="' + i + '" value="' + val + '" aria-label="' + label + '">' +
+      '<button type="button" data-st="' + act + '" data-i="' + i + '" data-d="1" aria-label="' + label + ' : plus">+</button></div>';
+  }
+  function dot(c, attrs, pressed, glyph, cls) {
+    return '<button type="button" class="rz-dot ' + (cls ? cls + ' ' : '') + tone(c.hex) + '" ' + attrs + ' aria-label="' + esc(c.name) + '" title="' + esc(c.name) + '" style="background:' + esc(c.hex) + '"' + (pressed != null ? ' aria-pressed="' + pressed + '"' : '') + '>' + (glyph || '') + '</button>';
+  }
+  function bandTool(b, i) {
+    return '<div class="rz-tool">' +
+      '<div class="rz-lab">Couleur de la bande</div><div class="rz-dots">' + S.colors.map(function(c) { return dot(c, 'data-st="setc" data-i="' + i + '" data-c="' + c.id + '"', c.id === b.c, c.id === b.c ? '✓' : ''); }).join('') +
+      (S.colors.length < 8 ? '<button type="button" class="rz-dot rz-dot--new" data-st="newc" data-i="' + i + '" aria-label="Nouvelle couleur">+</button>' : '') + '</div>' +
+      '<div class="rz-lab">Nombre de rangs</div>' + stepper('n', i, b.n, 'Rangs de cette bande') +
+      '<div class="rz-quick">' + QUICK.map(function(q) { return '<button type="button" data-st="setn" data-i="' + i + '" data-d="' + q + '" aria-pressed="' + (b.n === q) + '">' + q + '</button>'; }).join('') + '</div>' +
+      '<div class="rz-acts"><button type="button" data-st="up" data-i="' + i + '"' + (i ? '' : ' disabled') + '>▲ Monter</button><button type="button" data-st="down" data-i="' + i + '"' + (i < S.seq.length - 1 ? '' : ' disabled') + '>▼ Descendre</button>' +
+      '<button type="button" data-st="dup" data-i="' + i + '">⧉ Dupliquer</button><button type="button" data-st="del" data-i="' + i + '" class="rz-btn--danger">🗑 Retirer</button></div>' +
+      '<button type="button" class="rz-btn rz-btn--main" data-st="sel" data-i="-1">✓ Terminé</button></div>';
   }
   R.view = function() {
-    init();
-    var list = rows(), bs = bands(list), per = {}, h = '<div class="stack" id="stRoot">';
+    init(); css();
+    if (S.sel >= S.seq.length) S.sel = -1;
+    var list = rows(), bs = bands(list), per = {}, one = S.seq.reduce(function(a, b) { return a + b.n; }, 0), pos = 0, h = '<div class="stack rz" id="stRoot">';
     list.forEach(function(c) { per[c] = (per[c] || 0) + 1; });
-    h += '<p class="sub">1. Choisis tes couleurs · 2. Ajoute des bandes et règle leurs rangs · 3. Répète le motif : l’aperçu se met à jour tout seul.</p>';
-    /* Aperçu en haut */
+    h += '<p class="rz-help">🧶 Touche une bande pour la modifier : couleur, nombre de rangs, ordre. Le swatch se met à jour tout de suite.</p>';
+    /* 1. Mon motif = un swatch éditable */
+    h += '<section class="rz-card"><h3>① Mon motif <small>· ' + one + ' rang' + (one > 1 ? 's' : '') + ' avant de répéter</small></h3>';
+    if (S.seq.length) {
+      h += '<div class="rz-bands">' + S.seq.map(function(b, i) {
+        var c = col(b.c), hgt = Math.max(60, Math.min(b.n * ROW_H, 260)), a = pos + 1, z = pos + b.n, sel = S.sel === i; pos += b.n;
+        return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
+          '<span class="rz-band__rows">' + (b.n > 1 ? a + '–' + z : a) + '</span><span class="rz-band__name">' + esc(c.name) + '</span><span class="rz-band__n">' + b.n + ' rang' + (b.n > 1 ? 's' : '') + '</span><span class="rz-band__edit" aria-hidden="true">' + (sel ? '▴' : '✎') + '</span></button>' + (sel ? bandTool(b, i) : '') + '</div>';
+      }).join('') + '</div>';
+    } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br>Choisis une couleur ci-dessous pour poser ta première bande 👇</div>';
+    h += '<div class="rz-lab">＋ Ajouter une bande</div><div class="rz-dots">' + S.colors.map(function(c) { return dot(c, 'data-st="add" data-i="' + c.id + '"', null, '+'); }).join('') +
+      (S.colors.length < 8 ? '<button type="button" class="rz-dot rz-dot--new" data-st="addnew" aria-label="Nouvelle couleur">🎨</button>' : '') + '</div></section>';
+    /* 2. Répéter */
+    var toMode = S.target > 0;
+    h += '<section class="rz-card"><h3>② Répéter le motif</h3><div class="rz-seg" role="group" aria-label="Façon de répéter"><button type="button" data-st="mode" data-v="times" aria-pressed="' + !toMode + '">Un nombre de fois</button><button type="button" data-st="mode" data-v="to" aria-pressed="' + toMode + '">Jusqu’à un rang</button></div>';
+    if (toMode) h += '<div class="rz-line"><span>Tricoter jusqu’au rang</span></div>' + stepper('tgt', 0, S.target, 'Dernier rang');
+    else h += '<div class="rz-line"><span>Le motif est tricoté</span></div>' + stepper('times', 0, S.times, 'Nombre de répétitions') + '<div class="rz-total">× fois → ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' au total</div>';
+    h += '<div class="rz-line"><span>Je commence au rang</span></div>' + stepper('st0', 0, S.start, 'Rang de départ', true) + '</section>';
+    /* 3. Aperçu du tricot */
+    h += '<section class="rz-card"><h3>③ Mon swatch <small>· ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' · ' + Math.max(0, bs.length - 1) + ' changement' + (bs.length > 2 ? 's' : '') + ' de couleur</small></h3>';
     if (list.length) {
-      h += '<div class="card stack st-prev"><b>Aperçu : ' + list.length + ' rangs · ' + Math.max(0, bs.length - 1) + ' changements de couleur</b><div class="st-prev__row"><div class="st-sw">' + swatch(list) + '</div>' +
-        '<div class="st-legend">' + R.bands().map(function(b) {
-          return '<div class="st-legend__li"><span class="st-chip" aria-hidden="true" style="background:' + esc(b.hex) + '"></span><span>' + esc(line(b)) + '</span></div>';
-        }).join('') + '</div></div>' +
-        '<p class="sub">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return esc(c.name) + ' : ' + per[c.id] + ' rangs (' + Math.round(per[c.id] * 100 / list.length) + ' %)'; }).join(' · ') + '</p></div>';
-    } else h += '<div class="card stack st-prev"><b>Aperçu</b><p class="sub">Ajoute une bande pour voir ton swatch rayé apparaître ici.</p></div>';
-    /* Motif */
-    h += '<div class="card stack"><b>Mon motif de bandes</b>' +
-      (S.seq.length ? S.seq.map(function(b, i) {
+      var rh = list.length <= 8 ? 30 : list.length <= 30 ? 18 : 11, s0 = Math.max(1, S.start) - 1;
+      h += '<div class="rz-res" role="img" aria-label="Aperçu du tricot rayé">' + bs.map(function(b) {
         var c = col(b.c);
-        return '<div class="st-band"><button type="button" class="st-chip st-chip--big" data-st="pickband" data-i="' + i + '" aria-label="Changer la couleur de cette bande" style="background:' + esc(c.hex) + '"></button>' +
-          '<select class="in st-band__sel" data-st="bc" data-i="' + i + '" aria-label="Couleur de la bande">' + S.colors.map(function(x) { return '<option value="' + x.id + '"' + (x.id === b.c ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select>' +
-          num('n', i, b.n, 'Rangs de ' + c.name) + '<span class="st-band__rg">rgs</span>' +
-          '<span class="st-band__acts"><button type="button" class="btn small" data-st="up" data-i="' + i + '" aria-label="Monter"' + (i ? '' : ' disabled') + '>▲</button><button type="button" class="btn small" data-st="down" data-i="' + i + '" aria-label="Descendre"' + (i < S.seq.length - 1 ? '' : ' disabled') + '>▼</button><button type="button" class="btn small" data-st="del" data-i="' + i + '" aria-label="Retirer la bande">✕</button></span></div>';
-      }).join('') : '') +
-      '<div class="st-add"><span class="sub">Ajouter une bande :</span><div class="st-add__row">' + S.colors.map(function(c) {
-        return '<button type="button" class="st-addb ' + (lum(c.hex) > .55 ? 'st-addb--l' : 'st-addb--d') + '" data-st="add" data-i="' + c.id + '" aria-label="Ajouter une bande ' + esc(c.name) + '" style="background:' + esc(c.hex) + '">+ ' + esc(c.name) + '</button>';
-      }).join('') + '</div></div></div>';
-    /* Répéter */
-    h += '<div class="card stack"><b>Répéter</b><div class="row st-rep"><span>Le motif</span>' + num('times', 0, S.times, 'Répétitions') + '<span>fois</span></div>' +
-      '<label class="fl"><span class="n">…ou jusqu’au rang (laisse vide pour utiliser le nombre de fois)</span><input class="in" type="text" inputmode="numeric" data-st="target" value="' + (S.target || '') + '" placeholder="ex. 120"></label>' +
-      '<label class="fl"><span class="n">Commencer au rang</span><input class="in" type="text" inputmode="numeric" data-st="start" value="' + S.start + '"></label></div>';
-    /* Couleurs */
-    h += '<div class="card stack"><b>Mes couleurs</b><p class="sub">Touche une pastille pour choisir la couleur.</p>' + S.colors.map(function(c) {
-      return '<div class="st-col"><button type="button" class="st-chip st-chip--big" data-st="pick" data-i="' + c.id + '" aria-label="Choisir la couleur de ' + esc(c.name) + '" style="background:' + esc(c.hex) + '"></button>' +
-        '<input class="in st-col__name" type="text" data-st="name" data-i="' + c.id + '" value="' + esc(c.name) + '" maxlength="24" aria-label="Nom de la couleur">' +
-        '<button type="button" class="btn small" data-st="delcol" data-i="' + c.id + '" aria-label="Retirer cette couleur">✕</button></div>';
-    }).join('') + (S.colors.length < 8 ? '<div class="row"><button type="button" class="btn small" data-st="addcol">+ Couleur</button>' + (host() && host().yarns && host().yarns.length ? '<button type="button" class="btn small" data-st="yarns">🧶 Prendre les fils du projet</button>' : '') + '</div>' : '') + '</div>';
-    if (list.length) h += '<div class="row st-acts"><button type="button" class="btn small primary" data-st="copy">Copier la liste</button>' + (host() && host().send ? '<button type="button" class="btn small" data-st="send">➡️ Mettre dans mon compteur</button>' : '') + '<button type="button" class="btn small" data-st="reset">Tout effacer</button></div>';
+        return '<div class="rz-res__b ' + tone(c.hex) + '" style="height:' + (b.n * rh) + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(rh * .8) + 'px ' + rh + 'px"><span>' + (s0 + b.from + 1) + (b.n > 1 ? '–' + (s0 + b.from + b.n) : '') + '</span>' + (b.n * rh >= 22 ? '<span>' + esc(c.name) + '</span>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="rz-leg">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
+      '<details class="rz-det"><summary>📋 Voir la liste rang par rang</summary><pre>' + esc(R.text()) + '</pre></details>';
+    } else h += '<div class="rz-empty">Ton swatch apparaîtra ici dès que tu auras ajouté une bande.</div>';
+    h += '</section>';
+    /* 4. Couleurs */
+    h += '<section class="rz-card"><h3>④ Mes couleurs</h3><p class="rz-help">Touche le rond pour changer la teinte, écris le nom à côté.</p>' + S.colors.map(function(c) {
+      return '<div class="rz-col">' + dot(c, 'data-st="pick" data-i="' + c.id + '"', null, '', 'rz-dot--lg') +
+        '<input type="text" data-st="name" data-i="' + c.id + '" value="' + esc(c.name) + '" maxlength="24" aria-label="Nom de la couleur"><button type="button" class="rz-x" data-st="delcol" data-i="' + c.id + '" aria-label="Retirer la couleur ' + esc(c.name) + '">✕</button></div>';
+    }).join('') + (S.colors.length < 8 ? '<div class="rz-row"><button type="button" class="rz-btn" data-st="addcol">＋ Nouvelle couleur</button>' + (host() && host().yarns && host().yarns.length ? '<button type="button" class="rz-btn" data-st="yarns">🧶 Prendre les fils du projet</button>' : '') + '</div>' : '') + '</section>';
+    if (list.length) h += '<div class="rz-row"><button type="button" class="rz-btn rz-btn--main" data-st="copy">📋 Copier la liste</button>' + (host() && host().send ? '<button type="button" class="rz-btn" data-st="send">➡️ Mettre dans mon compteur</button>' : '') + '<button type="button" class="rz-btn rz-btn--danger" data-st="reset">Tout effacer</button></div>';
     return h + '</div>';
   };
+  function scroller(el) { for (var n = el.parentElement; n; n = n.parentElement) { var o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; } return null; }
   function redraw() {
     var el = document.getElementById('stRoot'); if (!el) return;
-    var y = window.scrollY, sc = el.closest('.dos-tsheet__body'), sy = sc ? sc.scrollTop : 0;
+    var y = window.scrollY, sc = scroller(el), sy = sc ? sc.scrollTop : 0;
     el.outerHTML = R.view(); window.scrollTo(0, y); if (sc) sc.scrollTop = sy;
   }
 
@@ -118,7 +186,7 @@
     return '#' + f(r) + f(gg) + f(b);
   }
   var P = null;
-  function pickClose() { var el = document.getElementById('stPick'); if (el) el.remove(); P = null; }
+  function pickClose(cancel) { if (cancel && P && P.undo) { P.undo(); save(); redraw(); } var el = document.getElementById('stPick'); if (el) el.remove(); P = null; }
   function pickPaint() {
     var el = document.getElementById('stPick'); if (!el || !P) return;
     var hex = hsvToHex(P.h, P.s, P.v); P.hex = hex;
@@ -128,13 +196,13 @@
     el.querySelector('.st-pick__now').style.background = hex;
     var inp = el.querySelector('.st-pick__hex'); if (document.activeElement !== inp) inp.value = hex.toUpperCase();
   }
-  function pickOpen(id, bandIdx) {
+  function pickOpen(id, undo) {
     init(); pickClose();
-    var c = col(id), hv = hexToHsv(c.hex); P = { id: id, h: hv[0], s: hv[1], v: hv[2], hex: c.hex };
+    var c = col(id), hv = hexToHsv(c.hex); P = { id: id, h: hv[0], s: hv[1], v: hv[2], hex: c.hex, undo: undo || null };
     var yarns = (host() && host().yarns) || [], el = document.createElement('div'); el.id = 'stPick'; el.className = 'st-pick';
     var sw = function(hx) { return '<button type="button" class="st-pick__sw" data-sp="sw" data-hex="' + esc(hx) + '" aria-label="Couleur ' + esc(hx) + '" style="background:' + esc(hx) + '"></button>'; };
     el.innerHTML = '<div class="st-pick__scrim" data-sp="x"></div><div class="st-pick__box" role="dialog" aria-modal="true" aria-label="Choisir une couleur">' +
-      '<div class="st-pick__head"><b>' + esc(c.name) + '</b><button type="button" class="btn small" data-sp="x" aria-label="Fermer">✕</button></div>' +
+      '<div class="st-pick__head"><input type="text" class="st-pick__name" maxlength="24" value="' + esc(c.name) + '" aria-label="Nom de la couleur"><button type="button" class="btn small" data-sp="x" aria-label="Fermer">✕</button></div>' +
       '<div class="st-pick__sv" aria-label="Nuance : touche ou glisse"><div class="st-pick__knob"></div></div>' +
       '<div class="st-pick__hue" aria-label="Teinte : touche ou glisse"><div class="st-pick__hk"></div></div>' +
       '<div class="st-pick__cur"><span class="st-pick__now"></span><input class="in st-pick__hex" type="text" maxlength="7" autocomplete="off" autocapitalize="characters" aria-label="Code couleur"></div>' +
@@ -152,9 +220,9 @@
     el.addEventListener('click', function(e) {
       var b = e.target.closest && e.target.closest('[data-sp]'); if (!b || !P) return;
       var a = b.dataset.sp;
-      if (a === 'x') pickClose();
+      if (a === 'x') pickClose(true);
       else if (a === 'sw') { var hv2 = hexToHsv(b.dataset.hex); P.h = hv2[0]; P.s = hv2[1]; P.v = hv2[2]; pickPaint(); }
-      else if (a === 'ok') { col(P.id).hex = P.hex; var hx = P.hex; pickClose(); save(); redraw(); }
+      else if (a === 'ok') { var cc = col(P.id), nm = el.querySelector('.st-pick__name'); cc.hex = P.hex; if (nm && nm.value.trim()) cc.name = nm.value.trim().slice(0, 24); P.undo = null; pickClose(); save(); redraw(); }
     });
     el.addEventListener('input', function(e) {
       var t = e.target; if (!P || !t.classList.contains('st-pick__hex')) return;
@@ -170,17 +238,30 @@
       var b = e.target.closest && e.target.closest('button[data-st]'); if (!b || !document.getElementById('stRoot')) return;
       var k = b.dataset.st, i = b.dataset.i, d = +b.dataset.d || 0;
       if (k === 'pick') { pickOpen(i); return; }
-      if (k === 'pickband') { var bb = S.seq[+i]; if (bb) pickOpen(bb.c); return; }
-      if (k === 'add') { var last = S.seq[S.seq.length - 1]; S.seq.push({ c: i, n: last ? last.n : 2 }); }
+      if (k === 'sel') { S.sel = +i < 0 || S.sel === +i ? -1 : +i; redraw(); return; }
+      if (k === 'mode') { if (b.dataset.v === 'to') { if (!(S.target > 0)) S.target = Math.max(1, rows().length); } else S.target = 0; }
+      else if (k === 'setc') { if (S.seq[+i]) S.seq[+i].c = b.dataset.c; }
+      else if (k === 'setn') { if (S.seq[+i]) S.seq[+i].n = d; }
+      else if (k === 'newc' || k === 'addnew' || k === 'addcol') {
+        var nc = { id: uid(), name: 'Couleur ' + (S.colors.length + 1), hex: '#c8782a' }, undo;
+        S.colors.push(nc);
+        if (k === 'newc') { var bn = S.seq[+i], prev = bn && bn.c; if (bn) bn.c = nc.id; undo = function() { S.colors = S.colors.filter(function(c) { return c.id !== nc.id; }); if (bn && bn.c === nc.id) bn.c = prev; }; }
+        else if (k === 'addnew') { var lb = S.seq[S.seq.length - 1], nb = { c: nc.id, n: lb ? lb.n : 2 }; S.seq.push(nb); S.sel = S.seq.length - 1; undo = function() { S.colors = S.colors.filter(function(c) { return c.id !== nc.id; }); S.seq = S.seq.filter(function(x) { return x !== nb; }); S.sel = -1; }; }
+        else undo = function() { S.colors = S.colors.filter(function(c) { return c.id !== nc.id; }); };
+        save(); redraw(); pickOpen(nc.id, undo); return;
+      }
+      else if (k === 'add') { var last = S.seq[S.seq.length - 1]; S.seq.push({ c: i, n: last ? last.n : 2 }); S.sel = S.seq.length - 1; }
+      else if (k === 'dup') { var src = S.seq[+i]; if (src) { S.seq.splice(+i + 1, 0, { c: src.c, n: src.n }); S.sel = +i + 1; } }
       else if (k === 'n') S.seq[+i].n = Math.max(1, Math.min(99, S.seq[+i].n + d));
       else if (k === 'times') { S.times = Math.max(1, Math.min(99, S.times + d)); S.target = 0; }
-      else if (k === 'del') S.seq.splice(+i, 1);
-      else if (k === 'up' && +i > 0) { var a = S.seq.splice(+i, 1)[0]; S.seq.splice(+i - 1, 0, a); }
-      else if (k === 'down' && +i < S.seq.length - 1) { var a2 = S.seq.splice(+i, 1)[0]; S.seq.splice(+i + 1, 0, a2); }
-      else if (k === 'addcol') { var nc = { id: uid(), name: 'Couleur ' + (S.colors.length + 1), hex: '#c8782a' }; S.colors.push(nc); save(); redraw(); pickOpen(nc.id); return; }
-      else if (k === 'delcol') { S.colors = S.colors.filter(function(c) { return c.id !== i; }); S.seq = S.seq.filter(function(x) { return x.c !== i; }); }
+      else if (k === 'tgt') S.target = Math.max(1, Math.min(2000, S.target + d));
+      else if (k === 'st0') S.start = Math.max(1, Math.min(2000, S.start + d));
+      else if (k === 'del') { S.seq.splice(+i, 1); S.sel = -1; }
+      else if (k === 'up' && +i > 0) { var a = S.seq.splice(+i, 1)[0]; S.seq.splice(+i - 1, 0, a); S.sel = +i - 1; }
+      else if (k === 'down' && +i < S.seq.length - 1) { var a2 = S.seq.splice(+i, 1)[0]; S.seq.splice(+i + 1, 0, a2); S.sel = +i + 1; }
+      else if (k === 'delcol') { S.colors = S.colors.filter(function(c) { return c.id !== i; }); S.seq = S.seq.filter(function(x) { return x.c !== i; }); S.sel = -1; }
       else if (k === 'yarns') { var y = host().yarns; y.slice(0, 8).forEach(function(c) { if (!S.colors.some(function(x) { return x.name === c.name && x.hex === c.hex; })) S.colors.push({ id: uid(), name: c.name, hex: c.hex }); }); S.colors = S.colors.slice(0, 8); }
-      else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; }
+      else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; S.sel = -1; }
       else if (k === 'copy') { try { await navigator.clipboard.writeText(R.text()); toast('Liste copiée ✓'); } catch (er) { toast('Copie impossible.'); } return; }
       else if (k === 'send') { var n = host().send(R.bands()); toast(n || 'Envoyé dans le compteur ✓'); return; }
       else return;
@@ -192,6 +273,8 @@
       else if (k === 'bc') { if (S.seq[+el.dataset.i]) S.seq[+el.dataset.i].c = el.value; }
       else if (k === 'nv') { if (S.seq[+el.dataset.i]) S.seq[+el.dataset.i].n = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); }
       else if (k === 'timesv') { S.times = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); S.target = 0; }
+      else if (k === 'tgtv') S.target = Math.max(1, Math.min(2000, parseInt(el.value, 10) || 1));
+      else if (k === 'st0v') S.start = Math.max(1, Math.min(2000, parseInt(el.value, 10) || 1));
       else if (k === 'target') S.target = Math.max(0, Math.min(2000, parseInt(el.value, 10) || 0));
       else if (k === 'start') S.start = Math.max(1, Math.min(2000, parseInt(el.value, 10) || 1));
       else return;
