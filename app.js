@@ -5244,7 +5244,10 @@
   }
   /* dreamOS 3.7 : la logique réseau de l'outil (client Cobalt) est déléguée au module Downloads quand il est engagé ; sinon code d'origine. */
   function dlHost() { var h = window.DreamOSDownloadsHost; return h && h.enabled ? h : null; }
-  function igEndpoint() {
+  /* Adresse Tailscale sans port = serveur de sauvegarde : Cobalt est sur la même machine, port 8443. */
+  function igCobaltPort(u) { try { var x = new URL(u); if (/\.ts\.net$/i.test(x.hostname) && x.protocol === 'https:' && !x.port && x.pathname === '/') { x.port = '8443'; return x.href; } } catch (e) {} return u; }
+  function igEndpoint() { return igCobaltPort(igEndpointRaw()); }
+  function igEndpointRaw() {
     var dh = dlHost(); if (dh) return dh.client.endpoint(S.igCfg.endpoint);
     var u=(S.igCfg.endpoint||'').trim();if(!u)return '';
     if(!/^https?:\/\//i.test(u))u=(/^(localhost|127\.|192\.168\.|10\.)/i.test(u)?'http://':'https://')+u;
