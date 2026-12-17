@@ -5230,6 +5230,7 @@
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
+    ['stripes', 'Rayures (stripes)', 'Agence tes couleurs en bandes, répète le motif et envoie-le dans ton compteur de rangs.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
     ['feed', 'Photos Instagram', 'Range tes photos, glisse-les pour trouver l’ordre de ta grille, fais des carrousels et légende-les.'],
     ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
@@ -5583,7 +5584,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', stripes: 'grid', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
@@ -5596,12 +5597,36 @@
   };
   function viewToolDessin() {
     if (window.Dessin) return window.Dessin.view();
-    var sc = document.createElement('script'); sc.src = 'tool-dessin.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'tool-dessin.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
     return '<p class="sub">Chargement de l’outil de dessin…</p>';
+  }
+  window.knStripeHost = function() {
+    var pj = curPj();
+    return {
+      yarns: pj && Array.isArray(pj.yarns) ? pj.yarns.filter(function(y) { return y && /^#[0-9a-f]{6}$/i.test(y.hex || ''); }).map(function(y) { return { name: String(y.color || y.name || 'Fil').slice(0, 24), hex: y.hex }; }) : [],
+      toast: function(m) { toast(m); },
+      send: function(bands) {
+        if (!bands.length) return 'Rien à envoyer.';
+        if (!REP) { REP = repNew(''); }
+        var end = 0;
+        bands.forEach(function(b) {
+          var a = REP.marks[b.row] = (REP.marks[b.row] || []).filter(function(k) { return k !== 'o'; }); a.push('o');
+          REP.notes[b.row] = String(b.name).slice(0, 24);
+          end = Math.max(end, b.row + b.n);
+        });
+        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (e) {}
+        return bands.length + ' changements de couleur ajoutés au compteur ✓';
+      }
+    };
+  };
+  function viewToolRayures() {
+    if (window.Rayures) return window.Rayures.view();
+    var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
+    return '<p class="sub">Chargement…</p>';
   }
   function viewToolEbauche() {
     if (window.Ebauche) return window.Ebauche.view();
-    var sc = document.createElement('script'); sc.src = 'tool-ebauche.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'tool-ebauche.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
     return '<p class="sub">Chargement…</p>';
   }
   /* Outil « Photos Instagram » (tool-photos.js), chargé à la première ouverture.
@@ -5628,15 +5653,15 @@
      Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
   var TOOL_GROUPS = [
     ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
-    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'feed']],
+    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
   var TOOL_BIG = ['sr', 'gauge', 'draw'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
-  var TOOL_PAGE = ['eb', 'draw', 'rag', 'chart', 'feed', 'ig'];
-  var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw'];
-  var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon', draw: 'Dessin' };
+  var TOOL_PAGE = ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig'];
+  var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw', 'stripes'];
+  var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon', draw: 'Dessin', stripes: 'Rayures' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
   function toolWithSub(sub, fn) { var o = S.toolSub; S.toolSub = sub || ''; try { return fn(); } finally { S.toolSub = o; } }
   function toolFavs() {
@@ -5652,7 +5677,7 @@
   }
   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
   function toolBodyFor(id) {
-    return toolSteppers(id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+    return toolSteppers(id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
   }
 
   /* --- Échantillon du projet → outils --- */
@@ -10327,7 +10352,11 @@
   function repTap() {
     repPjAdd(1);
     REP.row++; repPopI = REP.row - 1; repAnim = Math.min(REP.n - 1, REP.row + 1);
-    if (REP.free && REP.row >= REP.n) REP.n += 7;
+    if (REP.free && REP.row >= REP.n) {
+      var staged = REP.sec && Object.keys(REP.sec).length;
+      if (!staged) REP.n += 7;
+      else { REP.n += 1; if (REP.endAsked !== REP.n) { REP.endAsked = REP.n; repEd = -1; repRp = true; repQ = -1; toast('Étape terminée ✨ Ajoute la suivante.'); } }
+    }
     if (REP.row >= REP.n) {
       REP.reps++; REP.row = 0; repPopI = -1; repAnim = 0;
       var win = REP.goal > 0 && REP.reps === REP.goal;
@@ -10371,12 +10400,6 @@
     for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + repNo(i) + ')' : ''); }
     return [sec, st].filter(Boolean).join(' · ');
   }
-  /* Section en cours et dernier compte de mailles noté jusqu'au rang actuel. */
-  function repWhere() {
-    var sec = '', st = '';
-    for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + repNo(i) + ')' : ''); }
-    return [sec, st].filter(Boolean).join(' · ');
-  }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
   function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + 1; }
   function repQuick() {
@@ -10393,12 +10416,32 @@
   function repFree1() {
     var last = -1; [REP.marks, REP.notes, REP.sec || {}, REP.st || {}].forEach(function(o) { Object.keys(o).forEach(function(k) { last = Math.max(last, +k); }); });
     Object.keys(REP.steps || {}).forEach(function(k) { last = Math.max(last, +k + REP.steps[k].len * REP.steps[k].times - 1); });
-    return last < 0 ? REP.row + 1 : last + 2;
+    return last < 0 || REP.row > last ? REP.row + 1 : last + 2;
+  }
+  /* Étape sans motif enregistré : on le retrouve d'après les rangs déjà remplis. */
+  function repGuess(from) {
+    var nx = Object.keys(REP.sec || {}).map(Number).filter(function(k) { return k > from; }).sort(function(a, b) { return a - b; })[0];
+    var end = nx; if (end === undefined) { end = from; Object.keys(REP.marks).forEach(function(k) { end = Math.max(end, +k + 1); }); }
+    var L = end - from; if (L < 1) return null;
+    var sig = []; for (var i = 0; i < L; i++) sig.push(repArr(REP.marks, from + i).join(''));
+    var best = 1, bad = Infinity;
+    for (var n = 1; n <= Math.min(8, L); n++) {
+      var x = 0; for (i = n; i < L; i++) if (sig[i] !== sig[i % n]) x++;
+      if (x < bad) { bad = x; best = n; } if (x <= L / 10) { best = n; break; }
+    }
+    var m = [];
+    for (var j = 0; j < best; j++) {
+      var c = {}, top = '', tn = 0, tot = 0;
+      for (i = j; i < L; i += best) { tot++; repArr(REP.marks, from + i).forEach(function(k) { c[k] = (c[k] || 0) + 1; if (c[k] > tn) { tn = c[k]; top = k; } }); }
+      m.push(tn * 2 > tot ? top : '');
+    }
+    var times = nx === undefined ? Math.ceil(L / best) : Math.floor(L / best);
+    return times ? { len: best, times: times, st0: 0, dlt: 0, m: m } : null;
   }
   function repRpHtml() {
     var num = function(f, t, v) { return '<label>' + t + '<input data-f="' + f + '" type="number" inputmode="numeric" value="' + v + '"></label>'; };
     var opts = '<option value="">rang normal</option>' + REP_ORD.map(function(k) { return '<option value="' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</option>'; }).join('');
-    var ed = repEd >= 0, p = (ed && (REP.steps || {})[repEd]) || null, m = p ? p.m : [];
+    var ed = repEd >= 0, p = ed ? (REP.steps || {})[repEd] || repGuess(repEd) : null, m = p ? p.m : [];
     var lines = ''; for (var j = 0; j < 8; j++) lines += '<label class="rep__ln"' + (j >= (p ? p.len : 2) ? ' hidden' : '') + '>Rang ' + (j + 1) + ' du motif<select data-f="m' + j + '">' + (m[j] ? opts.replace('value="' + m[j] + '"', 'value="' + m[j] + '" selected') : opts) + '</select></label>';
     var head = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step" role="dialog" aria-label="Étape"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Étape du patron') + '</b><button type="button" data-rp="qx">✕</button></div>' +
       '<label>Titre' + (ed ? '' : ' (facultatif)') + '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Yoke" value="' + esc(ed ? (REP.sec || {})[repEd] || '' : '') + '"></label>' +
@@ -10429,20 +10472,24 @@
     else if (a === 'qnot') { delete REP.sec[repEd]; if (REP.rs) delete REP.rs[repEd]; if (REP.steps) delete REP.steps[repEd]; repRp = false; repEd = -1; }
     else if (a === 'qblk') {
       var el2 = function(f) { return document.querySelector('#reppop [data-f="' + f + '"]'); }, val = function(f) { return parseInt((el2(f) || {}).value, 10); };
-      var ed = repEd >= 0, old = ed && (REP.steps || {})[repEd], title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
+      var ed = repEd >= 0, old = ed && ((REP.steps || {})[repEd] || repGuess(repEd)), title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
       if (!ed || old) {
         var len = val('pl'), times = val('pf'), st0 = val('ps'), dlt = val('pd') || 0, mm = [];
         if (!(len >= 1 && len <= 8 && times >= 1 && from >= 0)) { toast('Vérifie le motif (1 à 8 rangs), le nombre de fois et le rang de départ.'); return; }
         var size = len * times, was = old ? old.len * old.times : size;
         if (from + size > 999 || REP.n + size - was > 999) { toast('Maximum 999 rangs.'); return; }
+        if (old && size < was && REP.row >= from + size && REP.row < from + was) { toast('Tu as déjà tricoté plus loin : garde assez de répétitions.'); return; }
         for (var g = was; g < size; g++) repShift(from + g, 1);
         for (var h = was; h > size; h--) repShift(from + size, -1);
         if (from + size > REP.n) REP.n = from + size;
         for (var j = 0; j < len; j++) mm.push(el2('m' + j).value);
         for (var q = 0; q < size; q++) {
           var at = from + q;
-          if (mm[q % len]) REP.marks[at] = [mm[q % len]]; else delete REP.marks[at];
-          if (REP.st) delete REP.st[at];
+          var was1 = old && q < was ? old.m[q % old.len] : '';
+          var keep = repArr(REP.marks, at).filter(function(k) { return old ? k !== was1 && k !== mm[q % len] : false; });
+          if (mm[q % len]) keep.unshift(mm[q % len]);
+          if (keep.length) REP.marks[at] = keep; else delete REP.marks[at];
+          if (REP.st && old && old.st0 > 0 && q % old.len === old.len - 1) delete REP.st[at];
           if (st0 > 0 && q % len === len - 1) { REP.st = REP.st || {}; REP.st[at] = st0 + dlt * ((q + 1) / len); }
         }
         REP.steps = REP.steps || {}; REP.steps[from] = { len: len, times: times, st0: st0 || 0, dlt: dlt, m: mm };
@@ -10556,14 +10603,23 @@
     if (repWin !== 'pick' || !repDraft || !ev.target.dataset || ev.target.dataset.f !== 'n') return;
     repReadDraft(ev.currentTarget); var c = ev.currentTarget.querySelector('[data-chips]'); if (c) c.innerHTML = repPickBlock();
   }
+  /* Ouvrir un autre projet = afficher SON compteur (créé au besoin). */
+  var repSeen = '';
+  function repAutoSwitch() {
+    var pr = S.tab === 'pjd' ? curPj() : null;
+    if (!pr || !REP || repSeen === pr.id) return;
+    repSeen = pr.id; if (repKey() === pr.id) return;
+    repSave(); REP = repAll()[pr.id] || repNew(pr.id); repQ = -1; repRp = false; repEd = -1; repMsg = 0; repSave();
+  }
   function repSync() {
+    repAutoSwitch();
     var el = document.getElementById('reppop');
     if (repWin !== 'pick') { repDraft = null; repSel = -1; }
     if (repWin !== 'open' && repWin !== 'full') { repQ = -1; repRp = false; repEd = -1; }
     var top0 = el ? el.scrollTop : 0;
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
-    if (REP && !REP.free && Object.keys(REP.steps || {}).length) { REP.free = true; repSave(); }
+    if (REP && !REP.free && Object.keys(REP.steps || {}).concat(Object.keys(REP.sec || {})).length) { REP.free = true; repSave(); }
     el.dataset.mode = repWin; el.dataset.free = REP && REP.free ? '1' : '';
     var a1 = REP && repWin !== 'pick' ? repArr(REP.marks, REP.row) : [];
     el.dataset.mk = a1.length ? a1[0] : (REP && repWin !== 'pick' && REP.notes[REP.row] ? 'n' : '');
