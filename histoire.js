@@ -283,7 +283,7 @@
   function injectCss() {
     if (document.getElementById('kx-css')) return;
     var st = el('style'); st.id = 'kx-css';
-    st.textContent = '#kxd::backdrop{background:rgba(40,20,35,.55)}#kxd button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#kxd button:not(:disabled):active{transform:scale(.98)}#kxd button:focus-visible,#kxd input:focus-visible{outline:3px solid #d9467a;outline-offset:2px}';
+    st.textContent = '#kxd::backdrop{background:rgba(40,20,35,.55)}#kxd button,.kxs button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#kxd button:not(:disabled):active,.kxs button:not(:disabled):active{transform:scale(.98)}#kxd button:focus-visible,#kxd input:focus-visible,.kxs button:focus-visible,.kxs input:focus-visible{outline:3px solid #d9467a;outline-offset:2px}';
     document.head.appendChild(st);
   }
   /* Retours en arrière : chaque choix garde une photo de l'état (chemin, drapeaux, étoiles). Dossier, contacts et 🧶 déjà payées restent acquis. */
@@ -506,8 +506,19 @@
       mkBtn(box, '↶ Revenir d’un pas (changer mon dernier choix)', back, !s.hist.length, 'soft');
     }
   }
-  window.kxStory = function (bridge) {
+  /* Patch 198 : kxStory(bridge, mount). Sans `mount` : fenêtre modale comme avant. Avec `mount` (un élément positionné, de hauteur définie) : l'histoire s'affiche directement dedans (ex. plein écran du Sprint), sans bouton Fermer. */
+  window.kxStory = function (bridge, mount) {
     B = bridge; injectCss();
+    if (mount) {
+      mount.textContent = '';
+      var w = el('div', '', 'position:absolute;inset:0;display:flex;flex-direction:column;min-height:0;background:#fdf1f7;color:#3a2a35;font-size:16px;line-height:1.4;text-align:left;border-radius:18px;overflow:hidden');
+      w.className = 'kxs';
+      BAR = el('div', '', 'flex:none;display:flex;gap:6px;padding:8px 8px 8px;border-bottom:2px solid #f0d3e3');
+      SC = el('div', '', 'flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px 20px');
+      var bx = el('div'); BOX = bx; SC.appendChild(bx);
+      w.appendChild(BAR); w.appendChild(SC); mount.appendChild(w); draw(bx);
+      return;
+    }
     var d = el('dialog', '', 'width:min(480px,94vw);max-width:none;max-height:92dvh;border:0;border-radius:22px;padding:0;background:#fdf1f7;color:#3a2a35;font-size:16px;overflow:hidden');
     d.id = 'kxd'; d.setAttribute('aria-label', 'Le Fil manquant');
     var wrap = el('div', '', 'display:flex;flex-direction:column;max-height:92dvh');

@@ -1,6 +1,8 @@
-Patch 197 (inclut 195-196)
-- Recap de fin de sprint + duree de chaque rang
-- Outils Dessin et Rayures s ouvrent en pop-up dans un WIP
-- Rayures : swatch tricote, selecteur de couleur maison, rangs par bande
-Remplace : app.js, sw.js, tool-rayures.js, theme/components.css
-Cache v273 : recharge l appli une fois.
+Patch 198 (inclut le patch 197)
+- Sprint plein écran : bouton 🐾 Compagnon / 📖 Histoire pour choisir ce qu'on voit (le choix est gardé)
+- « Le Fil manquant » est retiré de l'accueil (il reste dans le chat de « Mon compagnon »)
+- (197) Récap de fin de sprint + durée de chaque rang ; Dessin et Rayures en pop-up dans un WIP ; Rayures : swatch tricoté, sélecteur de couleur, rangs par bande
+Remplace (mêmes chemins, à partir de ton v270) :
+  app.js, sw.js, histoire.js, tool-rayures.js, theme/components.css
+Nouveau fichier : docs/patchs/PATCH-198-HISTOIRE-SPRINT.md
+Cache v274 : ferme complètement l'appli et rouvre-la une fois.

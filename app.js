@@ -9786,7 +9786,7 @@
     }).join('');
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() + storyCardHtml() + palFoldHtml() +
+      hmSurpriseHtml() + hmResumeHtml() + palFoldHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -10098,13 +10098,16 @@
   async function dupHashFile(f) {
     try { if (!window.kxDupHash) await new Promise(function(r) { var sc = document.createElement('script'); sc.src = 'doublons.js'; sc.onload = r; sc.onerror = r; document.head.appendChild(sc); }); return window.kxDupHash ? await window.kxDupHash.hashBlob(f) : ''; } catch (e) { return ''; }
   }
-  function palStory() {
+  /* Patch 198 : l'histoire s'ouvre aussi dans le plein écran du Sprint (palStory(zone)) ; sans zone : fenêtre modale (chat du compagnon). */
+  function palStory(mount) {
     var go = function() {
       window.kxStory({ names: HM_NAMES, pal: hmPal, pel: function() { return GAME.pel; },
-        spend: function(n) { if (GAME.pel < n) return false; GAME.pel -= n; gameSave(); document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); }); return true; } });
+        spend: function(n) { if (GAME.pel < n) return false; GAME.pel -= n; gameSave(); document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); }); return true; } }, mount);
     };
     if (window.kxStory) return go();
-    var sc = document.createElement('script'); sc.src = 'histoire.js'; sc.onload = go; sc.onerror = function() { toast('Histoire indisponible, réessaie.'); }; document.head.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'histoire.js'; sc.onload = go;
+    sc.onerror = function() { if (mount) { mount.dataset.sl = 'err'; mount.textContent = 'Histoire indisponible. Appuie sur 🐾 puis 📖 pour réessayer.'; } else toast('Histoire indisponible, réessaie.'); };
+    document.head.appendChild(sc);
   }
   function palPaint() {
     var root = document.querySelector('[data-pal]'); if (!root) return;
@@ -10334,6 +10337,16 @@
   setTimeout(function() { try { var r = JSON.parse(localStorage.getItem('knitos.sprend') || 'null'); if (r && !SPR) sprEndOpen(r); } catch (e) {} }, 1800);
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
+  /* Patch 198 : dans le plein écran du Sprint, choix entre le compagnon (minuteur + historique) et l'histoire « Le Fil manquant ». Choix gardé dans knitos.sprview. */
+  var sprView = (function() { try { return localStorage.getItem('knitos.sprview') === 'story' ? 'story' : 'pal'; } catch (e) { return 'pal'; } })();
+  function sprViewApply(el) {
+    var v = sprView === 'story' ? 'story' : 'pal', z = el.querySelector('[data-story]');
+    if (el.dataset.view !== v) {
+      el.dataset.view = v;
+      el.querySelectorAll('[data-sp="view"]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+    }
+    if (v === 'story' && z && !z.dataset.sl) { z.dataset.sl = '1'; palStory(z); }
+  }
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (sprWin === 'pick') { pr = (sprDone && S.projects.find(function(x) { return x.id === sprDone.id; })) || curPj(); if (!pr || SPR) sprWin = SPR ? 'open' : ''; if (SPR) pr = S.projects.find(function(x) { return x.id === SPR.id; }); }
@@ -10355,10 +10368,12 @@
     var mini = sprWin === 'mini', full = sprWin === 'full', left = sprLeft(), pz = !!SPR.pauseAt;
     sprWake(full || repWin === 'full');
     if (el.dataset.mode !== sprWin) {
-      el.dataset.mode = sprWin; el.dataset.ln = '';
+      el.dataset.mode = sprWin; el.dataset.ln = ''; el.dataset.view = '';
       var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
-      else if (full) el.innerHTML = '<div class="sprfull__top"><span data-name></span><button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' + img + time + '<small data-el></small><small data-r></small><ul class="sprpop__log" data-log></ul><div class="sprfull__btns"><button type="button" class="sprfull__row" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+      else if (full) el.innerHTML = '<div class="sprfull__top"><span data-name></span><button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
+        '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint"><button type="button" data-sp="view" data-v="pal" aria-pressed="true">🐾 Compagnon</button><button type="button" data-sp="view" data-v="story" aria-pressed="false">📖 Histoire</button></div>' +
+        '<div class="sprfull__clk">' + img + time + '</div><small data-el></small><small data-r></small><ul class="sprpop__log" data-log></ul><div class="sprfull__story" data-story></div><div class="sprfull__btns"><button type="button" class="sprfull__row" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
       else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
@@ -10370,6 +10385,7 @@
       el.querySelector('[data-el]').textContent = 'Écoulé ' + sprHms(sprEl()) + (pz ? ' · en pause' : '');
       var lg = el.querySelector('[data-log]'), k = (SPR.log || []).length + ':' + SPR.start;
       if (el.dataset.ln !== k) { el.dataset.ln = k; lg.innerHTML = sprLogLi(SPR.log, 40) || '<li>Chaque appui sur +1 est daté ici (heure · rangs · temps écoulé · durée du rang).</li>'; }
+      sprViewApply(el);
     }
     sprPopPlace(el);
   }
@@ -10398,6 +10414,7 @@
     var a = b.dataset.sp, pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (a === 'open' || a === 'mini' || a === 'full') sprWin = a;
     else if (a === 'pause') sprPauseToggle();
+    else if (a === 'view') { sprView = b.dataset.v === 'story' ? 'story' : 'pal'; try { localStorage.setItem('knitos.sprview', sprView); } catch (e) {} var sz = document.querySelector('#sprpop [data-story]'); if (sz && sz.dataset.sl === 'err') { delete sz.dataset.sl; sz.textContent = ''; } }
     else if (a === 'close') { sprWin = ''; sprDone = null; sprAudStop(); }
     else if (a === 'again') { sprAudStop(); sprWin = 'pick'; }
     else if (a === 'go') { sprStart(sprPickPj(), parseInt(b.dataset.m, 10)); return; }
