@@ -2746,3 +2746,22 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .st-pick__grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .st-pick__sw{aspect-ratio:1;min-height:40px;border-radius:50%;border:2px solid rgba(0,0,0,.35);cursor:pointer;padding:0}
 .st-pick__btns{display:flex;gap:10px}.st-pick__btns .btn{flex:1;min-height:48px}
+
+/* Patch 198 : plein écran du Sprint — choix Compagnon / Histoire */
+#sprpop[data-mode=full] .sprfull__tabs{display:flex;gap:8px;width:100%;max-width:420px;flex:none}
+#sprpop[data-mode=full] .sprfull__tabs button{flex:1;min-height:44px;font-size:16px;border-radius:999px;border:2px solid var(--accent);background:transparent;color:inherit}
+#sprpop[data-mode=full] .sprfull__tabs button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:700}
+#sprpop[data-mode=full] .sprfull__clk{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+#sprpop[data-mode=full] .sprfull__story{display:none;position:relative}
+#sprpop[data-mode=full][data-view=story] .sprfull__story{display:block;flex:1 1 0;min-height:0;width:100%;max-width:520px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk{flex-direction:row;gap:12px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk img{width:56px;height:56px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk b{font-size:clamp(34px,11vw,56px)}
+#sprpop[data-mode=full][data-view=story] [data-el],#sprpop[data-mode=full][data-view=story] .sprpop__log{display:none}
+#sprpop[data-mode=full][data-view=story] .sprfull__row{min-height:56px;font-size:24px}
+#sprpop[data-mode=full][data-view=story] .sprfull__btns button{min-height:52px;font-size:18px}
+/* l'histoire garde ses propres styles : on neutralise ceux du Sprint */
+#sprpop[data-mode=full] .sprfull__story b{font-size:inherit;line-height:inherit;font-variant-numeric:normal}
+#sprpop[data-mode=full] .sprfull__story small{font-size:inherit;opacity:1}
+#sprpop[data-mode=full] .sprfull__story img{width:auto;height:auto;max-width:100%;image-rendering:auto}
+#sprpop .sprfull__story input{width:auto;text-align:left;box-sizing:border-box}
