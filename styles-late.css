@@ -149,3 +149,8 @@ body #reppop .rep__step { display: block; }
 #reppop .rep__step label[hidden] { display: none; }
 #reppop .rep__step input, #reppop .rep__step select { width: 100% !important; box-sizing: border-box; min-height: 40px; font-size: 16px; }
 body #reppop .rep__step .rep__okb { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: #444; color: #fff; font: inherit; font-weight: 700; }
+
+body #reppop button.rep__sec { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; min-height: 36px; padding: 0; cursor: pointer; }
+body #reppop .rep__step label.rep__chk { flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+body #reppop .rep__step .rep__chk input { width: 24px !important; min-height: 24px; }
+#reppop .rep__glob { display: block; opacity: .7; }
