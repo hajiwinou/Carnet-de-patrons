@@ -5227,6 +5227,7 @@
     ['dup', 'Doublons & ménage', 'Repère les patrons en double (même PDF, même couverture, noms proches) et fusionne-les.'],
     ['eb', 'À partir d\'une ébauche', 'Composez votre pull (construction, col, côtes, laine) et obtenez le patron.'],
     ['draw', 'Dessiner une inspo', 'Croque pulls, jupes et robes au stylet ou au doigt, en couleurs, puis épingle le dessin à tes idées.'],
+    ['mesures', 'Mes mesures', 'Guide plein écran pour prendre tes mesures, une par une, avec images. Sauvegardées sur l’appareil.'],
     ['sr', 'Rangs raccourcis', 'Calculez les rangs raccourcis pour les épaules, le dos ou le col.'],
     ['gauge', 'Échantillon & règle de 3', 'Convertissez cm ↔ mailles/rangs et adaptez un patron à votre échantillon.'],
     ['rag', 'Depuis une photo', 'Montage et rangs sur mesure à partir d\'une photo d\'inspiration.'],
@@ -5584,7 +5585,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', stripes: 'grid', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', stripes: 'grid', mesures: 'ruler', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
@@ -5619,6 +5620,11 @@
       }
     };
   };
+  function viewToolMesures() {
+    if (window.Mesures) return window.Mesures.view();
+    var sc = document.createElement('script'); sc.src = 'tool-mesures.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
+    return '<p class="sub">Chargement…</p>';
+  }
   function viewToolRayures() {
     if (window.Rayures) return window.Rayures.view();
     var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
@@ -5652,14 +5658,14 @@
      Un outil s'ouvre en feuille PAR-DESSUS la page (S.toolSheet) : la page dessous n'est pas rechargée, on la retrouve où on l'a laissée.
      Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
   var TOOL_GROUPS = [
-    ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['sr', 'gauge', 'calc']],
+    ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['mesures', 'sr', 'gauge', 'calc']],
     ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
   var TOOL_BIG = ['sr', 'gauge', 'draw'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
-  var TOOL_PAGE = ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig'];
+  var TOOL_PAGE = ['mesures', 'eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw', 'stripes'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon', draw: 'Dessin', stripes: 'Rayures' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -5677,7 +5683,7 @@
   }
   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
   function toolBodyFor(id) {
-    return toolSteppers(id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+    return toolSteppers(id === 'mesures' ? viewToolMesures() : id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
   }
 
   /* --- Échantillon du projet → outils --- */
