@@ -2688,3 +2688,61 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .mo-qblock b { font-size: 1.1rem; }
 .mo-qblock small { font-size: .6rem; }
 .mo-bottles svg { fill: none; }
+
+/* Patch 195 : récap de fin de sprint */
+#sprend{position:fixed;inset:0;z-index:1300;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#sprend .sprend__box{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#222);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;box-shadow:0 -8px 30px rgba(0,0,0,.3)}
+#sprend h2{margin:0;font-size:20px}
+#sprend .sprend__sub{margin:0;opacity:.75;font-size:14px}
+#sprend .sprend__lab{display:flex;flex-direction:column;gap:4px;font-size:14px}
+#sprend input{font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;padding:4px 12px;border:1px solid var(--accent);border-radius:12px;background:transparent;color:inherit}
+#sprend button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;border:1px solid var(--accent);border-radius:14px;background:transparent;padding:6px 12px}
+#sprend .sprend__rows{display:flex;align-items:center;justify-content:center;gap:12px}
+#sprend .sprend__rows button{width:56px;font-size:28px;line-height:1;padding:0}
+#sprend .sprend__rows label{display:flex;flex-direction:column;align-items:center;gap:2px}
+#sprend .sprend__rows input{width:96px;text-align:center;font-size:30px;font-weight:700;min-height:56px;font-variant-numeric:tabular-nums}
+#sprend small{opacity:.8;font-size:13px}
+#sprend .sprend__hint{text-align:center}
+#sprend .sprend__q{font-weight:700;margin-top:4px}
+#sprend .sprend__opts{display:flex;flex-direction:column;gap:8px}
+#sprend .sprend__opt{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border-width:2px}
+#sprend .sprend__opt[aria-pressed=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+#sprend .sprend__opt b{font-size:15px}
+#sprend .sprend__sum{text-align:center}
+#sprend .sprend__btns{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+#sprend .sprend__ok{background:var(--accent);color:#fff;font-weight:700;font-size:17px}
+#sprpop .sprpop__dur{font-size:inherit;font-weight:700}
+
+/* Patch 197 : outil Rayures (swatch, sélecteur de couleur maison) */
+.st-prev__row{display:flex;gap:14px;align-items:flex-start}
+.st-sw{flex:none;max-height:340px;overflow-y:auto;border:2px solid var(--ink);border-radius:10px;background:var(--surface)}
+.st-sw__svg{display:block;width:120px;height:auto}
+.st-legend{flex:1;min-width:0;max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.st-legend__li{display:flex;gap:8px;align-items:center}
+.st-chip{flex:none;display:inline-block;width:18px;height:18px;border-radius:5px;border:1px solid rgba(0,0,0,.45);padding:0}
+.st-chip--big{width:44px;height:44px;border-radius:50%;border-width:2px;cursor:pointer}
+.st-band,.st-col{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.st-col{flex-wrap:nowrap}
+.st-col__name{flex:1;min-width:0}
+.st-band__sel{flex:1;min-width:110px}
+.st-band__acts{display:flex;gap:4px;margin-left:auto}
+.st-num{display:inline-flex;align-items:center;gap:4px}
+.st-num__in{width:48px;min-height:40px;text-align:center;font:inherit;font-size:16px;font-weight:700;border:1px solid var(--ink);border-radius:10px;background:transparent;color:inherit;box-sizing:border-box}
+.st-rep{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.st-add__row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.st-addb{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(0,0,0,.45);font:inherit;cursor:pointer}
+.st-addb--l{color:#222}.st-addb--d{color:#fff}
+.st-pick{position:fixed;inset:0;z-index:1300;display:flex;align-items:flex-end;justify-content:center}
+.st-pick__scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.st-pick__box{position:relative;width:min(100%,520px);max-height:94dvh;overflow-y:auto;box-sizing:border-box;background:var(--surface,#fff);color:var(--ink,#222);border-radius:22px 22px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.st-pick__head{display:flex;justify-content:space-between;align-items:center;font-size:18px}
+.st-pick__sv{position:relative;height:200px;border-radius:14px;touch-action:none;cursor:crosshair;border:1px solid rgba(0,0,0,.3)}
+.st-pick__knob,.st-pick__hk{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.4);pointer-events:none}
+.st-pick__hue{position:relative;height:28px;border-radius:14px;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00);border:1px solid rgba(0,0,0,.3)}
+.st-pick__hk{top:50%}
+.st-pick__cur{display:flex;gap:12px;align-items:center}
+.st-pick__now{flex:none;width:56px;height:44px;border-radius:12px;border:2px solid var(--ink,#222)}
+.st-pick__hex{flex:1;min-width:0;font-size:18px;font-variant-numeric:tabular-nums;text-transform:uppercase}
+.st-pick__grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.st-pick__sw{aspect-ratio:1;min-height:40px;border-radius:50%;border:2px solid rgba(0,0,0,.35);cursor:pointer;padding:0}
+.st-pick__btns{display:flex;gap:10px}.st-pick__btns .btn{flex:1;min-height:48px}
