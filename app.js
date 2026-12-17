@@ -5412,6 +5412,8 @@
         (c.mode === 'color' ? '\nLégende : ' + tools.map(function(x, i) { return 'ABCD'.charAt(i) + ' = ' + x[0] + ' (' + x[1] + ')'; }).join(', ') : '') + '\n' + lines.join('\n');
     } else if (t === 'ig') {
       if (S.ig && (S.ig.url || S.ig.title)) body = 'Vidéo : ' + (S.ig.title ? S.ig.title + ' — ' : '') + (S.ig.url || '');
+    } else if (t === 'stripes') {
+      body = window.Rayures ? window.Rayures.text() : '';
     } else if (t === 'calc') {
       var kd = kcState();
       if (kd.expr) { var kcv = kcCalc(kd.expr); if (kcv.ok) body = 'Calcul : ' + (kd.done ? String(kd.last || '').replace(/ =$/, '') : kcShow(kd.expr)) + ' = ' + kcFmtNum(kcv.v); }
@@ -5663,7 +5665,7 @@
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
-  var TOOL_BIG = ['sr', 'gauge', 'draw'];
+  var TOOL_BIG = ['sr', 'gauge', 'draw', 'stripes'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
   var TOOL_PAGE = ['mesures', 'eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw', 'stripes'];
@@ -10177,7 +10179,15 @@
   function sprHms(ms) { var t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); t %= 60; return h + ':' + (m < 10 ? '0' : '') + m + ':' + (t < 10 ? '0' : '') + t; }
   function sprClock(ts) { var d = new Date(ts), p = function(x) { return (x < 10 ? '0' : '') + x; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
   function sprPauseToggle() { if (!SPR) return; var n = Date.now(); if (SPR.pauseAt) { var g = n - SPR.pauseAt; SPR.start += g; SPR.end += g; SPR.pauseAt = 0; } else SPR.pauseAt = n; sprPersist(); }
-  function sprLogLi(log, max) { return (log || []).slice(-max).reverse().map(function(x) { return '<li>' + sprClock(x.t) + ' · +' + x.n + ' · ' + sprHms(x.e) + '</li>'; }).join(''); }
+  function sprDur(ms) { var t = Math.max(0, Math.round(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), q = t % 60; return h ? h + ':' + (m < 10 ? '0' : '') + m + ':' + (q < 10 ? '0' : '') + q : m + ':' + (q < 10 ? '0' : '') + q; }
+  /* Patch 196 : chaque appui affiche aussi le temps mis pour ce(s) rang(s) = écoulé − écoulé de l'appui précédent (pauses exclues) */
+  function sprLogLi(log, max) {
+    var l = log || [], from = Math.max(0, l.length - max);
+    return l.slice(from).map(function(x, i) {
+      var prev = from + i > 0 ? l[from + i - 1].e : 0, d = x.e - prev, per = x.n > 1 ? ' (' + sprDur(d / x.n) + '/rang)' : '';
+      return '<li>' + sprClock(x.t) + ' · +' + x.n + ' · ' + sprHms(x.e) + ' · <b class="sprpop__dur">⏱ ' + sprDur(d) + '</b>' + per + '</li>';
+    }).reverse().join('');
+  }
   var sprWL = null, sprWLp = false;
   function sprWake(on) { try { if (on && !sprWL && !sprWLp && navigator.wakeLock) { sprWLp = true; navigator.wakeLock.request('screen').then(function(l) { sprWL = l; sprWLp = false; l.addEventListener('release', function() { sprWL = null; }); }).catch(function() { sprWLp = false; }); } else if (!on && sprWL) { sprWL.release(); sprWL = null; } } catch (e) { sprWLp = false; } }
   function sprNum(x) { return (Math.round(x * 10) / 10).toString().replace('.', ','); }
@@ -10187,9 +10197,9 @@
     return '<section class="dos-pj-sprint" aria-label="Sprint tricot"><button type="button" class="dos-btn dos-sprbtn" data-act="kxSprWin" data-tip="Chrono de tricot : choisis une durée, compte tes rangs, mets en pause, plein écran possible." title="Sprint tricot">⏱ Sprint' + (run ? ' · <span data-sprleft>' + sprFmt(sprLeft()) + '</span>' : '') + '</button><button type="button" class="dos-btn dos-sprbtn" data-act="kxRepWin" data-tip="Suivi de répétitions (câbles, diminutions, dentelle) : touche chaque rang fait, le tableau se colore et compte tes répétitions." title="Répétitions">🧶 Répét.' + (REP ? ' ×' + REP.reps : '') + '</button></section>';
   }
   function sprStart(pr, mn) {
-    if (!pr || SPR || !(mn > 0 && mn <= 600)) return false;
+    if (!pr || SPR || SPE || !(mn > 0 && mn <= 600)) return false;
     sprDone = null; sprAudStop();
-    var now = Date.now(); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0 }); sprWin = 'open'; render(); sprPopSync(); return true;
+    var now = Date.now(), rf = sprRepFind(pr); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0, rep0: rf ? rf.rep.row : 0, repKey: rf ? rf.key : null }); sprWin = 'open'; render(); sprPopSync(); return true;
   }
   /* Choix de la durée, dans la fenêtre flottante */
   function sprPickHtml(pr) {
@@ -10197,27 +10207,131 @@
     return '<div class="sprpop__head"><span>Sprint tricot</span><button type="button" data-sp="close" aria-label="Fermer">✕</button></div><img alt="" src="assets/companion/' + hmPal() + '-idle.png">' +
       '<div class="sprpop__btns sprpop__grid">' + [5, 10, 20, 30].map(function(m) { return '<button type="button" data-sp="go" data-m="' + m + '">' + m + ' min</button>'; }).join('') + '</div>' +
       '<div class="sprpop__btns"><input type="number" inputmode="numeric" min="1" max="600" placeholder="min" aria-label="Durée en minutes"><button type="button" data-sp="custom">Lancer</button></div>' +
-      (l.length ? '<small>Record : ' + sprNum(best) + ' rang/min</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '');
+      (l.length ? '<small>Record : ' + sprNum(best) + ' rang/min</small><details class="dos-sprhist"><summary>Historique (' + l.length + ')</summary><ul>' + l.slice(0, 15).map(function(e) { var d = new Date(e.ts); return '<li>' + d.getDate() + '/' + (d.getMonth() + 1) + ' · ' + (e.name ? '<b>' + esc(e.name) + '</b> · ' : '') + esc(sprPhrase(e)) + '</li>'; }).join('') + '</ul></details>' : '');
   }
-  function sprSave(pr, n, ms, log) {
+  function sprSave(pr, n, ms, log, name) {
     if (!(n > 0) || ms < 1000) return;
-    (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n, log: (log && log.length) ? log.slice(-200) : undefined }); if (pr.sprints.length > 50) pr.sprints.length = 50;
+    (pr.sprints = pr.sprints || []).unshift({ ts: Date.now(), ms: ms, rows: n, name: name || undefined, log: (log && log.length) ? log.slice(-200) : undefined }); if (pr.sprints.length > 50) pr.sprints.length = 50;
     pjEnsureTimer(pr); if (!pr.timer.start) pr.timer.acc = (pr.timer.acc || 0) + ms;
     pr.workAt = Date.now(); saveProjects(); toast(sprPhrase(pr.sprints[0])); render();
   }
   function sprEnd(early) {
     var s = SPR; if (!s) return; sprSet(null); sprWin = early ? '' : 'done'; sprDone = early ? null : { id: s.id, rows: 0, log: s.log || [], ms: s.dur }; if (!early) sprAudPlay(); sprPopSync();
     var pr = S.projects.find(function(x) { return x.id === s.id; }); if (!pr) { sprWin = ''; sprDone = null; sprPopSync(); return; }
-    var ms = early ? (s.pauseAt || Date.now()) - s.start : s.dur, d = (pr.rows || 0) - s.rows0;
-    if (sprDone) sprDone.rows = Math.max(0, d); if (!early && ms >= 30000) gameGain(25, 3);
+    var ms = early ? (s.pauseAt || Date.now()) - s.start : s.dur, d = Math.max(0, (pr.rows || 0) - s.rows0);
+    if (sprDone) sprDone.rows = d; if (!early && ms >= 30000) gameGain(25, 3);
     render(); sprPopSync();
-    if (ms < 30000) return;
-    if (d > 0) { sprSave(pr, d, ms, s.log); return; }
-    dlgOpen({ title: early ? 'Sprint arrêté' : 'Sprint terminé ⏱', text: 'Combien de rangs as-tu tricotés ? (ils seront ajoutés au compteur)', input: true, value: '', ok: 'Ranger', placeholder: 'ex. 12', check: function(v) { return /^\d{1,4}$/.test(v) && parseInt(v, 10) > 0 ? '' : 'Entre un nombre de rangs (1 ou plus).'; } }).then(function(v) {
-      if (v == null) return;
-      var n = parseInt(v, 10); rowsApply(pr, n); if (sprDone) sprDone.rows = n; sprSave(pr, n, ms, s.log); sprPopSync();
-    });
+    if (ms < 30000 && d <= 0) return;
+    sprEndOpen({ pid: pr.id, ms: ms, d: d, n: d, name: 'Sprint ' + ((pr.sprSeq || 0) + 1), dest: '', early: !!early, log: s.log || [], rep0: s.rep0, repKey: s.repKey });
   }
+  /* Patch 195 : récap de fin de sprint (arrêté ou terminé) : corriger les rangs, nommer le sprint, le ranger dans le compteur de rangs (nouvelle étape, étape en cours, fusion) ou non. En attente jusqu'à validation (knitos.sprend). */
+  var SPE = null;
+  function sprEndSave() { try { if (SPE) localStorage.setItem('knitos.sprend', JSON.stringify(SPE)); else localStorage.removeItem('knitos.sprend'); } catch (e) {} }
+  /* Compteur de rangs (Répétitions) qui correspond au projet : sa clé = id du projet, sinon celui qui y est lié. */
+  function sprRepFind(pr) {
+    var all = repAll(), cur = REP ? repKey() : null;
+    if (REP && cur === pr.id) return { rep: REP, key: cur, live: true };
+    if (all[pr.id]) return { rep: all[pr.id], key: pr.id, live: false };
+    if (REP && REP.pj === pr.id) return { rep: REP, key: cur, live: true };
+    var ks = Object.keys(all);
+    for (var i = 0; i < ks.length; i++) if (all[ks[i]] && all[ks[i]].pj === pr.id) return { rep: all[ks[i]], key: ks[i], live: !!REP && cur === ks[i] };
+    return null;
+  }
+  function sprRepStart(f, E) { return f && E.repKey != null && f.key === E.repKey && typeof E.rep0 === 'number' && f.rep.row >= E.rep0 ? E.rep0 : (f ? f.rep.row : 0); }
+  function sprEndCtx(pr, E) {
+    var f = sprRepFind(pr), R = f && f.rep, st = sprRepStart(f, E), cs = -1;
+    if (R && R.sec) Object.keys(R.sec).forEach(function(k) { if (+k <= st && +k > cs) cs = +k; });
+    return { has: !!R, free: !R || !!R.free, row: R ? R.row : 0, start: st, already: R ? R.row - st : 0, cs: cs, csName: cs >= 0 ? R.sec[cs] : '', csSpr: cs >= 0 && !!(R.spr && R.spr[cs]), here: cs === st && cs >= 0 };
+  }
+  function sprEndOpen(E) {
+    var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) { SPE = null; sprEndSave(); return; }
+    var c = sprEndCtx(pr, E);
+    if (E.dest !== 'none' && E.dest !== 'cur' && E.dest !== 'new') E.dest = '';
+    if (!E.dest || (E.dest === 'new' && (!c.free || c.here))) E.dest = (!c.free || c.here) ? 'cur' : 'new';
+    SPE = E; sprEndSave(); sprEndRender();
+  }
+  function sprEndInfo(pr) {
+    var E = SPE, c = sprEndCtx(pr, E), add = Math.max(0, E.n - c.already), diff = E.n - E.d;
+    var hint = diff > 0 ? '+' + diff + ' rang' + (diff > 1 ? 's' : '') + ' oublié' + (diff > 1 ? 's' : '') + ' : ' + (diff > 1 ? 'ils seront ajoutés' : 'il sera ajouté') + ' au projet'
+      : diff < 0 ? Math.abs(diff) + ' rang' + (Math.abs(diff) > 1 ? 's' : '') + ' en moins : ' + (diff < -1 ? 'ils seront retirés' : 'il sera retiré') + ' du projet'
+      : 'Compté pendant le sprint : ' + E.d;
+    var sum = E.dest === 'none' || E.n <= 0 ? 'Le compteur de rangs ne change pas.'
+      : !c.has ? 'Un compteur de rangs sera créé pour ce projet (rang 1 → ' + add + ').'
+      : 'Compteur de rangs : rang ' + (c.row + 1) + ' → rang ' + (c.row + 1 + add) + '.';
+    return { hint: hint, sum: sum };
+  }
+  function sprEndRender() {
+    var el = document.getElementById('sprend'), E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; });
+    if (!E || !pr) { if (el) el.remove(); if (E) { SPE = null; sprEndSave(); } return; }
+    var c = sprEndCtx(pr, E), info = sprEndInfo(pr), bx = el && el.querySelector('.sprend__box'), top0 = bx ? bx.scrollTop : 0;
+    if (!el) { el = document.createElement('div'); el.id = 'sprend'; document.body.appendChild(el); el.addEventListener('click', sprEndClick); el.addEventListener('input', sprEndInput); }
+    var opt = function(d, t, sub) { return '<button type="button" class="sprend__opt" data-se="dest" data-d="' + d + '" aria-pressed="' + (E.dest === d) + '"><b>' + t + '</b><small>' + sub + '</small></button>'; };
+    var o = '';
+    if (c.free && !c.here) o += opt('new', 'Nouvelle étape « <span data-se-nm>' + esc(E.name) + '</span> »', 'Ces rangs restent regroupés sous ce titre, que tu peux renommer.');
+    if (!c.free) o += opt('cur', 'Ajouter au compteur', 'Le compteur avance de ces rangs.');
+    else if (c.csSpr) o += opt('cur', 'Fusionner avec « ' + esc(c.csName) + ' »', 'Les deux sprints ne font plus qu’une seule étape.');
+    else if (c.csName) o += opt('cur', 'Ranger dans l’étape « ' + esc(c.csName) + ' »', 'Sans nouveau titre.');
+    else o += opt('cur', 'Ajouter à la suite', 'Sans titre d’étape.');
+    o += opt('none', 'Pas dans le compteur de rangs', 'Les rangs restent comptés dans le projet seulement.');
+    el.innerHTML = '<div class="sprend__box" role="dialog" aria-modal="true" aria-label="Récap du sprint"><h2>' + (E.early ? 'Sprint arrêté' : 'Sprint terminé ⏱') + '</h2><p class="sprend__sub">' + sprHms(E.ms) + ' · ' + esc(pr.name || pr.title || 'Projet') + '</p>' +
+      '<label class="sprend__lab">Nom du sprint<input type="text" data-se="name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '"></label>' +
+      '<div class="sprend__rows"><button type="button" data-se="m" aria-label="Un rang de moins">−</button><label><input type="number" inputmode="numeric" min="0" max="9999" data-se="n" aria-label="Rangs tricotés" value="' + E.n + '"><small>rangs tricotés</small></label><button type="button" data-se="p" aria-label="Un rang de plus">+</button></div>' +
+      '<small class="sprend__hint" data-se-hint>' + esc(info.hint) + '</small>' +
+      '<div class="sprend__q">Où ranger ces rangs ?</div><div class="sprend__opts">' + o + '</div><small class="sprend__sum" data-se-sum>' + esc(info.sum) + '</small>' +
+      '<div class="sprend__btns"><button type="button" class="sprend__ok" data-se="ok">✓ Enregistrer</button><button type="button" data-se="skip">Ne pas enregistrer</button></div></div>';
+    var nb = el.querySelector('.sprend__box'); if (nb) nb.scrollTop = top0;
+  }
+  function sprEndInput(ev) {
+    var t = ev.target, E = SPE; if (!E || !t.dataset) return;
+    var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) return;
+    if (t.dataset.se === 'name') { E.name = t.value; document.querySelectorAll('#sprend [data-se-nm]').forEach(function(n) { n.textContent = E.name; }); }
+    else if (t.dataset.se === 'n') { var v = parseInt(t.value, 10); E.n = isFinite(v) ? Math.max(0, Math.min(9999, v)) : 0; var i2 = sprEndInfo(pr), h = document.querySelector('#sprend [data-se-hint]'), m = document.querySelector('#sprend [data-se-sum]'); if (h) h.textContent = i2.hint; if (m) m.textContent = i2.sum; }
+    sprEndSave();
+  }
+  function sprEndClick(ev) {
+    ev.stopPropagation();
+    var b = ev.target.closest('[data-se]'), E = SPE; if (!b || !E) return;
+    var a = b.dataset.se;
+    if (a === 'm') E.n = Math.max(0, E.n - 1);
+    else if (a === 'p') E.n = Math.min(9999, E.n + 1);
+    else if (a === 'dest') E.dest = b.dataset.d;
+    else if (a === 'ok') { sprEndConfirm(); return; }
+    else if (a === 'skip') { SPE = null; sprEndSave(); sprEndRender(); toast('Sprint non enregistré (les rangs restent dans le projet).'); return; }
+    else return;
+    sprEndSave(); sprEndRender();
+  }
+  function sprRepAdvance(R, k) {
+    if (k <= 0) return;
+    R.row += k;
+    if (R.free) { if (R.row >= R.n) R.n = (R.sec && Object.keys(R.sec).length) ? R.row + 1 : R.row + 7; }
+    else while (R.row >= R.n) { R.row -= R.n; R.reps = (R.reps || 0) + 1; }
+  }
+  function sprRepCommit(pr, E, name) {
+    var f = sprRepFind(pr), R = f ? f.rep : repNew(pr.id), key = f ? f.key : pr.id, live = !!(f && f.live);
+    R.spr = R.spr || {}; R.sec = R.sec || {};
+    var st = sprRepStart(f, E), add = Math.max(0, E.n - (f ? R.row - st : 0));
+    if (R.free) {
+      if (E.dest === 'new' && !R.sec[st]) { R.sec[st] = name; R.spr[st] = { name: name, ms: E.ms, rows: E.n }; }
+      else { var cs = -1; Object.keys(R.sec).forEach(function(k) { if (+k <= st && +k > cs) cs = +k; }); var m = cs >= 0 && R.spr[cs]; if (m) { m.ms += E.ms; m.rows += E.n; } }
+    }
+    sprRepAdvance(R, add);
+    if (live) { repSave(); repSync(); }
+    else { var all = repAll(); all[key] = R; try { localStorage.setItem('knitos.reps', JSON.stringify(all)); } catch (e) {} }
+  }
+  function sprEndConfirm() {
+    var E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; }); if (!E || !pr) { SPE = null; sprEndSave(); sprEndRender(); return; }
+    var name = (E.name || '').trim() || 'Sprint ' + ((pr.sprSeq || 0) + 1), diff = E.n - E.d;
+    if (diff !== 0) rowsApply(pr, diff);
+    SPE = null; sprEndSave(); sprEndRender();
+    if (E.n > 0) {
+      pr.sprSeq = (pr.sprSeq || 0) + 1;
+      try { if (E.dest !== 'none') sprRepCommit(pr, E, name); } catch (e) { toast('Le sprint est enregistré, mais le compteur de rangs n’a pas pu être mis à jour.'); }
+      sprSave(pr, E.n, E.ms, E.log, name);
+      if (sprDone && sprDone.id === pr.id) sprDone.rows = E.n;
+    } else { saveProjects(); render(); }
+    sprPopSync();
+  }
+  setTimeout(function() { try { var r = JSON.parse(localStorage.getItem('knitos.sprend') || 'null'); if (r && !SPR) sprEndOpen(r); } catch (e) {} }, 1800);
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   function sprPopSync() {
@@ -10255,7 +10369,7 @@
     if (full) {
       el.querySelector('[data-el]').textContent = 'Écoulé ' + sprHms(sprEl()) + (pz ? ' · en pause' : '');
       var lg = el.querySelector('[data-log]'), k = (SPR.log || []).length + ':' + SPR.start;
-      if (el.dataset.ln !== k) { el.dataset.ln = k; lg.innerHTML = sprLogLi(SPR.log, 40) || '<li>Chaque appui sur +1 est daté ici (heure · rangs · temps écoulé).</li>'; }
+      if (el.dataset.ln !== k) { el.dataset.ln = k; lg.innerHTML = sprLogLi(SPR.log, 40) || '<li>Chaque appui sur +1 est daté ici (heure · rangs · temps écoulé · durée du rang).</li>'; }
     }
     sprPopPlace(el);
   }
@@ -10447,7 +10561,7 @@
   function repRpHtml() {
     var num = function(f, t, v) { return '<label>' + t + '<input data-f="' + f + '" type="number" inputmode="numeric" value="' + v + '"></label>'; };
     var opts = '<option value="">rang normal</option>' + REP_ORD.map(function(k) { return '<option value="' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</option>'; }).join('');
-    var ed = repEd >= 0, p = ed ? (REP.steps || {})[repEd] || repGuess(repEd) : null, m = p ? p.m : [];
+    var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null, m = p ? p.m : [];
     var lines = ''; for (var j = 0; j < 8; j++) lines += '<label class="rep__ln"' + (j >= (p ? p.len : 2) ? ' hidden' : '') + '>Rang ' + (j + 1) + ' du motif<select data-f="m' + j + '">' + (m[j] ? opts.replace('value="' + m[j] + '"', 'value="' + m[j] + '" selected') : opts) + '</select></label>';
     var head = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step" role="dialog" aria-label="Étape"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Étape du patron') + '</b><button type="button" data-rp="qx">✕</button></div>' +
       '<label>Titre' + (ed ? '' : ' (facultatif)') + '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Yoke" value="' + esc(ed ? (REP.sec || {})[repEd] || '' : '') + '"></label>' +
@@ -10456,7 +10570,9 @@
       '<div class="rep__qr">' + num('ps', 'Mailles au départ', p && p.st0 > 0 ? p.st0 : '') + num('pd', '+ ou − par motif', p && p.dlt ? p.dlt : '') + '</div>';
     var ok = '<button type="button" class="rep__okb" data-rp="qblk">' + (ed ? 'Enregistrer' : 'Ajouter') + '</button>';
     if (!ed) return head + motif + '<div class="rep__qr">' + num('pa', 'Commencer au rang (total)', repFree1()) + '</div>' + ok + '</div>';
-    return head + (p ? motif : '') + ok + '<div class="rep__qr"><button type="button" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div></div>';
+    var pvK = -1; if (spx) Object.keys(REP.sec || {}).forEach(function(k) { if (+k < repEd && +k > pvK) pvK = +k; });
+    var sprInfo = spx ? '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<div class="rep__qr"><button type="button" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button></div>' : '') : '';
+    return head + (p ? motif : '') + sprInfo + ok + '<div class="rep__qr"><button type="button" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div></div>';
   }
   function repSize() { return '<div class="rep__qr"><button type="button" data-rp="less" aria-label="Un rang de moins">−</button><span>' + REP.n + (REP.free ? ' rangs affichés' : ' rangs par répétition') + '</span><button type="button" data-rp="more" aria-label="Un rang de plus">+</button></div>'; }
   /* Insère (d = 1) ou retire (d = -1) le rang à l'index « at » en décalant marques et notes. */
@@ -10467,7 +10583,7 @@
     });
     var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
     var mc = {}; Object.keys(REP.st || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; mc[i >= at ? i + d : i] = REP.st[k]; }); REP.st = mc;
-    ['rs', 'steps'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
+    ['rs', 'steps', 'spr'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
@@ -10475,10 +10591,10 @@
     var i = repQ;
     if (a === 'more') repShift(REP.n, 1);
     else if (a === 'less') { repShift(REP.n - 1, -1); if (repQ >= REP.n) repQ = -1; }
-    else if (a === 'qnot') { delete REP.sec[repEd]; if (REP.rs) delete REP.rs[repEd]; if (REP.steps) delete REP.steps[repEd]; repRp = false; repEd = -1; }
+    else if (a === 'qnot') { delete REP.sec[repEd]; if (REP.rs) delete REP.rs[repEd]; if (REP.steps) delete REP.steps[repEd]; if (REP.spr) delete REP.spr[repEd]; repRp = false; repEd = -1; }
     else if (a === 'qblk') {
       var el2 = function(f) { return document.querySelector('#reppop [data-f="' + f + '"]'); }, val = function(f) { return parseInt((el2(f) || {}).value, 10); };
-      var ed = repEd >= 0, old = ed && ((REP.steps || {})[repEd] || repGuess(repEd)), title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
+      var ed = repEd >= 0, old = ed && !(REP.spr && REP.spr[repEd]) && ((REP.steps || {})[repEd] || repGuess(repEd)), title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
       if (!ed || old) {
         var len = val('pl'), times = val('pf'), st0 = val('ps'), dlt = val('pd') || 0, mm = [];
         if (!(len >= 1 && len <= 8 && times >= 1 && from >= 0)) { toast('Vérifie le motif (1 à 8 rangs), le nombre de fois et le rang de départ.'); return; }
@@ -10503,7 +10619,16 @@
       REP.sec = REP.sec || {}; REP.rs = REP.rs || {};
       if (title || reset || old || !ed) REP.sec[from] = title || 'Étape'; else delete REP.sec[from];
       if (reset) REP.rs[from] = 1; else delete REP.rs[from];
+      if (REP.spr && REP.spr[from]) { if (REP.sec[from]) REP.spr[from].name = REP.sec[from]; else delete REP.spr[from]; }
       repRp = false; repEd = -1; toast(ed ? 'Étape modifiée ✨' : 'Étape ajoutée ✨');
+    }
+    else if (a === 'qmerge') {
+      var mgAt = repEd, mgPv = -1; Object.keys(REP.sec || {}).forEach(function(k) { if (+k < mgAt && +k > mgPv) mgPv = +k; });
+      if (mgPv < 0) { toast('Aucune étape avant celle-ci.'); return; }
+      var mgC = REP.spr && REP.spr[mgAt], mgP = REP.spr && REP.spr[mgPv];
+      if (mgC && mgP) { mgP.ms += mgC.ms; mgP.rows += mgC.rows; }
+      delete REP.sec[mgAt]; if (REP.rs) delete REP.rs[mgAt]; if (REP.steps) delete REP.steps[mgAt]; if (REP.spr) delete REP.spr[mgAt];
+      repRp = false; repEd = -1; toast('Étapes fusionnées ✨');
     }
     else if (i < 0) return;
     else if (a === 'qtg') {
@@ -11251,7 +11376,7 @@
     else if (a === 'gaEven') { S.r3.even = b.dataset.v !== undefined ? b.dataset.v === '1' : !S.r3.even; toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaClear') { ['cm', 'nSts', 'nRows', 'aSts', 'aRows', 'ra', 'rb', 'rc'].forEach(function(k) { S.r3[k] = ''; }); toolsSave('carnet.r3', S.r3); render(); }
     else if (a === 'gaCopy') { var gr = document.getElementById('gaRes'), gt = gr ? gr.innerText.replace(/\s*\n\s*/g, ' ').trim() : ''; if (gt && navigator.clipboard) navigator.clipboard.writeText(gt).then(function() { toast('Résultat copié !'); }); }
-    else if (a === 'toolOpen') { if (TOOL_PAGE.indexOf(v) >= 0 && !S.toolSheet) { S.toolSub = v; toolRecentPush(v); render(); window.scrollTo(0, 0); } else toolSheetOpen(v === 'r3' ? 'gauge' : v); }
+    else if (a === 'toolOpen') { if (TOOL_PAGE.indexOf(v) >= 0 && !S.toolSheet && S.tab === 'calc') { S.toolSub = v; toolRecentPush(v); render(); window.scrollTo(0, 0); } else toolSheetOpen(v === 'r3' ? 'gauge' : v); }
     else if (a === 'toolClose') { toolSheetClose(); }
     else if (a === 'toolSnap') { if (S.toolSheet) { S.toolSheet.snap = S.toolSheet.snap === 'full' ? 'half' : 'full'; toolSheetSync(); } }
     else if (a === 'toolFav') { toolFavToggle(v); render(); }

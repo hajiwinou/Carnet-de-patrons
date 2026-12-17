@@ -1,4 +1,6 @@
-Patch 194 - Sommaire bujo, menu Style du mois, habitudes sur aujourd’hui avec série, étoiles et couvertures. (+ patchs précédents)
-(Contient aussi les patchs 182 à 193.)
-Remplace dans ton projet :
-app.js, sw.js, theme/components.css
+Patch 197 (inclut 195-196)
+- Recap de fin de sprint + duree de chaque rang
+- Outils Dessin et Rayures s ouvrent en pop-up dans un WIP
+- Rayures : swatch tricote, selecteur de couleur maison, rangs par bande
+Remplace : app.js, sw.js, tool-rayures.js, theme/components.css
+Cache v273 : recharge l appli une fois.
