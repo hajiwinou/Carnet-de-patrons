@@ -1421,9 +1421,9 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 /* Patch 121 : fenêtre flottante du Sprint (au-dessus du lecteur PDF, sous les dialogues) */
 #sprpop{position:fixed;right:10px;bottom:calc(90px + env(safe-area-inset-bottom));z-index:1100;background:var(--card,#fff);color:var(--ink,#222);border:2px solid var(--accent);border-radius:18px;box-shadow:0 6px 24px rgba(0,0,0,.25);text-align:center}
 #sprpop[data-mode=open],#sprpop[data-mode=done]{width:210px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:6px}
-#sprpop button:not(.sprfull__zone *){cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid var(--accent);border-radius:10px;min-height:36px;padding:4px 10px}
-#sprpop img:not(.sprfull__zone *){width:96px;height:96px;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none}
-#sprpop b:not(.sprfull__zone *){font-size:24px;font-variant-numeric:tabular-nums}
+#sprpop button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:1px solid var(--accent);border-radius:10px;min-height:36px;padding:4px 10px}
+#sprpop img{width:96px;height:96px;object-fit:contain;image-rendering:pixelated;-webkit-user-drag:none}
+#sprpop b{font-size:24px;font-variant-numeric:tabular-nums}
 #sprpop .sprpop__head{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;cursor:move;touch-action:none}
 #sprpop .sprpop__head span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #sprpop .sprpop__btns{display:flex;gap:6px}
@@ -1446,7 +1446,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 .dos-sprbtn { width: 100%; }
 #sprpop[data-mode=pick]{width:230px;max-height:70vh;overflow-y:auto;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px}
 #sprpop .sprpop__grid{display:grid;grid-template-columns:1fr 1fr;width:100%}
-#sprpop input:not(.sprfull__zone *){width:80px;min-height:36px;box-sizing:border-box;font-size:16px;text-align:center;border:1px solid var(--accent);border-radius:10px}
+#sprpop input{width:80px;min-height:36px;box-sizing:border-box;font-size:16px;text-align:center;border:1px solid var(--accent);border-radius:10px}
 
 /* Patch 128 : Bibliothèque | Projets (mobile) */
 .dos-atelier{margin-bottom:var(--sp-3)}
@@ -1464,7 +1464,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 
 /* Patch 130 : animations compagnons */
 .gamefx img{display:block;height:80px;width:auto;margin:0 auto 2px}
-#sprpop img:not(.sprfull__zone *){width:120px}
+#sprpop img{width:120px}
 
 /* ---------- Patch 132 : Mon compagnon (console tamagotchi + fenêtre de dialogue) ---------- */
 .dos-pal { --pal-c: var(--pink-soft); }
@@ -1562,7 +1562,7 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 }
 
 /* Patch 135 : Sprint — pause, plein écran immersif, journal des +1 */
-#sprpop button:not(.sprfull__zone *){touch-action:manipulation}
+#sprpop button{touch-action:manipulation}
 #sprpop .sprpop__btns{flex-wrap:wrap;justify-content:center}
 #sprpop .sprpop__log{list-style:none;margin:0;padding:0;width:100%;text-align:left;font-size:13px;font-variant-numeric:tabular-nums}
 #sprpop .sprpop__log li{padding:2px 0;border-bottom:1px dotted var(--accent)}
@@ -1570,9 +1570,9 @@ body.bliss-preview::before { content: ""; position: fixed; inset: 0; z-index: -1
 #sprpop[data-mode=full]{left:0;top:0;right:0;bottom:0;width:auto;z-index:1150;border:0;border-radius:0;box-shadow:none;padding:calc(10px + env(safe-area-inset-top)) 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;overflow:hidden;box-sizing:border-box}
 #sprpop[data-mode=full] .sprfull__top{display:flex;justify-content:space-between;align-items:center;width:100%;font-weight:700;font-size:18px}
 #sprpop[data-mode=full] .sprfull__top button{min-width:48px;min-height:48px;font-size:20px}
-#sprpop[data-mode=full] img:not(.sprfull__zone *){width:min(30dvh,64vw);height:min(30dvh,64vw);flex:none}
-#sprpop[data-mode=full] b:not(.sprfull__zone *){font-size:clamp(42px,16vw,92px);line-height:1}
-#sprpop[data-mode=full] small:not(.sprfull__zone *){font-size:16px;opacity:.85}
+#sprpop[data-mode=full] img{width:min(30dvh,64vw);height:min(30dvh,64vw);flex:none}
+#sprpop[data-mode=full] b{font-size:clamp(42px,16vw,92px);line-height:1}
+#sprpop[data-mode=full] small{font-size:16px;opacity:.85}
 #sprpop[data-mode=full] .sprpop__log{flex:1;min-height:0;overflow-y:auto;font-size:15px;max-width:420px}
 #sprpop[data-mode=full] .sprfull__btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:420px}
 #sprpop[data-mode=full] .sprfull__row{grid-column:1/-1;min-height:min(20dvh,150px);font-size:34px;font-weight:700;background:var(--accent);color:#fff;border-radius:22px}
@@ -2752,7 +2752,19 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 #sprpop[data-mode=full] .sprfull__tabs button{flex:1;min-height:44px;font-size:16px;border-radius:999px;border:2px solid var(--accent);background:transparent;color:inherit}
 #sprpop[data-mode=full] .sprfull__tabs button[aria-pressed=true]{background:var(--accent);color:#fff;font-weight:700}
 #sprpop[data-mode=full] .sprfull__clk{display:flex;flex-direction:column;align-items:center;gap:10px;flex:none}
+#sprpop[data-mode=full] .sprfull__story{display:none;position:relative}
+#sprpop[data-mode=full][data-view=story] .sprfull__story{display:block;flex:1 1 0;min-height:0;width:100%;max-width:520px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk{flex-direction:row;gap:12px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk img{width:56px;height:56px}
+#sprpop[data-mode=full][data-view=story] .sprfull__clk b{font-size:clamp(34px,11vw,56px)}
+#sprpop[data-mode=full][data-view=story] [data-el],#sprpop[data-mode=full][data-view=story] .sprpop__log{display:none}
+#sprpop[data-mode=full][data-view=story] .sprfull__row{min-height:56px;font-size:24px}
+#sprpop[data-mode=full][data-view=story] .sprfull__btns button{min-height:52px;font-size:18px}
 /* l'histoire garde ses propres styles : on neutralise ceux du Sprint */
+#sprpop[data-mode=full] .sprfull__story b{font-size:inherit;line-height:inherit;font-variant-numeric:normal}
+#sprpop[data-mode=full] .sprfull__story small{font-size:inherit;opacity:1}
+#sprpop[data-mode=full] .sprfull__story img{width:auto;height:auto;max-width:100%;image-rendering:auto}
+#sprpop .sprfull__story input{width:auto;text-align:left;box-sizing:border-box}
 
 /* Patch 201 : plein écran du Sprint — la durée de chaque rang (⏱) dans l'historique ne prend plus la taille du gros minuteur */
 #sprpop[data-mode=full] .sprpop__log b,#sprpop[data-mode=full] b.sprpop__dur{font-size:inherit;line-height:inherit;font-weight:700;font-variant-numeric:tabular-nums}
@@ -2763,81 +2775,7 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 #sprpop[data-mode=full] .sprfull__tm button{flex:none;width:56px;height:56px;min-height:56px;padding:0;border-radius:50%;font-size:32px;line-height:1;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 #sprpop[data-mode=full] .sprfull__tm button:disabled{opacity:.3}
 #sprpop[data-mode=full] .sprfull__tm b{flex:0 1 auto;min-width:0;font-size:clamp(40px,13.5vw,84px)}
-
-/* Patch 203 : plein écran du Sprint — onglets défilants (Compagnon · Soins · Pelotes · Histoire), −1 rang, zone d'affichage isolée */
-#dlg{z-index:1300}
-#sprpop[data-mode=full] .sprfull__tabs{display:flex;gap:8px;width:100%;max-width:none;flex:none;overflow-x:auto;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0}
-#sprpop[data-mode=full] .sprfull__tabs::-webkit-scrollbar{display:none}
-#sprpop[data-mode=full] .sprfull__tabs button{flex:none;scroll-snap-align:center;padding:0 18px;white-space:nowrap}
-#sprpop[data-mode=full] .sprfull__zone{display:none;position:relative}
-#sprpop[data-mode=full][data-compact] .sprfull__zone{display:block;flex:1 1 0;min-height:0;width:100%;max-width:520px}
-#sprpop .sprfull__pane{display:none;position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;text-align:left}
-#sprpop[data-view=care] [data-pane=care],#sprpop[data-view=yarn] [data-pane=yarn],#sprpop[data-view=story] [data-pane=story]{display:block}
-#sprpop[data-mode=full][data-compact] .sprfull__clk{flex-direction:row;gap:12px;width:100%;max-width:520px}
-#sprpop[data-mode=full][data-compact] .sprfull__clk img{width:56px;height:56px}
-#sprpop[data-mode=full][data-compact] .sprfull__clk b{font-size:clamp(30px,9.5vw,52px)}
-#sprpop[data-mode=full][data-compact] .sprfull__tm{width:auto;gap:8px}
-#sprpop[data-mode=full][data-compact] .sprfull__tm button{width:44px;height:44px;min-height:44px;font-size:26px}
-#sprpop[data-mode=full][data-compact] [data-el],#sprpop[data-mode=full][data-compact] .sprpop__log{display:none}
-#sprpop[data-mode=full][data-compact] .sprfull__row{min-height:56px;font-size:24px}
-#sprpop[data-mode=full][data-compact] .sprfull__btns button{min-height:52px;font-size:17px}
-#sprpop[data-mode=full] .sprfull__btns{grid-template-columns:1fr 1fr 1fr}
-#sprpop[data-mode=full] .sprfull__btns button:not(.sprfull__row){font-size:17px;padding:0 4px}
-/* Soins */
-.sprcare .dos-pal__dev{margin:0 0 12px}
-.sprcare__bal{margin:2px 0;text-align:center;font-size:15px}
-.sprcare .dos-pal__b small{font-size:12px;font-weight:400;opacity:.8}
-.sprcare__lab{margin:6px 0 0;font-size:14px;font-weight:700}
-.sprcare__det summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
-.sprcare__shopg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.sprcare__shop{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border:2px solid var(--ink);border-radius:14px;background:var(--surface,#fff);color:var(--ink);font:inherit;cursor:pointer}
-.sprcare__shop img{width:56px;height:56px;object-fit:contain;image-rendering:pixelated}
-.sprcare__shop small{font-size:13px}.sprcare__shop b{font-size:14px}
-/* Pelotes (fils du projet) */
-.sprym{display:flex;flex-direction:column;gap:10px;padding:4px 2px 16px}
-.sprym h3{margin:0;font-size:20px}
-.sprym__tot{margin:0;font-size:15px;opacity:.8}
-.sprym__row{display:flex;align-items:center;gap:8px;padding:10px;border:2px solid var(--ink);border-radius:16px;background:var(--surface,#fff)}
-.sprym__dot{flex:none;width:22px;height:22px;border-radius:50%;border:2px solid rgba(0,0,0,.4)}
-.sprym__nm{flex:1;min-width:0;display:flex;flex-direction:column;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis}.sprym__nm small{font-size:12px;font-weight:400;opacity:.75}
-.sprym__row button{flex:none;width:52px;height:52px;border-radius:14px;border:2px solid var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:28px;font-weight:700;cursor:pointer;touch-action:manipulation}
-.sprym__n{flex:none;min-width:64px;text-align:center;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.sprym__empty{margin:6px 0;opacity:.8}
-.sprym__add{min-height:52px;border-radius:14px;border:2px dashed var(--ink);background:transparent;color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
-
-/* PATCH 195 — fiche patron : projets liés et carousel des patrons du même auteur */
-.dos-related-section { margin: var(--sp-5) 0; min-width: 0; }
-.dos-related-head { display:flex; align-items:flex-end; justify-content:space-between; gap:var(--sp-3); margin-bottom:var(--sp-3); }
-.dos-related-head h2 { margin:var(--sp-1) 0 0; font-size:1.125rem; line-height:1.25; }
-.dos-related-kicker { color:var(--muted); font-size:.68rem; font-weight:800; letter-spacing:.11em; }
-.dos-related-count { flex:none; border:1px solid var(--line); border-radius:999px; padding:var(--sp-1) var(--sp-3); color:var(--muted); font-size:.78rem; }
-.dos-related-projects { display:grid; gap:var(--sp-2); }
-.dos-related-project { min-width:0; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); overflow:hidden; }
-.dos-related-project__open { width:100%; min-height:104px; display:flex; align-items:center; gap:var(--sp-3); padding:var(--sp-2); border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
-.dos-related-project__cover { flex:none; width:76px; height:88px; display:grid; place-items:center; overflow:hidden; border-radius:var(--radius-lg); background:var(--surface); }
-.dos-related-project__cover img,.dos-author-card__cover img { display:block; width:100%; height:100%; object-fit:cover; }
-.dos-related-project__placeholder { display:grid; place-items:center; width:100%; height:100%; color:var(--muted); font-size:1.5rem; }
-.dos-related-project__body { display:flex; flex:1; min-width:0; flex-direction:column; align-items:flex-start; gap:var(--sp-1); }
-.dos-related-project__body>b { font-size:.94rem; line-height:1.25; overflow-wrap:anywhere; }
-.dos-related-project__meta { max-width:100%; color:var(--muted); font-size:.76rem; line-height:1.35; overflow-wrap:anywhere; }
-.dos-related-project__status { font-size:.75rem; font-weight:750; }
-.dos-related-project__status--attente { color:var(--muted); }
-.dos-related-project__status--wip { color:var(--color-info, #267b98); }
-.dos-related-project__status--termine { color:var(--color-success, #367b58); }
-.dos-related-project__meter { display:block; width:100%; height:5px; overflow:hidden; border-radius:999px; background:var(--line); }
-.dos-related-project__meter i { display:block; height:100%; border-radius:inherit; background:var(--accent); }
-.dos-related-project__arrow { flex:none; color:var(--muted); font-size:1.5rem; }
-.dos-related-empty { display:grid; justify-items:center; gap:var(--sp-2); padding:var(--sp-4); border:1px dashed var(--line); border-radius:var(--radius-lg); text-align:center; }
-.dos-related-empty>span { display:grid; place-items:center; width:42px; height:42px; border-radius:14px; background:var(--surface); color:var(--accent); font-size:1.5rem; }
-.dos-related-empty>b { font-size:.9rem; }
-.dos-related-empty p { max-width:32rem; margin:0; color:var(--muted); font-size:.8rem; line-height:1.5; }
-.dos-related-create { width:100%; justify-content:center; min-height:46px; margin-top:var(--sp-2); }
-.dos-author-carousel { display:flex; gap:var(--sp-3); overflow-x:auto; overscroll-behavior-inline:contain; padding:2px 2px var(--sp-3); scroll-snap-type:x mandatory; -webkit-overflow-scrolling:touch; }
-.dos-author-card { flex:0 0 clamp(126px, 34%, 172px); min-width:0; scroll-snap-align:start; border:1px solid var(--line); border-radius:var(--radius-lg); background:var(--surface); overflow:hidden; }
-.dos-author-card__open { display:flex; width:100%; height:100%; min-height:100%; flex-direction:column; align-items:stretch; gap:var(--sp-1); padding:var(--sp-2); border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
-.dos-author-card__cover { display:block; width:100%; aspect-ratio:4/5; overflow:hidden; border-radius:var(--radius-lg); background:var(--surface); }
-.dos-author-card__cover .ph { display:grid; width:100%; height:100%; place-items:center; color:var(--muted); font-size:.75rem; }
-.dos-author-card__open>b { font-size:.84rem; line-height:1.25; }
-.dos-author-card__open>small { color:var(--muted); font-size:.72rem; line-height:1.3; }
-.dos-related-project__open:focus-visible,.dos-author-card__open:focus-visible,.dos-related-create:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
-@media (min-width: 700px) { .dos-related-projects { grid-template-columns:repeat(2,minmax(0,1fr)); } .dos-related-project__cover { width:82px; } }
+#sprpop[data-mode=full][data-view=story] .sprfull__clk{width:100%;max-width:520px}
+#sprpop[data-mode=full][data-view=story] .sprfull__tm{width:auto;gap:8px}
+#sprpop[data-mode=full][data-view=story] .sprfull__tm button{width:44px;height:44px;min-height:44px;font-size:26px}
+#sprpop[data-mode=full][data-view=story] .sprfull__tm b{font-size:clamp(30px,9.5vw,52px)}
