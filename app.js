@@ -3851,13 +3851,13 @@
           if (!near || pg.done) continue;
           var page = await V.pdf.getPage(i + 1);
           if (!V.pdf) break;
-          var v0 = page.getViewport({ scale: 1 }), dpr = Math.min(window.devicePixelRatio || 1, V.zoom > 1 ? 1.5 : 2);
+          var v0 = page.getViewport({ scale: 1, rotation: vRotOf(page) }), dpr = Math.min(window.devicePixelRatio || 1, V.zoom > 1 ? 1.5 : 2);
           var w0 = el.clientWidth || 320, sc0 = w0 * dpr / v0.width;
           if (v0.width * v0.height * sc0 * sc0 > 12e6) sc0 = Math.sqrt(12e6 / (v0.width * v0.height));
           var c = null, tries = [1, 0.6, 0.35];
           for (var ti = 0; ti < tries.length && !c; ti++) {
             try {
-              var vp = page.getViewport({ scale: sc0 * tries[ti] });
+              var vp = page.getViewport({ scale: sc0 * tries[ti], rotation: vRotOf(page) });
               var cc = document.createElement('canvas');
               cc.width = Math.max(1, Math.floor(vp.width));
               cc.height = Math.max(1, Math.floor(vp.height));
@@ -3887,12 +3887,24 @@
     V.running = false;
   }
 
+  /* Rotation des pages (⟲ ⟳) : mémorisée par patron, s'ajoute à la rotation propre du PDF */
+  function vRotOf(page) { return (((page && page.rotate) || 0) + (V.rot || 0) + 360) % 360; }
+  async function vRotate(d) {
+    if (!V.pdf) return;
+    vposNow();
+    V.rot = (((V.rot || 0) + d) % 360 + 360) % 360;
+    vrKeep('carnet.vrot.' + V.id, V.rot);
+    V.tc = {};
+    await buildViewer();
+    toast(V.rot ? '🔄 Page tournée de ' + V.rot + '°' : '🔄 Orientation d’origine');
+  }
+
   async function buildViewer() {
     var box = $('#vscroll');
     box.innerHTML = '';
     box.style.setProperty('--z', V.zoom);
     V.pages = [];
-    var first = await V.pdf.getPage(1), v = first.getViewport({ scale: 1 }), ar = v.width + ' / ' + v.height;
+    var first = await V.pdf.getPage(1), v = first.getViewport({ scale: 1, rotation: vRotOf(first) }), ar = v.width + ' / ' + v.height;
     for (var n = 1; n <= V.pdf.numPages; n++) {
       var d = document.createElement('div');
       d.className = 'vpage dos-vpage';
@@ -3919,6 +3931,7 @@
     V.id = docId ? p.id + '@' + docId : p.id; V.pid = p.id; V.docId = docId || ''; V.pjId=pjId || ''; 
     V.pdf = d.pdf;
     V.zoom = 1;
+    V.rot = +load('carnet.vrot.' + V.id, 0) || 0;
     V.mark = load('carnet.vmark.' + p.id, null); V.hl = load('carnet.vhl.' + p.id, {}); V.sm = load('carnet.vsm.' + p.id, {}); V.dark = 0; V.tool = ''; V.tc = {};
     var vd = docId ? docsOf(p).find(function(x) { return x.id === docId; }) : null, vt = $('#vtitle');
     vt.textContent = p.title + (vd ? ' · ' + vd.name : docsOf(p).length ? ' · patron principal' : '') + (docsOf(p).length ? ' ▾' : '');
@@ -4412,7 +4425,7 @@
   function vposSave() { clearTimeout(V.pt); V.pt = setTimeout(vposNow, 600); }
   async function vLine(i, fx, fy) {
     try {
-      var page = await V.pdf.getPage(i + 1), v0 = page.getViewport({ scale: 1 }), W = v0.width, H = v0.height;
+      var page = await V.pdf.getPage(i + 1), v0 = page.getViewport({ scale: 1, rotation: vRotOf(page) }), W = v0.width, H = v0.height;
       var tc = V.tc[i] || (V.tc[i] = await page.getTextContent());
       var its = [];
       tc.items.forEach(function(t) {
@@ -6543,7 +6556,7 @@
       '<div class="dos-seg" role="group" aria-label="Taille du texte">' + [['s', 'S'], ['m', 'M'], ['l', 'L']].map(function(x) { return '<button type="button" data-act="a11ySize" data-v="' + x[0] + '" aria-pressed="' + (u.size === x[0]) + '" aria-label="Taille du texte ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
-  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + sprMusicPanel() + a11yPanel())) + dz(viewSettingsRaw()); }
+  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel())) + dz(viewSettingsRaw()); }
   function viewSettingsRaw() {
     var u = S.ui;
     var configuredText = PROVIDER_IDS.filter(provReady);
@@ -6735,6 +6748,8 @@
       '<button type="button" class="dos-btn dos-btn--icon" id="vmark" data-act="vmark" aria-label="Poser un repère de rang" title="Repère du rang">' + blissIco('pin') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" id="vhl" data-act="vhl" aria-label="Surligner une ligne" title="Surligner">' + blissIco('pencil') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" id="vsm" data-act="vsm" aria-label="Ajouter un marqueur de rang (stitch marker)" title="Marqueur de rang">' + blissIco('ring') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="vrotl" aria-label="Tourner les pages vers la gauche" title="Tourner à gauche">⟲</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="vrotr" aria-label="Tourner les pages vers la droite" title="Tourner à droite">⟳</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="vzoomout" aria-label="Réduire">' + blissIco('minus') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="vzoomin" aria-label="Agrandir">' + blissIco('plus') + '</button></div>';
     var rc = document.getElementById('vrc');
@@ -9575,11 +9590,22 @@
   /* ============ Patch 116 : accueil vivant (pastilles cliquables, Reprendre, Surprends-moi, compagnon) ============ */
   var HM = { until: 0, msg: '', t: 0, surprise: null };
   var HM_NAMES = { ophanim: 'Ophanim', bunny: 'Lemon', cat: 'Fibonacci', turtle: 'Leto', yarn: 'Lovelace', octo: 'Chopard', narwhal: 'Socrate', snail: 'Platon', frog: 'Artemis', sheep: 'Diana', button: 'Avicenne', llama: 'Firnas', starfish: 'Hypatie', giraffe: 'Tesla', dalmatian: 'Newton', koala: 'Galilée', crab: 'Curie', kiwi: 'Kiwi' };
-  function hmPal() {
+  function hmPalRaw() {
     var own = load('carnet.companion', ''); if (HM_NAMES[own]) return own;
     try { var pf = JSON.parse(localStorage.getItem('wipProfileStudioV3') || '{}'); if (pf && HM_NAMES[pf.pal]) return pf.pal; } catch (e) { /* profil absent : compagnon par défaut */ }
     return 'bunny';
   }
+  /* Patch 203 : un seul compagnon gratuit (celui de départ, modifiable dans Réglages) ; les autres s'adoptent contre des pelotes 🧶. Manger et Jouer coûtent des 🧶, Câlin est gratuit. */
+  var PALS_KEY = 'knitos.pals', PAL_PRICE = 20, PAL_COST = { manger: 1, jouer: 1 };
+  function palsSave(o) { try { localStorage.setItem(PALS_KEY, JSON.stringify(o)); } catch (e) {} }
+  function palsGet() {
+    var o = null; try { o = JSON.parse(localStorage.getItem(PALS_KEY) || 'null'); } catch (e) {}
+    if (!o || !HM_NAMES[o.free]) { o = { free: hmPalRaw(), bought: [] }; palsSave(o); }
+    o.bought = (Array.isArray(o.bought) ? o.bought : []).filter(function(k, i, a) { return HM_NAMES[k] && k !== o.free && a.indexOf(k) === i; });
+    return o;
+  }
+  function palOwned(id) { var o = palsGet(); return id === o.free || o.bought.indexOf(id) >= 0; }
+  function hmPal() { var r = hmPalRaw(); return palOwned(r) ? r : palsGet().free; }
   function hmSpr() { return typeof SPR !== 'undefined' ? SPR : null; }
   function hmState() {
     if (Date.now() < HM.until) return 'happy';
@@ -9639,8 +9665,8 @@
   }
   function hmPalOpen() {
     var el = $('#dlg'), cur = hmPal();
-    el.innerHTML = dz('<div class="box" role="dialog" aria-modal="true" aria-labelledby="hmPT"><h2 id="hmPT">Mon compagnon</h2><p class="sub">Qui t’accompagne sur l’accueil ?</p><div class="dos-hmpick">' +
-      Object.keys(HM_NAMES).map(function(id) { return '<button type="button" class="dos-hmpick__b" data-act="kxHmPick" data-v="' + id + '" aria-pressed="' + (id === cur) + '"><img src="assets/companion/' + id + '-idle.png" alt=""><small>' + esc(HM_NAMES[id]) + '</small></button>'; }).join('') +
+    el.innerHTML = dz('<div class="box" role="dialog" aria-modal="true" aria-labelledby="hmPT"><h2 id="hmPT">Mon compagnon</h2><p class="sub">Qui t’accompagne ? Les autres s’adoptent contre des 🧶 (Réglages ou Soins du sprint).</p><div class="dos-hmpick">' +
+      Object.keys(HM_NAMES).filter(palOwned).map(function(id) { return '<button type="button" class="dos-hmpick__b" data-act="kxHmPick" data-v="' + id + '" aria-pressed="' + (id === cur) + '"><img src="assets/companion/' + id + '-idle.png" alt=""><small>' + esc(HM_NAMES[id]) + '</small></button>'; }).join('') +
       '</div><button type="button" class="btn" data-act="kxAddClose">Fermer</button></div>');
     el.hidden = false; var f = el.querySelector('button'); if (f) f.focus();
   }
@@ -9661,7 +9687,7 @@
       var n = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; }).length;
       hmCheer(SPR ? 'Tu gères !' : ['Coucou ! 💛', 'Un petit rang ?', 'Pause thé ?', n ? 'Tu as ' + n + ' WIP en cours.' : 'On commence un projet ?'][Math.floor(Math.random() * 4)]);
     } else if (a === 'kxHmPalOpen') hmPalOpen();
-    else if (a === 'kxHmPick') { keep('carnet.companion', v); kxAddClose(); render(); }
+    else if (a === 'kxHmPick') { if (!palOwned(v)) { toast('Adopte-le d’abord avec des 🧶 (Réglages).'); return; } keep('carnet.companion', v); kxAddClose(); render(); }
     else if (a === 'kxHmRand') {
       var pool = S.patterns.map(function(p) { return { k: 'p', id: p.id }; }).concat((S.ideas || []).filter(function(i) { return i.mediaId && i.mediaType !== 'video'; }).map(function(i) { return { k: 'i', id: i.id }; }));
       if (pool.length > 1 && HM.surprise) pool = pool.filter(function(x) { return x.id !== HM.surprise.id; });
@@ -9786,7 +9812,7 @@
     }).join('');
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() + palFoldHtml() +
+      hmSurpriseHtml() + hmResumeHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -9818,14 +9844,14 @@
     else if (a === 'kxDefiOpen') { S.defiOpen = true; render(); }
     else if (a === 'kxDefiClose') { S.defiOpen = false; render(); }
     else if (a === 'kxDefiSpr') { var sid = ($('#defiPj') || {}).value, dp = S.projects.filter(function(x) { return DEFI && DEFI.snap[x.id] && pjStageOf(x) === 'wip' && (!sid || x.id === sid); })[0]; if (dp) { S.defiOpen = false; sprStart(dp, +v); } }
-    else if (a === 'kxDefiSprShow') { S.defiOpen = false; sprWin = 'open'; render(); sprPopSync(); }
+    else if (a === 'kxDefiSprShow') { S.defiOpen = false; sprWin = 'full'; render(); sprPopSync(); }
     else if (a === 'kxDefiStop') defiSet(null);
     else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
     else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
     else if (a.indexOf('kxBj') === 0) bjAct(a, v);
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
-    else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'open'; sprPopSync(); render(); } }
-    else if (a === 'kxSprWin') { sprWin = SPR ? 'open' : 'pick'; sprPopSync(); }
+    else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'full'; sprPopSync(); render(); } }
+    else if (a === 'kxSprWin') { sprWin = SPR ? 'full' : 'pick'; sprPopSync(); }
     else if (a === 'kxRepWin') { if (!REP) { REP = repNew(''); repSave(); } repWin = 'open'; repSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
@@ -9877,6 +9903,7 @@
     sprPaint(document.querySelector('[data-hmpal]'), hmState());
     var pp = document.getElementById('sprpop'); if (pp && pp.dataset.mode !== 'pick') sprPaint(pp.querySelector('img'), sprPopState());
     var fx = document.querySelector('.gamefx img'); if (fx) sprPaint(fx, fx.dataset.cst);
+    if (document.querySelector('#sprpop [data-pal]')) { try { palPaint(); } catch (e) {} }
     sprPaint(document.querySelector('[data-hmspr]'), Date.now() < sprHappyUntil ? 'happy' : 'action');
   }, 250);
   /* Patch 129 : jeu — XP, niveaux, pelotes 🧶. Gagnés en tricotant (rangs comptés, sprints terminés). */
@@ -10001,7 +10028,7 @@
       if (PAL_TYPING === id) PAL_TYPING = ''; palPaint();
     }, S.a11y && S.a11y.motion ? 150 : 700);
   }
-  function palSwitch(id) { if (!HM_NAMES[id]) return; var y = window.scrollY; keep('carnet.companion', id); PAL_TYPING = ''; PAL_DRAFT = ''; render(); window.scrollTo(0, y); }
+  function palSwitch(id) { if (!HM_NAMES[id] || !palOwned(id)) return; var y = window.scrollY; keep('carnet.companion', id); PAL_TYPING = ''; PAL_DRAFT = ''; render(); window.scrollTo(0, y); }
   var PAL_CARE = {
     manger: { key: 'hun', emo: '🍙', st: 'happy', sys: '🍙 Tu donnes à manger.' },
     jouer: { key: 'joy', emo: '🎾', st: 'niveau', sys: '🎾 Vous jouez ensemble.' },
@@ -10016,6 +10043,9 @@
       line = palFill(palPick(P[refuse], id + refuse), id); palAdd(p, 'pal', line); palPut(id, p);
       PAL_FX = { id: id, until: Date.now() + 1500, st: 'idle' };
     } else {
+      var cost = PAL_COST[kind] || 0;
+      if (cost && GAME.pel < cost) { toast('Il te faut ' + cost + ' 🧶 pour ' + (kind === 'manger' ? 'donner à manger' : 'jouer') + ' (tu en as ' + GAME.pel + '). Tricote : 10 rangs = 1 🧶 !'); return; }
+      if (cost) { GAME.pel -= cost; gameSave(); document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); }); sprCareBal(); }
       p[c.key] = Math.min(100, p[c.key] + 30);
       if (kind === 'jouer') { p.hun = Math.max(PAL_FLOOR, p.hun - 6); p.love = Math.min(100, p.love + 3); } else p.joy = Math.min(100, p.joy + 3);
       p.n[kind] = (p.n[kind] || 0) + 1;
@@ -10151,6 +10181,36 @@
   function sprAudUrl() { return sprMus === 'none' ? '' : sprMus === 'custom' ? sprCustomUrl : (SPR_MUS[sprMus] || SPR_MUS.dreams)[1]; }
   function sprAudMake() { var u = sprAudUrl(); if (!u) { sprAud = null; return null; } if (!sprAud || sprAud._u !== u) { sprAud = new Audio(u); sprAud._u = u; sprAud.preload = 'auto'; } return sprAud; }
   sprIdbGet().then(function(b) { if (b) sprUseBlob(b, sprCustomName); else if (sprMus === 'custom') sprMusSet('dreams'); }).catch(function() {});
+  /* Patch 203 : Réglages > Mon compagnon (départ gratuit, compagnons adoptés, boutique en 🧶) */
+  function palsPanel() {
+    var o = palsGet(), cur = hmPal(), owned = [o.free].concat(o.bought);
+    function b(id, act, on, extra) { return '<button type="button" class="dos-hmpick__b" data-pals="' + act + '" data-v="' + id + '" aria-pressed="' + on + '"><img src="assets/companion/' + id + '-idle.png" alt=""><small>' + esc(HM_NAMES[id]) + (extra || '') + '</small></button>'; }
+    var ids = Object.keys(HM_NAMES);
+    return '<section class="dos-panel" aria-labelledby="palsT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="palsT">Mon compagnon</h2>' +
+      '<p class="dos-muted">Un compagnon gratuit au départ. Les autres s’adoptent contre des 🧶 (' + PAL_PRICE + ' 🧶 chacun) gagnées en comptant tes rangs. Tu as <b>' + GAME.pel + ' 🧶</b>.</p>' +
+      '<h3 class="dos-h3">Mes compagnons</h3><div class="dos-hmpick">' + owned.map(function(k) { return b(k, 'use', k === cur, k === o.free ? ' ♥' : ''); }).join('') + '</div>' +
+      '<details><summary>Changer mon compagnon de départ (gratuit)</summary><p class="dos-muted">Remplace seulement ton compagnon gratuit : ceux que tu as adoptés restent à toi.</p><div class="dos-hmpick">' + ids.filter(function(k) { return o.bought.indexOf(k) < 0; }).map(function(k) { return b(k, 'free', k === o.free); }).join('') + '</div></details>' +
+      (owned.length < ids.length ? '<h3 class="dos-h3">Adopter un compagnon</h3><div class="dos-hmpick">' + ids.filter(function(k) { return owned.indexOf(k) < 0; }).map(function(k) { return b(k, 'buy', false, ' · 🧶 ' + PAL_PRICE); }).join('') + '</div>' : '') +
+      '</div></section>';
+  }
+  function palBuy(id) {
+    if (!HM_NAMES[id]) return;
+    if (palOwned(id)) { palsAct('use', id); return; }
+    if (GAME.pel < PAL_PRICE) { toast('Il te faut ' + PAL_PRICE + ' 🧶 pour adopter ' + HM_NAMES[id] + ' (tu en as ' + GAME.pel + '). Tricote pour en gagner !'); return; }
+    askConfirm('Adopter ' + HM_NAMES[id] + ' ?', 'Cela coûte ' + PAL_PRICE + ' 🧶 (tu en as ' + GAME.pel + ').', 'Adopter').then(function(ok) {
+      if (!ok || GAME.pel < PAL_PRICE || palOwned(id)) return;
+      GAME.pel -= PAL_PRICE; gameSave(); var o = palsGet(); o.bought.push(id); palsSave(o); keep('carnet.companion', id);
+      document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); });
+      render(); sprCareRefresh(); toast(HM_NAMES[id] + ' rejoint ton équipe ! 🎉');
+    });
+  }
+  function palsAct(k, id) {
+    if (!HM_NAMES[id]) return; var o = palsGet();
+    if (k === 'use') { if (!palOwned(id)) return; keep('carnet.companion', id); PAL_TYPING = ''; PAL_DRAFT = ''; render(); sprCareRefresh(); }
+    else if (k === 'free') { if (o.bought.indexOf(id) >= 0) return; var wasCur = hmPal() === o.free; o.free = id; palsSave(o); if (wasCur) keep('carnet.companion', id); render(); sprCareRefresh(); toast(HM_NAMES[id] + ' est ton compagnon de départ ♥'); }
+    else if (k === 'buy') palBuy(id);
+  }
+  document.addEventListener('click', function(ev) { var b = ev.target.closest && ev.target.closest('[data-pals]'); if (b) palsAct(b.dataset.pals, b.dataset.v); });
   function sprMusicPanel() {
     function chip(v, label) { return '<button type="button" class="dos-btn dos-btn--chip" data-sprmus="' + v + '" aria-pressed="' + (sprMus === v) + '">' + label + '</button>'; }
     return '<section class="dos-panel" aria-labelledby="sprMusT"><div class="dos-panel__body dos-col"><h2 class="dos-h2" id="sprMusT">Musique de fin de sprint</h2>' +
@@ -10210,7 +10270,7 @@
   function sprStart(pr, mn) {
     if (!pr || SPR || SPE || !(mn > 0 && mn <= 600)) return false;
     sprDone = null; sprAudStop();
-    var now = Date.now(), rf = sprRepFind(pr); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0, rep0: rf ? rf.rep.row : 0, repKey: rf ? rf.key : null }); sprWin = 'open'; render(); sprPopSync(); return true;
+    var now = Date.now(), rf = sprRepFind(pr); sprSet({ id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0, rep0: rf ? rf.rep.row : 0, repKey: rf ? rf.key : null }); sprWin = 'full'; render(); sprPopSync(); return true;
   }
   /* Choix de la durée, dans la fenêtre flottante */
   function sprPickHtml(pr) {
@@ -10346,14 +10406,79 @@
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   /* Patch 198 : dans le plein écran du Sprint, choix entre le compagnon (minuteur + historique) et l'histoire « Le Fil manquant ». Choix gardé dans knitos.sprview. */
-  var sprView = (function() { try { return localStorage.getItem('knitos.sprview') === 'story' ? 'story' : 'pal'; } catch (e) { return 'pal'; } })();
+  var SPR_VIEWS = ['pal', 'care', 'yarn', 'story'];
+  var sprView = (function() { try { var v = localStorage.getItem('knitos.sprview'); return SPR_VIEWS.indexOf(v) >= 0 ? v : 'pal'; } catch (e) { return 'pal'; } })();
   function sprViewApply(el) {
-    var v = sprView === 'story' ? 'story' : 'pal', z = el.querySelector('[data-story]');
+    var v = SPR_VIEWS.indexOf(sprView) >= 0 ? sprView : 'pal', z = el.querySelector('[data-story]');
     if (el.dataset.view !== v) {
       el.dataset.view = v;
-      el.querySelectorAll('[data-sp="view"]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.v === v)); });
+      el.querySelectorAll('[data-sp="view"]').forEach(function(b) { var on = b.dataset.v === v; b.setAttribute('aria-pressed', String(on)); if (on) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} } });
+      if (v === 'pal') el.removeAttribute('data-compact'); else el.setAttribute('data-compact', '1');
+      if (v === 'care') sprCareRefresh();
+      if (v === 'yarn') sprYarnRefresh();
     }
     if (v === 'story' && z && !z.dataset.sl) { z.dataset.sl = '1'; palStory(z); }
+  }
+  /* Patch 203 : onglet Soins (Manger/Jouer contre des 🧶, Câlin gratuit) et onglet Pelotes (fils du projet) dans le plein écran du Sprint */
+  function sprCareBal() { document.querySelectorAll('[data-palbal]').forEach(function(e) { e.textContent = GAME.pel; }); }
+  function palCareHtml() {
+    var id = hmPal(), nm = HM_NAMES[id], P = palPerso(id), p = PAL_READY ? palWake(id) : palGet(id), m = palMood(p), L = gameLvl(GAME.xp)[0], o = palsGet(), owned = [o.free].concat(o.bought);
+    var gs = [['hun', '🍙', 'Repas'], ['joy', '🎾', 'Joie'], ['love', '💗', 'Tendresse']].map(function(g) {
+      var v = Math.round(p[g[0]]);
+      return '<div class="dos-pal__g"><span class="dos-pal__gl">' + g[1] + ' ' + g[2] + '</span>' + palSegHtml(g[0], g[2], v) + '<b data-palgv="' + g[0] + '">' + v + '</b></div>';
+    }).join('');
+    function cb(kind, cls, emo, label) { var c = PAL_COST[kind]; return '<button type="button" class="dos-pal__b dos-pal__b--' + cls + '" data-sp="care" data-v="' + kind + '"><span aria-hidden="true">' + emo + '</span>' + label + '<small class="sprcare__cost">' + (c ? '🧶 ' + c : 'gratuit') + '</small></button>'; }
+    var sw = owned.map(function(k) { return '<button type="button" class="dos-pal__sw' + (k === id ? ' is-cur' : '') + '" data-sp="palsw" data-v="' + k + '" aria-pressed="' + (k === id) + '" aria-label="' + esc(HM_NAMES[k]) + '" title="' + esc(HM_NAMES[k]) + '"><img src="assets/companion/' + k + '-idle.png" alt=""></button>'; }).join('');
+    var shop = Object.keys(HM_NAMES).filter(function(k) { return owned.indexOf(k) < 0; }).map(function(k) { return '<button type="button" class="sprcare__shop" data-sp="palbuy" data-v="' + k + '"><img src="assets/companion/' + k + '-idle.png" alt=""><small>' + esc(HM_NAMES[k]) + '</small><b>🧶 ' + PAL_PRICE + '</b></button>'; }).join('');
+    return '<section class="dos-pal sprcare" data-pal style="--pal-c:' + P.couleur + '"><div class="dos-pal__dev">' +
+      '<div class="dos-pal__bar"><span class="dos-pal__nm">♥ ' + esc(nm) + '</span><span class="dos-pal__clk" data-palclk>' + palClock() + '</span><span class="dos-pal__lv" data-pallv>Niv. ' + L + '</span></div>' +
+      '<div class="dos-pal__screen' + (palNight() ? ' is-night' : '') + '" data-palscreen>' + (P.village ? '<span class="dos-pal__vil">📍 ' + esc(P.village) + '</span>' : '') +
+        '<span class="dos-pal__say" data-palsay hidden></span><img class="dos-pal__img" data-palimg src="' + sprFrameSrc(id, m.st) + '" alt="' + esc(nm) + '"><span class="dos-pal__fx" data-palfx aria-hidden="true"></span></div>' +
+      '<p class="dos-pal__mood" data-palmood aria-live="polite">' + m.txt + '</p>' + gs +
+      '<p class="sprcare__bal">Tu as <b data-palbal>' + GAME.pel + '</b> 🧶 · 10 rangs = 1 🧶</p>' +
+      '<div class="dos-pal__btns">' + cb('manger', 'food', '🍙', 'Manger') + cb('jouer', 'play', '🎾', 'Jouer') + cb('calin', 'love', '💗', 'Câlin') + '</div>' +
+      '<p class="sprcare__lab">Mes compagnons</p><div class="dos-pal__sws" role="group" aria-label="Changer de compagnon">' + sw + '</div>' +
+      (shop ? '<details class="sprcare__det"><summary>🛍️ Adopter un autre compagnon · ' + PAL_PRICE + ' 🧶</summary><div class="sprcare__shopg">' + shop + '</div></details>' : '') +
+      '</div></section>';
+  }
+  function sprCareRefresh() { var z = document.querySelector('#sprpop [data-pane="care"]'); if (z) { z.innerHTML = palCareHtml(); try { palPaint(); } catch (e) {} } }
+  function sprYarnHtml() {
+    var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }); if (!pr) return '';
+    var ys = pjYarns(pr);
+    return '<div class="sprym"><h3>🧶 Pelotes utilisées</h3><p class="sprym__tot">' + esc(pr.name || pr.title || 'Projet') + ' · ' + esc(pjSkeinSum(pr)) + '</p>' +
+      (ys.length ? ys.map(function(y) {
+        var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '', det = [y.brand, y.color].filter(Boolean).join(' · ');
+        return '<div class="sprym__row">' + (hex ? '<i class="sprym__dot" style="background:' + hex + '"></i>' : '') + '<span class="sprym__nm">' + esc(y.name || 'Fil sans nom') + (det ? '<small>' + esc(det) + '</small>' : '') + '</span>' +
+          '<button type="button" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="-1" aria-label="Une pelote de moins">−</button><span class="sprym__n"><span aria-hidden="true">🧶</span> ' + esc(yarnCountTxt(y)) + '</span><button type="button" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="1" aria-label="Une pelote de plus">+</button></div>';
+      }).join('') : '<p class="sprym__empty">Aucun fil dans ce projet pour l’instant.</p>') +
+      '<button type="button" class="sprym__add" data-sp="yadd">＋ Ajouter un fil</button></div>';
+  }
+  function sprYarnRefresh() { var z = document.querySelector('#sprpop [data-pane="yarn"]'); if (z) z.innerHTML = sprYarnHtml(); }
+  function sprYarnInc(id, d) {
+    var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }), y = pr && pjYarns(pr).find(function(x) { return x.id === id; }); if (!y) return;
+    y.used = Math.max(0, (y.used || 0) + d);
+    document.querySelectorAll('[data-yused="' + y.id + '"]').forEach(function(el) { el.textContent = yarnCountTxt(y); });
+    var sk = document.querySelector('[data-skeins]'); if (sk) sk.textContent = pjSkeinsTxt(pr);
+    saveSoonPj(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} sprYarnRefresh();
+  }
+  function sprYarnAdd() {
+    var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }); if (!pr) return;
+    dlgOpen({ title: 'Nouveau fil', text: 'Nom du fil (ex. Double sunday, bleu marine) :', input: true, value: '', ok: 'Ajouter', placeholder: 'Nom du fil', check: function(v) { return String(v).trim() ? '' : 'Écris un nom.'; } }).then(function(v) {
+      if (v == null) return; var y = pjAddYarn(pr); y.name = String(v).trim().slice(0, 60); saveProjects(); sprYarnRefresh();
+    });
+  }
+  /* Retirer un rang compté par erreur pendant le sprint : on annule aussi son gain de jeu (pas de pelotes gagnées en ajoutant puis retirant). */
+  function gameUndoRow() {
+    GAME.xp = Math.max(0, GAME.xp - 1); GAME.acc = (GAME.acc || 0) - 1;
+    if (GAME.acc < 0) { GAME.acc += 10; GAME.pel = Math.max(0, GAME.pel - 1); }
+    gameSave(); document.querySelectorAll('.dos-game').forEach(function(el) { el.outerHTML = gameBarHtml(); }); sprCareBal();
+  }
+  function sprUndoRow() {
+    var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
+    if (!pr || (pr.rows || 0) - SPR.rows0 <= 0) { toast('Aucun rang à retirer pendant ce sprint.'); return; }
+    if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(-1); else { rowsApply(pr, -1); saveSoonPj(); if (!V.pdf) render(); }
+    var l = SPR.log || []; if (l.length) { if (l[l.length - 1].n > 1) l[l.length - 1].n--; else l.pop(); sprPersist(); }
+    gameUndoRow(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} toast('Dernier rang retiré ↩');
   }
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
@@ -10380,9 +10505,11 @@
       var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
       else if (full) el.innerHTML = '<div class="sprfull__top"><span data-name></span><button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
-        '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint"><button type="button" data-sp="view" data-v="pal" aria-pressed="true">🐾 Compagnon</button><button type="button" data-sp="view" data-v="story" aria-pressed="false">📖 Histoire</button></div>' +
-        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><small data-el></small><small data-r></small><ul class="sprpop__log" data-log></ul><div class="sprfull__story" data-story></div><div class="sprfull__btns"><button type="button" class="sprfull__row" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
-      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+        '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['yarn', '🧶 Pelotes'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><small data-el></small><small data-r></small><ul class="sprpop__log" data-log></ul>' +
+        '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="yarn"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
+        '<div class="sprfull__btns"><button type="button" class="sprfull__row" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
     if (im.getAttribute('src') !== src) im.setAttribute('src', src);
@@ -10424,7 +10551,13 @@
     if (a === 'open' || a === 'mini' || a === 'full') sprWin = a;
     else if (a === 'pause') sprPauseToggle();
     else if (a === 'tm' || a === 'tp') sprAdjust(a === 'tp' ? 1 : -1);
-    else if (a === 'view') { sprView = b.dataset.v === 'story' ? 'story' : 'pal'; try { localStorage.setItem('knitos.sprview', sprView); } catch (e) {} var sz = document.querySelector('#sprpop [data-story]'); if (sz && sz.dataset.sl === 'err') { delete sz.dataset.sl; sz.textContent = ''; } }
+    else if (a === 'undo') sprUndoRow();
+    else if (a === 'care') { palCare(b.dataset.v); }
+    else if (a === 'palsw') { if (palOwned(b.dataset.v)) { keep('carnet.companion', b.dataset.v); PAL_TYPING = ''; PAL_DRAFT = ''; render(); sprCareRefresh(); } }
+    else if (a === 'palbuy') { palBuy(b.dataset.v); return; }
+    else if (a === 'yinc') { sprYarnInc(b.dataset.id, parseInt(b.dataset.d, 10) || 0); return; }
+    else if (a === 'yadd') { sprYarnAdd(); return; }
+    else if (a === 'view') { sprView = SPR_VIEWS.indexOf(b.dataset.v) >= 0 ? b.dataset.v : 'pal'; try { localStorage.setItem('knitos.sprview', sprView); } catch (e) {} var sz = document.querySelector('#sprpop [data-story]'); if (sz && sz.dataset.sl === 'err') { delete sz.dataset.sl; sz.textContent = ''; } }
     else if (a === 'close') { sprWin = ''; sprDone = null; sprAudStop(); }
     else if (a === 'again') { sprAudStop(); sprWin = 'pick'; }
     else if (a === 'go') { sprStart(sprPickPj(), parseInt(b.dataset.m, 10)); return; }
@@ -12141,6 +12274,8 @@
     }
     else if (a === 'vclose') closeViewer();
     else if (a === 'vdownload') { downloadCurrentPdf(); }
+    else if (a === 'vrotl') vRotate(-90);
+    else if (a === 'vrotr') vRotate(90);
     else if (a === 'vzoomin') setZoom(V.zoom * 1.25);
     else if (a === 'vzoomout') setZoom(V.zoom / 1.25);
     else if (a === 'vmark') vToolSet('mark');
