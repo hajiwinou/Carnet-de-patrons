@@ -507,6 +507,7 @@
     toolSheet: null,
     toolFav: null,
     docSearch: false,
+    journalMode: load('knitos.journalMode', 'bujo') === 'blog' ? 'blog' : 'bujo',
     ig: { url: '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false },
     igCfg: Object.assign({ endpoint: '', key: '' }, load('carnet.igApi', {})),
     collapsedGroups: load('carnet.collapsed', {}),
@@ -3098,6 +3099,34 @@
     return '<div class="card stack u-margin-bottom-12px"><div class="row"><h3 class="grow">Projets avec ce patron</h3><span class="chip mute num">' + l.length + '</span></div>' +
       l.map(function(pr) { return '<button type="button" class="btn u-justify-content-space-between-text-align-left" data-act="openPj" data-id="' + esc(pr.id) + '"><span>' + esc(pr.name) + '</span><span class="sub">' + esc(PJ_ONE[pjStageOf(pr)]) + '</span></button>'; }).join('') +
       (noNew ? '' : '<button class="btn primary small u-align-self-flex-start" data-act="newProjFor" data-id="' + esc(p.id) + '">+ Nouveau projet avec ce patron</button>') + '</div>';
+  }
+
+  /* Patch 195 — relations de la fiche patron : projets liés + autres patrons du même auteur. */
+  function patternProjectsSectionHtml(p) {
+    var list = projectsOf(p.id).slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); });
+    var cards = list.map(function(pr) {
+      var st = pjStageOf(pr), cover = pjCoverId(pr), total = Math.max(0, Number(pr.rowsTotal) || 0), rows = Math.max(0, Number(pr.rows) || 0);
+      var pct = total > 0 ? Math.max(0, Math.min(100, Math.round(rows / total * 100))) : 0;
+      var meta = [];
+      if (pr.size) meta.push('Taille ' + pr.size);
+      var yarns = pjYarnNames(pr); if (yarns) meta.push(yarns);
+      if (st === 'wip') meta.push(total > 0 ? 'Rang ' + rows + ' / ' + total : 'Rang ' + rows);
+      var coverHtml = cover ? blobImg(cover, pr.name || 'Couverture du projet') : '<span class="dos-related-project__placeholder">' + esc(String(pr.name || 'P').slice(0, 1).toUpperCase()) + '</span>';
+      return '<article class="dos-related-project"><button type="button" class="dos-related-project__open" data-act="openPj" data-id="' + esc(pr.id) + '" aria-label="Ouvrir le projet ' + esc(pr.name || 'Sans nom') + '"><span class="dos-related-project__cover">' + coverHtml + '</span><span class="dos-related-project__body"><b>' + esc(pr.name || 'Sans nom') + '</b><span class="dos-related-project__meta">' + esc(meta.join(' · ') || 'Aucun détail renseigné') + '</span><span class="dos-related-project__status dos-related-project__status--' + st + '">' + esc(PJ_ONE[st] || 'En attente') + '</span>' + (st === 'wip' && total > 0 ? '<span class="dos-related-project__meter" role="img" aria-label="' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '') + '</span><span class="dos-related-project__arrow" aria-hidden="true">›</span></button></article>';
+    }).join('');
+    return '<section class="dos-related-section" aria-labelledby="dos-related-projects-title"><div class="dos-related-head"><div><span class="dos-related-kicker">TES OUVRAGES</span><h2 id="dos-related-projects-title">Mes projets avec ce patron</h2></div><span class="dos-related-count">' + list.length + ' projet' + (list.length > 1 ? 's' : '') + '</span></div>' +
+      (cards ? '<div class="dos-related-projects">' + cards + '</div>' : '<div class="dos-related-empty"><span aria-hidden="true">＋</span><b>Pas encore de projet avec ce patron</b><p>Crée ton premier ouvrage : il apparaîtra ici et tu pourras retrouver sa fiche à tout moment.</p></div>') +
+      '</section>';
+  }
+  function sameAuthorPatternsSectionHtml(p) {
+    var author = realAuthor(p);
+    if (!author) return '';
+    var key = gkey(author), list = S.patterns.filter(function(x) { return x.id !== p.id && realAuthor(x) && gkey(realAuthor(x)) === key; });
+    if (!list.length) return '';
+    return '<section class="dos-related-section dos-related-author" aria-labelledby="dos-related-author-title"><div class="dos-related-head"><div><span class="dos-related-kicker">À DÉCOUVRIR AUSSI</span><h2 id="dos-related-author-title">Autres patrons de ' + esc(author) + '</h2></div><span class="dos-related-count">' + list.length + '</span></div><div class="dos-author-carousel" role="region" aria-label="Autres patrons de ' + esc(author) + '">' + list.map(function(x) {
+      var meta = [x.f && x.f.garment, x.status].filter(Boolean).join(' · ');
+      return '<article class="dos-author-card"><button type="button" class="dos-author-card__open" data-act="open" data-id="' + esc(x.id) + '" aria-label="Ouvrir le patron ' + esc(x.title || 'Sans titre') + '"><span class="dos-author-card__cover">' + coverImgHtml(x, x.title || 'Couverture du patron') + '</span><b>' + esc(x.title || 'Sans titre') + '</b>' + (meta ? '<small>' + esc(meta) + '</small>' : '') + '</button></article>';
+    }).join('') + '</div></section>';
   }
   function migrateStages() {
     if (load('carnet.migPj', 0)) return;
@@ -5851,7 +5880,10 @@
   /* Patch 189 : journal façon bullet journal, cartes de tarot, catégories personnelles. */
   function docCats() {
     var l = load('knitos.docCats', null), dcx = docHost();
-    return Array.isArray(l) ? l : (dcx ? dcx.engine.CATEGORIES : ['Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre']).slice();
+    var defaults = ['Notes personnelles', 'Techniques', 'Inspirations', 'Sondages', 'Tutoriels', 'Technique', 'Tutoriel Vidéo', 'Fils & Échantillons', 'Astuce Tricot', 'Autre'];
+    var out = Array.isArray(l) ? l.slice() : (dcx ? dcx.engine.CATEGORIES.slice() : []);
+    defaults.forEach(function(c) { if (out.indexOf(c) < 0) out.push(c); });
+    return out;
   }
   function docCatAdd(name) {
     name = String(name || '').trim().slice(0, 30); if (!name) { toast('Écris le nom de la catégorie.'); return; }
@@ -5881,6 +5913,8 @@
     d.areas = d.areas || BJ_AREAS.map(function(n) { return { n: n, v: 0, goal: '' }; });
     ['habits', 'books', 'movies', 'series'].forEach(function(k) { d[k] = d[k] || []; });
     d.mood = d.mood || {}; d.moodStyle = d.moodStyle || {};
+    d.pageEnabled = d.pageEnabled || {};
+    d.calendarNotes = d.calendarNotes || {};
     return d;
   }
   function bjSave(d) { keep('knitos.bujo', d); dbxSoon(); render(); }
@@ -5905,7 +5939,7 @@
     if (!load('knitos.bujo', null)) { keep('knitos.bujo', x); return; }
     var d = bjData();
     if (x.plus) { d.plus = d.plus || {}; Object.keys(x.plus).forEach(function(k) { var o = d.plus[k], n = x.plus[k]; d.plus[k] = o === undefined ? n : bjMerge(n, o); }); }
-    ['mood', 'moodStyle'].forEach(function(k) { d[k] = Object.assign({}, x[k], d[k]); });
+    ['mood', 'moodStyle', 'pageEnabled', 'calendarNotes'].forEach(function(k) { d[k] = Object.assign({}, x[k] || {}, d[k] || {}); });
     (x.areas || []).forEach(function(a, i) { var c = d.areas[i]; if (c && !c.v && !c.goal) d.areas[i] = a; });
     (x.habits || []).forEach(function(h) { var c = d.habits.filter(function(y) { return y.n === h.n; })[0]; if (c) c.done = Object.assign({}, h.done, c.done); else d.habits.push(h); });
     ['books', 'movies', 'series'].forEach(function(k) { (x[k] || []).forEach(function(it) { if (!d[k].some(function(y) { return y.t === it.t; })) d[k].push(it); }); });
@@ -6105,7 +6139,13 @@
     var sc = document.createElement('script'); sc.src = 'bujo-plus.js'; sc.onload = function() { bjPlusBusy = false; render(); }; sc.onerror = function() { bjPlusBusy = false; toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc);
   }
   function bjAct(a, v) {
-    if (a === 'kxBjTab') { S.bj = v; S.bjSel = -1; S.bjOff = 0; S.bjPSel = ''; render(); return; }
+    if (a === 'kxBjHome') { S.bj = ''; render(); return; }
+    if (a === 'kxBjCalDay') { S.bjCalDay = +v; render(); return; }
+    if (a === 'kxBjManage') { S.bjManage = true; render(); return; }
+    if (a === 'kxBjManageClose') { S.bjManage = false; render(); return; }
+    if (a === 'kxBjTogglePage') { var pg = bjData(); pg.pageEnabled[v] = !pg.pageEnabled[v]; keep('knitos.bujo', pg); dbxSoon(); if (pg.pageEnabled[v] === false && S.bj === v) S.bj = ''; render(); return; }
+    if (a === 'kxBjPrev' || a === 'kxBjNext') { var vis = journalEnabledPages(bjData()), at = vis.findIndex(function(x) { return x[0] === S.bj; }); at = Math.max(0, Math.min(vis.length - 1, at + (a === 'kxBjNext' ? 1 : -1))); if (vis[at]) S.bj = vis[at][0]; S.bjSel = -1; render(); return; }
+    if (a === 'kxBjTab') { var pref = bjData(); if (pref.pageEnabled[v] === false) { toast('Cette page est désactivée.'); return; } S.bj = v; S.bjSel = -1; S.bjOff = 0; S.bjPSel = ''; render(); return; }
     if (a === 'kxBjLvlStyle') { var ld = bjData(); ld.lvlStyle = v; bjSave(ld); return; }
     if (a === 'kxBjHabView') { S.bjHabBars = v === 'bars'; render(); return; }
     if (a === 'kxBjP') { if (!window.BJ_PLUS) return; var pd = bjData(), pr = window.BJ_PLUS.act(v, pd, bjCtx()); if (pr === 'quiet') { keep('knitos.bujo', pd); dbxSoon(); } else if (pr === 'render') render(); else if (pr) bjSave(pd); return; }
@@ -6153,7 +6193,67 @@
     var cur = BJ_TABS.filter(function(x) { return x[0] === (S.bj || ''); })[0] || BJ_TABS[0];
     return '<details class="bj-index"><summary>Sommaire · <b>' + cur[1] + '</b></summary><ol>' + BJ_TABS.map(function(x, i) { return '<li>' + bjB('kxBjTab', x[0], '<span>' + x[1] + '</span><i></i><em>' + (i + 1) + '</em>', x === cur ? 'is-cur' : '') + '</li>'; }).join('') + '</ol></details>';
   }
-  function viewDocs() { return '<div class="dos-pagehead"><h1 class="dos-h1">Journal</h1></div>' + bjIndex() + (S.bj ? bjPage() : dzp(viewDocsRaw())); }
+  function journalEnabledPages(d) {
+    return BJ_TABS.filter(function(x) { return x[0] !== '' && d.pageEnabled[x[0]] !== false; });
+  }
+  /* Ce qui s'est passé un jour : articles du blog + entrées du journal de chaque projet (connecte calendrier, blog et projets). */
+  function journalDayItems(y, mo, day) {
+    var out = [], same = function(ts) { var dt = new Date(ts); return ts && dt.getFullYear() === y && dt.getMonth() === mo && dt.getDate() === day; };
+    S.docs.forEach(function(p) { if (same(p.created)) out.push({ k: 'doc', t: p.title || 'Article', id: p.id || '' }); });
+    S.projects.forEach(function(pr) { (pr.log || []).forEach(function(e) { if (same(e.ts)) out.push({ k: 'pj', t: (pr.name || 'Projet') + (e.text ? ' · ' + String(e.text).slice(0, 60) : ''), id: pr.id }); }); });
+    return out;
+  }
+  function journalDayHtml(y, mo) {
+    var day = S.bjCalDay; if (!day) return '';
+    var items = journalDayItems(y, mo, day), lab = new Date(y, mo, day).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+    return '<div class="jcal-detail"><b>' + esc(lab) + '</b>' + (items.length ? items.map(function(it) {
+      return it.k === 'pj' ? '<button type="button" class="jcal-item" data-act="openPj" data-id="' + esc(it.id) + '">🧶 ' + esc(it.t) + '</button>' : '<button type="button" class="jcal-item" data-act="docFind" data-q="' + esc(it.t) + '">📝 ' + esc(it.t) + '</button>';
+    }).join('') : '<p class="sub">Rien ce jour-là.</p>') + '</div>';
+  }
+  function journalCalendarHtml(d) {
+    var m = bjMonth(), y = m.getFullYear(), mo = m.getMonth(), max = new Date(y, mo + 1, 0).getDate();
+    var offset = (new Date(y, mo, 1).getDay() + 6) % 7, cells = '';
+    ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach(function(w) { cells += '<b>' + w + '</b>'; });
+    for (var z = 0; z < offset; z++) cells += '<i class="jcal-empty"></i>';
+    for (var day = 1; day <= max; day++) {
+      var key = bjKey(m, day), has = journalDayItems(y, mo, day).length > 0;
+      cells += '<button type="button" class="jcal-day' + (day === new Date().getDate() && mo === new Date().getMonth() && y === new Date().getFullYear() ? ' is-today' : '') + (S.bjCalDay === day ? ' is-picked' : '') + (has ? ' has-entry' : '') + '" data-act="kxBjCalDay" data-v="' + day + '"><span>' + day + '</span>' + (has ? '<i></i>' : '') + '</button>';
+    }
+    var noteKey = y + '-' + (mo + 1), note = d.calendarNotes[noteKey] || '';
+    return '<section class="journal-calendar"><div class="journal-section-head"><div><small>MON BULLET JOURNAL</small><h2>' + m.toLocaleDateString('fr-BE',{month:'long',year:'numeric'}) + '</h2></div><div class="jcal-nav">' + bjB('kxBjMonth',-1,'‹','dos-btn dos-btn--sm','Mois précédent') + bjB('kxBjMonth',1,'›','dos-btn dos-btn--sm','Mois suivant') + '</div></div><div class="jcal-grid">' + cells + '</div>' + journalDayHtml(y, mo) + '<label class="jcal-note"><span>NOTES DU MOIS</span><textarea id="bjCalendarNote" data-month-key="' + noteKey + '" rows="2" placeholder="Rendez-vous, idées, dates à retenir…">' + esc(note) + '</textarea></label></section>';
+  }
+  function journalBujoHome() {
+    var d = bjData(), enabled = journalEnabledPages(d), cur = S.bj || '', active = enabled.filter(function(x) { return x[0] === cur; })[0];
+    var cards = enabled.map(function(x, i) {
+      var labels = { '':'Vue d’ensemble', mood:'Mood tracker', level:'Level 10 Life', habit:'Habit tracker', books:'Bookshelf', movies:'Films', series:'Séries', lune:'Moon journal', me:'Moi & futur moi', hair:'Routine cheveux', flags:'Objectifs', week:'Menu de la semaine', maze:'Labyrinthe' };
+      return '<button type="button" class="journal-page-card' + (x[0] === cur ? ' is-active' : '') + '" data-act="kxBjTab" data-v="' + esc(x[0]) + '"><span class="journal-page-no">' + String(i+1).padStart(2,'0') + '</span><b>' + esc(labels[x[0]] || x[1]) + '</b><small>' + esc(x[1]) + '</small><i>Ouvrir →</i></button>';
+    }).join('');
+    var content = cur && active ? '<section class="journal-open-page"><div class="journal-open-head"><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjHome">← Sommaire</button><span>PAGE ' + String(enabled.indexOf(active)+1).padStart(2,'0') + '</span></div>' + bjPage() + '<div class="journal-page-turn"><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjPrev">← Précédente</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjNext">Suivante →</button></div></section>' : '<section class="journal-pages"><div class="journal-section-head"><div><small>MES PAGES</small><h2>Mon carnet</h2></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjManage">⚙ Gérer</button></div><div class="journal-pages-carousel" aria-label="Pages du bullet journal">' + (cards || '<p class="dos-muted">Aucune page active. Utilise « Gérer » pour en réactiver.</p>') + '</div></section>';
+    return '<div class="journal-bujo-home">' + journalCalendarHtml(d) + content + '</div>';
+  }
+  function journalBlogHtml() {
+    var cats = docCats(), dcx = docHost(), dq = gkey(S.docQ || ''), selected = S.docCat || '';
+    function catOf(p) { return dcx ? dcx.engine.categoryOf(p) : p.category || 'Notes personnelles'; }
+    var counts = {}; cats.forEach(function(c) { counts[c] = 0; });
+    S.docs.forEach(function(p) { var c = catOf(p); counts[c] = (counts[c] || 0) + 1; });
+    var menu = '<button type="button" class="journal-cat' + (!selected ? ' is-active' : '') + '" data-act="docCat" data-v="">⌂ <span>Accueil du blog</span><i>' + S.docs.length + '</i></button>' + cats.map(function(c) {
+      return '<button type="button" class="journal-cat' + (selected === c ? ' is-active' : '') + '" data-act="docCat" data-v="' + esc(c) + '">✳ <span>' + esc(c) + '</span><i>' + (counts[c] || 0) + '</i></button>';
+    }).join('') + '<button type="button" class="journal-cat journal-cat--patrons" data-act="kxJournalWriter">✎ <span>Mes patrons</span><i>Éditeur</i></button>' +
+      '<div class="journal-cat-add"><input id="docNewCatF" maxlength="30" placeholder="Nouvelle catégorie"><button type="button" data-act="docCatNewF">＋</button></div>';
+    var editor = S.docEditorOpen ? '<section class="journal-editor"><div class="journal-section-head"><div><small>ÉCRITURE</small><h2>' + (S.docEditId ? 'Modifier l’article' : 'Nouvel article') + '</h2></div><button type="button" class="dos-btn dos-btn--sm" data-act="docToggleEditor">Fermer</button></div><input class="dos-input" id="docTitle" placeholder="Titre de l’article" value="' + esc(S.docDraft.title) + '"><select class="dos-input" id="docCat">' + cats.map(function(c) { return '<option' + (S.docDraft.category === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select><textarea class="dos-input" id="docBody" rows="7" placeholder="Écris ce que tu veux garder…">' + esc(S.docDraft.content) + '</textarea><div class="dos-row dos-wrap"><label class="dos-btn dos-btn--sm" for="docMediaIn">＋ Photos / vidéos</label><input id="docMediaIn" type="file" accept="image/*,video/*" multiple><span class="dos-muted">' + S.docDraft.media.length + ' média(s)</span></div><button type="button" class="dos-btn dos-btn--primary" data-act="docSave">' + (S.docEditId ? 'Enregistrer les modifications' : 'Publier l’article') + '</button></section>' : '';
+    var posts = S.docs.map(function(p, i) { if (selected && catOf(p) !== selected) return ''; if (dq && gkey([p.title,p.content,catOf(p)].join(' ')).indexOf(dq) < 0) return ''; var media = (p.media || []).map(function(m) { var u = getBlobUrl(m.id); return m.type === 'video' ? (u ? '<video controls playsinline src="' + esc(u) + '"></video>' : '<video controls playsinline data-blob-id="' + esc(m.id) + '"></video>') : (u ? '<img loading="lazy" src="' + esc(u) + '" alt="">' : '<img loading="lazy" data-blob-id="' + esc(m.id) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">'); }).join(''); return '<article class="journal-article"><div class="journal-article-meta"><span>' + esc(catOf(p)) + '</span><time>' + new Date(p.created || Date.now()).toLocaleDateString('fr-BE') + '</time></div><h3>' + esc(p.title || 'Sans titre') + '</h3>' + (p.content ? '<p>' + esc(p.content) + '</p>' : '') + (media ? '<div class="journal-article-media">' + media + '</div>' : '') + '<div class="dos-row"><button type="button" class="dos-btn dos-btn--sm" data-act="docEdit" data-i="' + i + '">Modifier</button><button type="button" class="dos-btn dos-btn--sm" data-act="docDel" data-i="' + i + '">Supprimer</button></div></article>'; }).join('');
+    var home = !selected;
+    var title = home ? 'Mon blog' : selected;
+    return '<div class="journal-blog-layout"><aside class="journal-blog-sidebar"><small>MON ESPACE</small><h2>Blog</h2>' + menu + '</aside><main class="journal-blog-main"><header class="journal-blog-header"><div><small>' + (home ? 'MES NOTES & INSPIRATIONS' : 'CATÉGORIE') + '</small><h1>' + esc(title) + '</h1><p>' + (home ? 'Tes idées, tes techniques, tes découvertes — tout au même endroit.' : 'Retrouve ici les articles de cette catégorie.') + '</p></div>' + (home ? '<button type="button" class="dos-btn dos-btn--primary" data-act="kxJournalNewArticle">＋ Écrire un article</button>' : '<button type="button" class="dos-btn dos-btn--primary" data-act="kxJournalNewArticle">＋ Nouvel article</button>') + '</header><input type="search" class="dos-input journal-search" id="docQ" placeholder="Rechercher dans mes articles…" value="' + esc(S.docQ || '') + '">' + editor + '<div class="journal-articles" id="docList">' + (posts || '<div class="journal-empty"><b>' + (home ? 'Ton blog commence ici' : 'Aucun article ici pour le moment') + '</b><p>Ajoute une note, une technique à retenir, une inspiration ou un sondage.</p><button type="button" class="dos-btn dos-btn--primary" data-act="kxJournalNewArticle">Écrire mon premier article</button></div>') + '</div></main></div>';
+  }
+  function journalManageHtml() {
+    var d = bjData();
+    return '<div class="journal-modal-backdrop"><section class="journal-manage" role="dialog" aria-modal="true" aria-label="Gérer les pages du carnet"><div class="journal-section-head"><div><small>PERSONNALISATION</small><h2>Mes pages BuJo</h2></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjManageClose">Fermer</button></div><p>Active uniquement les pages que tu utilises. Désactiver une page la masque sans effacer son contenu.</p>' + BJ_TABS.filter(function(x) { return x[0] !== ''; }).map(function(x) { var on = d.pageEnabled[x[0]] !== false; return '<label class="journal-manage-row"><span>' + esc(x[1]) + '</span><input type="checkbox" data-act="kxBjTogglePage" data-v="' + esc(x[0]) + '" ' + (on ? 'checked' : '') + '></label>'; }).join('') + '</section></div>';
+  }
+  function viewDocs() {
+    var mode = S.journalMode || 'bujo';
+    return '<div class="journal-shell"><header class="journal-top"><div><h1>Journal</h1><p>Ton carnet créatif et ton espace de notes.</p></div><div class="journal-mode"><button type="button" data-act="kxJournalMode" data-v="bujo" class="' + (mode === 'bujo' ? 'is-active' : '') + '">✦ BuJo</button><button type="button" data-act="kxJournalMode" data-v="blog" class="' + (mode === 'blog' ? 'is-active' : '') + '">▤ Blog</button></div></header>' + (mode === 'blog' ? journalBlogHtml() : journalBujoHome()) + (S.bjManage ? journalManageHtml() : '') + '</div>';
+  }
   function viewDocsRaw() {
     var draft = S.docDraft, dcx = docHost();
     var dq = gkey(S.docQ || '');
@@ -9055,15 +9155,11 @@
     if (p.f.garment) metaChips.push('<span class="chip mute">' + esc(p.f.garment) + '</span>');
     metaChips.push(statusChip(p.status));
 
-    var editControls = S.editMode ?
-      '<div class="card stack u-margin-bottom-12px">' +
-      projectsBlock(p) +
-      '</div>' :
-      (projectsOf(p.id).length ? '<div class="u-margin-bottom-12px">' + projectsBlock(p) + '</div>' : '');
+    var editControls = '';
 
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
-      var bEdit = S.editMode ? '<div class="dos-panel dos-col">' + projectsBlock(p, true) + '</div>' : (projectsOf(p.id).length ? projectsBlock(p, true) : '');
+      var bEdit = (S.editMode ? '<div class="dos-panel dos-col">' + projectsBlock(p, true) + '</div>' : '') + patternProjectsSectionHtml(p) + sameAuthorPatternsSectionHtml(p);
       return '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + '</div>' +
         '<div class="dos-row dos-wrap dos-detmeta">' + metaChips.join('') + '</div>' +
         '<button type="button" class="dos-btn dos-btn--primary dos-detnew" data-act="newProjFor" data-id="' + esc(p.id) + '">Nouveau projet depuis ce patron</button>' +
@@ -9848,6 +9944,9 @@
     else if (a === 'kxDefiStop') defiSet(null);
     else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
     else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
+    else if (a === 'kxJournalMode') { S.journalMode = v === 'blog' ? 'blog' : 'bujo'; if (S.journalMode === 'blog') S.docCat = ''; keep('knitos.journalMode', S.journalMode); render(); }
+    else if (a === 'kxJournalWriter') { S.tab = 'write'; kxWrInit(); render(); window.scrollTo(0,0); }
+    else if (a === 'kxJournalNewArticle') { var jc = S.docCat || 'Notes personnelles'; S.docEditId = ''; S.docDraft = { title: '', category: jc, content: '', media: [] }; S.docEditorOpen = true; render(); var jt = $('#docTitle'); if (jt) jt.focus(); }
     else if (a.indexOf('kxBj') === 0) bjAct(a, v);
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'full'; sprPopSync(); render(); } }
@@ -11144,6 +11243,7 @@
       if (dcn) dcn.textContent = dqk ? S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(dqk) >= 0; }).length + ' / ' + S.docs.length : '';
       resolveLazyMedia(); return;
     }
+    if (t.id === 'bjCalendarNote') { var bd = bjData(); bd.calendarNotes[t.dataset.monthKey] = t.value; keep('knitos.bujo', bd); dbxSoon(); return; }
     if (t.id === 'docTitle') { S.docDraft.title = t.value; return; }
     if (t.id === 'toolQ') { S.toolQ = t.value; patchFrom(viewTools(), 'toolHub'); return; }
     if (t.id === 'docCat') { S.docDraft.category = t.value; return; }
@@ -12062,7 +12162,7 @@
         }
       }
     }
-    else if (a === 'docFind') { S.docQ = b.dataset.q || ''; S.docSearch = true; S.tab = 'doc'; render(); window.scrollTo(0, 0); }
+    else if (a === 'docFind') { S.docQ = b.dataset.q || ''; S.docSearch = true; S.tab = 'doc'; S.journalMode = 'blog'; render(); window.scrollTo(0, 0); }
     else if (a === 'folderOpen') { S.fOpen = b.dataset.gid || ''; if (S.group === 'all' && S.fOpen !== 'inbox') patSetGroup('folder'); render(); window.scrollTo(0, 0); }
     else if (a === 'folderBack') { S.fOpen = ''; render(); }
     else if (a === 'themePick' && THEMES.some(function(t) { return t[0] === v; })) { S.themeId = v; setKeep('carnet.themeId', v); applyAppearance(); render(); }
