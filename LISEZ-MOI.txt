@@ -1,8 +1,10 @@
-Patch 198 (inclut le patch 197)
-- Sprint plein écran : bouton 🐾 Compagnon / 📖 Histoire pour choisir ce qu'on voit (le choix est gardé)
-- « Le Fil manquant » est retiré de l'accueil (il reste dans le chat de « Mon compagnon »)
-- (197) Récap de fin de sprint + durée de chaque rang ; Dessin et Rayures en pop-up dans un WIP ; Rayures : swatch tricoté, sélecteur de couleur, rangs par bande
-Remplace (mêmes chemins, à partir de ton v270) :
-  app.js, sw.js, histoire.js, tool-rayures.js, theme/components.css
-Nouveau fichier : docs/patchs/PATCH-198-HISTOIRE-SPRINT.md
-Cache v274 : ferme complètement l'appli et rouvre-la une fois.
+Patch 202 - Rayures : plusieurs options à faire défiler / Sprint : boutons − et + 1 minute
+RAYURES
+- Tout en haut : un carrousel de swatchs (tes « options »). Fais-le défiler : l'option au milieu est celle que tu modifies. Tu peux aussi toucher un swatch.
+- ＋ Nouvelle option, ⧉ dupliquer, 🗑 supprimer, et un champ pour renommer l'option.
+- Les couleurs sont partagées entre les options. Ton motif actuel devient « Option 1 ».
+SPRINT (plein écran)
+- Boutons − et + de chaque côté du temps : retire ou ajoute 1 minute à chaque appui (aussi en pause). Le − se grise quand il reste moins d'une minute. 10 h maximum.
+Remplace (mêmes chemins) : app.js, sw.js, tool-rayures.js, theme/components.css
+Nouveau fichier : docs/patchs/PATCH-202-OPTIONS-RAYURES-SPRINT.md
+Cache v278 : ferme complètement l'appli et rouvre-la une fois.

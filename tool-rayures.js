@@ -7,31 +7,46 @@
 (function(g) {
   'use strict';
   var KEY = 'knitos.stripes', R = g.Rayures = g.Rayures || {};
-  var S = { colors: [], seq: [], times: 2, target: 0, start: 1, sel: -1, colEdit: false, ready: false };
+  var S = { colors: [], designs: [], cur: 0, seq: [], times: 2, target: 0, start: 1, sel: -1, colEdit: false, ready: false };
   var PALETTE = ['#1c1c1c', '#4a4a4a', '#8a8a8a', '#d9d4c7', '#f4efe3', '#ffffff', '#b5532f', '#c8782a', '#e6a93a', '#f0d264', '#c2185b', '#8e2b45',
     '#1f2a5a', '#2d5da8', '#6fa8dc', '#3f8f87', '#6f9a5a', '#2f5d3a', '#f2b8c6', '#d9a7d6', '#8c6bb1', '#caa98a', '#7b5a46', '#e8cfc2'];
   function uid() { return 'c' + Math.random().toString(36).slice(2, 7); }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function host() { try { return g.knStripeHost ? g.knStripeHost() : null; } catch (e) { return null; } }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ colors: S.colors, seq: S.seq, times: S.times, target: S.target })); } catch (e) {} }
+  /* Patch 203 : plusieurs options (designs). S.seq / times / target / start = l'option affichée (S.cur) ; cap() les range dans S.designs. */
+  function cap() { var d = S.designs && S.designs[S.cur]; if (d) { d.seq = S.seq; d.times = S.times; d.target = S.target; d.start = S.start; } }
+  function load(d) { S.seq = d.seq; S.times = d.times; S.target = d.target; S.start = d.start; }
+  function save() { cap(); try { localStorage.setItem(KEY, JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (e) {} }
+  function newDesign(name, seq) { return { id: uid(), name: name, seq: seq, times: 2, target: 0, start: 1 }; }
   function init() {
     if (S.ready) return; S.ready = true;
-    try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && Array.isArray(j.colors) && j.colors.length) { S.colors = j.colors; S.seq = (j.seq || []).filter(function(b) { return j.colors.some(function(c) { return c.id === b.c; }); }); S.times = j.times || 1; S.target = j.target || 0; } } catch (e) {}
+    try {
+      var j = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (j && Array.isArray(j.colors) && j.colors.length) {
+        S.colors = j.colors;
+        var ok = function(sq) { return (sq || []).filter(function(b) { return j.colors.some(function(c) { return c.id === b.c; }); }).map(function(b) { return { c: b.c, n: Math.max(1, Math.min(99, parseInt(b.n, 10) || 1)) }; }); };
+        if (Array.isArray(j.designs) && j.designs.length) S.designs = j.designs.map(function(d, k) { return { id: d.id || uid(), name: String(d.name || 'Option ' + (k + 1)).slice(0, 24), seq: ok(d.seq), times: d.times || 1, target: d.target || 0, start: d.start || 1 }; });
+        else S.designs = [{ id: uid(), name: 'Option 1', seq: ok(j.seq), times: j.times || 1, target: j.target || 0, start: 1 }];
+        S.cur = Math.max(0, Math.min(S.designs.length - 1, parseInt(j.cur, 10) || 0));
+      }
+    } catch (e) {}
     if (!S.colors.length) {
       var h = host(), y = h && h.yarns && h.yarns.length ? h.yarns : null;
       S.colors = y ? y.slice(0, 6).map(function(c) { return { id: uid(), name: c.name, hex: c.hex }; }) : [{ id: uid(), name: 'Bleu marine', hex: '#1f2a5a' }, { id: uid(), name: 'Écru', hex: '#efe6d2' }, { id: uid(), name: 'Rouille', hex: '#b5532f' }];
-      S.seq = [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }];
+      S.designs = [newDesign('Option 1', [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }])]; S.cur = 0;
     }
+    load(S.designs[S.cur]);
   }
   function col(id) { return S.colors.find(function(c) { return c.id === id; }) || { name: '?', hex: '#cccccc' }; }
-  function rows() {
-    var one = []; S.seq.forEach(function(b) { for (var i = 0; i < b.n; i++) one.push(b.c); });
+  function rowsOf(d) {
+    var one = []; d.seq.forEach(function(b) { for (var i = 0; i < b.n; i++) one.push(b.c); });
     if (!one.length) return [];
     var out = [];
-    if (S.target > 0) { while (out.length < S.target && out.length < 2000) out = out.concat(one); return out.slice(0, S.target); }
-    for (var t = 0; t < Math.max(1, S.times) && out.length < 2000; t++) out = out.concat(one);
+    if (d.target > 0) { while (out.length < d.target && out.length < 2000) out = out.concat(one); return out.slice(0, d.target); }
+    for (var t = 0; t < Math.max(1, d.times) && out.length < 2000; t++) out = out.concat(one);
     return out;
   }
+  function rows() { return rowsOf(S); }
   function bands(list) {
     var o = [];
     list.forEach(function(c, i) { var l = o[o.length - 1]; if (l && l.c === c) l.n++; else o.push({ c: c, from: i, n: 1 }); });
@@ -112,6 +127,17 @@
       '.rz-grip{position:absolute;right:0;top:0;width:58px;display:flex;align-items:center;justify-content:center;border-radius:0 14px 14px 0;background:rgba(0,0,0,.32);color:#fff;font-size:28px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
       '.rz-grip:active{background:rgba(0,0,0,.5)}' +
       '.rz-hint{margin:-4px 0 0;font-size:13px;opacity:.75;text-align:center}' +
+      '.rz-car{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px calc(50% - 70px) 10px;margin:0 -14px;scrollbar-width:none;overscroll-behavior-x:contain}' +
+      '.rz-car::-webkit-scrollbar{display:none}' +
+      '.rz-opt{flex:none;width:140px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border-radius:16px;border:2px solid rgba(0,0,0,.18);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;transition:transform .15s}' +
+      '.rz-opt[aria-pressed=true]{border-color:var(--accent,#b5305f);box-shadow:0 0 0 3px var(--accent,#b5305f);transform:scale(1.04)}' +
+      '.rz-opt__sw{display:flex;flex-direction:column;width:100%;height:128px;border-radius:10px;overflow:hidden;border:2px solid rgba(0,0,0,.35)}' +
+      '.rz-opt__sw i{display:block;min-height:2px;background-repeat:repeat;background-size:10px 12px;background-image:url("data:image/svg+xml,' + encodeURIComponent(tile) + '")}' +
+      '.rz-opt b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rz-opt small{font-size:12px;opacity:.75}' +
+      '.rz-opt--new{justify-content:center;height:auto;border-style:dashed;min-height:190px}.rz-opt--new span{font-size:44px;line-height:1}' +
+      '.rz-dots-pg{display:flex;justify-content:center;gap:6px;margin-top:-4px}.rz-dots-pg i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.2)}.rz-dots-pg i.on{background:var(--accent,#b5305f)}' +
+      '.rz-dname{display:flex;gap:8px;align-items:center}.rz-dname input{flex:1;min-width:0;height:48px;padding:0 12px;border-radius:14px;border:2px solid rgba(0,0,0,.25);background:var(--surface,#fff);color:inherit;font:inherit;font-size:17px;font-weight:700}' +
+      '.rz-dname button{flex:none;width:48px;height:48px;border-radius:14px;border:2px solid rgba(0,0,0,.25);background:var(--surface,#fff);color:inherit;font-size:20px;cursor:pointer}' +
       '.st-pick__head input{flex:1;min-width:0;margin-right:10px;height:44px;padding:0 12px;border-radius:12px;border:2px solid rgba(0,0,0,.25);background:transparent;color:inherit;font:inherit;font-size:18px;font-weight:700}';
     document.head.appendChild(st);
   }
@@ -145,6 +171,15 @@
     if (S.sel >= S.seq.length) S.sel = -1;
     var list = rows(), bs = bands(list), per = {}, one = S.seq.reduce(function(a, b) { return a + b.n; }, 0), pos = 0, h = '<div class="stack rz" id="stRoot">';
     list.forEach(function(c) { per[c] = (per[c] || 0) + 1; });
+    /* Options : carrousel de swatchs à faire défiler */
+    cap();
+    h += '<section class="rz-card"><h3>🧵 Mes options <small>· fais défiler et touche pour choisir</small></h3><div class="rz-car" id="rzCar">' + S.designs.map(function(d, k) {
+      var rl = rowsOf(d), bl = bands(rl);
+      return '<button type="button" class="rz-opt" data-st="design" data-i="' + k + '" aria-pressed="' + (k === S.cur) + '" aria-label="Option ' + esc(d.name) + ', ' + rl.length + ' rangs"><span class="rz-opt__sw">' +
+        (bl.length ? bl.map(function(x) { return '<i style="flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + '</small></button>';
+    }).join('') + '<button type="button" class="rz-opt rz-opt--new" data-st="newdesign" aria-label="Nouvelle option"><span>＋</span><b>Nouvelle option</b></button></div>' +
+      '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="opacity:.35"') + '>🗑</button></div></section>';
+    setTimeout(centerCar, 60);
     /* ① Choix des couleurs, tout en haut */
     h += '<section class="rz-card rz-top"><h3>🎨 Mes couleurs</h3><p class="rz-help">Touche une couleur pour ajouter une bande à ton swatch.</p><div class="rz-pal">' +
       S.colors.map(function(c) { return '<div class="rz-cdot">' + dot(c, 'data-st="add" data-i="' + c.id + '"', null, '+') + '<small>' + esc(c.name) + '</small></div>'; }).join('') +
@@ -282,14 +317,33 @@
     timer = setInterval(edge, 30); upd();
   }
 
+  var carT = null;
+  function centerCar() {
+    var car = document.getElementById('rzCar'); if (!car) return;
+    var c = car.querySelector('.rz-opt[aria-pressed=true]'); if (!c) return;
+    R._lock = Date.now() + 500; car.style.scrollSnapType = 'none';
+    car.scrollLeft = c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2;
+    setTimeout(function() { car.style.scrollSnapType = ''; }, 60);
+  }
+  function carScroll(car) {
+    if (Date.now() < (R._lock || 0)) return;
+    var mid = car.scrollLeft + car.clientWidth / 2, best = -1, bd = 1e9;
+    [].forEach.call(car.querySelectorAll('.rz-opt'), function(c, k) { var d = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = k; } });
+    if (best >= 0 && best < S.designs.length && best !== S.cur) { cap(); S.cur = best; load(S.designs[best]); S.sel = -1; save(); redraw(); }
+  }
   function bind() {
     if (R._b) return; R._b = true;
     document.addEventListener('pointerdown', function(e) { var g = e.target.closest && e.target.closest('.rz-grip'); if (g && document.getElementById('stRoot')) dragStart(e, +g.dataset.grip); });
+    document.addEventListener('scroll', function(e) { var car = e.target; if (!car || car.id !== 'rzCar') return; clearTimeout(carT); carT = setTimeout(function() { carScroll(car); }, 170); }, true);
     document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('.rz-grip')) e.preventDefault(); });
     document.addEventListener('click', async function(e) {
       var b = e.target.closest && e.target.closest('button[data-st]'); if (!b || !document.getElementById('stRoot')) return;
       var k = b.dataset.st, i = b.dataset.i, d = +b.dataset.d || 0;
       if (k === 'pick') { pickOpen(i); return; }
+      if (k === 'design') { cap(); S.cur = +i; load(S.designs[S.cur]); S.sel = -1; save(); redraw(); return; }
+      if (k === 'newdesign') { cap(); var nd = newDesign('Option ' + (S.designs.length + 1), [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }]); S.designs.push(nd); S.cur = S.designs.length - 1; load(nd); S.sel = -1; save(); redraw(); return; }
+      if (k === 'dupdesign') { cap(); var cd = S.designs[S.cur], dd = { id: uid(), name: (cd.name + ' (copie)').slice(0, 24), seq: cd.seq.map(function(x) { return { c: x.c, n: x.n }; }), times: cd.times, target: cd.target, start: cd.start }; S.designs.splice(S.cur + 1, 0, dd); S.cur++; load(dd); S.sel = -1; save(); redraw(); return; }
+      if (k === 'deldesign') { if (S.designs.length < 2) return; if (!window.confirm('Supprimer l’option « ' + S.designs[S.cur].name + ' » ?')) return; S.designs.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); load(S.designs[S.cur]); S.sel = -1; save(); redraw(); return; }
       if (k === 'coledit') { S.colEdit = !S.colEdit; redraw(); return; }
       if (k === 'sel') { S.sel = +i < 0 || S.sel === +i ? -1 : +i; redraw(); return; }
       if (k === 'mode') { if (b.dataset.v === 'to') { if (!(S.target > 0)) S.target = Math.max(1, rows().length); } else S.target = 0; }
@@ -312,7 +366,7 @@
       else if (k === 'del') { S.seq.splice(+i, 1); S.sel = -1; }
       else if (k === 'up' && +i > 0) { var a = S.seq.splice(+i, 1)[0]; S.seq.splice(+i - 1, 0, a); S.sel = +i - 1; }
       else if (k === 'down' && +i < S.seq.length - 1) { var a2 = S.seq.splice(+i, 1)[0]; S.seq.splice(+i + 1, 0, a2); S.sel = +i + 1; }
-      else if (k === 'delcol') { S.colors = S.colors.filter(function(c) { return c.id !== i; }); S.seq = S.seq.filter(function(x) { return x.c !== i; }); S.sel = -1; }
+      else if (k === 'delcol') { S.colors = S.colors.filter(function(c) { return c.id !== i; }); cap(); S.designs.forEach(function(d) { d.seq = d.seq.filter(function(x) { return x.c !== i; }); }); load(S.designs[S.cur]); S.sel = -1; }
       else if (k === 'yarns') { var y = host().yarns; y.slice(0, 8).forEach(function(c) { if (!S.colors.some(function(x) { return x.name === c.name && x.hex === c.hex; })) S.colors.push({ id: uid(), name: c.name, hex: c.hex }); }); S.colors = S.colors.slice(0, 8); }
       else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; S.sel = -1; }
       else if (k === 'copy') { try { await navigator.clipboard.writeText(R.text()); toast('Liste copiée ✓'); } catch (er) { toast('Copie impossible.'); } return; }
@@ -322,7 +376,8 @@
     });
     document.addEventListener('change', function(e) {
       var el = e.target, k = el && el.dataset && el.dataset.st; if (!k || !document.getElementById('stRoot')) return;
-      if (k === 'name') col(el.dataset.i).name = el.value.trim().slice(0, 24) || 'Couleur';
+      if (k === 'dname') S.designs[S.cur].name = el.value.trim().slice(0, 24) || 'Option ' + (S.cur + 1);
+      else if (k === 'name') col(el.dataset.i).name = el.value.trim().slice(0, 24) || 'Couleur';
       else if (k === 'bc') { if (S.seq[+el.dataset.i]) S.seq[+el.dataset.i].c = el.value; }
       else if (k === 'nv') { if (S.seq[+el.dataset.i]) S.seq[+el.dataset.i].n = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); }
       else if (k === 'timesv') { S.times = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1)); S.target = 0; }
