@@ -68,7 +68,6 @@
       '.rz-help{margin:0;font-size:15px;line-height:1.4;opacity:.85}' +
       '.rz-card{background:var(--surface,#fff);border:2px solid rgba(0,0,0,.14);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}' +
       '.rz-card h3{margin:0;font-size:18px;line-height:1.25}.rz-card h3 small{font-weight:400;opacity:.7;font-size:13px}' +
-      '.rz-band,.rz-res__b{background-image:url("data:image/svg+xml,' + encodeURIComponent(tile) + '");background-repeat:repeat}' +
       '.rz-bands{display:flex;flex-direction:column;gap:6px}' +
       '.rz-bw{display:flex;flex-direction:column;gap:0;border-radius:14px}' +
       '.rz-band{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:60px;padding:6px 12px;border:2px solid rgba(0,0,0,.35);border-radius:14px;cursor:pointer;font:inherit;text-align:left;touch-action:manipulation;overflow:hidden}' +
@@ -132,7 +131,7 @@
       '.rz-opt{flex:none;width:140px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border-radius:16px;border:2px solid rgba(0,0,0,.18);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;transition:transform .15s}' +
       '.rz-opt[aria-pressed=true]{border-color:var(--accent,#b5305f);box-shadow:0 0 0 3px var(--accent,#b5305f);transform:scale(1.04)}' +
       '.rz-opt__sw{display:flex;flex-direction:column;width:100%;height:128px;border-radius:10px;overflow:hidden;border:2px solid rgba(0,0,0,.35)}' +
-      '.rz-opt__sw i{display:block;min-height:2px;background-repeat:repeat;background-size:10px 12px;background-image:url("data:image/svg+xml,' + encodeURIComponent(tile) + '")}' +
+      '.rz-opt__sw i{display:block;min-height:2px}' +
       '.rz-opt b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rz-opt small{font-size:12px;opacity:.75}' +
       '.rz-opt--new{justify-content:center;height:auto;border-style:dashed;min-height:190px}.rz-opt--new span{font-size:44px;line-height:1}' +
       '.rz-dots-pg{display:flex;justify-content:center;gap:6px;margin-top:-4px}.rz-dots-pg i{width:8px;height:8px;border-radius:50%;background:rgba(0,0,0,.2)}.rz-dots-pg i.on{background:var(--accent,#b5305f)}' +
@@ -202,18 +201,12 @@
     if (toMode) h += '<div class="rz-line"><span>Tricoter jusqu’au rang</span></div>' + stepper('tgt', 0, S.target, 'Dernier rang');
     else h += '<div class="rz-line"><span>Le motif est tricoté</span></div>' + stepper('times', 0, S.times, 'Nombre de répétitions') + '<div class="rz-total">× fois → ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' au total</div>';
     h += '<div class="rz-line"><span>Je commence au rang</span></div>' + stepper('st0', 0, S.start, 'Rang de départ', true) + '</section>';
-    /* ④ Aperçu du tricot complet : grand et centré */
-    h += '<section class="rz-card"><h3>✨ Mon tricot <small>· ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' · ' + Math.max(0, bs.length - 1) + ' changement' + (bs.length > 2 ? 's' : '') + ' de couleur</small></h3>';
+    /* Résumé simple (plus de grande boite d'aperçu) : légende + liste rang par rang, dans la carte « Répéter » */
     if (list.length) {
-      var rh = list.length <= 8 ? 44 : list.length <= 30 ? 26 : 14, s0 = Math.max(1, S.start) - 1;
-      h += '<div class="rz-res" role="img" aria-label="Aperçu du tricot rayé">' + bs.map(function(b) {
-        var c = col(b.c);
-        return '<div class="rz-res__b ' + tone(c.hex) + '" style="/*k*/height:' + (b.n * rh) + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(rh * .8) + 'px ' + rh + 'px"><span>' + (s0 + b.from + 1) + (b.n > 1 ? '–' + (s0 + b.from + b.n) : '') + '</span>' + (b.n * rh >= 22 ? '<span>' + esc(c.name) + '</span>' : '') + '</div>';
-      }).join('') + '</div>' +
-      '<div class="rz-leg" style="/*k*/justify-content:center">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="/*k*/background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
-      '<details class="rz-det"><summary>📋 Voir la liste rang par rang</summary><pre>' + esc(R.text()) + '</pre></details>';
-    } else h += '<div class="rz-empty">Ton tricot apparaîtra ici dès que tu auras ajouté une bande.</div>';
-    h += '</section>';
+      var legend = '<div class="rz-leg">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="/*k*/background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
+        '<details class="rz-det"><summary>📋 Voir la liste rang par rang</summary><pre>' + esc(R.text()) + '</pre></details>';
+      h = h.replace(/<\/section>$/, legend + '</section>');
+    }
     if (list.length) h += '<div class="rz-row"><button type="button" class="rz-btn rz-btn--main" data-st="copy">📋 Copier la liste</button>' + (host() && host().send ? '<button type="button" class="rz-btn" data-st="send">➡️ Mettre dans mon compteur</button>' : '') + '<button type="button" class="rz-btn rz-btn--danger" data-st="reset">Tout effacer</button></div>';
     return h + '</div>';
   };
