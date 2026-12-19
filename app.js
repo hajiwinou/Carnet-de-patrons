@@ -5039,10 +5039,17 @@
       '</div></div>';
   }
 
+  function viewToolShortRowsPage() {
+    if (!window.RangsR) {
+      var sc = document.createElement('script'); sc.src = 'tool-rangs.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
+      return '<p class="sub">Chargement…</p>';
+    }
+    return '<div class="stack">' + window.RangsR.view() + '<details class="card"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer">Calcul manuel (avancé, épaules)</summary>' + viewToolShortRows() + '</details></div>';
+  }
   function viewToolShortRows() {
     var res = computeShortRows();
     var sr = S.sr;
-    return '<div class="stack">' + srAdvHtml() +
+    return '<div class="stack">' +
       '<div class="card stack">' +
       '<p class="sub">Calculez automatiquement la répartition symétrique de vos rangs raccourcis (encolure dos, épaules tombantes, bas du dos) avec instructions rang par rang.</p>' +
       '<div class="row">' +
@@ -5650,6 +5657,18 @@
     return {
       yarns: pj && Array.isArray(pj.yarns) ? pj.yarns.filter(function(y) { return y && /^#[0-9a-f]{6}$/i.test(y.hex || ''); }).map(function(y) { return { name: String(y.color || y.name || 'Fil').slice(0, 24), hex: y.hex }; }) : [],
       toast: function(m) { toast(m); },
+      put: function(build) {
+        if (!REP) { REP = repNew(''); }
+        var items = build(REP.row + 1), end = 0;
+        items.forEach(function(it) {
+          if (it.codes && it.codes.length) { var a = REP.marks[it.row] = (REP.marks[it.row] || []).filter(function(k) { return it.codes.indexOf(k) < 0; }); it.codes.forEach(function(k) { a.push(k); }); }
+          if (it.note) REP.notes[it.row] = it.note.slice(0, 60);
+          if (it.title) { REP.sec = REP.sec || {}; REP.sec[it.row] = it.title.slice(0, 30); }
+          end = Math.max(end, it.row + 1);
+        });
+        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (e) {}
+        return 'Plan ajouté au compteur ✓';
+      },
       send: function(bands) {
         if (!bands.length) return 'Rien à envoyer.';
         if (!REP) { REP = repNew(''); }
@@ -5727,7 +5746,7 @@
   }
   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
   function toolBodyFor(id) {
-    return toolSteppers(id === 'mesures' ? viewToolMesures() : id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRows());
+    return toolSteppers(id === 'mesures' ? viewToolMesures() : id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRowsPage());
   }
 
   /* --- Échantillon du projet → outils --- */
@@ -8367,6 +8386,7 @@
     if (/^kxMt(Yes|No|Super|Maybe)$/.test(a) && b && !KX.mtFlying && m.phase === 'swipe' && mtFly(a)) return;
     if (a === 'kxMtPick' && b && !KX.mtFlying && m.phase === 'duel' && mtFlyDuel(v)) return;
     if (a === 'kxMtOpen') {
+      if (v === 'fresh') { KX.match = mtNew(m); m = KX.match; }
       var old = load(MT + '.ranking', null);
       if ((v === 'rank' || v === 'gal') && old && old.ids && old.ids.length) { var sup0 = m.supers || []; KX.match = mtNew(m); KX.match.supers = sup0; KX.match.rank = old.ids.filter(function(id) { return !!mtPat(id); }); KX.match.phase = KX.match.rank.length ? (v === 'gal' ? 'gallery' : 'result') : 'setup'; KX.match.galF = 'all'; m = KX.match; }
       S.tab = 'lib'; S.fOpen = ''; KX.sortOn = false; KX.matchOn = true; kxArchiveSave('patterns', KX.sort, false);
@@ -8419,7 +8439,7 @@
       toast(made ? made + ' projet' + (made > 1 ? 's' : '') + ' « En attente » créé' + (made > 1 ? 's' : '') + '.' : 'Ils ont déjà tous un projet.');
     }
     else if (a === 'kxMtRedo') { var ids = m.rank.slice(); m.supers = m.supers.filter(function(id) { return ids.indexOf(id) >= 0; }); m.likes = m.likes.filter(function(id) { return ids.indexOf(id) >= 0; }); mtDuelStart(); window.scrollTo(0, 0); }
-    else if (a === 'kxMtNew') { KX.match = mtNew(m); window.scrollTo(0, 0); }
+    else if (a === 'kxMtNew') { if (v === 'ask' && !confirm('Commencer un nouveau match ? Le tri en cours sera abandonné (ton dernier classement et tes favoris restent).')) return; KX.match = mtNew(m); window.scrollTo(0, 0); }
     else if (a === 'kxMtMaybe') { mtDecide('maybe'); mtSfx('maybe'); }
     else if (a === 'kxMtKeepSupers') { m.likes = []; }
     else if (a === 'kxMtRandom') {
@@ -8469,7 +8489,7 @@
     var ib = function(act, lab, glyph, extra) { return '<button type="button" class="dos-btn dos-gbar__btn" data-act="' + act + '" aria-label="' + esc(lab) + '" title="' + esc(lab) + '"' + (extra || '') + '>' + glyph + '</button>'; };
     return '<div class="dos-gbar mt-bar">' + ib('kxMtQuit', 'Retour à la bibliothèque', '←') +
       '<div class="dos-gbar__prog" role="status"><b>' + o.title + '</b>' + (o.pct !== undefined ? '<span class="dos-gbar__bar"><i style="width:' + Math.round(o.pct) + '%"></i></span>' : '') + '</div>' +
-      (o.score || '') + (o.undo ? ib('kxMtUndo', o.undoLabel || 'Annuler le dernier', '↶') : '') + ib('kxMtSound', 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
+      (o.score || '') + ib('kxMtNew', 'Nouveau match', '🔄', ' data-v="ask"') + (o.undo ? ib('kxMtUndo', o.undoLabel || 'Annuler le dernier', '↶') : '') + ib('kxMtSound', 'Son : ' + (snd ? 'activé' : 'désactivé'), snd ? '🔊' : '🔇', ' aria-pressed="' + snd + '"') + '</div>';
   }
   function mtChip(act, v, on, label, n) {
     return '<button type="button" class="dos-chipbtn' + (on ? ' is-on' : '') + '" data-act="' + act + '" data-v="' + esc(v) + '" aria-pressed="' + !!on + '">' + label + (n !== undefined ? ' <small>' + n + '</small>' : '') + '</button>';
@@ -8564,7 +8584,7 @@
     }).join('');
     return '<div class="mt mt--review">' + mtBar({ title: 'Mes matchs · ' + ids.length, undo: m.undo.length > 0, undoLabel: 'Revenir au dernier patron' }) +
       (ids.length ? '<p class="mt-lead">Touche l’image pour ouvrir le PDF, ★ pour un super like (il passera devant), ✕ pour le retirer.</p><ul class="mt-tiles">' + tiles + '</ul>' : '<p class="mt-lead">Aucun match pour l’instant. Reviens swiper !</p>') +
-      '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (ids.some(function(id) { return !mtPat(id).fav; }) ? '<button type="button" class="dos-btn" data-act="kxMtFavAll">♥ Tout mettre en favoris (' + ids.filter(function(id) { return !mtPat(id).fav; }).length + ')</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxMtNew">Nouveau paquet (réglages)</button></div>' +
+      '<div class="mt-cta">' + (ids.length > 1 ? '<button type="button" class="dos-btn" data-act="kxMtRandom">🎲 Tirer au sort parmi mes matchs</button>' : '') + (ids.some(function(id) { return !mtPat(id).fav; }) ? '<button type="button" class="dos-btn" data-act="kxMtFavAll">♥ Tout mettre en favoris (' + ids.filter(function(id) { return !mtPat(id).fav; }).length + ')</button>' : '') + (nS >= 2 && nL >= 3 && est > 14 ? '<button type="button" class="dos-btn" data-act="kxMtKeepSupers">Garder seulement mes ' + nS + ' super likes (plus rapide)</button>' : '') + '<button type="button" class="dos-btn" data-act="kxMtBack">' + (more ? 'Encore un paquet' : 'Continuer à swiper') + '</button><button type="button" class="dos-btn" data-act="kxMtNew">🔄 Nouveau match (réglages)</button></div>' +
       (ids.length ? '<div class="mt-dock"><button type="button" class="dos-btn dos-btn--primary mt-cta__btn" data-act="kxMtDuel" data-focus="1">' + (ids.length > 1 ? 'Lancer les duels ⚔ · ≈ ' + est + ' max.' : 'Voir mon résultat') + '</button></div>' : '') + '</div>';
   }
   function mtDuelCard(p, role, side) {
@@ -8577,7 +8597,7 @@
     return '<div class="mt mt--duel">' + mtBar({ title: 'Duel ' + (n + 1) + ' · ' + d.est + ' max.', pct: 100 * n / Math.max(1, d.est), undo: n > 0 }) +
       '<h2 class="mt-q">Lequel tu tricotes en premier ?</h2>' + (pr.tier === 's' ? '<p class="mt-tier">★ Parmi tes super likes</p>' : '') +
       '<div class="mt-arena" data-mtduel="1" data-left="' + L[0] + '" data-right="' + R[0] + '">' + mtDuelCard(L[1], L[0], 'l') + '<span class="mt-vs" aria-hidden="true">VS</span>' + mtDuelCard(R[1], R[0], 'r') + '</div>' +
-      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><button type="button" class="dos-btn" data-act="kxMtDuelCancel">✕ Annuler les duels (je garde mes matchs)</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="kxMtPick" data-v="tie">Égalité · je ne sais pas</button><button type="button" class="dos-btn" data-act="kxMtDuelCancel">✕ Annuler les duels (je garde mes matchs)</button><button type="button" class="dos-btn" data-act="kxMtNew" data-v="ask">🔄 Nouveau match</button><span class="mt-hint">Touche ou glisse vers celui que tu veux · ← →</span></div></div>';
   }
   function mtViewResult(m) {
     var fx = m.fresh; m.fresh = false;
@@ -8629,7 +8649,7 @@
     return ph === 'swipe' ? mtViewSwipe(m) : ph === 'review' ? mtViewReview(m) : ph === 'duel' && m.d ? mtViewDuel(m) : ph === 'result' ? mtViewResult(m) : ph === 'gallery' ? mtViewGallery(m) : mtViewSetup(m);
   }
   /* Petite carte dans la Bibliothèque : le prochain patron du dernier classement (hors terminés et en cours). */
-  function mtResumeHtml() { var m = KX.match; if (!m || !/^(swipe|duel|review)$/.test(m.phase) || !(m.queue || []).length) return ''; return '<button type="button" class="dos-btn dos-btn--primary mt-resume" data-act="kxMtOpen">▶ Reprendre mon ' + (m.phase === 'duel' ? 'duel' : 'tri') + ' Patron Match</button>'; }
+  function mtResumeHtml() { var m = KX.match; if (!m || !/^(swipe|duel|review)$/.test(m.phase) || !(m.queue || []).length) return ''; return '<button type="button" class="dos-btn dos-btn--primary mt-resume" data-act="kxMtOpen">▶ Reprendre mon ' + (m.phase === 'duel' ? 'duel' : 'tri') + ' Patron Match</button><button type="button" class="dos-btn mt-resume" data-act="kxMtOpen" data-v="fresh">🔄 Nouveau match</button>'; }
   function mtLibCardHtml() {
     var rs = mtResumeHtml(), r = load(MT + '.ranking', null); if (!r || !r.ids || !r.ids.length) return rs;
     rs += '<button type="button" class="dos-btn mt-galentry" data-act="kxMtOpen" data-v="gal">🖼 Ma galerie Patron Match</button>';
