@@ -1,10 +1,12 @@
-Patch 202 - Rayures : plusieurs options à faire défiler / Sprint : boutons − et + 1 minute
-RAYURES
-- Tout en haut : un carrousel de swatchs (tes « options »). Fais-le défiler : l'option au milieu est celle que tu modifies. Tu peux aussi toucher un swatch.
-- ＋ Nouvelle option, ⧉ dupliquer, 🗑 supprimer, et un champ pour renommer l'option.
-- Les couleurs sont partagées entre les options. Ton motif actuel devient « Option 1 ».
-SPRINT (plein écran)
-- Boutons − et + de chaque côté du temps : retire ou ajoute 1 minute à chaque appui (aussi en pause). Le − se grise quand il reste moins d'une minute. 10 h maximum.
-Remplace (mêmes chemins) : app.js, sw.js, tool-rayures.js, theme/components.css
-Nouveau fichier : docs/patchs/PATCH-202-OPTIONS-RAYURES-SPRINT.md
-Cache v278 : ferme complètement l'appli et rouvre-la une fois.
+Patch 204 - Sprint branché sur le compteur de rangs + zone de boutons en double retirée
+Remplace dans ton projet : app.js, sw.js, theme/components.css
+Puis ferme complètement l'appli et rouvre-la (cache v289).
+
+Nouveau : bouton « ⏱ Sprint » dans le compteur de rangs (sous « Rang fait »), 3 façons de le lancer :
+  ⏱ Temps    : « j'ai une heure » (10 à 90 min ou autre) ; estimation des rangs à ton rythme habituel
+  🎯 Rangs    : « 17 fois pareil » : fin de l'étape / de la répétition, 10, 20, 50, 100 ou un nombre à toi ; le sprint s'arrête tout seul
+  🔔 Spécial  : tu tapes sans réfléchir ; vibration 2 rangs avant un câble / dim. / couleur, puis pause auto + détail du rang
+Écran du sprint sans distraction : chrono + énorme zone « Rang fait » (tape n'importe où). Bouton ☰ pour revoir compagnon/soins/pelotes/histoire.
+Les rangs du sprint font avancer le compteur ET le projet en direct : le récap ne compte rien en double.
+
+Retiré : la rangée Note / Faute / Repère / Aiguilles / Rayures sous « Rang fait » (doublon). Ces boutons restent quand tu touches un rang.
