@@ -233,3 +233,13 @@ body #reppop .rep__step .rep__qr > label { min-width: 0; flex: 1 1 0; }
 @media(prefers-reduced-motion:reduce){.journal-page-card,.journal-cat,.jcal-day{transition:none}.journal-open-page{animation:none}}
 
 .jcal-detail{margin-top:12px;display:flex;flex-direction:column;gap:6px}.jcal-item{text-align:left;font:inherit;color:inherit;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+
+/* Compteur : grille liée, actions par rang, raccourci rayures */
+.rep__grid{margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);cursor:pointer}
+.rep__gcap{display:flex;flex-direction:column;gap:2px;margin-bottom:6px;min-width:0}.rep__gcap b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rep__gcap small{opacity:.75}
+.rep__gwrap{text-align:center}.rep__gin{position:relative;display:inline-block;max-width:100%}
+.rep__gwrap img{display:block;max-width:100%;max-height:150px;width:auto;height:auto;image-rendering:pixelated}.rep__grid.is-zoom .rep__gwrap img{max-height:65vh}
+.rep__gwrap i{position:absolute;left:0;right:0;border:2px solid #e11d48;background:rgba(225,29,72,.18);pointer-events:none;box-sizing:border-box}
+.rep__dt{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.rep__dt summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+#repLns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;max-height:260px;overflow-y:auto;padding:6px 0}#repLns .rep__ln{display:flex;flex-direction:column;gap:2px;font-size:.85rem;min-width:0}#repLns select{min-width:0;width:100%}
+.rep__sbtn{width:100%;min-height:44px;margin:4px 0;border:1px dashed var(--accent);border-radius:12px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}

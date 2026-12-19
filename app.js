@@ -9160,18 +9160,27 @@
     {
       var bs = function(v) { return v ? ' aria-pressed="true"' : ' aria-pressed="false"'; };
       var bEdit = (S.editMode ? '<div class="dos-panel dos-col">' + projectsBlock(p, true) + '</div>' : '') + patternProjectsSectionHtml(p) + sameAuthorPatternsSectionHtml(p);
-      return '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + '</div>' +
-        '<div class="dos-row dos-wrap dos-detmeta">' + metaChips.join('') + '</div>' +
-        '<button type="button" class="dos-btn dos-btn--primary dos-detnew" data-act="newProjFor" data-id="' + esc(p.id) + '">Nouveau projet depuis ce patron</button>' +
-        '<div class="dos-row dos-wrap dos-xls-fiche">' + gauBtnHtml(p) + xlsBtnHtml(p, '') + '</div>' + xlsSummaryHtml(p) +
-        '<div class="dos-row dos-wrap dos-detacts">' +
-        (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
-        '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier la fiche') + '</button>' +
+      var gl = [];
+      if (p.f.difficulty) gl.push(['Niveau', p.f.difficulty]);
+      if (p.f.needle_mm) gl.push(['Aiguilles', String(p.f.needle_mm).replace(/\s*mm$/i, '') + ' mm']);
+      if (p.f.gauge_sts) gl.push(['Échantillon', p.f.gauge_sts + ' m' + (p.f.gauge_rows ? ' / ' + p.f.gauge_rows + ' rg' : '') + ' · 10 cm']);
+      var glance = gl.length ? '<div class="dos-glance">' + gl.map(function(x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' : '';
+      var nProj = projectsOf(p.id).length;
+      var hero = '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<span class="dos-related-kicker grow">TA BIBLIOTHÈQUE</span>') + '</div>' +
+        '<section class="dos-hero"><div class="dos-hero__cover">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</div><div class="dos-hero__info">' +
+        (S.editMode ? '' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + (p.f.designer ? '<p class="dos-muted">par ' + esc(p.f.designer) + '</p>' : '') +
+        '<div class="dos-row dos-wrap">' + metaChips.filter(function(c, ix) { return !(p.f.designer && ix === 0); }).join('') + '</div>' +
+        '<button type="button" class="dos-hero__fav" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Dans tes favoris' : '☆ Ajouter aux favoris') + '</button></div></section>' +
+        '<button type="button" class="dos-cta" data-act="newProjFor" data-id="' + esc(p.id) + '"><span><b>Commencer ce projet</b><small>Créer un projet à partir du patron' + (nProj ? ' · ' + nProj + ' déjà fait' + (nProj > 1 ? 's' : '') : '') + '</small></span><span aria-hidden="true">›</span></button>' +
+        '<div class="dos-row dos-wrap dos-detacts">' + gauBtnHtml(p) + (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
+        '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier') + '</button>' +
         (p.source && p.source.written ? '<button type="button" class="dos-btn" data-act="kxWrEdit" data-id="' + esc(p.id) + '">✏️ Rouvrir dans l’éditeur</button>' : '') +
-        '<button type="button" class="dos-btn" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Favori' : '☆ Favori') + '</button>' + (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
-        bEdit +
+        (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
+        '<div class="dos-row dos-wrap dos-xls-fiche">' + xlsBtnHtml(p, '') + '</div>' + xlsSummaryHtml(p);
+      var projSec = patternProjectsSectionHtml(p, true);
+      return hero + (S.editMode ? '<div class="dos-panel dos-col">' + projectsBlock(p, true) + '</div>' : '') + (nProj ? projSec : '') + glance +
         '<div class="dos-seg dos-seg--wrap">' + subs.map(function(s) { return '<button type="button" data-act="sub" data-v="' + s[0] + '"' + bs(S.sub === s[0]) + '>' + s[1] + '</button>'; }).join('') + '</div>' +
-        '' + (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn u-margin-top-12px"><div>Ce PDF semble scanné. <button class="btn small u-margin-top-8px" data-act="aiRead">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div class="u-height-12px"></div>' + tabTexte(p)) : tabChecks(p));
+        '' + (S.sub === 'fiche' ? tabFiche(p) : S.sub === 'photos' ? tabPhotos(p) : S.sub === 'texte' ? (hasPdf ? tabPdf(p) + (p.scanned ? '<div class="note warn u-margin-top-12px"><div>Ce PDF semble scanné. <button class="btn small u-margin-top-8px" data-act="aiRead">Transcrire avec l\'IA</button></div></div>' : '') : tabPdf(p) + '<div class="u-height-12px"></div>' + tabTexte(p)) : tabChecks(p)) + (S.sub === 'fiche' ? sameAuthorPatternsSectionHtml(p) : '');
     }
     return '<div class="top"><button class="icon-btn" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + titleEl + '</div>' +
       '<div class="row u-margin-bottom-12px">' +
@@ -10817,15 +10826,40 @@
     var times = nx === undefined ? Math.ceil(L / best) : Math.floor(L / best);
     return times ? { len: best, times: times, st0: 0, dlt: 0, m: m } : null;
   }
+  var REP_OPTS = null;
+  function repOpts() { return REP_OPTS || (REP_OPTS = '<option value="">rang normal</option>' + REP_ORD.map(function(k) { return '<option value="' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</option>'; }).join('')); }
+  function repLns(len, m, opts) {
+    opts = opts || repOpts(); var h = '';
+    for (var j = 0; j < Math.min(300, len); j++) h += '<label class="rep__ln">Rang ' + (j + 1) + '<select data-f="m' + j + '">' + (m && m[j] ? opts.replace('value="' + m[j] + '"', 'value="' + m[j] + '" selected') : opts) + '</select></label>';
+    return h;
+  }
+  function repStripes() {
+    var go = function() { repRp = false; repEd = -1; repSync(); window.Rayures.openOverlay(REP.row + 1); };
+    if (window.Rayures && window.Rayures.openOverlay) return go();
+    var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = go; document.head.appendChild(sc);
+  }
+  function repGridOf(gid) { return gid && S.grids.find(function(g) { return g.id === gid; }); }
+  function repGridOpts(sel) { return '<option value="">Aucune</option>' + S.grids.map(function(g) { return '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc(g.name) + ' (' + g.w + '×' + g.h + ')</option>'; }).join(''); }
+  var repGImg = {}, repGZ = false;
+  /* Grille de points liée à l'étape en cours : le rang courant du motif est surligné. */
+  function repGridHtml() {
+    var hit = null; Object.keys(REP.steps || {}).forEach(function(k) { var st = REP.steps[k], a = +k; if (st && st.gid && REP.row >= a && REP.row < a + st.len * st.times) hit = { a: a, st: st }; });
+    var g = hit && repGridOf(hit.st.gid); if (!g || !g.cells || !g.cells.length) return '';
+    var key = g.id + g.ts; if (!repGImg[key]) { try { repGImg[key] = drawGrid(g.cells, g.mode, 16).toDataURL(); } catch (e) { return ''; } }
+    var r = (REP.row - hit.a) % hit.st.len, h = g.cells.length, line = Math.min(r, h - 1), top = (h - 1 - line) / h * 100;
+    return '<div class="rep__grid' + (repGZ ? ' is-zoom' : '') + '" data-rp="gz" role="button" aria-label="Grille ' + esc(g.name) + ', rang ' + (r + 1) + ' sur ' + hit.st.len + ' du motif. Toucher pour agrandir."><div class="rep__gcap"><b>🔲 ' + esc(g.name) + '</b><small>rang ' + (r + 1) + ' / ' + hit.st.len + ' du motif' + (g.mode === 'color' ? '' : ' · lis de droite à gauche sur l’endroit') + '</small></div>' +
+      '<div class="rep__gwrap"><div class="rep__gin"><img alt="" src="' + repGImg[key] + '"><i style="top:' + top + '%;height:' + (100 / h) + '%"></i></div></div></div>';
+  }
   function repRpHtml() {
     var num = function(f, t, v) { return '<label>' + t + '<input data-f="' + f + '" type="number" inputmode="numeric" value="' + v + '"></label>'; };
     var opts = '<option value="">rang normal</option>' + REP_ORD.map(function(k) { return '<option value="' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</option>'; }).join('');
     var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null, m = p ? p.m : [];
-    var lines = ''; for (var j = 0; j < 8; j++) lines += '<label class="rep__ln"' + (j >= (p ? p.len : 2) ? ' hidden' : '') + '>Rang ' + (j + 1) + ' du motif<select data-f="m' + j + '">' + (m[j] ? opts.replace('value="' + m[j] + '"', 'value="' + m[j] + '" selected') : opts) + '</select></label>';
+    var lines = '<details class="rep__dt"><summary>Actions par rang du motif (facultatif)</summary><div id="repLns">' + repLns(p ? p.len : 2, m, opts) + '</div></details>';
     var head = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step" role="dialog" aria-label="Étape"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Étape du patron') + '</b><button type="button" data-rp="qx">✕</button></div>' +
       '<label>Titre' + (ed ? '' : ' (facultatif)') + '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Yoke" value="' + esc(ed ? (REP.sec || {})[repEd] || '' : '') + '"></label>' +
       '<label class="rep__chk"><input data-f="pr" type="checkbox"' + (ed && (REP.rs || {})[repEd] ? ' checked' : '') + '> Recommencer à « rang 1 » ici</label>';
-    var motif = '<div class="rep__qr">' + num('pl', 'Rangs du motif (1 à 8)', p ? p.len : 2) + num('pf', 'Combien de fois', p ? p.times : 2) + '</div>' + lines +
+    var gsel = '<label>🔲 Grille de points (facultatif)<select data-f="pg">' + repGridOpts(p && p.gid) + '</select></label>' + (S.grids.length ? '' : '<small class="rep__tot">Crée une grille dans Outils → Grilles de points, enregistre-la, puis choisis-la ici.</small>');
+    var motif = '<button type="button" class="rep__sbtn" data-rp="qstripes">🎨 Faire des rayures (couleurs)</button>' + gsel + '<div class="rep__qr">' + num('pl', 'Rangs du motif', p ? p.len : 2) + num('pf', 'Combien de fois', p ? p.times : 2) + '</div>' + lines +
       '<div class="rep__qr">' + num('ps', 'Mailles au départ', p && p.st0 > 0 ? p.st0 : '') + num('pd', '+ ou − par motif', p && p.dlt ? p.dlt : '') + '</div>';
     var ok = '<button type="button" class="rep__okb" data-rp="qblk">' + (ed ? 'Enregistrer' : 'Ajouter') + '</button>';
     if (!ed) return head + motif + '<div class="rep__qr">' + num('pa', 'Commencer au rang (total)', repFree1()) + '</div>' + ok + '</div>';
@@ -10856,14 +10890,14 @@
       var ed = repEd >= 0, old = ed && !(REP.spr && REP.spr[repEd]) && ((REP.steps || {})[repEd] || repGuess(repEd)), title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
       if (!ed || old) {
         var len = val('pl'), times = val('pf'), st0 = val('ps'), dlt = val('pd') || 0, mm = [];
-        if (!(len >= 1 && len <= 8 && times >= 1 && from >= 0)) { toast('Vérifie le motif (1 à 8 rangs), le nombre de fois et le rang de départ.'); return; }
+        if (!(len >= 1 && len <= 300 && times >= 1 && from >= 0)) { toast('Vérifie le nombre de rangs du motif (1 à 300), le nombre de fois et le rang de départ.'); return; }
         var size = len * times, was = old ? old.len * old.times : size;
         if (from + size > 999 || REP.n + size - was > 999) { toast('Maximum 999 rangs.'); return; }
         if (old && size < was && REP.row >= from + size && REP.row < from + was) { toast('Tu as déjà tricoté plus loin : garde assez de répétitions.'); return; }
         for (var g = was; g < size; g++) repShift(from + g, 1);
         for (var h = was; h > size; h--) repShift(from + size, -1);
         if (from + size > REP.n) REP.n = from + size;
-        for (var j = 0; j < len; j++) mm.push(el2('m' + j).value);
+        for (var j = 0; j < len; j++) mm.push((el2('m' + j) || {}).value || '');
         for (var q = 0; q < size; q++) {
           var at = from + q;
           var was1 = old && q < was ? old.m[q % old.len] : '';
@@ -10873,7 +10907,7 @@
           if (REP.st && old && old.st0 > 0 && q % old.len === old.len - 1) delete REP.st[at];
           if (st0 > 0 && q % len === len - 1) { REP.st = REP.st || {}; REP.st[at] = st0 + dlt * ((q + 1) / len); }
         }
-        REP.steps = REP.steps || {}; REP.steps[from] = { len: len, times: times, st0: st0 || 0, dlt: dlt, m: mm };
+        REP.steps = REP.steps || {}; REP.steps[from] = { len: len, times: times, st0: st0 || 0, dlt: dlt, m: mm, gid: (el2('pg') || {}).value || '' };
       }
       REP.sec = REP.sec || {}; REP.rs = REP.rs || {};
       if (title || reset || old || !ed) REP.sec[from] = title || 'Étape'; else delete REP.sec[from];
@@ -10986,7 +11020,8 @@
     if (n) { var nb = parseInt(n.value, 10); if (nb >= 1 && nb <= 999 && nb !== d.n) { d.n = nb; Object.keys(d.marks).forEach(function(k) { if (+k >= nb) delete d.marks[k]; }); Object.keys(d.notes).forEach(function(k) { if (+k >= nb) delete d.notes[k]; }); if (repSel >= nb) repSel = -1; } }
   }
   function repInput(ev) {
-    if (ev.target.dataset && ev.target.dataset.f === 'pl') { var L = +ev.target.value || 1; document.querySelectorAll('#reppop .rep__ln').forEach(function(x, j) { x.hidden = j >= L; }); return; }
+    if (ev.target.dataset && ev.target.dataset.f === 'pl') { var L = Math.max(1, Math.min(300, +ev.target.value || 1)), box = document.getElementById('repLns'), keepV = []; if (box) { box.querySelectorAll('select').forEach(function(x) { keepV.push(x.value); }); box.innerHTML = repLns(L, keepV); } return; }
+    if (ev.target.dataset && ev.target.dataset.f === 'pg') { var gg = repGridOf(ev.target.value), plI = document.querySelector('#reppop [data-f="pl"]'); if (gg && plI) { plI.value = gg.h; plI.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'st' && REP && repQ >= 0) { REP.st = REP.st || {}; var m = parseInt(ev.target.value, 10); if (m > 0) REP.st[repQ] = Math.min(9999, m); else delete REP.st[repQ]; repSave(); return; }
     if (ev.target.dataset && ev.target.dataset.f === 'sec' && REP && repQ >= 0) { REP.sec = REP.sec || {}; var s = ev.target.value; if (s.trim()) REP.sec[repQ] = s; else delete REP.sec[repQ]; repSave(); return; }
     if (ev.target.dataset && ev.target.dataset.f === 'qn' && REP && repQ >= 0) { var v = ev.target.value; if (v) REP.notes[repQ] = v; else delete REP.notes[repQ]; repSave(); return; }
@@ -11032,9 +11067,9 @@
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total : rang ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        '<div class="rep__cells">' + repCells() + '</div>' + repLegend() + repQuick() +
+        repGridHtml() + '<div class="rep__cells">' + repCells() + '</div>' + repLegend() + repQuick() +
         '<div class="rep__acts"><button type="button" data-rp="cell" data-i="' + REP.row + '">✏️ Rang ' + repNo(REP.row) + '</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + (!repPlus ? '' : repLgBtns() + repHist() + repSize() +
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + (!repPlus ? '' : '<div class="rep__acts"><button type="button" data-rp="stripes">🎨 Rayures</button></div>' + repLgBtns() + repHist() + repSize() +
         '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + '</button><button type="button" data-rp="set">⚙ Réglages</button></div>' +
         '<small class="rep__lk">' + repLinkTxt() + '</small>' +
         '<small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>');
@@ -11073,6 +11108,8 @@
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
     else if (a === 'rpt') { repEd = -1; repRp = true; repQ = -1; }
     else if (a === 'plus') repPlus = !repPlus;
+    else if (a === 'gz') repGZ = !repGZ;
+    else if (a === 'stripes' || a === 'qstripes') { repStripes(); return; }
     else if (a === 'free') { REP.free = !REP.free; repSave(); }
     else if (a === 'more' || a === 'less' || a.charAt(0) === 'q') repQuickAct(a, b.dataset.k);
     else if (a === 'chip') { var ci = +b.dataset.i; repSel = repSel === ci ? -1 : ci; repEdView = repSel >= 0; repVib(8); }

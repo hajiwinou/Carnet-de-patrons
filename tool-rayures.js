@@ -370,7 +370,8 @@
       else if (k === 'yarns') { var y = host().yarns; y.slice(0, 8).forEach(function(c) { if (!S.colors.some(function(x) { return x.name === c.name && x.hex === c.hex; })) S.colors.push({ id: uid(), name: c.name, hex: c.hex }); }); S.colors = S.colors.slice(0, 8); }
       else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; S.sel = -1; }
       else if (k === 'copy') { try { await navigator.clipboard.writeText(R.text()); toast('Liste copiée ✓'); } catch (er) { toast('Copie impossible.'); } return; }
-      else if (k === 'send') { var n = host().send(R.bands()); toast(n || 'Envoyé dans le compteur ✓'); return; }
+      else if (k === 'send') { var n = host().send(R.bands()); toast(n || 'Envoyé dans le compteur ✓'); closeOv(); return; }
+      else if (k === 'ovx') { closeOv(); return; }
       else return;
       save(); redraw();
     });
@@ -389,6 +390,16 @@
       save(); redraw();
     });
   }
+  var ovEl = null;
+  function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
+  /* Plein écran depuis le compteur : « Mettre dans mon compteur » commence au rang demandé. */
+  R.openOverlay = function(startRow) {
+    init(); closeOv(); S.start = Math.max(1, startRow || 1);
+    ovEl = document.createElement('div'); ovEl.id = 'stOv'; ovEl.setAttribute('role', 'dialog'); ovEl.setAttribute('aria-modal', 'true'); ovEl.setAttribute('aria-label', 'Rayures');
+    ovEl.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg,Canvas);color:var(--fg,CanvasText);padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px)';
+    ovEl.innerHTML = '<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="min-height:44px">✕ Fermer</button></div>' + R.view();
+    document.body.appendChild(ovEl);
+  };
   function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (e) {} }
   bind();
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
