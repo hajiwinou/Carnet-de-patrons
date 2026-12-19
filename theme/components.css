@@ -2859,3 +2859,43 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 .dos-related-projects { display:flex !important; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-bottom:6px; -webkit-overflow-scrolling:touch; }
 .dos-related-projects > .dos-related-project { flex:0 0 min(78%,300px); scroll-snap-align:start; }
 @media (min-width:700px) { .dos-related-projects > .dos-related-project { flex-basis:300px; } }
+
+
+/* ===== Patch 204 : Sprint branché sur le compteur de rangs ===== */
+#reppop .rep__spr{width:100%;min-height:46px;margin-top:8px;font-weight:700;border:2px solid var(--accent,#c0397a);border-radius:14px;background:var(--card,#fff);color:var(--ink,#222)}
+#reppop .rep__spr.is-run{background:var(--accent,#c0397a);color:#fff}
+#sprlaunch{position:fixed;inset:0;z-index:1320;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#sprlaunch .sprl__box{width:100%;max-width:520px;max-height:92dvh;overflow-y:auto;box-sizing:border-box;background:var(--card,#fff);color:var(--ink,#222);border-radius:22px 22px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+#sprlaunch h2{margin:0;font-size:20px}
+#sprlaunch .sprl__sub{margin:0;opacity:.75;font-size:14px}
+#sprlaunch .sprl__q{margin:0;font-weight:700;font-size:15px}
+#sprlaunch .sprl__nx{margin:0;padding:10px 12px;border-radius:14px;background:rgba(192,57,122,.1);font-weight:600;font-size:15px}
+#sprlaunch button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;min-height:48px;border:1px solid var(--accent,#c0397a);border-radius:14px;background:transparent;padding:6px 12px}
+#sprlaunch button[aria-pressed=true]{background:var(--accent,#c0397a);color:#fff;font-weight:700}
+#sprlaunch .sprl__modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#sprlaunch .sprl__mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:62px}
+#sprlaunch .sprl__mode span{font-size:22px}
+#sprlaunch .sprl__chips{display:flex;flex-wrap:wrap;gap:8px}
+#sprlaunch .sprl__chip{flex:1 1 30%}
+#sprlaunch .sprl__oth{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px}
+#sprlaunch input{width:110px;font:inherit;font-size:16px;min-height:44px;box-sizing:border-box;text-align:center;border:1px solid var(--accent,#c0397a);border-radius:12px;background:transparent;color:inherit}
+#sprlaunch small{opacity:.8;font-size:13px}
+#sprlaunch .sprl__est{font-weight:600;opacity:.9}
+#sprlaunch .sprl__btns{display:flex;flex-direction:column;gap:8px}
+#sprlaunch .sprl__ok{min-height:56px;font-size:19px;font-weight:700;background:var(--accent,#c0397a);color:#fff}
+/* plein écran « sans regarder » : chrono + gros bouton, rien d'autre */
+#sprpop[data-mode=full] .sprfull__pad{flex:1 1 auto;min-height:150px;width:100%;max-width:460px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:var(--accent,#c0397a);color:#fff;border:0;border-radius:26px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+#sprpop[data-mode=full] .sprfull__pad:active{filter:brightness(.92);transform:scale(.99)}
+#sprpop[data-mode=full] .sprfull__pad b{font-size:clamp(64px,26vw,150px);line-height:1;color:#fff}
+#sprpop[data-mode=full] .sprfull__pad span{font-size:18px;opacity:.95}
+#sprpop[data-mode=full] .sprfull__pad em{font-style:normal;font-size:22px;font-weight:700;margin-top:6px}
+#sprpop[data-mode=full][data-rk=r] .sprfull__btns{grid-template-columns:1fr 1fr 1fr}
+#sprpop[data-mode=full][data-rk=r] .sprfull__btns button{min-height:56px;font-size:17px;padding:4px}
+#sprpop[data-mode=full][data-focus="1"] .sprfull__tabs,#sprpop[data-mode=full][data-focus="1"] .sprfull__zone,#sprpop[data-mode=full][data-focus="1"] .sprpop__log,#sprpop[data-mode=full][data-focus="1"] [data-el],#sprpop[data-mode=full][data-focus="1"] [data-r]{display:none}
+#sprpop[data-mode=full][data-focus="1"] img:not(.sprfull__zone *){width:min(13dvh,28vw);height:min(13dvh,28vw)}
+#sprpop[data-mode=full][data-rk=r] .sprfull__top{gap:6px}
+#sprpop[data-mode=full] .sprfull__alert{width:100%;max-width:460px}
+#sprpop[data-mode=full] .sprfull__alert .sprfull__next{display:block;text-align:center;font-size:16px;font-weight:600}
+#sprpop[data-mode=full] .sprfull__alertbox{display:flex;flex-direction:column;gap:6px;align-items:center;padding:10px 12px;border-radius:18px;background:#fff3cd;color:#3b2f00;border:2px solid #e0a100;animation:repCur 1.4s ease-in-out infinite}
+#sprpop[data-mode=full] .sprfull__alertbox strong{font-size:18px}
+#sprpop[data-mode=full] .sprfull__alertbox button{min-height:48px;width:100%;font-weight:700;background:#e0a100;color:#fff;border:0}
