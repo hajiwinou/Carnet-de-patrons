@@ -149,7 +149,7 @@
       '<button type="button" data-st="' + act + '" data-i="' + i + '" data-d="1" aria-label="' + label + ' : plus">+</button></div>';
   }
   function dot(c, attrs, pressed, glyph, cls) {
-    return '<button type="button" class="rz-dot ' + (cls ? cls + ' ' : '') + tone(c.hex) + '" ' + attrs + ' aria-label="' + esc(c.name) + '" title="' + esc(c.name) + '" style="background:' + esc(c.hex) + '"' + (pressed != null ? ' aria-pressed="' + pressed + '"' : '') + '>' + (glyph || '') + '</button>';
+    return '<button type="button" class="rz-dot ' + (cls ? cls + ' ' : '') + tone(c.hex) + '" ' + attrs + ' aria-label="' + esc(c.name) + '" title="' + esc(c.name) + '" style="/*k*/background:' + esc(c.hex) + '"' + (pressed != null ? ' aria-pressed="' + pressed + '"' : '') + '>' + (glyph || '') + '</button>';
   }
   function bandTool(b, i) {
     return '<div class="rz-tool">' +
@@ -176,9 +176,9 @@
     h += '<section class="rz-card"><h3>🧵 Mes options <small>· fais défiler et touche pour choisir</small></h3><div class="rz-car" id="rzCar">' + S.designs.map(function(d, k) {
       var rl = rowsOf(d), bl = bands(rl);
       return '<button type="button" class="rz-opt" data-st="design" data-i="' + k + '" aria-pressed="' + (k === S.cur) + '" aria-label="Option ' + esc(d.name) + ', ' + rl.length + ' rangs"><span class="rz-opt__sw">' +
-        (bl.length ? bl.map(function(x) { return '<i style="flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + '</small></button>';
+        (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + '</small></button>';
     }).join('') + '<button type="button" class="rz-opt rz-opt--new" data-st="newdesign" aria-label="Nouvelle option"><span>＋</span><b>Nouvelle option</b></button></div>' +
-      '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="opacity:.35"') + '>🗑</button></div></section>';
+      '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="/*k*/opacity:.35"') + '>🗑</button></div></section>';
     setTimeout(centerCar, 60);
     /* ① Choix des couleurs, tout en haut */
     h += '<section class="rz-card rz-top"><h3>🎨 Mes couleurs</h3><p class="rz-help">Touche une couleur pour ajouter une bande à ton swatch.</p><div class="rz-pal">' +
@@ -190,9 +190,9 @@
     if (S.seq.length) {
       h += '<div class="rz-sw"><div class="rz-bands" id="rzBands">' + S.seq.map(function(b, i) {
         var c = col(b.c), hgt = Math.max(72, Math.min(b.n * ROW_H, 300)), a = pos + 1, z = pos + b.n, sel = S.sel === i; pos += b.n;
-        return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '" data-bi="' + i + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
+        return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '" data-bi="' + i + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="/*k*/height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
           '<span class="rz-band__rows">' + (b.n > 1 ? a + '–' + z : a) + '</span><span class="rz-band__name">' + esc(c.name) + '</span><span class="rz-band__n">' + b.n + ' rang' + (b.n > 1 ? 's' : '') + '</span></button>' +
-          '<span class="rz-grip" role="button" aria-label="Déplacer la bande ' + (i + 1) + ' : garde le doigt appuyé et glisse" data-grip="' + i + '" style="height:' + hgt + 'px">⠿</span>' + (sel ? bandTool(b, i) : '') + '</div>';
+          '<span class="rz-grip" role="button" aria-label="Déplacer la bande ' + (i + 1) + ' : garde le doigt appuyé et glisse" data-grip="' + i + '" style="/*k*/height:' + hgt + 'px">⠿</span>' + (sel ? bandTool(b, i) : '') + '</div>';
       }).join('') + '</div></div>' + (S.seq.length > 1 ? '<p class="rz-hint">☝️ Glisse ⠿ avec ton doigt pour changer l’ordre des bandes.</p>' : '<p class="rz-hint">☝️ Touche une bande pour changer sa couleur ou son nombre de rangs.</p>');
     } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br>Touche une couleur tout en haut pour poser ta première bande 👆</div>';
     h += '</section>';
@@ -208,9 +208,9 @@
       var rh = list.length <= 8 ? 44 : list.length <= 30 ? 26 : 14, s0 = Math.max(1, S.start) - 1;
       h += '<div class="rz-res" role="img" aria-label="Aperçu du tricot rayé">' + bs.map(function(b) {
         var c = col(b.c);
-        return '<div class="rz-res__b ' + tone(c.hex) + '" style="height:' + (b.n * rh) + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(rh * .8) + 'px ' + rh + 'px"><span>' + (s0 + b.from + 1) + (b.n > 1 ? '–' + (s0 + b.from + b.n) : '') + '</span>' + (b.n * rh >= 22 ? '<span>' + esc(c.name) + '</span>' : '') + '</div>';
+        return '<div class="rz-res__b ' + tone(c.hex) + '" style="/*k*/height:' + (b.n * rh) + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(rh * .8) + 'px ' + rh + 'px"><span>' + (s0 + b.from + 1) + (b.n > 1 ? '–' + (s0 + b.from + b.n) : '') + '</span>' + (b.n * rh >= 22 ? '<span>' + esc(c.name) + '</span>' : '') + '</div>';
       }).join('') + '</div>' +
-      '<div class="rz-leg" style="justify-content:center">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
+      '<div class="rz-leg" style="/*k*/justify-content:center">' + S.colors.filter(function(c) { return per[c.id]; }).map(function(c) { return '<span><i style="/*k*/background:' + esc(c.hex) + '"></i>' + esc(c.name) + ' : ' + per[c.id] + ' (' + Math.round(per[c.id] * 100 / list.length) + ' %)</span>'; }).join('') + '</div>' +
       '<details class="rz-det"><summary>📋 Voir la liste rang par rang</summary><pre>' + esc(R.text()) + '</pre></details>';
     } else h += '<div class="rz-empty">Ton tricot apparaîtra ici dès que tu auras ajouté une bande.</div>';
     h += '</section>';
@@ -252,7 +252,7 @@
     init(); pickClose();
     var c = col(id), hv = hexToHsv(c.hex); P = { id: id, h: hv[0], s: hv[1], v: hv[2], hex: c.hex, undo: undo || null };
     var yarns = (host() && host().yarns) || [], el = document.createElement('div'); el.id = 'stPick'; el.className = 'st-pick';
-    var sw = function(hx) { return '<button type="button" class="st-pick__sw" data-sp="sw" data-hex="' + esc(hx) + '" aria-label="Couleur ' + esc(hx) + '" style="background:' + esc(hx) + '"></button>'; };
+    var sw = function(hx) { return '<button type="button" class="st-pick__sw" data-sp="sw" data-hex="' + esc(hx) + '" aria-label="Couleur ' + esc(hx) + '" style="/*k*/background:' + esc(hx) + '"></button>'; };
     el.innerHTML = '<div class="st-pick__scrim" data-sp="x"></div><div class="st-pick__box" role="dialog" aria-modal="true" aria-label="Choisir une couleur">' +
       '<div class="st-pick__head"><input type="text" class="st-pick__name" maxlength="24" value="' + esc(c.name) + '" aria-label="Nom de la couleur"><button type="button" class="btn small" data-sp="x" aria-label="Fermer">✕</button></div>' +
       '<div class="st-pick__sv" aria-label="Nuance : touche ou glisse"><div class="st-pick__knob"></div></div>' +
@@ -397,7 +397,7 @@
     init(); closeOv(); S.start = Math.max(1, startRow || 1);
     ovEl = document.createElement('div'); ovEl.id = 'stOv'; ovEl.setAttribute('role', 'dialog'); ovEl.setAttribute('aria-modal', 'true'); ovEl.setAttribute('aria-label', 'Rayures');
     ovEl.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg,Canvas);color:var(--fg,CanvasText);padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px)';
-    ovEl.innerHTML = '<div class="row" style="align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="min-height:44px">✕ Fermer</button></div>' + R.view();
+    ovEl.innerHTML = '<div class="row" style="/*k*/align-items:center;justify-content:space-between;margin-bottom:8px"><b style="/*k*/font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="/*k*/min-height:44px">✕ Fermer</button></div>' + R.view();
     document.body.appendChild(ovEl);
   };
   function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (e) {} }

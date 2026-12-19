@@ -17,7 +17,7 @@
       var o = t.map(function(x) { return x === 'card' ? (row ? 'dos-panel dos-panel--row' : 'dos-panel dos-stackpanel') : x === 'row' ? 'dos-row dos-wrap' : (DZ_MAP.hasOwnProperty(x) ? DZ_MAP[x] : x); }).filter(Boolean);
       if (card && !row) o = o.filter(function(x) { return x !== 'dos-col'; });
       return 'class="' + o.join(' ') + '"';
-    }).replace(/ style="(?!grid-template-columns|background:)[^"]*"/g, '').replace(/<h3(?: class="[^"]*")?>/g, '<h3 class="dos-h3">').replace(/<input id="pjCover" type="file"/, '<input id="pjCover" class="dos-sr-only" type="file"');
+    }).replace(/ style="(?!grid-template-columns|background:|\/\*k\*\/)[^"]*"/g, '').replace(/<h3(?: class="[^"]*")?>/g, '<h3 class="dos-h3">').replace(/<input id="pjCover" type="file"/, '<input id="pjCover" class="dos-sr-only" type="file"');
   }
   /* Bibliothèques lourdes chargées seulement au premier usage */
   var LIB_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';

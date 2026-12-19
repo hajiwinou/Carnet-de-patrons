@@ -32,9 +32,9 @@
   M.view = function() {
     var d = load(), n = ST.filter(function(s) { return d.v[s[0]]; }).length;
     return '<div class="stack" id="msRoot"><p class="sub">Un guide plein écran, une mesure à la fois, avec une image. Tes mesures restent sur cet appareil.</p>' +
-      (n ? '<div class="card stack"><b>Mes mesures' + (d.d ? ' · ' + esc(d.d) : '') + '</b>' + ST.map(function(s) { return d.v[s[0]] ? '<div class="row" style="justify-content:space-between"><span>' + esc(s[1]) + '</span><b>' + fmt(d.v[s[0]]) + ' cm</b></div>' : ''; }).join('') +
-        '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-ms="copy">Copier</button></div></div>' : '<div class="card"><p class="sub">Pas encore de mesures.</p></div>') +
-      '<button type="button" class="btn primary" data-ms="start" style="min-height:48px">' + (n ? 'Refaire / modifier mes mesures' : 'Prendre mes mesures') + ' →</button></div>';
+      (n ? '<div class="card stack"><b>Mes mesures' + (d.d ? ' · ' + esc(d.d) : '') + '</b>' + ST.map(function(s) { return d.v[s[0]] ? '<div class="row" style="/*k*/justify-content:space-between"><span>' + esc(s[1]) + '</span><b>' + fmt(d.v[s[0]]) + ' cm</b></div>' : ''; }).join('') +
+        '<div class="row" style="/*k*/gap:8px;flex-wrap:wrap"><button type="button" class="btn small" data-ms="copy">Copier</button></div></div>' : '<div class="card"><p class="sub">Pas encore de mesures.</p></div>') +
+      '<button type="button" class="btn primary" data-ms="start" style="/*k*/min-height:48px">' + (n ? 'Refaire / modifier mes mesures' : 'Prendre mes mesures') + ' →</button></div>';
   };
   function draw() {
     var s = ST[i], last = i === ST.length, h;
@@ -46,7 +46,7 @@
         '<label class="ms-in"><input id="msIn" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="' + (vals[s[0]] ? fmt(vals[s[0]]) : '') + '" aria-label="' + esc(s[1]) + ' en cm"><span>cm</span></label></div>' +
         '<div class="ms-foot"><button type="button" data-ms="prev"' + (i ? '' : ' disabled') + '>←</button><button type="button" data-ms="skip">Passer</button><button type="button" class="ms-pri" data-ms="next">Suivant →</button></div>';
     }
-    ov.innerHTML = '<div class="ms-top"><span>' + (last ? 'Terminé' : (i + 1) + ' / ' + ST.length) + '</span><button type="button" data-ms="close" aria-label="Fermer">✕</button></div><div class="ms-bar"><i style="width:' + Math.round(i * 100 / ST.length) + '%"></i></div>' + h;
+    ov.innerHTML = '<div class="ms-top"><span>' + (last ? 'Terminé' : (i + 1) + ' / ' + ST.length) + '</span><button type="button" data-ms="close" aria-label="Fermer">✕</button></div><div class="ms-bar"><i style="/*k*/width:' + Math.round(i * 100 / ST.length) + '%"></i></div>' + h;
     var f = ov.querySelector('#msIn'); if (f) setTimeout(function() { try { f.focus(); } catch (e) {} }, 60);
   }
   function grab() { var f = ov && ov.querySelector('#msIn'); if (f && i < ST.length) { var n = num(f.value); if (n) vals[ST[i][0]] = n; else delete vals[ST[i][0]]; save(); } }

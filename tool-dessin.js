@@ -120,17 +120,17 @@
   }
   function barAll() {
     var inkTool = S.tool !== 'eraser';
-    var sw = COLORS.map(function (c) { var on = S.color === c && inkTool; return '<button type="button" data-dr="color" data-v="' + c + '" aria-label="Couleur ' + c + '" aria-pressed="' + on + '" style="width:30px;height:30px;border-radius:50%;border:' + (on ? '3px solid #444' : '1px solid #bbb') + ';background:' + c + ';padding:0"></button>'; }).join('');
-    var pp = PAPERS.map(function (p) { var on = S.paper === p[0]; return '<button type="button" data-dr="paper" data-v="' + p[0] + '" aria-label="Papier ' + p[1] + '" aria-pressed="' + on + '" style="width:26px;height:26px;border-radius:6px;border:' + (on ? '3px solid #444' : '1px solid #bbb') + ';background:' + p[0] + ';padding:0"></button>'; }).join('');
-    return '<div class="row" style="flex-wrap:wrap;gap:6px">' + TOOLS.map(function (t) { return btn('tool', t[1], S.tool === t[0], t[0]); }).join('') + '</div>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px">' + btn('undo', '↶ Annuler', false, null, S.strokes.length ? '' : ' disabled') + btn('redo', '↷ Rétablir', false, null, S.redo.length ? '' : ' disabled') + btn('sym', '⇋ Symétrie', S.sym, null, ' aria-pressed="' + S.sym + '"') + btn('clear', S.clearAsk ? 'Confirmer l’effacement' : 'Tout effacer', S.clearAsk) + '</div>' +
-      '<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center">' + sw + '<input type="color" id="drCol" value="' + S.color + '" aria-label="Autre couleur" style="width:36px;height:30px;padding:0;border:0;background:none"></div>' +
+    var sw = COLORS.map(function (c) { var on = S.color === c && inkTool; return '<button type="button" data-dr="color" data-v="' + c + '" aria-label="Couleur ' + c + '" aria-pressed="' + on + '" style="/*k*/width:30px;height:30px;border-radius:50%;border:' + (on ? '3px solid #444' : '1px solid #bbb') + ';background:' + c + ';padding:0"></button>'; }).join('');
+    var pp = PAPERS.map(function (p) { var on = S.paper === p[0]; return '<button type="button" data-dr="paper" data-v="' + p[0] + '" aria-label="Papier ' + p[1] + '" aria-pressed="' + on + '" style="/*k*/width:26px;height:26px;border-radius:6px;border:' + (on ? '3px solid #444' : '1px solid #bbb') + ';background:' + p[0] + ';padding:0"></button>'; }).join('');
+    return '<div class="row" style="/*k*/flex-wrap:wrap;gap:6px">' + TOOLS.map(function (t) { return btn('tool', t[1], S.tool === t[0], t[0]); }).join('') + '</div>' +
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:6px">' + btn('undo', '↶ Annuler', false, null, S.strokes.length ? '' : ' disabled') + btn('redo', '↷ Rétablir', false, null, S.redo.length ? '' : ' disabled') + btn('sym', '⇋ Symétrie', S.sym, null, ' aria-pressed="' + S.sym + '"') + btn('clear', S.clearAsk ? 'Confirmer l’effacement' : 'Tout effacer', S.clearAsk) + '</div>' +
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:8px;align-items:center">' + sw + '<input type="color" id="drCol" value="' + S.color + '" aria-label="Autre couleur" style="/*k*/width:36px;height:30px;padding:0;border:0;background:none"></div>' +
       '<label class="fl"><span class="n">Épaisseur du trait : ' + S.size + '</span><input type="range" id="drSize" min="1" max="40" value="' + S.size + '"></label>' +
       '<!--cut-->' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px;align-items:center"><select class="in" id="drGuide" aria-label="Guide">' + Object.keys(GUIDES).map(function (k) { return '<option value="' + k + '"' + (S.guide === k ? ' selected' : '') + '>' + GUIDES[k] + '</option>'; }).join('') + '</select>' + btn('penonly', '✋ Stylet seul', S.penOnly, null, ' aria-pressed="' + S.penOnly + '"') + '</div>' +
-      '<div class="row" style="flex-wrap:wrap;gap:8px;align-items:center"><span class="sub">Papier</span>' + pp + '</div>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px;align-items:center"><label class="btn small" for="drPhoto">🖼️ Photo en fond</label><input id="drPhoto" class="dos-sr-only" type="file" accept="image/*">' + (S.photo ? btn('fade', S.fade ? 'Photo estompée' : 'Photo nette', S.fade) + btn('nophoto', 'Retirer la photo') : '') + '</div>' +
-      '<div class="row" style="flex-wrap:wrap;gap:6px">' + btn('save', '📌 Enregistrer dans mes idées', true) + btn('dl', 'Télécharger (PNG)') + '</div>';
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:6px;align-items:center"><select class="in" id="drGuide" aria-label="Guide">' + Object.keys(GUIDES).map(function (k) { return '<option value="' + k + '"' + (S.guide === k ? ' selected' : '') + '>' + GUIDES[k] + '</option>'; }).join('') + '</select>' + btn('penonly', '✋ Stylet seul', S.penOnly, null, ' aria-pressed="' + S.penOnly + '"') + '</div>' +
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:8px;align-items:center"><span class="sub">Papier</span>' + pp + '</div>' +
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:6px;align-items:center"><label class="btn small" for="drPhoto">🖼️ Photo en fond</label><input id="drPhoto" class="dos-sr-only" type="file" accept="image/*">' + (S.photo ? btn('fade', S.fade ? 'Photo estompée' : 'Photo nette', S.fade) + btn('nophoto', 'Retirer la photo') : '') + '</div>' +
+      '<div class="row" style="/*k*/flex-wrap:wrap;gap:6px">' + btn('save', '📌 Enregistrer dans mes idées', true) + btn('dl', 'Télécharger (PNG)') + '</div>';
   }
   function bar() { var a = document.getElementById('drBar'), b = document.getElementById('drBar2'); if (a) a.innerHTML = barHtml(1); if (b) b.innerHTML = barHtml(2); }
   function host() { return window.DessinHost || {}; }
@@ -205,9 +205,9 @@
     view: function () {
       return '<div class="stack" id="drRoot"><p class="sub">Dessine au stylet ou au doigt. Tes traits sont gardés automatiquement sur cet appareil jusqu’à ce que tu effaces.</p>' +
         '<div class="stack" id="drBar">' + barHtml(1) + '</div>' +
-        '<div style="position:relative;width:100%;max-width:min(640px,44vh);aspect-ratio:' + W + '/' + H + ';margin:0 auto;border:1px solid #d6cdbd;border-radius:12px;overflow:hidden;background:' + S.paper + '">' +
-        '<canvas id="drBg" width="' + W + '" height="' + H + '" style="position:absolute;inset:0;width:100%;height:100%"></canvas>' +
-        '<canvas id="drInk" width="' + W + '" height="' + H + '" style="position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:crosshair"></canvas></div>' +
+        '<div style="/*k*/position:relative;width:100%;max-width:min(640px,44vh);aspect-ratio:' + W + '/' + H + ';margin:0 auto;border:1px solid #d6cdbd;border-radius:12px;overflow:hidden;background:' + S.paper + '">' +
+        '<canvas id="drBg" width="' + W + '" height="' + H + '" style="/*k*/position:absolute;inset:0;width:100%;height:100%"></canvas>' +
+        '<canvas id="drInk" width="' + W + '" height="' + H + '" style="/*k*/position:absolute;inset:0;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none;cursor:crosshair"></canvas></div>' +
         '<div class="stack" id="drBar2">' + barHtml(2) + '</div></div>';
     }
   };
