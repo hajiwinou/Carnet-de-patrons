@@ -241,5 +241,24 @@ body #reppop .rep__step .rep__qr > label { min-width: 0; flex: 1 1 0; }
 .rep__gwrap img{display:block;max-width:100%;max-height:150px;width:auto;height:auto;image-rendering:pixelated}.rep__grid.is-zoom .rep__gwrap img{max-height:65vh}
 .rep__gwrap i{position:absolute;left:0;right:0;border:2px solid #e11d48;background:rgba(225,29,72,.18);pointer-events:none;box-sizing:border-box}
 .rep__dt{margin:6px 0;border:1px solid var(--line);border-radius:10px;padding:6px 10px}.rep__dt summary{min-height:40px;display:flex;align-items:center;cursor:pointer;font-weight:600}
-#repLns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 8px;max-height:260px;overflow-y:auto;padding:6px 0}#repLns .rep__ln{display:flex;flex-direction:column;gap:2px;font-size:.85rem;min-width:0}#repLns select{min-width:0;width:100%}
+#repLns{display:flex;flex-direction:column;gap:8px;max-height:320px;overflow-y:auto;padding:6px 0}#repLns .rep__ln{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 8px;align-items:center;min-width:0}#repLns .rep__ln b{grid-row:span 2;font-size:.85rem;min-width:52px}#repLns select,#repLns input{min-width:0;width:100%;box-sizing:border-box}
+.rep__ab{display:flex;flex-wrap:wrap;gap:6px;position:sticky;top:0;z-index:1;padding:4px 0;background:var(--surface)}.rep__ab button{min-height:36px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:inherit;font:inherit;font-size:.85rem;cursor:pointer}
+.rep__nv{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit}.rep__nv:disabled{opacity:.35}.rep__qh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.rep__qh b{flex:1;text-align:center}
+.rep__lgb{flex-wrap:wrap}.rep__lgb button{flex:1 1 30%;min-height:44px}
+.rep__todo{white-space:normal;overflow-wrap:anywhere}
 .rep__sbtn{width:100%;min-height:44px;margin:4px 0;border:1px dashed var(--accent);border-radius:12px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+
+/* Rangs raccourcis guidés */
+.srp__zs{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.srp__z,.srp__lv{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer;text-align:center}
+.srp__z[aria-pressed=true],.srp__lv[aria-pressed=true]{border:2px solid var(--accent);background:var(--accent-soft,var(--surface));font-weight:700}
+.srp__lvs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.srp__lv small{opacity:.75}
+.srp__row{display:flex;align-items:center;justify-content:space-between;gap:10px}.srp__row>span:first-child{display:flex;flex-direction:column;min-width:0;flex:1}.srp__row small{opacity:.7}
+.srp__stp{display:flex;align-items:center;gap:8px;flex:none}.srp__stp b{min-width:64px;text-align:center}
+.srp__s{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:inherit;font:inherit;font-size:22px;cursor:pointer}
+.srp__sum{margin:0}.srp__ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px}
+.srp__marg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.srp__marg span{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:4px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}.srp__marg small{opacity:.6}
+.srp__warn{display:block;margin-top:6px;color:#b45309}
+
+.rep__sz{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.rep__sz span{flex:1;text-align:center;min-width:80px}.rep__sz i{flex-basis:100%;height:0}.rep__sz button{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}.rep__sz i{display:none}
+.rep__ed{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.rep__ed .rep__qr{display:flex;gap:6px;align-items:center}.rep__ed .rep__qr button{flex:1;min-height:44px}.rep__ed .rep__qr span{flex:1;text-align:center}
