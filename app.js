@@ -8729,19 +8729,34 @@
       '<div class="m9-grid">' + b.cells.map(m9CellHtml).join('') + '</div>' +
       '<section class="mt-sec"><h2 class="mt-h">Pièce</h2><div class="mt-chips">' + mtChip('m9Gar', '', !b.garment, 'Toutes') + gl.map(function(g) { return mtChip('m9Gar', g.name, gkey(b.garment) === gkey(g.name), esc(g.name), g.n); }).join('') + '</div></section>' +
       '<div class="mt-cta"><button type="button" class="dos-btn dos-btn--primary" data-act="m9Fill"' + (full || !sg.length ? ' disabled' : '') + '>✨ Compléter (Patron Match)</button><button type="button" class="dos-btn" data-act="m9Rand"' + (full ? ' disabled' : '') + '>🎲 Au hasard</button>' +
-      '<button type="button" class="dos-btn" data-act="m9Proj"' + (nProj ? '' : ' disabled') + '>＋ Projets en attente' + (nProj ? ' (' + nProj + ')' : ' ✓') + '</button></div>' +
+      '<button type="button" class="dos-btn" data-act="m9Proj"' + (nProj ? '' : ' disabled') + '>＋ Projets en attente' + (nProj ? ' (' + nProj + ')' : ' ✓') + '</button><button type="button" class="dos-btn" data-act="m9Link"' + (full ? ' disabled' : '') + '>🔗 Lier un projet existant</button></div>' +
       '<section class="mt-sec"><h2 class="mt-h">💘 Suggestions du Patron Match</h2>' + (rows ? '<ol class="m9-sgs">' + rows + '</ol>' : '<p class="dos-muted">' + (load(MT + '.ranking', null) ? 'Aucun patron du classement ne correspond' + (b.garment ? ' à « ' + esc(b.garment) + ' »' : '') + '.' : 'Fais un Patron Match : ton classement te proposera des patrons à mettre ici.') + '</p><button type="button" class="dos-btn" data-act="kxMtOpen">💘 Ouvrir Patron Match</button>') + '</section>' +
       '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Ren">✎ Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="m9Del">Supprimer</button></div></div>';
   }
-  function m9PickView(d, b) {
-    var u = m9Ui(), gl = mtGarmentChips().slice(0, 10), cur = b.cells[u.pick], used = {};
+  function m9PickItems(b, u) {
+    var used = {}, out = [], gf = u.gf === undefined || u.gf === null ? b.garment : u.gf, ws = gkey(u.q || '').split(' ').filter(Boolean);
     b.cells.forEach(function(c, i) { if (c.pid && i !== u.pick) used[c.pid] = 1; });
-    var gf = u.gf === undefined || u.gf === null ? b.garment : u.gf;
-    var list = S.patterns.filter(function(p) { return !used[p.id] && (!gf || gkey(p.f.garment) === gkey(gf)); }).slice(0, 150);
-    return '<div class="m9">' + m9Bar(1, 'Case ' + (u.pick + 1)) + '<header class="dos-pagehead"><h1 class="dos-h1">Choisis un patron</h1></header>' +
-      '<input type="search" class="dos-input" id="m9Q" placeholder="Rechercher un patron" aria-label="Rechercher un patron">' +
+    if (u.src === 'att') S.projects.forEach(function(x) { var p = patternOf(x); if (pjStageOf(x) === 'attente' && p && !used[p.id] && !out.some(function(o) { return o.p === p; })) out.push({ p: p, pj: x.id, n: x.name || '' }); });
+    else S.patterns.forEach(function(p) { if (!used[p.id]) out.push({ p: p, n: '' }); });
+    return out.filter(function(o) {
+      var p = o.p; if (gf && gkey(p.f.garment) !== gkey(gf)) return false;
+      var hay = gkey([p.title, o.n, realAuthor(p), p.f.designer, p.f.garment].join(' '));
+      return ws.every(function(w) { return hay.indexOf(w) >= 0; });
+    });
+  }
+  function m9PickList(b, u) {
+    var all = m9PickItems(b, u), list = all.slice(0, 120);
+    return '<p class="dos-muted">' + all.length + ' patron' + (all.length > 1 ? 's' : '') + (all.length > 120 ? ' · affine la recherche pour voir les autres' : '') + '</p>' +
+      (list.length ? '<div class="mt-gal m9-pick">' + list.map(function(o) { var p = o.p; return '<div class="mt-gal__it"><button type="button" class="mt-gal__img" data-act="m9Put" data-id="' + esc(p.id) + '"' + (o.pj ? ' data-pj="' + esc(o.pj) + '"' : '') + ' aria-label="' + esc(p.title) + '">' + coverImgHtml(p, p.title) + '</button><div class="mt-gal__cap"><b>' + esc(p.title) + '</b></div></div>'; }).join('') + '</div>' : '<p class="dos-muted">Aucun patron trouvé.</p>');
+  }
+  function m9PickView(d, b) {
+    var u = m9Ui(), gl = mtGarmentChips().slice(0, 10), cur = b.cells[u.pick], gf = u.gf === undefined || u.gf === null ? b.garment : u.gf;
+    var nAtt = S.projects.filter(function(x) { return pjStageOf(x) === 'attente' && patternOf(x); }).length;
+    return '<div class="m9">' + m9Bar(1, 'Case ' + (u.pick + 1)) + '<h1 class="dos-h1">Choisis un patron</h1>' +
+      '<input type="search" class="dos-input" id="m9Q" placeholder="Titre, créatrice, pièce…" aria-label="Rechercher un patron" autocomplete="off" value="' + esc(u.q || '') + '">' +
+      '<div class="mt-chips">' + mtChip('m9Src', 'lib', u.src !== 'att', 'Bibliothèque') + mtChip('m9Src', 'att', u.src === 'att', '⏳ Projets en attente', nAtt) + '</div>' +
       '<div class="mt-chips">' + mtChip('m9PickF', '', !gf, 'Tous') + gl.map(function(g) { return mtChip('m9PickF', g.name, gkey(gf) === gkey(g.name), esc(g.name), g.n); }).join('') + '</div>' +
-      (list.length ? '<div class="mt-gal m9-pick">' + list.map(function(p) { return '<div class="mt-gal__it" data-m9n="' + esc(gkey(p.title)) + '"><button type="button" class="mt-gal__img" data-act="m9Put" data-id="' + esc(p.id) + '" aria-label="' + esc(p.title) + '">' + coverImgHtml(p, p.title) + '</button><div class="mt-gal__cap"><b>' + esc(p.title) + '</b></div></div>'; }).join('') + '</div>' : '<p class="dos-muted">Aucun patron.</p>') +
+      '<div id="m9List">' + m9PickList(b, u) + '</div>' +
       (m9Ok(cur) ? '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Clear" data-i="' + u.pick + '">Vider cette case</button></div>' : '') + '</div>';
   }
   function viewMake9() {
@@ -8767,7 +8782,8 @@
   function m9QuickBtn(pid) { var b = m9Cur(m9Data()), on = !!b && m9In(b, pid); return '<button type="button" class="dos-btn dos-btn--sm' + (on ? ' dos-btn--primary' : '') + '" data-act="m9Quick" data-id="' + esc(pid) + '" aria-pressed="' + on + '">🎯' + (on ? '✓' : '') + ' Make 9</button>'; }
   document.addEventListener('input', function(e) {
     if (!e.target || e.target.id !== 'm9Q') return;
-    var q = gkey(e.target.value); document.querySelectorAll('[data-m9n]').forEach(function(el) { el.hidden = !!q && el.dataset.m9n.indexOf(q) < 0; });
+    var u = m9Ui(), b = m9Board(m9Data(), u.bid), el = document.getElementById('m9List'); if (!b || !el) return;
+    u.q = e.target.value; el.innerHTML = m9PickList(b, u); resolveLazyMedia();
   });
   document.addEventListener('click', async function(e) {
     var b = e.target.closest && e.target.closest('[data-act^="m9"]'); if (!b) return;
@@ -8796,9 +8812,10 @@
     if (a === 'm9Del') { if (await dlgOpen({ title: 'Supprimer « ' + bd.name + ' » ?', text: 'Les patrons et les projets ne sont pas touchés.', danger: true, ok: 'Supprimer' })) { d.boards = d.boards.filter(function(x) { return x !== bd; }); if (d.cur === bd.id) d.cur = ''; m9Save(d); u.bid = ''; render(); window.scrollTo(0, 0); } return; }
     if (a === 'm9Gar') { bd.garment = v || ''; m9Save(d); render(); return; }
     if (a === 'm9Tog' && c) { var nd = !m9Done(c); c.done = nd; m9Save(d); var s = m9Stats(bd); toast(nd ? (s.done === 9 ? '🎉 Make 9 complet !' : 'Fait ✓ ' + s.done + '/9') : 'Pas encore fait'); render(); return; }
-    if (a === 'm9Pick') { u.pick = i; u.gf = bd.garment || ''; render(); window.scrollTo(0, 0); return; }
+    if (a === 'm9Pick') { u.pick = i; u.gf = bd.garment || ''; u.q = ''; u.src = 'lib'; render(); window.scrollTo(0, 0); return; }
+    if (a === 'm9Src') { u.src = v; render(); return; }
     if (a === 'm9PickF') { u.gf = v || ''; render(); return; }
-    if (a === 'm9Put') { if (u.pick >= 0) { bd.cells[u.pick] = { pid: id }; m9Save(d); u.pick = -1; render(); window.scrollTo(0, 0); } return; }
+    if (a === 'm9Put') { if (u.pick >= 0) { bd.cells[u.pick] = b.dataset.pj ? { pid: id, pj: b.dataset.pj } : { pid: id }; m9Save(d); u.pick = -1; render(); window.scrollTo(0, 0); } return; }
     if (a === 'm9Clear') { bd.cells[i] = { pid: '' }; m9Save(d); u.pick = -1; render(); return; }
     if (a === 'm9Sug') { r = m9Toggle(bd, id); if (r === 'full') { toast('Grille pleine (9/9).'); return; } m9Save(d); render(); return; }
     if (a === 'm9Fill') { var n3 = 0; m9Sugg(bd).forEach(function(q) { if (!m9In(bd, q.id) && m9Toggle(bd, q.id) === 'in') n3++; }); m9Save(d); toast(n3 + ' patron' + (n3 > 1 ? 's' : '') + ' ajouté' + (n3 > 1 ? 's' : '')); render(); return; }
@@ -8806,13 +8823,22 @@
       var pool = mtShuffle(S.patterns.filter(function(q) { return !m9In(bd, q.id) && !mtStages(q).done && m9GOk(bd, q); })), n4 = 0;
       pool.forEach(function(q) { if (m9Toggle(bd, q.id) === 'in') n4++; }); if (!n4) { toast('Aucun patron disponible.'); return; } m9Save(d); render(); return;
     }
+    if (a === 'm9Link') {
+      var free = bd.cells.filter(function(x) { return !m9Ok(x); }).length; if (!free) { toast('Grille pleine (9/9).'); return; }
+      var cand = S.projects.filter(function(x) { return pjStageOf(x) === 'attente' && patternOf(x) && !m9In(bd, x.patternId); });
+      if (!cand.length) { toast('Aucun projet en attente à lier.'); return; }
+      var sel = await dlgOpen({ title: 'Lier des projets en attente', text: 'Il reste ' + free + ' case' + (free > 1 ? 's' : '') + ' libre' + (free > 1 ? 's' : '') + '.', choices: cand.map(function(x) { return { label: x.name || patternOf(x).title, sub: patternOf(x).title }; }), multi: true, ok: 'Lier' });
+      if (!sel || !sel.length) return; var nl = 0;
+      sel.forEach(function(ix) { var x = cand[ix], k = bd.cells.findIndex(function(y) { return !m9Ok(y); }); if (!x || k < 0 || m9In(bd, x.patternId)) return; bd.cells[k] = { pid: x.patternId, pj: x.id }; nl++; });
+      m9Save(d); toast(nl + ' projet' + (nl > 1 ? 's' : '') + ' lié' + (nl > 1 ? 's' : '') + ' ✓' + (sel.length > nl ? ' (grille pleine)' : '')); render(); return;
+    }
     if (a === 'm9Proj') { var tm = m9ToMake(bd); tm.forEach(function(x) { mtMakeProj(mtPat(x.pid)); }); toast(tm.length + ' projet' + (tm.length > 1 ? 's' : '') + ' en attente ✓'); render(); return; }
     if (a === 'm9Menu' && m9Ok(c)) {
-      p = mtPat(c.pid); var ex = mtOpenProj(p);
+      p = mtPat(c.pid); var ex = (c.pj && S.projects.find(function(x) { return x.id === c.pj && pjStageOf(x) !== 'termine'; })) || mtOpenProj(p);
       var ch = await dlgOpen({ title: p.title, choices: [{ label: ex ? 'Voir le projet' : 'Créer le projet en attente', sub: ex ? (pjStageOf(ex) === 'wip' ? 'En cours' : 'En attente') : 'Il apparaîtra dans Mes projets' }, { label: 'Ouvrir la fiche du patron' }, { label: 'Remplacer par un autre patron' }, { label: 'Retirer du Make 9' }], ok: 'OK' });
       if (ch === 0) { ex = ex || mtMakeProj(p); S.pjTab = 'suivi'; S.pjCoverOpen = false; S.curProj = ex.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
       else if (ch === 1) { openP(p.id); }
-      else if (ch === 2) { u.pick = i; u.gf = bd.garment || ''; render(); window.scrollTo(0, 0); }
+      else if (ch === 2) { u.pick = i; u.gf = bd.garment || ''; u.q = ''; u.src = 'lib'; render(); window.scrollTo(0, 0); }
       else if (ch === 3) { bd.cells[i] = { pid: '' }; m9Save(d); render(); }
     }
   });
