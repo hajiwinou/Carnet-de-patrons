@@ -1,12 +1,13 @@
-Patch 204 - Sprint branché sur le compteur de rangs + zone de boutons en double retirée
-Remplace dans ton projet : app.js, sw.js, theme/components.css
-Puis ferme complètement l'appli et rouvre-la (cache v289).
+PATCH 205 - Compteur de rangs : verrou, repli, pelotes, PDF
+Fichiers : app.js, sw.js (cache v290), theme/components.css
+Copie-les à la place des anciens, puis recharge l'appli (ferme et rouvre une fois).
 
-Nouveau : bouton « ⏱ Sprint » dans le compteur de rangs (sous « Rang fait »), 3 façons de le lancer :
-  ⏱ Temps    : « j'ai une heure » (10 à 90 min ou autre) ; estimation des rangs à ton rythme habituel
-  🎯 Rangs    : « 17 fois pareil » : fin de l'étape / de la répétition, 10, 20, 50, 100 ou un nombre à toi ; le sprint s'arrête tout seul
-  🔔 Spécial  : tu tapes sans réfléchir ; vibration 2 rangs avant un câble / dim. / couleur, puis pause auto + détail du rang
-Écran du sprint sans distraction : chrono + énorme zone « Rang fait » (tape n'importe où). Bouton ☰ pour revoir compagnon/soins/pelotes/histoire.
-Les rangs du sprint font avancer le compteur ET le projet en direct : le récap ne compte rien en double.
+Nouveautés dans le compteur de rangs :
+- Cadenas 🔒 à côté du choix du projet : le choix est verrouillé par défaut, touche 🔓 pour changer de projet.
+- Bouton « 🧶 Pelotes x / y » : ouvre la liste des fils du projet avec - et + (même compteur que la fiche projet).
+- Bouton « 📄 Voir le PDF » : ouvre le PDF du WIP (lecteur complet, avec tous ses outils). Le compteur passe en petite bulle par-dessus avec le bouton ✓ Rang fait ; touche la bulle pour le rouvrir.
+- « ⌃ Une ligne » / « ⌄ Tous les rangs » : la grille des numéros de rang se réduit à une ligne centrée sur le rang en cours.
+- « ⌃ Réduire le panneau » : cache la grille liée, la légende et la taille.
+Rien n'est supprimé ; les réglages se retiennent par compteur.
 
-Retiré : la rangée Note / Faute / Repère / Aiguilles / Rayures sous « Rang fait » (doublon). Ces boutons restent quand tu touches un rang.
+Prochaine étape (Patch 206) : onglets Grille / Rayures / Notes / Outils, cocher les mailles, répétitions, diminutions/augmentations, questionnaire de projet.
