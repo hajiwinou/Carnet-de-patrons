@@ -2899,3 +2899,62 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 #sprpop[data-mode=full] .sprfull__alertbox{display:flex;flex-direction:column;gap:6px;align-items:center;padding:10px 12px;border-radius:18px;background:#fff3cd;color:#3b2f00;border:2px solid #e0a100;animation:repCur 1.4s ease-in-out infinite}
 #sprpop[data-mode=full] .sprfull__alertbox strong{font-size:18px}
 #sprpop[data-mode=full] .sprfull__alertbox button{min-height:48px;width:100%;font-weight:700;background:#e0a100;color:#fff;border:0}
+
+/* Patch 205 : verrou du projet, repli des rangs et du panneau, pelotes et PDF */
+#reppop .rep__swr{display:flex;gap:6px;align-items:center;width:100%}
+#reppop .rep__swr .rep__sw{flex:1;min-width:0}
+#reppop .rep__swr .rep__sw:disabled{opacity:.75}
+#reppop .rep__lock{flex:none;min-width:44px;min-height:44px;font-size:18px;border-radius:12px}
+#reppop .rep__lock.is-on{background:var(--accent);color:#fff}
+#reppop .rep__lnk,#reppop .rep__fold{display:flex;gap:6px;width:100%}
+#reppop .rep__lnk button,#reppop .rep__fold button{flex:1;min-height:44px;font-weight:700;border-radius:12px}
+#reppop .rep__fold button{font-size:13px;font-weight:600}
+#reppop .rep__yar{display:flex;flex-direction:column;gap:6px;width:100%;padding:6px;border:1px solid var(--accent);border-radius:12px;box-sizing:border-box}
+#reppop .rep__yr{display:flex;align-items:center;gap:8px}
+#reppop .rep__yn{flex:1;min-width:0;text-align:left;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#reppop .rep__yr button{min-width:44px;min-height:44px;font-size:20px;font-weight:700}
+#reppop .rep__yr b{min-width:42px;text-align:center}
+#reppop .rep__cells--one,#reppop[data-mode=full] .rep__cells--one{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-height:none;flex:none;max-width:none;min-height:0}
+#reppop .rep__cells--one .rep__c{flex:none;min-width:44px;min-height:44px}
+#reppop .rep__cells--one .rep__sec{flex:none}
+body #reppop[data-mode] .rep__cells.rep__cells--one{height:auto !important;min-height:0 !important;max-height:none !important;flex:none !important;align-items:center;padding:4px}
+
+/* Patch 206 : cocher les mailles du rang */
+#reppop .rep__tkw{display:flex;flex-direction:column;gap:6px;width:100%}
+#reppop .rep__tk{display:flex;gap:2px;width:100%;overflow-x:auto;padding:2px}
+#reppop .rep__tkc{flex:1 0 30px;min-height:46px;padding:0;position:relative;font-weight:700;border:1px solid var(--accent);border-radius:8px;background:#fff;overflow:hidden}
+#reppop .rep__tkc i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:18px;color:#fff;background:transparent}
+#reppop .rep__tkc.is-on i{background:rgba(31,122,77,.78)}
+#reppop .rep__tkj{flex:1;min-height:46px;font-weight:700;border-radius:12px;background:var(--accent);color:#fff}
+#reppop .rep__tkj.is-done{background:#1f7a4d}
+#reppop .rep__tkb{display:flex;align-items:center;gap:6px}
+#reppop .rep__tkb small{flex:1;text-align:left;font-size:12.5px;font-weight:600}
+#reppop .rep__tkb button{min-height:44px;font-size:13px;font-weight:600}
+#reppop .rep__tks{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--accent);border-radius:12px;text-align:left}
+#reppop .rep__tkr{display:flex;align-items:center;gap:6px}
+#reppop .rep__tkr span{flex:1;font-size:13px}
+#reppop .rep__tkr button{min-width:44px;min-height:44px;font-weight:700}
+#reppop .rep__tkr button[aria-pressed=true]{background:var(--accent);color:#fff}
+/* Patch 207 : formulaire dim./aug. */
+#reppop .rep__tks{width:100%;box-sizing:border-box;min-width:0}
+#reppop .rep__tkr{flex-wrap:wrap;min-width:0}
+#reppop .rep__tkr span{min-width:0;flex:1 1 120px}
+#reppop .rep__tkr>button:not([data-rp=tkc]):not([data-rp=shs]){flex:1 1 90px;min-height:44px}
+#reppop .rep__tkr>button[data-rp=shs]{flex:none}
+#reppop .rep__fold{flex-wrap:wrap}
+
+/* Patch 209 : onglets du compteur en plein écran */
+#reppop .rep__tabs{display:flex;gap:4px;width:100%;padding:4px;box-sizing:border-box;background:var(--card-tint,rgba(176,58,110,.12));border-radius:14px}
+#reppop .rep__tabs button{flex:1;min-height:44px;border:0;border-radius:11px;font-weight:700;font-size:14px;background:transparent}
+#reppop .rep__tabs button[aria-selected=true]{background:var(--card,#fff);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+#reppop .rep__tabs button[data-rp=panel]{flex:none;width:44px}
+#reppop .rep__tpanel{display:flex;flex-direction:column;gap:8px;width:100%;flex:1;min-height:0;overflow:auto;box-sizing:border-box;padding:8px;border:1.5px solid var(--accent);border-radius:18px}
+
+#reppop[data-mode=full] .rep__hero{flex-direction:row;text-align:left;gap:14px;max-width:none}
+#reppop[data-mode=full] .rep__ring{width:104px;height:104px}
+#reppop[data-mode=full] .rep__ring b{font-size:40px}
+#reppop[data-mode=full] .rep__cells:not(.rep__cells--one){max-height:26dvh !important;height:auto !important;min-height:0 !important;flex:none !important}
+
+/* Patch 210 : glisser pour cocher */
+#reppop .rep__tk,#reppop .rep__tkc{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#reppop .rep__tkc{flex:1 1 0;min-width:20px}
