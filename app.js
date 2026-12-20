@@ -2526,7 +2526,7 @@
 
   function viewPj() {
     var st = S.pjStage === 'island' ? 'wip' : S.pjStage;
-    var all = S.projects.filter(function(x) { return pjStageOf(x) === st; }).sort(pjOrderCmp);
+    var all = S.projects.filter(function(x) { return pjStageOf(x) === st && !(S.pjM9 && st === 'attente' && !m9InAny(x.patternId)); }).sort(pjOrderCmp);
     var isl = st === 'wip' ? all.filter(isIsland) : [];
     if (S.pjIsland && !isl.length) S.pjIsland = false;
     var empty = {
@@ -2548,6 +2548,7 @@
       '<div class="dos-seg dos-seg--one dos-spaced" role="group" aria-label="État des projets">' + PJ_STAGES.map(function(x) {
         var n = S.projects.filter(function(p) { return pjStageOf(p) === x[0]; }).length;
         return '<button type="button" data-act="pjStage" data-v="' + x[0] + '" data-status="' + (x[0] === 'attente' ? 'waiting' : x[0] === 'wip' ? 'wip' : 'done') + '" aria-pressed="' + (st === x[0]) + '">' + esc(STAGE_ONE[x[0]]) + ' (' + n + ')</button>'; }).join('') + '</div>' + pjViewSwitchHtml() +
+      (st === 'attente' ? m9PjStrip() : '') +
       (st === 'wip' && KX.setMode ? setPanelHtml(list) : '') +
       (st === 'wip' ? islandNoteHtml(isl.filter(function(x) { return !x.islandSeen; })) : '') +
       (st === 'wip' && isl.length ? islandFolderHtml(isl.length) : '') +
@@ -8615,7 +8616,7 @@
     var rows = ids.map(function(id, k) {
       var p = mtPat(id), st = mtStages(p), ex = mtOpenProj(p), meta = mtMeta(p), top = k < 3;
       var tag = (st.done ? '<span class="dos-tag">Terminé</span>' : st.wip ? '<span class="dos-tag">En cours</span>' : '') + (mtHasYarn(p) ? '<span class="dos-tag mt-tag-yarn">🧶 J’ai le fil</span>' : '');
-      var pj = st.done ? '' : '<button type="button" class="dos-btn dos-btn--sm mt-rank__pj" data-act="kxMtProj" data-v="' + esc(id) + '">' + (ex ? 'Voir le projet' : '＋ Projet') + '</button>';
+      var pj = st.done ? '' : m9QuickBtn(id) + '<button type="button" class="dos-btn dos-btn--sm mt-rank__pj" data-act="kxMtProj" data-v="' + esc(id) + '">' + (ex ? 'Voir le projet' : '＋ Projet') + '</button>';
       return '<li class="mt-rank mt-rank--' + (top ? k + 1 : 'n') + '" style="--i:' + Math.min(ids.length - 1 - k, 8) + '"><span class="mt-rank__n" aria-label="Rang ' + (k + 1) + '">' + (k === 0 ? '<i aria-hidden="true">👑</i>' : '') + (k + 1) + '</span>' +
         '<span class="mt-rank__img">' + coverImgHtml(p, p.title) + '</span>' +
         '<span class="mt-rank__txt">' + (k === 0 ? '<span class="mt-rank__lab">À tricoter en premier</span>' : '') + '<b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '<span class="mt-rank__acts">' + tag + pj + '</span></span>' +
@@ -8637,7 +8638,7 @@
       var act = on ? 'data-act="kxMtGalSel" data-v="' + esc(id) + '"' : pdf ? 'data-act="viewPdf" data-id="' + esc(id) + '"' : 'data-act="open" data-id="' + esc(id) + '"';
       return '<div class="mt-gal__it' + (ck ? ' is-sel' : '') + '"><button type="button" class="mt-gal__img" ' + act + ' aria-label="' + esc(p.title) + '">' + coverImgHtml(p, p.title) +
         (isS ? '<span class="mt-gal__b mt-gal__b--s" aria-label="Super match">⭐</span>' : '') + (p.fav ? '<span class="mt-gal__b mt-gal__b--f" aria-label="Favori">♥</span>' : '') + (on ? '<span class="mt-gal__ck">' + (ck ? '✓' : '') + '</span>' : '') + '</button>' +
-        '<div class="mt-gal__cap"><b>' + esc(p.title) + '</b>' + (on ? '' : '<button type="button" class="dos-btn dos-btn--sm" data-act="open" data-id="' + esc(id) + '" aria-label="Ouvrir la fiche">ⓘ</button>') + '</div></div>';
+        '<div class="mt-gal__cap"><b>' + esc(p.title) + '</b>' + (on ? '' : m9QuickBtn(id) + '<button type="button" class="dos-btn dos-btn--sm" data-act="open" data-id="' + esc(id) + '" aria-label="Ouvrir la fiche">ⓘ</button>') + '</div></div>';
     }).join('');
     var tools = on ? '<button type="button" class="dos-btn" data-act="kxMtGalAll">Tout cocher</button><button type="button" class="dos-btn dos-btn--primary"' + (sel.length ? '' : ' disabled') + ' data-act="kxMtGalFav" data-v="sel">♥ Ajouter ' + sel.length + ' aux favoris</button><button type="button" class="dos-btn" data-act="kxMtGalMode">Annuler</button>'
       : '<button type="button" class="dos-btn" data-act="kxMtGalMode">☑ Choisir</button><button type="button" class="dos-btn dos-btn--primary"' + (nFav ? '' : ' disabled') + ' data-act="kxMtGalFav" data-v="all">♥ Tout ajouter aux favoris' + (nFav ? ' (' + nFav + ')' : ' ✓') + '</button>';
@@ -8667,6 +8668,154 @@
     if (!ps.length) return rs;
     return rs + '<button type="button" class="dos-panel mt-libcard" data-act="kxMtOpen" data-v="rank"><span class="mt-libcard__thumbs" aria-hidden="true">' + ps.map(function(p) { return '<span>' + coverImgHtml(p, '') + '</span>'; }).join('') + '</span><span class="mt-libcard__txt"><small class="dos-muted">PROCHAIN À TRICOTER</small><b>' + esc(ps[0].title) + '</b></span><span class="mt-libcard__go" aria-hidden="true">›</span></button>';
   }
+  /* ============ Make 9 (patch 215) : grilles 3×3 personnalisables ============
+     Données : carnet.make9 = { boards: [{ id, name, garment, cells: [{ pid, done? } × 9] }], cur }.
+     « done » absent = suit le projet terminé du patron ; toucher l'image le fixe à oui / non.
+     Liens : PDF (viewPdf), projets « En attente », suggestions du classement Patron Match (un bouton par patron). */
+  var M9K = 'carnet.make9';
+  function m9Data() { var d = load(M9K, null); return d && Array.isArray(d.boards) ? d : { boards: [], cur: '' }; }
+  function m9Save(d) { keep(M9K, d); }
+  function m9Board(d, id) { return d.boards.find(function(b) { return b.id === id; }); }
+  function m9Cur(d) { return m9Board(d, d.cur) || d.boards[0] || null; }
+  function m9Ui() { if (!KX.m9) KX.m9 = { bid: '', pick: -1, gf: '' }; return KX.m9; }
+  function m9Blank(name) { var c = []; for (var i = 0; i < 9; i++) c.push({ pid: '' }); return { id: uid(), name: name, garment: '', cells: c, at: Date.now() }; }
+  function m9Ok(c) { return !!(c && c.pid && mtPat(c.pid)); }
+  function m9Done(c) { if (!m9Ok(c)) return false; if (c.done !== undefined) return !!c.done; return mtStages(mtPat(c.pid)).done; }
+  function m9Stats(b) { var f = 0, n = 0; b.cells.forEach(function(c) { if (m9Ok(c)) { f++; if (m9Done(c)) n++; } }); return { filled: f, done: n }; }
+  function m9In(b, pid) { return b.cells.some(function(c) { return c.pid === pid; }); }
+  function m9InAny(pid) { return !!pid && m9Data().boards.some(function(b) { return m9In(b, pid); }); }
+  function m9Toggle(b, pid) {
+    var i = b.cells.findIndex(function(c) { return c.pid === pid; });
+    if (i >= 0) { b.cells[i] = { pid: '' }; return 'out'; }
+    i = b.cells.findIndex(function(c) { return !m9Ok(c); });
+    if (i < 0) return 'full';
+    b.cells[i] = { pid: pid }; return 'in';
+  }
+  function m9GOk(b, p) { return !b.garment || gkey(p.f.garment) === gkey(b.garment); }
+  /* Suggestions Patron Match : le dernier classement, sans les terminés, limité à la pièce du Make 9 si elle est choisie. */
+  function m9Sugg(b) {
+    var r = load(MT + '.ranking', null), ids = r && r.ids ? r.ids : [];
+    return ids.map(mtPat).filter(function(p) { return p && !mtStages(p).done && m9GOk(b, p); });
+  }
+  function m9Go(bid) {
+    var u = m9Ui(); if (S.tab !== 'm9') { S.m9Back = S.tab; S.m9Match = KX.matchOn; }
+    KX.matchOn = false; S.tab = 'm9'; u.bid = bid || ''; u.pick = -1; u.gf = '';
+    if (bid) { var d = m9Data(); d.cur = bid; m9Save(d); }
+    render(); window.scrollTo(0, 0);
+  }
+  function m9Mini(b) { return '<span class="m9-mini" aria-hidden="true">' + b.cells.map(function(c) { return '<i' + (m9Done(c) ? ' class="is-done"' : '') + '>' + (m9Ok(c) ? coverImgHtml(mtPat(c.pid), '') : '') + '</i>'; }).join('') + '</span>'; }
+  function m9Card(b) { var s = m9Stats(b); return '<button type="button" class="dos-panel m9-card" data-act="m9Open" data-id="' + esc(b.id) + '">' + m9Mini(b) + '<span class="m9-card__t"><b>' + esc(b.name) + '</b><small>' + s.done + '/9 faits' + (s.filled < 9 ? ' · ' + (9 - s.filled) + ' case' + (9 - s.filled > 1 ? 's' : '') + ' libre' + (9 - s.filled > 1 ? 's' : '') : '') + (b.garment ? ' · ' + esc(b.garment) : '') + '</small></span></button>'; }
+  function m9Bar(back, title) { return '<div class="m9-bar"><button type="button" class="dos-btn dos-btn--icon" data-act="m9Back" aria-label="Retour">←</button><b class="m9-bar__t">' + esc(title) + '</b></div>'; }
+  function m9ListView(d) {
+    return '<div class="m9">' + m9Bar(1, 'Make 9') + '<header class="dos-pagehead"><h1 class="dos-h1">🎯 Make 9</h1><p class="dos-muted">Neuf patrons à tricoter. Fais-en autant que tu veux : par année, par pièce, par mois…</p></header>' +
+      (d.boards.length ? '<div class="m9-cards">' + d.boards.map(m9Card).join('') + '</div>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Aucun Make 9 pour l’instant.</p></div>') +
+      '<div class="mt-cta"><button type="button" class="dos-btn dos-btn--primary" data-act="m9New">＋ Nouveau Make 9</button><button type="button" class="dos-btn" data-act="m9Months">📅 12 mois de 2027</button></div></div>';
+  }
+  function m9CellHtml(c, i) {
+    if (!m9Ok(c)) return '<button type="button" class="m9-cell m9-cell--empty" data-act="m9Pick" data-i="' + i + '" aria-label="Choisir un patron">＋</button>';
+    var p = mtPat(c.pid), done = m9Done(c), ex = mtOpenProj(p);
+    return '<div class="m9-cell' + (done ? ' is-done' : '') + '"><button type="button" class="m9-cell__img" data-act="m9Tog" data-i="' + i + '" aria-pressed="' + done + '" aria-label="' + esc(p.title) + ' : fait ou pas fait">' + coverImgHtml(p, p.title) + '<span class="m9-cell__ck" aria-hidden="true">✓</span>' + (ex ? '<span class="m9-cell__pj" aria-hidden="true">' + (pjStageOf(ex) === 'wip' ? '🧶' : '⏳') + '</span>' : '') + '</button>' +
+      '<span class="m9-cell__t">' + esc(p.title) + '</span><span class="m9-cell__b"><button type="button" class="dos-btn dos-btn--sm" data-act="viewPdf" data-id="' + esc(p.id) + '">' + (mtHasPdf(p) ? 'PDF' : 'Fiche') + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="m9Menu" data-i="' + i + '" aria-label="Options">⋯</button></span></div>';
+  }
+  function m9BoardView(d, b) {
+    var s = m9Stats(b), sg = m9Sugg(b), full = s.filled >= 9, gl = mtGarmentChips().slice(0, 10), nProj = m9ToMake(b).length;
+    var rows = sg.slice(0, 12).map(function(p, k) {
+      var inn = m9In(b, p.id), meta = mtMeta(p);
+      return '<li class="m9-sg"><span class="m9-sg__n">' + (k + 1) + '</span><span class="m9-sg__img">' + coverImgHtml(p, '') + '</span><span class="m9-sg__t"><b>' + esc(p.title) + '</b>' + (meta ? '<small>' + meta + '</small>' : '') + '</span>' +
+        '<button type="button" class="dos-btn dos-btn--sm' + (inn ? ' dos-btn--primary' : '') + '" data-act="m9Sug" data-id="' + esc(p.id) + '"' + (!inn && full ? ' disabled' : '') + ' aria-pressed="' + inn + '">' + (inn ? '✓ Dedans' : full ? 'Plein' : '＋ Dedans') + '</button></li>';
+    }).join('');
+    return '<div class="m9">' + m9Bar(1, b.name) + (s.done === 9 ? mtConfetti() : '') +
+      '<header class="dos-pagehead"><h1 class="dos-h1">' + esc(b.name) + '</h1><p class="dos-muted">' + (s.done === 9 ? '🎉 Make 9 réussi !' : s.done + ' / 9 faits · touche une image pour cocher') + '</p><progress max="9" value="' + s.done + '" style="width:100%"></progress></header>' +
+      '<div class="m9-grid">' + b.cells.map(m9CellHtml).join('') + '</div>' +
+      '<section class="mt-sec"><h2 class="mt-h">Pièce</h2><div class="mt-chips">' + mtChip('m9Gar', '', !b.garment, 'Toutes') + gl.map(function(g) { return mtChip('m9Gar', g.name, gkey(b.garment) === gkey(g.name), esc(g.name), g.n); }).join('') + '</div></section>' +
+      '<div class="mt-cta"><button type="button" class="dos-btn dos-btn--primary" data-act="m9Fill"' + (full || !sg.length ? ' disabled' : '') + '>✨ Compléter (Patron Match)</button><button type="button" class="dos-btn" data-act="m9Rand"' + (full ? ' disabled' : '') + '>🎲 Au hasard</button>' +
+      '<button type="button" class="dos-btn" data-act="m9Proj"' + (nProj ? '' : ' disabled') + '>＋ Projets en attente' + (nProj ? ' (' + nProj + ')' : ' ✓') + '</button></div>' +
+      '<section class="mt-sec"><h2 class="mt-h">💘 Suggestions du Patron Match</h2>' + (rows ? '<ol class="m9-sgs">' + rows + '</ol>' : '<p class="dos-muted">' + (load(MT + '.ranking', null) ? 'Aucun patron du classement ne correspond' + (b.garment ? ' à « ' + esc(b.garment) + ' »' : '') + '.' : 'Fais un Patron Match : ton classement te proposera des patrons à mettre ici.') + '</p><button type="button" class="dos-btn" data-act="kxMtOpen">💘 Ouvrir Patron Match</button>') + '</section>' +
+      '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Ren">✎ Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="m9Del">Supprimer</button></div></div>';
+  }
+  function m9PickView(d, b) {
+    var u = m9Ui(), gl = mtGarmentChips().slice(0, 10), cur = b.cells[u.pick], used = {};
+    b.cells.forEach(function(c, i) { if (c.pid && i !== u.pick) used[c.pid] = 1; });
+    var gf = u.gf === undefined || u.gf === null ? b.garment : u.gf;
+    var list = S.patterns.filter(function(p) { return !used[p.id] && (!gf || gkey(p.f.garment) === gkey(gf)); }).slice(0, 150);
+    return '<div class="m9">' + m9Bar(1, 'Case ' + (u.pick + 1)) + '<header class="dos-pagehead"><h1 class="dos-h1">Choisis un patron</h1></header>' +
+      '<input type="search" class="dos-input" id="m9Q" placeholder="Rechercher un patron" aria-label="Rechercher un patron">' +
+      '<div class="mt-chips">' + mtChip('m9PickF', '', !gf, 'Tous') + gl.map(function(g) { return mtChip('m9PickF', g.name, gkey(gf) === gkey(g.name), esc(g.name), g.n); }).join('') + '</div>' +
+      (list.length ? '<div class="mt-gal m9-pick">' + list.map(function(p) { return '<div class="mt-gal__it" data-m9n="' + esc(gkey(p.title)) + '"><button type="button" class="mt-gal__img" data-act="m9Put" data-id="' + esc(p.id) + '" aria-label="' + esc(p.title) + '">' + coverImgHtml(p, p.title) + '</button><div class="mt-gal__cap"><b>' + esc(p.title) + '</b></div></div>'; }).join('') + '</div>' : '<p class="dos-muted">Aucun patron.</p>') +
+      (m9Ok(cur) ? '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Clear" data-i="' + u.pick + '">Vider cette case</button></div>' : '') + '</div>';
+  }
+  function viewMake9() {
+    var d = m9Data(), u = m9Ui(), b = m9Board(d, u.bid);
+    if (!b) { u.bid = ''; return m9ListView(d); }
+    return u.pick >= 0 ? m9PickView(d, b) : m9BoardView(d, b);
+  }
+  function m9ToMake(b) { var seen = {}; return b.cells.filter(function(c) { if (!m9Ok(c) || m9Done(c) || seen[c.pid]) return false; seen[c.pid] = 1; return !mtOpenProj(mtPat(c.pid)); }); }
+  /* Bandeau « Mes Make 9 » en tête des projets en attente + filtre. */
+  function m9PjStrip() {
+    var d = m9Data(); if (!d.boards.length) return '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Home">🎯 Créer un Make 9</button></div>';
+    var n = S.projects.filter(function(x) { return pjStageOf(x) === 'attente' && m9InAny(x.patternId); }).length;
+    return '<section class="m9-strip" aria-label="Mes Make 9"><div class="dos-row dos-between"><h2 class="dos-h2">🎯 Mes Make 9</h2><button type="button" class="dos-btn dos-btn--sm" data-act="m9Home">Tout voir</button></div><div class="m9-strip__row">' + d.boards.map(m9Card).join('') + '</div>' +
+      '<div class="mt-chips">' + mtChip('m9PjF', '', !!S.pjM9, 'Seulement ceux de mes Make 9', n) + '</div></section>';
+  }
+  /* Bouton « 🎯 » du Patron Match : ajoute / retire un patron du Make 9 en cours. */
+  function m9Quick(pid) {
+    var d = m9Data(), b = m9Cur(d);
+    if (!b) { b = m9Blank('Make 9 2027'); d.boards.push(b); d.cur = b.id; }
+    var r = m9Toggle(b, pid); if (r === 'full') { toast('« ' + b.name + ' » est plein (9/9).'); return; }
+    m9Save(d); toast(r === 'in' ? 'Ajouté à « ' + b.name + ' » 🎯' : 'Retiré de « ' + b.name + ' »'); render();
+  }
+  function m9QuickBtn(pid) { var b = m9Cur(m9Data()), on = !!b && m9In(b, pid); return '<button type="button" class="dos-btn dos-btn--sm' + (on ? ' dos-btn--primary' : '') + '" data-act="m9Quick" data-id="' + esc(pid) + '" aria-pressed="' + on + '">🎯' + (on ? '✓' : '') + ' Make 9</button>'; }
+  document.addEventListener('input', function(e) {
+    if (!e.target || e.target.id !== 'm9Q') return;
+    var q = gkey(e.target.value); document.querySelectorAll('[data-m9n]').forEach(function(el) { el.hidden = !!q && el.dataset.m9n.indexOf(q) < 0; });
+  });
+  document.addEventListener('click', async function(e) {
+    var b = e.target.closest && e.target.closest('[data-act^="m9"]'); if (!b) return;
+    var a = b.dataset.act, v = b.dataset.v, id = b.dataset.id, i = +b.dataset.i, d = m9Data(), u = m9Ui(), bd = m9Board(d, u.bid), c = bd && bd.cells[i], p, r;
+    if (a === 'm9Home') { m9Go(''); return; }
+    if (a === 'm9Open') { m9Go(id); return; }
+    if (a === 'm9Back') {
+      if (u.pick >= 0) u.pick = -1; else if (u.bid) u.bid = '';
+      else { S.tab = S.m9Back && S.m9Back !== 'm9' ? S.m9Back : 'pj'; if (S.tab === 'lib') KX.matchOn = !!S.m9Match; }
+      render(); window.scrollTo(0, 0); return;
+    }
+    if (a === 'm9Quick') { m9Quick(id); return; }
+    if (a === 'm9PjF') { S.pjM9 = !S.pjM9; render(); return; }
+    if (a === 'm9New') {
+      var nm = await dlgOpen({ title: 'Nouveau Make 9', text: 'Un nom : « Make 9 2027 », « Beanies », « Robes », « Janvier »…', input: true, value: 'Make 9 ' + (d.boards.length ? '' : '2027'), ok: 'Créer' });
+      if (!nm) return; var nb = m9Blank(nm); d.boards.push(nb); d.cur = nb.id; m9Save(d); m9Go(nb.id); return;
+    }
+    if (a === 'm9Months') {
+      if (!await dlgOpen({ title: 'Créer 12 Make 9 ?', text: 'Un par mois : Janvier 2027 … Décembre 2027. Les noms déjà pris sont ignorés.', ok: 'Créer' })) return;
+      var mo = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'], k = 0;
+      mo.forEach(function(m) { var n2 = m + ' 2027'; if (!d.boards.some(function(x) { return x.name === n2; })) { d.boards.push(m9Blank(n2)); k++; } });
+      m9Save(d); toast(k + ' Make 9 créé' + (k > 1 ? 's' : '') + ' ✓'); render(); return;
+    }
+    if (!bd) return;
+    if (a === 'm9Ren') { var rn = await dlgOpen({ title: 'Renommer', input: true, value: bd.name, ok: 'OK' }); if (rn) { bd.name = rn; m9Save(d); render(); } return; }
+    if (a === 'm9Del') { if (await dlgOpen({ title: 'Supprimer « ' + bd.name + ' » ?', text: 'Les patrons et les projets ne sont pas touchés.', danger: true, ok: 'Supprimer' })) { d.boards = d.boards.filter(function(x) { return x !== bd; }); if (d.cur === bd.id) d.cur = ''; m9Save(d); u.bid = ''; render(); window.scrollTo(0, 0); } return; }
+    if (a === 'm9Gar') { bd.garment = v || ''; m9Save(d); render(); return; }
+    if (a === 'm9Tog' && c) { var nd = !m9Done(c); c.done = nd; m9Save(d); var s = m9Stats(bd); toast(nd ? (s.done === 9 ? '🎉 Make 9 complet !' : 'Fait ✓ ' + s.done + '/9') : 'Pas encore fait'); render(); return; }
+    if (a === 'm9Pick') { u.pick = i; u.gf = bd.garment || ''; render(); window.scrollTo(0, 0); return; }
+    if (a === 'm9PickF') { u.gf = v || ''; render(); return; }
+    if (a === 'm9Put') { if (u.pick >= 0) { bd.cells[u.pick] = { pid: id }; m9Save(d); u.pick = -1; render(); window.scrollTo(0, 0); } return; }
+    if (a === 'm9Clear') { bd.cells[i] = { pid: '' }; m9Save(d); u.pick = -1; render(); return; }
+    if (a === 'm9Sug') { r = m9Toggle(bd, id); if (r === 'full') { toast('Grille pleine (9/9).'); return; } m9Save(d); render(); return; }
+    if (a === 'm9Fill') { var n3 = 0; m9Sugg(bd).forEach(function(q) { if (!m9In(bd, q.id) && m9Toggle(bd, q.id) === 'in') n3++; }); m9Save(d); toast(n3 + ' patron' + (n3 > 1 ? 's' : '') + ' ajouté' + (n3 > 1 ? 's' : '')); render(); return; }
+    if (a === 'm9Rand') {
+      var pool = mtShuffle(S.patterns.filter(function(q) { return !m9In(bd, q.id) && !mtStages(q).done && m9GOk(bd, q); })), n4 = 0;
+      pool.forEach(function(q) { if (m9Toggle(bd, q.id) === 'in') n4++; }); if (!n4) { toast('Aucun patron disponible.'); return; } m9Save(d); render(); return;
+    }
+    if (a === 'm9Proj') { var tm = m9ToMake(bd); tm.forEach(function(x) { mtMakeProj(mtPat(x.pid)); }); toast(tm.length + ' projet' + (tm.length > 1 ? 's' : '') + ' en attente ✓'); render(); return; }
+    if (a === 'm9Menu' && m9Ok(c)) {
+      p = mtPat(c.pid); var ex = mtOpenProj(p);
+      var ch = await dlgOpen({ title: p.title, choices: [{ label: ex ? 'Voir le projet' : 'Créer le projet en attente', sub: ex ? (pjStageOf(ex) === 'wip' ? 'En cours' : 'En attente') : 'Il apparaîtra dans Mes projets' }, { label: 'Ouvrir la fiche du patron' }, { label: 'Remplacer par un autre patron' }, { label: 'Retirer du Make 9' }], ok: 'OK' });
+      if (ch === 0) { ex = ex || mtMakeProj(p); S.pjTab = 'suivi'; S.pjCoverOpen = false; S.curProj = ex.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
+      else if (ch === 1) { openP(p.id); }
+      else if (ch === 2) { u.pick = i; u.gf = bd.garment || ''; render(); window.scrollTo(0, 0); }
+      else if (ch === 3) { bd.cells[i] = { pid: '' }; m9Save(d); render(); }
+    }
+  });
   /* Glisser la carte (↑ → ← ↓) et glisser entre deux patrons en duel ; toucher la carte = photos (bords) ou détails ; clavier ; capture du pointeur seulement une fois le geste engagé, pour que les simples appuis restent des clics. */
   (function() {
     var D = null, TH = 90, THU = 80;
@@ -8928,7 +9077,7 @@
   }
   function kxGamesHtml() {
     var g = function(act, ico, t) { return '<button type="button" class="kx-game" data-act="' + act + '"><span aria-hidden="true">' + ico + '</span><small>' + t + '</small></button>'; };
-    return '<section aria-label="Jeux"><h2 class="dos-h2">Jeux</h2><div class="kx-games">' + g('kxMtOpen', '💘', 'Patron Match') + g('kxGoSort', '🗂️', 'Rangement') + g('kxAiRgOpen', '🤖', 'Gemini') + g('kxAddWrite', '✏️', 'Éditeur') + g('kxDefiOpen', '🏆', 'Défi tricot') + '</div></section>';
+    return '<section aria-label="Jeux"><h2 class="dos-h2">Jeux</h2><div class="kx-games">' + g('kxMtOpen', '💘', 'Patron Match') + g('kxGoSort', '🗂️', 'Rangement') + g('kxAiRgOpen', '🤖', 'Gemini') + g('kxAddWrite', '✏️', 'Éditeur') + g('m9Home', '🎯', 'Make 9') + g('kxDefiOpen', '🏆', 'Défi tricot') + '</div></section>';
   }
 
   /* ============ Sets de WIP (patch 97) : un set = un nom + des WIP (champ « wipSet » du projet) ============ */
@@ -9610,6 +9759,7 @@
     else if (S.tab === 'xls') h = window.knTableur && window.knTableur.view ? window.knTableur.view() : '<p class="dos-muted">Chargement…</p>';
     else if (S.tab === 'find') h = viewFind();
     else if (S.tab === 'fav') h = viewFav();
+    else if (S.tab === 'm9') h = viewMake9();
     else if (S.tab === 'wish') h = viewWish();
     else if (S.tab === 'shop') h = viewShop();
     else if (S.tab === 'calc') h = S.toolSheet ? toolWithSub(S.toolSheet.prevSub, viewTools) : viewTools();
