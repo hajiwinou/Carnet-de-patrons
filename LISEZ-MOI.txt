@@ -1,9 +1,7 @@
-PATCH 210 - Glisser le doigt pour cocher les mailles
-Fichiers : app.js, sw.js (cache v295), theme/components.css
-(Contient aussi les Patchs 205 à 209.)
+PATCH 212 - Bouton « Mon compteur » + grille de forme
+Fichiers : app.js, sw.js (cache v297), theme/components.css
+(Contient aussi les Patchs 205 à 211.)
 
-Sur la rangée de mailles de la grille liée :
-- Un simple toucher coche / décoche une maille (comme avant).
-- Glisse ton doigt sur plusieurs mailles : toutes celles que tu survoles se cochent d'un coup.
-- Quand toutes les mailles de la répétition sont cochées, on passe à la suivante (ou au jersey / au rang suivant selon tes réglages ⚙ Mailles).
-Le glisser ne décoche pas : pour corriger, touche la maille.
+- Fiche projet en WIP : « Compléter » devient « 🔢 Mon compteur » : il ouvre le compteur sur lequel tu travailles pour ce projet. L'ancienne fenêtre est conservée sous le nom « Autres compteurs » (rien n'est perdu).
+- Grille de forme : dans ± Dim./Aug., la grille se dessine toute seule à partir du formulaire : elle rétrécit (diminutions) ou s'élargit (augmentations), avec les marques − et + sur les bords, T pour les rangs raccourcis, et le rang en cours entouré. Mets « Mailles au départ » pour voir la vraie forme.
+- Pour un projet en jersey uni, l'onglet Grille montre cette grille de forme dès que tu as rempli le formulaire.

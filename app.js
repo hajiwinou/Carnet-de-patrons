@@ -3097,7 +3097,7 @@
       h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono' + (pr.part && pr.part !== TM_MAIN ? ' · ' + esc(pr.part) : '') + '</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="tmFix" data-id="' + esc(pr.id) + '">Corriger</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Mes chronos</button></div></div>' +
         '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Compléter</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
+        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="pjRepOpen">🔢 Mon compteur</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Autres compteurs</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
     } else h += toolShortcutsHtml(pr);   /* terminé : les outils restent accessibles */
     /* journal */
     h += pjJournalHtml(pr);
@@ -10910,7 +10910,9 @@
     var w = all.filter(function(x) { return pjStageOf(x) === 'wip'; });
     return w.length === 1 ? w[0] : null;
   }
+  var repPjSkip = false;
   function repPjAdd(n) {
+    if (repPjSkip) return;
     var pr = repPj(); if (!pr) return;
     try {
       rowsApply(pr, n); saveSoonPj();
@@ -11049,10 +11051,10 @@
   /* Patch 206 : cocher les mailles du rang sur la grille liée, avec répétitions dans le rang et mailles en jersey. */
   /* Patch 209 : en plein écran, le compteur est organisé en onglets Grille / Rayures / Notes / Outils */
   function repTabbedBody(tot) {
-    var tabs = []; if (repFeat('grille')) tabs.push(['grille', 'Grille']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
+    var tabs = []; if (repFeat('grille') || REP.shp) tabs.push(['grille', 'Grille']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
-      if (cur === 'grille') body = (repGridHtml() || '<small class="rep__lk">Aucune grille liée à cette étape. Dans l’onglet Outils, touche ➕ Étape pour en choisir une.</small>') + repLegend();
+      if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : '<small class="rep__lk">Aucune grille liée à cette étape. Dans l’onglet Outils, touche ➕ Étape pour en choisir une, ou ± Dim./Aug. pour dessiner la forme.</small>')) + repLegend();
       else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
@@ -11068,13 +11070,34 @@
   /* Patch 207 : formulaire diminutions / augmentations / rangs raccourcis -> rangs spéciaux du compteur */
   function repShCfg() { var c = REP.shp || {}; return { k: c.k === 'a' || c.k === 'r' ? c.k : 'd', every: c.every || 6, times: c.times || 4, start: c.start || Math.min(REP.n, REP.row + 1), sts: c.sts || 1, base: c.base || 0 }; }
   function repShRows(c) { var o = []; for (var k = 0; k < c.times; k++) o.push(c.start - 1 + c.every * k); return o; }
+  /* Patch 212 : grille qui se dessine toute seule à partir du formulaire (forme du tricot), adaptée en taille */
+  function repShapeChart() {
+    var c = repShCfg(), ev = repShRows(c).map(function(i) { return i + 1; }), sg = c.k === 'a' ? 1 : c.k === 'd' ? -1 : 0, base = c.base || 30, last = ev[ev.length - 1], R = Math.min(60, last + 3), cur = REP.row + 1;
+    var wd = function(y) { var n = 0; ev.forEach(function(e) { if (e < y) n++; }); return Math.max(2, base + sg * 2 * c.sts * n); };
+    var maxW = 0, y, x; for (y = 1; y <= R; y++) maxW = Math.max(maxW, wd(y));
+    var cs = Math.max(8, Math.min(24, Math.floor(300 / maxW))), h = '<div class="rep__shc" style="grid-template-columns:repeat(' + maxW + ',' + cs + 'px)" role="img" aria-label="Forme du tricot : ' + base + ' mailles, rangs ' + ev.join(', ') + '">';
+    for (y = R; y >= 1; y--) {
+      var w = wd(y), off = Math.floor((maxW - w) / 2), k = ev.indexOf(y), isCur = y === cur;
+      for (x = 0; x < maxW; x++) {
+        if (x < off || x >= off + w) { h += '<i class="rep__shn" style="height:' + cs + 'px"></i>'; continue; }
+        var lx = x - off, mk = '', cl = '';
+        if (k >= 0) {
+          if (c.k === 'a' && (lx < c.sts || lx >= w - c.sts)) { mk = '+'; cl = ' is-a'; }
+          else if (c.k === 'd' && (lx < c.sts || lx >= w - c.sts)) { mk = '−'; cl = ' is-d'; }
+          else if (c.k === 'r' && lx === Math.max(0, w - c.sts * (k + 1))) { mk = 'T'; cl = ' is-r'; }
+        }
+        h += '<b class="rep__shx' + cl + (isCur ? ' is-cur' : '') + '" style="height:' + cs + 'px;font-size:' + Math.max(9, cs - 7) + 'px">' + mk + '</b>';
+      }
+    }
+    return h + '</div><small class="rep__lk">' + (c.k === 'r' ? 'T = rang raccourci' : '+ augmentation · − diminution') + ' · rang en cours entouré · ' + base + (c.base ? '' : ' mailles (exemple : mets tes mailles au départ)') + (c.base ? ' mailles au départ' : '') + '</small>';
+  }
   function repShapeHtml() {
     var c = repShCfg(), rows = repShRows(c), kn = { d: 'Diminutions', a: 'Augmentations', r: 'Rangs raccourcis' };
     var st = function(l, k, v, lo) { return '<div class="rep__tkr"><span>' + l + ' : <b>' + (v || (lo === 0 ? '—' : v)) + '</b></span><button type="button" data-rp="shs" data-k="' + k + '" data-d="-1">−</button><button type="button" data-rp="shs" data-k="' + k + '" data-d="1">+</button></div>'; };
     var end = c.base && c.k !== 'r' ? ' · ' + c.base + ' → ' + (c.base + (c.k === 'a' ? 1 : -1) * 2 * c.sts * c.times) + ' mailles' : '';
     return '<div class="rep__tks"><b>± Diminutions / augmentations</b><div class="rep__tkr">' + ['d', 'a', 'r'].map(function(k) { return '<button type="button" data-rp="shk" data-k="' + k + '" aria-pressed="' + (c.k === k) + '">' + kn[k] + '</button>'; }).join('') + '</div>' +
       st('Tous les … rangs', 'every', c.every) + st('Répéter … fois', 'times', c.times) + st('À partir du rang', 'start', c.start) + st('Mailles par fois', 'sts', c.sts) + st('Mailles au départ (facultatif)', 'base', c.base, 0) +
-      '<small>Rangs concernés : ' + rows.map(function(i) { return repNo(Math.min(i, REP.n - 1)) === i + 1 ? i + 1 : i + 1; }).join(', ') + end + '</small>' +
+      repShapeChart() + '<small>Rangs concernés : ' + rows.map(function(i) { return repNo(Math.min(i, REP.n - 1)) === i + 1 ? i + 1 : i + 1; }).join(', ') + end + '</small>' +
       '<div class="rep__tkr"><button type="button" class="rep__go" data-rp="shok">Appliquer aux rangs</button><button type="button" data-rp="shrm">Retirer ces marques</button></div></div>';
   }
   function repTkCfg(st) { var c = st.tkc || {}; return { n: Math.max(1, c.n || 1), j: Math.max(0, c.j || 0), pos: c.pos === 'before' ? 'before' : 'after', auto: !!c.auto }; }
@@ -11349,6 +11372,23 @@
     if (ev.target.dataset && ev.target.dataset.f === 'qn' && REP && repQ >= 0) { var v = ev.target.value; if (v) REP.notes[repQ] = v; else delete REP.notes[repQ]; repSave(); return; }
     if (repWin !== 'pick' || !repDraft || !ev.target.dataset || ev.target.dataset.f !== 'n') return;
     repReadDraft(ev.currentTarget); var c = ev.currentTarget.querySelector('[data-chips]'); if (c) c.innerHTML = repPickBlock();
+  }
+  /* Patch 211 : le compteur de rang de la fiche projet et le compteur détaillé avancent ensemble. */
+  function repOpenPj(pr) {
+    if (!pr) return; if (REP) repSave();
+    var fnd = sprRepFind(pr); REP = fnd && fnd.rep ? fnd.rep : (repAll()[pr.id] || repNew(pr.id)); repSeen = pr.id; repQ = -1; repRp = false; repEd = -1; repMsg = 0;
+    if (repWin !== 'full') repWin = 'open'; repSave(); repSync();
+  }
+  function repFollowPj(pr, d, zero) {
+    var f = sprRepFind(pr), keep = REP, R = f ? f.rep : repAll()[pr.id]; if (!R) return;
+    repPjSkip = true;
+    try {
+      REP = R;
+      if (zero) { R.row = 0; R.reps = 0; }
+      else { var i, k = Math.min(Math.abs(d), 200); for (i = 0; i < k; i++) { if (d > 0) repTap(); else repUndo(); } }
+      repSave();
+    } finally { repPjSkip = false; REP = keep; if (REP) repSave(); }
+    if (document.getElementById('reppop')) repSync();
   }
   /* Ouvrir un autre projet = afficher SON compteur (créé au besoin). */
   var repSeen = '';
@@ -12317,17 +12357,20 @@
     else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
     else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
     else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApply(pq, 1); saveSoonPj(); render(); } }
-    else if (a === 'pjStep') { var ps = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (ps) { var ask0 = v === 'wip' && pjStageOf(ps) === 'attente' && !ps.feat; setPjStage(ps, v); if (ask0) pjAskFeat(ps).then(function() { repSync(); }); } }
+    else if (a === 'pjStep') { var ps = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (ps) { var ask0 = v === 'wip' && pjStageOf(ps) === 'attente' && !ps.feat; setPjStage(ps, v); if (ask0) pjAskFeat(ps).then(function() { repOpenPj(ps); }); } }
     else if (a === 'undoPj') { var up = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (up) { setPjStage(up, up.stagePrev || 'attente', true); $('#toast').style.display = 'none'; } }
     else if (a === 'pjRows') {
       var pr9 = curPj();
       if (pr9) {
+        var was9 = pr9.rows || 0;
         rowsApply(pr9, v === '0' ? 0 : (v === 'x' ? rowStepX() : parseInt(v, 10)));
         saveSoonPj();
+        try { repFollowPj(pr9, (pr9.rows || 0) - was9, v === '0'); } catch (e9) { /* la fiche reste juste même si le compteur détaillé échoue */ }
         document.querySelectorAll('.counter .big, [data-rowcount]').forEach(function(el) { el.textContent = pr9.rows; });
         pjSubRefresh(pr9);
       }
     }
+    else if (a === 'pjRepOpen') { var pr8 = curPj(); if (pr8) repOpenPj(pr8); }
     else if (a === 'pjGoal') { var pg = curPj(); if (pg) askGoal(pg).then(function(ok) { if (ok) { saveSoonPj(); pjSubRefresh(pg); toast('Objectif de ' + pg.sub.target + ' rangs enregistré.'); } }); }
     else if (a === 'pjXSet') { var pg2 = curPj(); askStepX().then(function(ok) { if (ok && pg2) pjSubRefresh(pg2); }); }
     else if (a === 'pjGoalDrop') { var pg3 = curPj(); if (pg3) askConfirm('Abandonner l’objectif ?', 'Ce compteur précis sera supprimé. Vos rangs restent comptés.', 'Abandonner').then(function(y) { if (y) { pjDropGoal(pg3); saveSoonPj(); pjSubRefresh(pg3); } }); }
