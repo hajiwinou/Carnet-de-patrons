@@ -1,13 +1,9 @@
-PATCH 205 - Compteur de rangs : verrou, repli, pelotes, PDF
-Fichiers : app.js, sw.js (cache v290), theme/components.css
-Copie-les à la place des anciens, puis recharge l'appli (ferme et rouvre une fois).
+PATCH 210 - Glisser le doigt pour cocher les mailles
+Fichiers : app.js, sw.js (cache v295), theme/components.css
+(Contient aussi les Patchs 205 à 209.)
 
-Nouveautés dans le compteur de rangs :
-- Cadenas 🔒 à côté du choix du projet : le choix est verrouillé par défaut, touche 🔓 pour changer de projet.
-- Bouton « 🧶 Pelotes x / y » : ouvre la liste des fils du projet avec - et + (même compteur que la fiche projet).
-- Bouton « 📄 Voir le PDF » : ouvre le PDF du WIP (lecteur complet, avec tous ses outils). Le compteur passe en petite bulle par-dessus avec le bouton ✓ Rang fait ; touche la bulle pour le rouvrir.
-- « ⌃ Une ligne » / « ⌄ Tous les rangs » : la grille des numéros de rang se réduit à une ligne centrée sur le rang en cours.
-- « ⌃ Réduire le panneau » : cache la grille liée, la légende et la taille.
-Rien n'est supprimé ; les réglages se retiennent par compteur.
-
-Prochaine étape (Patch 206) : onglets Grille / Rayures / Notes / Outils, cocher les mailles, répétitions, diminutions/augmentations, questionnaire de projet.
+Sur la rangée de mailles de la grille liée :
+- Un simple toucher coche / décoche une maille (comme avant).
+- Glisse ton doigt sur plusieurs mailles : toutes celles que tu survoles se cochent d'un coup.
+- Quand toutes les mailles de la répétition sont cochées, on passe à la suivante (ou au jersey / au rang suivant selon tes réglages ⚙ Mailles).
+Le glisser ne décoche pas : pour corriger, touche la maille.
