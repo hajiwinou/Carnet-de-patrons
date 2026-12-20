@@ -2999,8 +2999,11 @@ body #reppop[data-mode] .rep__cells.rep__cells--one{height:auto !important;min-h
 .m9-sg__t { flex: 1; min-width: 0; display: grid; } .m9-sg__t small { color: var(--muted, #888); }
 .m9-pick { padding-bottom: 24px; }
 
-/* Patch 216 : Sprint — le bouton +1 rang est une barre (comme avant) ; il ne devient énorme qu'en mode replié (☰) */
-#sprpop[data-mode=full]:not([data-focus="1"]) .sprfull__pad{flex:none;min-height:0;height:64px;width:100%;max-width:none;flex-direction:row;gap:12px;border-radius:20px;padding:0 18px}
-#sprpop[data-mode=full]:not([data-focus="1"]) .sprfull__pad b{font-size:34px}
-#sprpop[data-mode=full]:not([data-focus="1"]) .sprfull__pad span{display:none}
-#sprpop[data-mode=full]:not([data-focus="1"]) .sprfull__pad em{font-size:20px;margin:0}
+/* Patch 218 : Sprint — tout est plus petit et toutes les infos de temps restent visibles, même en mode ☰ */
+#sprpop[data-mode=full] .sprfull__pad{flex:none;min-height:0;height:64px;width:100%;max-width:none;flex-direction:row;gap:12px;border-radius:20px;padding:0 18px}
+#sprpop[data-mode=full] .sprfull__pad b{font-size:34px}
+#sprpop[data-mode=full] .sprfull__pad span{display:none}
+#sprpop[data-mode=full] .sprfull__pad em{font-size:20px;margin:0}
+#sprpop[data-mode=full][data-focus="1"] .sprpop__log,#sprpop[data-mode=full][data-focus="1"] [data-el],#sprpop[data-mode=full][data-focus="1"] [data-r]{display:block}
+#sprpop[data-mode=full][data-focus="1"] img:not(.sprfull__zone *){width:min(18dvh,40vw);height:min(18dvh,40vw)}
+#sprpop[data-mode=full] .sprfull__btns button{min-height:48px}
