@@ -1,7 +1,10 @@
-PATCH 212 - Bouton « Mon compteur » + grille de forme
-Fichiers : app.js, sw.js (cache v297), theme/components.css
-(Contient aussi les Patchs 205 à 211.)
+PATCH 213 - Sprint : les onglets ne sont plus écrasés
+Fichiers : app.js (inchangé depuis le 212), sw.js (cache v298), theme/components.css
+(Contient aussi les Patchs 205 à 212.)
 
-- Fiche projet en WIP : « Compléter » devient « 🔢 Mon compteur » : il ouvre le compteur sur lequel tu travailles pour ce projet. L'ancienne fenêtre est conservée sous le nom « Autres compteurs » (rien n'est perdu).
-- Grille de forme : dans ± Dim./Aug., la grille se dessine toute seule à partir du formulaire : elle rétrécit (diminutions) ou s'élargit (augmentations), avec les marques − et + sur les bords, T pour les rangs raccourcis, et le rang en cours entouré. Mets « Mailles au départ » pour voir la vraie forme.
-- Pour un projet en jersey uni, l'onglet Grille montre cette grille de forme dès que tu as rempli le formulaire.
+Sprint plein écran : quand tu ouvres Compagnon / Soins / Pelotes / Histoire, le gros bouton « Rang fait » devient une barre basse (numéro + ✓ Rang fait) et l'onglet prend toute la place. En mode ☰ replié (sans onglets), le gros bouton reste énorme comme avant.
+
+PATCH 214 - Sprint sans défilement
+- Onglets Soins / Pelotes : tout tient à l'écran, plus de scroll.
+- Chrono placé à côté du titre, sans chevaucher les boutons.
+- Onglet Histoire : texte long, il garde un petit défilement interne.
