@@ -7,7 +7,7 @@
  * Ne touche JAMAIS au compteur de rangs lui-même (propriété de Projects) ni aux PDF (médias de Patterns).
  */
 export const PDF_READER_FIXED_KEYS = Object.freeze(['carnet.vrcPos', 'carnet.vrcMin']);
-export const PDF_READER_KEY_PREFIXES = Object.freeze(['carnet.vmark.', 'carnet.vsm.', 'carnet.vpos.', 'carnet.vhl.']);
+export const PDF_READER_KEY_PREFIXES = Object.freeze(['carnet.vmark.', 'carnet.vsm.', 'carnet.vpos.', 'carnet.vhl.', 'carnet.vrot.']);
 export function isPdfReaderKey(key) {
   if (typeof key !== 'string') return false;
   if (PDF_READER_FIXED_KEYS.includes(key)) return true;
