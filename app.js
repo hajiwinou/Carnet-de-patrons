@@ -2835,7 +2835,11 @@
   /* Gauge (champ optionnel pr.gauge {pat:{st,r}, me:{st,r}}) ; patron pré-rempli depuis la fiche du patron */
   function pjGaugeVal(pr, p, who, k) {
     var g = (pr.gauge && pr.gauge[who]) || {}; if (g[k] !== undefined && g[k] !== '') return g[k];
-    if (who === 'pat' && p && p.f) return p.f[k === 'st' ? 'gauge_sts' : 'gauge_rows'] || '';
+    if (who === 'pat' && p) {
+      var n = parseFloat(String((p.f && p.f[k === 'st' ? 'gauge_sts' : 'gauge_rows']) || '').replace(',', '.')); if (n > 0) return n;
+      var m = /(\d+(?:[.,]\d)?)\s*(?:sts|stitches|mailles|m\b)\D{0,25}?(\d+(?:[.,]\d)?)\s*(?:rows|rounds|rangs|rgs|tours|r\b)/i.exec(JSON.stringify([p.f, p.g]) || '');
+      if (m) return m[k === 'st' ? 1 : 2].replace(',', '.');
+    }
     return '';
   }
   function pjGaugeSum(pr, p) {
@@ -2850,7 +2854,7 @@
         '<label class="dos-muted" for="gg' + w + 'r">Rangs / 10 cm</label><input class="dos-input" id="gg' + w + 'r" type="number" inputmode="decimal" data-gg="' + w + '.r" value="' + esc(pjGaugeVal(pr, p, w, 'r')) + '"' + dis + '></div>';
     }
     return '<details class="dos-panel dos-pj-gauge"' + (S.pjGaugeOpen ? ' open' : '') + ' data-gd><summary class="dos-row dos-between"><b>Gauge</b><small class="dos-muted" id="ggsum">' + esc(pjGaugeSum(pr, p)) + '</small></summary><div class="dos-two">' +
-      cell('pat', 'Gauge du patron', pr.gauge && pr.gauge.pat ? 'Saisie' : (p && p.f && (p.f.gauge_sts || p.f.gauge_rows) ? 'Détectée dans le patron' : 'À ajouter')) + cell('me', 'Ma gauge', 'Mon échantillon') + '</div></details>';
+      cell('pat', 'Gauge du patron', pr.gauge && pr.gauge.pat ? 'Saisie' : (pjGaugeVal(pr, p, 'pat', 'st') || pjGaugeVal(pr, p, 'pat', 'r') ? 'Détectée dans le patron' : 'À ajouter')) + cell('me', 'Ma gauge', 'Mon échantillon') + '</div></details>';
   }
   function pjTagsHtml(pr) {
     var t = pr.rtags || {};
@@ -3933,7 +3937,7 @@
     if (!V.pdf) return;
     vposNow();
     V.rot = (((V.rot || 0) + d) % 360 + 360) % 360;
-    vrKeep('carnet.vrot.' + V.id, V.rot);
+    vrKeep('carnet.vrot.' + V.k, V.rot);
     V.tc = {};
     await buildViewer();
     toast(V.rot ? '🔄 Page tournée de ' + V.rot + '°' : '🔄 Orientation d’origine');
@@ -3969,10 +3973,12 @@
     render();
     if (!d) { toast('PDF introuvable.'); return; }
     V.id = docId ? p.id + '@' + docId : p.id; V.pid = p.id; V.docId = docId || ''; V.pjId=pjId || ''; 
+    V.k = pjId ? V.id + '~' + pjId : V.id;
+    if (V.k !== V.id) ['vpos', 'vmark', 'vhl', 'vsm', 'vrot'].forEach(function(n) { var mine = load('carnet.' + n + '.' + V.k, undefined), old = load('carnet.' + n + '.' + V.id, undefined); if (mine === undefined && old !== undefined) vrKeep('carnet.' + n + '.' + V.k, old); });
     V.pdf = d.pdf;
     V.zoom = 1;
-    V.rot = +load('carnet.vrot.' + V.id, 0) || 0;
-    V.mark = load('carnet.vmark.' + p.id, null); V.hl = load('carnet.vhl.' + p.id, {}); V.sm = load('carnet.vsm.' + p.id, {}); V.dark = 0; V.tool = ''; V.tc = {};
+    V.rot = +load('carnet.vrot.' + V.k, 0) || 0;
+    V.mark = load('carnet.vmark.' + V.k, null); V.hl = load('carnet.vhl.' + V.k, {}); V.sm = load('carnet.vsm.' + V.k, {}); V.dark = 0; V.tool = ''; V.tc = {};
     var vd = docId ? docsOf(p).find(function(x) { return x.id === docId; }) : null, vt = $('#vtitle');
     vt.textContent = p.title + (vd ? ' · ' + vd.name : docsOf(p).length ? ' · patron principal' : '') + (docsOf(p).length ? ' ▾' : '');
     if (docsOf(p).length) { vt.setAttribute('data-act', 'vdocs'); vt.setAttribute('role', 'button'); vt.setAttribute('tabindex', '0'); } else { vt.removeAttribute('data-act'); vt.removeAttribute('role'); vt.removeAttribute('tabindex'); }
@@ -4447,7 +4453,7 @@
   }
   function vOv() { V.pages.forEach(function(pg, i) { vOvPage(i); }); }
   function vRestore() {
-    var box = $('#vscroll'), useMark = !!(V.mark && V.pages[V.mark.i]), t = useMark ? V.mark : load('carnet.vpos.' + V.id, null);
+    var box = $('#vscroll'), useMark = !!(V.mark && V.pages[V.mark.i]), t = useMark ? V.mark : load('carnet.vpos.' + V.k, null);
     if (!t || !V.pages[t.i]) return;
     var el = V.pages[t.i].el, f = useMark ? V.mark.y : t.f;
     var pdx = pdfHost(); if (pdx) { box.scrollTop = pdx.engine.restoreTop(el.offsetTop, el.offsetHeight, f, box.clientHeight, useMark); return; }
@@ -4459,8 +4465,8 @@
     var pdx = pdfHost();
     if (pdx) k = pdx.engine.pageIndexAt(V.pages.map(function(pg) { return pg.el.offsetTop; }), ref, 0); else V.pages.forEach(function(pg, i) { if (pg.el.offsetTop <= ref) k = i; });
     var el = V.pages[k].el;
-    if (pdx) { vrKeep('carnet.vpos.' + V.id, vrPosValue(k, pdx.engine.posFraction(ref, el.offsetTop, el.offsetHeight).f)); return; }
-    vrKeep('carnet.vpos.' + V.id, vrPosValue(k, Math.max(0, Math.min(1, (ref - el.offsetTop) / Math.max(1, el.offsetHeight)))));
+    if (pdx) { vrKeep('carnet.vpos.' + V.k, vrPosValue(k, pdx.engine.posFraction(ref, el.offsetTop, el.offsetHeight).f)); return; }
+    vrKeep('carnet.vpos.' + V.k, vrPosValue(k, Math.max(0, Math.min(1, (ref - el.offsetTop) / Math.max(1, el.offsetHeight)))));
   }
   function vposSave() { clearTimeout(V.pt); V.pt = setTimeout(vposNow, 600); }
   async function vLine(i, fx, fy) {
@@ -4496,17 +4502,17 @@
       if (!V.pdf) return;
       if (V.tool === 'mark') {
         var mk = vrToggleMark(i, fy, L), o = mk.prev;
-        if (mk.removed) { vrKeep('carnet.vmark.' + V.id, null); vOvPage(i); V.tool='';vTools();toast('Repère retiré · mode désactivé'); return; }
+        if (mk.removed) { vrKeep('carnet.vmark.' + V.k, null); vOvPage(i); V.tool='';vTools();toast('Repère retiré · mode désactivé'); return; }
         if (o) vOvPage(o.i);
-        vOvPage(i); vrKeep('carnet.vmark.' + V.id, V.mark);
+        vOvPage(i); vrKeep('carnet.vmark.' + V.k, V.mark);
         V.tool='';vTools();
         toast('Repère posé et enregistré ✓');
       } else if (V.tool === 'sm') {
         if (vrToggleSm(i, fy, L)) toast('Marqueur posé dans la marge ✓'); else toast('Marqueur retiré.');
-        vOvPage(i); vrKeep('carnet.vsm.' + V.id, V.sm);
+        vOvPage(i); vrKeep('carnet.vsm.' + V.k, V.sm);
       } else {
         vrToggleHl(i, fx, fy, L);
-        vOvPage(i); vrKeep('carnet.vhl.' + V.id, V.hl);
+        vOvPage(i); vrKeep('carnet.vhl.' + V.k, V.hl);
       }
     });
   });
@@ -10165,7 +10171,7 @@
     else if (a.indexOf('kxBj') === 0) bjAct(a, v);
     else if (a === 'kxPjPopClose') { S.pjPop = ''; render(); }
     else if (a === 'kxSprGo') { var sp = curPj(), sm = parseInt(v, 10); if (sp && sm > 0 && !SPR) { var sn = Date.now(); sprSet({ id: sp.id, dur: sm * 60000, start: sn, end: sn + sm * 60000, rows0: sp.rows || 0 }); sprWin = 'full'; sprPopSync(); render(); } }
-    else if (a === 'kxSprWin') { sprWin = SPR ? 'full' : 'pick'; sprPopSync(); }
+    else if (a === 'kxSprWin') { if (SPR) { sprWin = 'full'; sprPopSync(); } else sprLaunchFor(curPj()); }
     else if (a === 'kxRepWin') { if (!REP) { REP = repNew(''); repSave(); } repWin = 'open'; repSync(); }
     else if (a === 'kxSprStop') sprEnd(true);
     else if (a === 'kxPinPop') { S.pinPop = b.dataset.id; render(); }
@@ -10613,6 +10619,12 @@
     SPL = { pid: pr.id, mode: last.mode === 'rows' || last.mode === 'special' ? last.mode : 'time', min: last.min > 0 ? last.min : 30, rows: last.rows === 'end' && rm.n > 0 ? 'end' : (last.rows > 0 ? last.rows : (rm.n > 0 ? 'end' : 20)) };
     sprLaunchRender();
   }
+  function sprLaunchFor(pr) {
+    if (!pr) return; var f = sprRepFind(pr); if (REP) repSave();
+    REP = f && f.rep ? f.rep : repNew(pr.id);
+    if (!f) { REP.row = pr.rows || 0; REP.n = Math.max(REP.n, REP.row + 14); }
+    if (!REP.pj) REP.pj = pr.id; repSave(); sprLaunchOpen();
+  }
   function sprLaunchRender() {
     var el = document.getElementById('sprlaunch'), L = SPL, pr = L && S.projects.find(function(x) { return x.id === L.pid; });
     if (!L || !pr || !REP) { if (el) el.remove(); SPL = null; return; }
@@ -10625,7 +10637,8 @@
         '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="min" value="' + ([10, 20, 30, 45, 60, 90].indexOf(L.min) < 0 ? L.min : '') + '"></label>';
     } else if (L.mode === 'rows') {
       pane = '<p class="sprl__q">Combien de rangs à faire sans y penser ?</p><div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
-        '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 ? L.rows : '') + '"></label>';
+        '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 && !L.cm ? L.rows : '') + '"></label>' +
+        '<label class="sprl__oth">Jusqu’à mesurer<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label><small>Sans ta gauge en rangs, je te demanderai la mesure à la fin.</small>';
     } else {
       var nx = repNext(0);
       pane = '<p class="sprl__q">Tu tapes sans réfléchir : le sprint te prévient (vibration) avant chaque câble, diminution, changement de couleur…</p><p class="sprl__nx">' + (nx ? esc(nx) : 'Aucun rang spécial repéré dans ce compteur pour l’instant : le sprint tournera jusqu’à ce que tu l’arrêtes. Tu peux en marquer avec ✏️ Rang.') + '</p><small>À chaque rang spécial, le chrono se met en pause et le détail du rang s’affiche. Tu touches « Vu » (ou « Rang fait ») pour reprendre.</small>';
@@ -10639,7 +10652,8 @@
   }
   function sprLaunchInput(ev) {
     var t = ev.target, L = SPL; if (!L || !t.dataset || !t.dataset.slIn) return;
-    var v = parseInt(t.value, 10); if (!(v > 0)) return;
+    if (t.dataset.slIn === 'cm') { L.cm = parseFloat(t.value.replace(',', '.')) || 0; if (L.cm) t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); }); return; }
+    var v = parseInt(t.value, 10); if (!(v > 0)) return; if (t.dataset.slIn === 'rows') L.cm = 0;
     if (t.dataset.slIn === 'min') L.min = Math.min(600, v); else L.rows = Math.min(999, v);
     t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
   }
@@ -10649,7 +10663,7 @@
     var a = b.dataset.sl, v = b.dataset.v;
     if (a === 'mode') L.mode = v;
     else if (a === 'min') L.min = +v;
-    else if (a === 'rows') L.rows = v === 'end' ? 'end' : +v;
+    else if (a === 'rows') { L.cm = 0; L.rows = v === 'end' ? 'end' : +v; }
     else if (a === 'x') { SPL = null; sprLaunchRender(); return; }
     else if (a === 'go') { sprLaunchGo(); return; }
     sprLaunchRender();
@@ -10659,6 +10673,11 @@
     var rate = sprRate(pr), rm = sprRemain(), ok = false;
     try { localStorage.setItem('knitos.sprlast', JSON.stringify({ mode: L.mode, min: L.min, rows: L.rows })); } catch (e) {}
     if (L.mode === 'time') ok = sprStart(pr, L.min, { mode: 'time', est: rate ? Math.max(1, Math.round(rate * L.min)) : 0 });
+    else if (L.mode === 'rows' && L.cm > 0) {
+      var gr = +(pr.gauge && pr.gauge.me && pr.gauge.me.r) || 0, base = 0; Object.keys(REP.sec || {}).forEach(function(k) { if (+k <= REP.row && +k > base) base = +k; });
+      var left = gr ? Math.round(L.cm * gr / 10) - (REP.row - base) : 0; if (gr && left <= 0) { toast('D’après ta gauge, tu as déjà ' + L.cm + ' cm.'); return; }
+      ok = sprStart(pr, 600, { mode: 'rows', goal: left }); if (ok) { SPR.cm = L.cm; sprPersist(); }
+    }
     else if (L.mode === 'rows') { var g = L.rows === 'end' ? rm.n : L.rows; if (!(g > 0)) { toast('Entre un nombre de rangs.'); return; } ok = sprStart(pr, 600, { mode: 'rows', goal: g }); }
     else ok = sprStart(pr, 600, { mode: 'special' });
     if (!ok) { toast('Impossible de lancer le sprint.'); return; }
@@ -10739,7 +10758,7 @@
     if (sprDone) sprDone.rows = d; if (!early && ms >= 30000) gameGain(25, 3);
     render(); sprPopSync();
     if (ms < 30000 && d <= 0) return;
-    sprEndOpen({ pid: pr.id, ms: ms, d: d, n: d, name: 'Sprint ' + ((pr.sprSeq || 0) + 1), dest: '', early: !!early, log: s.log || [], rep0: s.rep0, repKey: s.repKey });
+    sprEndOpen({ pid: pr.id, ms: ms, d: d, n: d, name: 'Sprint ' + ((pr.sprSeq || 0) + 1), dest: '', early: !!early, log: s.log || [], rep0: s.rep0, repKey: s.repKey, cmT: s.cm || 0 });
   }
   /* Patch 195 : récap de fin de sprint (arrêté ou terminé) : corriger les rangs, nommer le sprint, le ranger dans le compteur de rangs (nouvelle étape, étape en cours, fusion) ou non. En attente jusqu'à validation (knitos.sprend). */
   var SPE = null;
@@ -10781,6 +10800,8 @@
   function sprEndRender() {
     var el = document.getElementById('sprend'), E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; });
     if (!E || !pr) { if (el) el.remove(); if (E) { SPE = null; sprEndSave(); } return; }
+    if (E.ask === undefined) { var gr = pr.gauge && pr.gauge.me && pr.gauge.me.r, tot = (pr.rows || 0) + E.n - E.d; E.ask = E.n > 0 && ((!gr && (E.cmT > 0 || pr.cmAt === undefined)) || tot - (pr.cmAt || 0) >= 40); E.cmr = tot; }
+    var cmq = E.ask ? '<div class="sprend__q">Ça mesure combien ?' + (E.cmT ? ' (objectif ' + E.cmT + ' cm)' : '') + '</div><label class="sprend__lab">Rangs mesurés<input type="number" inputmode="numeric" data-se="cmr" value="' + E.cmr + '"></label><label class="sprend__lab">Hauteur en cm<input type="number" inputmode="decimal" data-se="cm" value="' + (E.cm || '') + '"></label><small class="sprend__hint">Laisse vide pour passer. Ça met à jour ta gauge en rangs.</small>' : '';
     var c = sprEndCtx(pr, E), info = sprEndInfo(pr), bx = el && el.querySelector('.sprend__box'), top0 = bx ? bx.scrollTop : 0;
     if (!el) { el = document.createElement('div'); el.id = 'sprend'; document.body.appendChild(el); el.addEventListener('click', sprEndClick); el.addEventListener('input', sprEndInput); }
     var opt = function(d, t, sub) { return '<button type="button" class="sprend__opt" data-se="dest" data-d="' + d + '" aria-pressed="' + (E.dest === d) + '"><b>' + t + '</b><small>' + sub + '</small></button>'; };
@@ -10794,12 +10815,13 @@
     el.innerHTML = '<div class="sprend__box" role="dialog" aria-modal="true" aria-label="Récap du sprint"><h2>' + (E.early ? 'Sprint arrêté' : 'Sprint terminé ⏱') + '</h2><p class="sprend__sub">' + sprHms(E.ms) + ' · ' + esc(pr.name || pr.title || 'Projet') + '</p>' +
       '<label class="sprend__lab">Nom du sprint<input type="text" data-se="name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '"></label>' +
       '<div class="sprend__rows"><button type="button" data-se="m" aria-label="Un rang de moins">−</button><label><input type="number" inputmode="numeric" min="0" max="9999" data-se="n" aria-label="Rangs tricotés" value="' + E.n + '"><small>rangs tricotés</small></label><button type="button" data-se="p" aria-label="Un rang de plus">+</button></div>' +
-      '<small class="sprend__hint" data-se-hint>' + esc(info.hint) + '</small>' +
+      '<small class="sprend__hint" data-se-hint>' + esc(info.hint) + '</small>' + cmq +
       '<div class="sprend__q">Où ranger ces rangs ?</div><div class="sprend__opts">' + o + '</div><small class="sprend__sum" data-se-sum>' + esc(info.sum) + '</small>' +
       '<div class="sprend__btns"><button type="button" class="sprend__ok" data-se="ok">✓ Enregistrer</button><button type="button" data-se="skip">Ne pas enregistrer</button></div></div>';
     var nb = el.querySelector('.sprend__box'); if (nb) nb.scrollTop = top0;
   }
   function sprEndInput(ev) {
+    var q = ev.target.dataset && ev.target.dataset.se; if (SPE && (q === 'cm' || q === 'cmr')) { SPE[q] = parseFloat(ev.target.value.replace(',', '.')) || 0; sprEndSave(); return; }
     var t = ev.target, E = SPE; if (!E || !t.dataset) return;
     var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) return;
     if (t.dataset.se === 'name') { E.name = t.value; document.querySelectorAll('#sprend [data-se-nm]').forEach(function(n) { n.textContent = E.name; }); }
@@ -10841,6 +10863,7 @@
     var E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; }); if (!E || !pr) { SPE = null; sprEndSave(); sprEndRender(); return; }
     var name = (E.name || '').trim() || 'Sprint ' + ((pr.sprSeq || 0) + 1), diff = E.n - E.d;
     if (diff !== 0) rowsApply(pr, diff);
+    if (E.ask) { pr.cmAt = pr.rows || 0; if (E.cm > 0 && E.cmr > 0) { pr.gauge = pr.gauge || {}; pr.gauge.me = pr.gauge.me || {}; pr.gauge.me.r = Math.round(E.cmr * 100 / E.cm) / 10; } }
     SPE = null; sprEndSave(); sprEndRender();
     if (E.n > 0) {
       pr.sprSeq = (pr.sprSeq || 0) + 1;
@@ -10955,7 +10978,7 @@
       el.dataset.mode = sprWin; el.dataset.rk = rk; el.dataset.ln = ''; el.dataset.view = '';
       var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
-      else if (full) el.innerHTML = '<div class="sprfull__top"><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, pelotes, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
+      else if (full) el.innerHTML = '<div class="sprfull__top"><button type="button" data-sp="back" aria-label="Retour au compteur de rangs">←</button><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, pelotes, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
         '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['yarn', '🧶 Pelotes'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
         '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="yarn"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
@@ -11009,6 +11032,11 @@
     else if (a === 'focus') { if (SPR) { SPR.focus = SPR.focus === 0 ? 1 : 0; sprPersist(); } }
     else if (a === 'tm' || a === 'tp') sprAdjust(a === 'tp' ? 1 : -1);
     else if (a === 'undo') sprUndoRow();
+    else if (a === 'back' && pr) {
+      sprWin = 'mini'; var o = SPR.repKey != null ? repAll()[SPR.repKey] : null;
+      if (o) { if (repKey() !== SPR.repKey) { if (REP) repSave(); REP = o; } repWin = 'open'; repSave(); repSync(); }
+      else { repOpenPj(pr); if (repWin === 'full') { repWin = 'open'; repSync(); } }
+    }
     else if (a === 'care') { palCare(b.dataset.v); }
     else if (a === 'palsw') { if (palOwned(b.dataset.v)) { keep('carnet.companion', b.dataset.v); PAL_TYPING = ''; PAL_DRAFT = ''; render(); sprCareRefresh(); } }
     else if (a === 'palbuy') { palBuy(b.dataset.v); return; }
