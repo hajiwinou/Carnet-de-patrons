@@ -10641,7 +10641,7 @@
     var auto = REP ? REP.row - base : 0, done = L.done !== undefined ? L.done : auto, now = L.now || 0;
     var r10 = now > 0 && done > 0 ? done * 10 / now : +(pr.gauge && pr.gauge.me && pr.gauge.me.r) || 0;
     var left = L.cm > 0 && r10 ? Math.round(now > 0 ? (L.cm - now) * r10 / 10 : L.cm * r10 / 10 - done) : null;
-    var txt = !(L.cm > 0) ? '' : left === null ? 'Ajoute ta mesure actuelle pour voir les rangs restants. Sinon je te la demanderai à la fin.' : left > 0 ? 'Encore environ ' + left + ' rang' + (left > 1 ? 's' : '') + ' pour arriver à ' + L.cm + ' cm.' : 'D’après ces données, tu as déjà atteint ' + L.cm + ' cm.';
+    var txt = !(L.cm > 0) ? '' : left === null ? 'Ajoute ta mesure actuelle pour voir les rangs restants. Sinon je te la demanderai à la fin.' : left > 0 ? 'Fait : ' + done + ' rangs · reste environ ' + left + ' rang' + (left > 1 ? 's' : '') + '.' : 'D’après ces données, tu as déjà atteint ' + L.cm + ' cm.';
     return { left: left, r10: r10, done: done, now: now, txt: txt };
   }
   function sprLaunchRender() {
@@ -10659,9 +10659,9 @@
         '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="rmin" value="' + ([0, 10, 20, 30, 45, 60].indexOf(L.rmin || 0) < 0 ? L.rmin : '') + '"></label>';
       pane = '<p class="sprl__q">Combien de rangs à faire sans y penser ?</p><div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
         '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 && !L.cm ? L.rows : '') + '"></label>' +
-        '<label class="sprl__oth">Jusqu’à mesurer<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
+        '<details class="sprl__more"' + (L.cm ? ' open' : '') + '><summary>📏 Tricoter jusqu’à une longueur (cm)</summary><label class="sprl__oth">Longueur voulue<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
         '<label class="sprl__oth">Ça mesure déjà<input type="number" inputmode="decimal" min="0" placeholder="cm" data-sl-in="now" value="' + (L.now || '') + '"></label>' +
-        '<label class="sprl__oth">En combien de rangs<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small>' + tps;
+        '<label class="sprl__oth">Rangs déjà faits<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small></details><details class="sprl__more"' + (L.rmin ? ' open' : '') + '><summary>⏱ Limiter le temps</summary>' + tps + '</details>';
     } else {
       var nx = repNext(0);
       pane = '<p class="sprl__q">Tu tapes sans réfléchir : le sprint te prévient (vibration) avant chaque câble, diminution, changement de couleur…</p><p class="sprl__nx">' + (nx ? esc(nx) : 'Aucun rang spécial repéré dans ce compteur pour l’instant : le sprint tournera jusqu’à ce que tu l’arrêtes. Tu peux en marquer avec ✏️ Rang.') + '</p><small>À chaque rang spécial, le chrono se met en pause et le détail du rang s’affiche. Tu touches « Vu » (ou « Rang fait ») pour reprendre.</small>';
@@ -11169,7 +11169,7 @@
     if (REP.free && REP.row >= REP.n) {
       var staged = REP.sec && Object.keys(REP.sec).length;
       if (!staged) REP.n += 1; /* Patch 225 : un seul rang à la fois, plus de lot de 7 */
-      else { REP.n += 1; if (REP.endAsked !== REP.n) { REP.endAsked = REP.n; repEd = -1; repRp = true; repQ = -1; toast('Étape terminée ✨ Ajoute la suivante.'); } }
+      else { REP.n += 1; if (REP.endAsked !== REP.n) { REP.endAsked = REP.n; } }
     }
     if (REP.row >= REP.n) {
       REP.reps++; REP.row = 0; repPopI = -1; repAnim = 0;
@@ -11203,7 +11203,7 @@
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
       if (REP.sec && REP.sec[i]) h += '<button type="button" class="rep__sec" data-rp="step" data-i="' + i + '">' + esc(REP.sec[i]) + ' ✎</button>';
       h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
-        (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : (nt || repLogOf(i).length) ? '<u class="rep__un"></u>' : '') + '</button>';
+        (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] || nt || repLogOf(i).length ? '<i class="rep__dt" style="background:' + ((REP.dots || {})[i] || '#e0a100') + '"></i>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
   }
@@ -11216,16 +11216,19 @@
     return [sec, st].filter(Boolean).join(' · ');
   }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
-  function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + 1; }
+  function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + (from === 0 && REP.first != null ? REP.first : 1); }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div><input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
       REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' +
-      '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Détail du rang (ex. k2, ssk, k jusqu’à 3 m., k2tog, k1)" value="' + esc(REP.notes[i] || '') + '">' +
+      (i === 0 ? '<label class="rep__shf"><span>Numéro de ce 1er rang (0 = montage)</span><input data-f="first" type="number" inputmode="numeric" min="0" value="' + (REP.first != null ? REP.first : 1) + '"></label>' : '') +
+      '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
       '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Ligne au-dessus (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' +
-      repLgBtns(i) + '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
+      '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="dot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+      '<div class="rep__lgb">' + [['e', '⚠ Faute'], ['k', '🪡 Aiguilles']].map(function(x) { return '<button type="button" data-rp="lg" data-k="' + x[0] + '" data-i="' + i + '">' + x[1] + '</button>'; }).join('') + (repFeat('rayures') ? '<button type="button" data-rp="stripes" data-i="' + i + '">🎨 Rayures</button>' : '') + '</div>' +
+      '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
         '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div></div>';
   }
   /* Étape de patron : « un motif de L rangs, T fois », avec action par rang et mailles calculées. */
@@ -11459,8 +11462,8 @@
   /* Insère (d = 1) ou retire (d = -1) le rang à l'index « at » en décalant marques et notes. */
   function repShift(at, d) {
     if (REP.n + d < 1 || REP.n + d > 999) { toast('Entre 1 et 999 rangs.'); return false; }
-    ['marks', 'notes'].forEach(function(f) {
-      var o = {}; Object.keys(REP[f]).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; o[i >= at ? i + d : i] = REP[f][k]; }); REP[f] = o;
+    ['marks', 'notes', 'dots'].forEach(function(f) {
+      var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; o[i >= at ? i + d : i] = REP[f][k]; }); REP[f] = o;
     });
     var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
     var mc = {}; Object.keys(REP.st || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; mc[i >= at ? i + d : i] = REP.st[k]; }); REP.st = mc;
@@ -11526,6 +11529,7 @@
     else if (a === 'qnext' && repQ < REP.n - 1) { repQ++; }
     else if (a === 'qcur') { repQ = REP.row; }
     else if (i < 0) return;
+    else if (a === 'dot' && repQ >= 0) { REP.dots = REP.dots || {}; if (REP.dots[repQ] === b.dataset.k) delete REP.dots[repQ]; else REP.dots[repQ] = b.dataset.k; repSave(); }
     else if (a === 'qtg') {
       var c = repArr(REP.marks, i).slice(), p = c.indexOf(k); if (p >= 0) c.splice(p, 1); else c.push(k);
       c.sort(function(x, y) { return REP_ORD.indexOf(x) - REP_ORD.indexOf(y); });
@@ -11536,7 +11540,7 @@
     else if (a === 'qaddb') { if (repAddRows(i, repCnt)) toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' avant le rang ' + repNo(i)); }
     else if (a === 'qadda') { if (repAddRows(i + 1, repCnt)) { repQ = i + 1; toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' après'); } }
     else if (a === 'qrm') { var rm = repDelRows(i, repCnt); if (rm) repQ = Math.min(i, REP.n - 1); else return; }
-    else if (a === 'qclr') { if (!confirm('Vider ce rang (marques, note, mailles, 📝 ⚠ 🔖) ?')) return; delete REP.marks[i]; delete REP.notes[i]; if (REP.st) delete REP.st[i]; if (REP.log) REP.log = REP.log.filter(function(e) { return e.row !== i; }); }
+    else if (a === 'qclr') { if (!confirm('Vider ce rang (marques, note, mailles, 📝 ⚠ 🔖) ?')) return; delete REP.marks[i]; delete REP.notes[i]; if (REP.dots) delete REP.dots[i]; if (REP.st) delete REP.st[i]; if (REP.log) REP.log = REP.log.filter(function(e) { return e.row !== i; }); }
     else if (a === 'qev') {
       var src = repArr(REP.marks, i), nt = REP.notes[i];
       if (!src.length && !nt) { toast('Coche d’abord ce qui se passe sur ce rang.'); return; }
@@ -11633,6 +11637,7 @@
     if (ev.target.dataset && ev.target.dataset.f === 'pg') { var gg = repGridOf(ev.target.value), plI = document.querySelector('#reppop [data-f="pl"]'); if (gg && plI) { plI.value = gg.h; plI.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'st' && REP && repQ >= 0) { REP.st = REP.st || {}; var m = parseInt(ev.target.value, 10); if (m > 0) REP.st[repQ] = Math.min(9999, m); else delete REP.st[repQ]; repSave(); return; }
     if (ev.target.dataset && ev.target.dataset.f === 'sec' && REP && repQ >= 0) { REP.sec = REP.sec || {}; var s = ev.target.value; if (s.trim()) REP.sec[repQ] = s; else delete REP.sec[repQ]; repSave(); return; }
+    if (ev.target.dataset && ev.target.dataset.f === 'first' && REP) { var nf = parseInt(ev.target.value, 10); if (nf >= 0) { REP.first = nf; repSave(); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'qn' && REP && repQ >= 0) { var v = ev.target.value; if (v) REP.notes[repQ] = v; else delete REP.notes[repQ]; repSave(); return; }
     if (repWin !== 'pick' || !repDraft || !ev.target.dataset || ev.target.dataset.f !== 'n') return;
     repReadDraft(ev.currentTarget); var c = ev.currentTarget.querySelector('[data-chips]'); if (c) c.innerHTML = repPickBlock();
