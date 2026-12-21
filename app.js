@@ -10593,7 +10593,7 @@
     if (!pr || SPR || SPE || !(mn > 0 && mn <= 600)) return false;
     sprDone = null; sprAudStop();
     var now = Date.now(), rf = sprRepFind(pr), v = { id: pr.id, dur: mn * 60000, start: now, end: now + mn * 60000, rows0: pr.rows || 0, rep0: rf ? rf.rep.row : 0, repKey: rf ? rf.key : null };
-    if (o && o.mode) { v.mode = o.mode; v.rep = 1; v.focus = 1; if (o.mode !== 'time') v.open = 1; if (o.goal > 0) v.goal = o.goal; if (o.est > 0) v.est = o.est; }
+    if (o && o.mode) { v.mode = o.mode; v.rep = 1; v.focus = 1; if (o.mode !== 'time' && !o.timed) v.open = 1; if (o.goal > 0) v.goal = o.goal; if (o.est > 0) v.est = o.est; }
     sprSet(v); sprWin = 'full'; render(); sprPopSync(); return true;
   }
   /* ===== Patch 204 : Sprint branché sur le compteur de rangs ===== */
@@ -10645,11 +10645,13 @@
       pane = '<p class="sprl__q">Combien de temps as-tu devant toi ?</p><div class="sprl__chips">' + [10, 20, 30, 45, 60, 90].map(function(m) { return chip('min', m, m + ' min', L.min === m); }).join('') + '</div>' +
         '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="min" value="' + ([10, 20, 30, 45, 60, 90].indexOf(L.min) < 0 ? L.min : '') + '"></label>';
     } else if (L.mode === 'rows') {
+      var tps = '<p class="sprl__q">En combien de temps ?</p><div class="sprl__chips">' + [0, 10, 20, 30, 45, 60].map(function(m) { return chip('rmin', m, m ? m + ' min' : 'Sans limite', (L.rmin || 0) === m); }).join('') + '</div>' +
+        '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="rmin" value="' + ([0, 10, 20, 30, 45, 60].indexOf(L.rmin || 0) < 0 ? L.rmin : '') + '"></label>';
       pane = '<p class="sprl__q">Combien de rangs à faire sans y penser ?</p><div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
         '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 && !L.cm ? L.rows : '') + '"></label>' +
         '<label class="sprl__oth">Jusqu’à mesurer<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
         '<label class="sprl__oth">Ça mesure déjà<input type="number" inputmode="decimal" min="0" placeholder="cm" data-sl-in="now" value="' + (L.now || '') + '"></label>' +
-        '<label class="sprl__oth">En combien de rangs<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small>';
+        '<label class="sprl__oth">En combien de rangs<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small>' + tps;
     } else {
       var nx = repNext(0);
       pane = '<p class="sprl__q">Tu tapes sans réfléchir : le sprint te prévient (vibration) avant chaque câble, diminution, changement de couleur…</p><p class="sprl__nx">' + (nx ? esc(nx) : 'Aucun rang spécial repéré dans ce compteur pour l’instant : le sprint tournera jusqu’à ce que tu l’arrêtes. Tu peux en marquer avec ✏️ Rang.') + '</p><small>À chaque rang spécial, le chrono se met en pause et le détail du rang s’affiche. Tu touches « Vu » (ou « Rang fait ») pour reprendre.</small>';
@@ -10664,15 +10666,16 @@
   function sprLaunchInput(ev) {
     var t = ev.target, L = SPL; if (!L || !t.dataset || !t.dataset.slIn) return;
     var key = t.dataset.slIn;
+    if (key === 'rmin') { L.rmin = Math.min(600, parseInt(t.value, 10) || 0); t.closest('.sprl__box').querySelectorAll('[data-sl="rmin"]').forEach(function(b) { b.setAttribute('aria-pressed', String(!L.rmin && b.dataset.v === '0')); }); return; }
     if (key === 'cm' || key === 'now' || key === 'done') {
       L[key] = parseFloat(t.value.replace(',', '.')) || 0;
-      if (key === 'cm' && L.cm) t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
+      if (key === 'cm' && L.cm) t.closest('.sprl__box').querySelectorAll('[data-sl="rows"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
       var p = S.projects.find(function(x) { return x.id === L.pid; }), out = t.closest('.sprl__box').querySelector('[data-cmest]'); if (p && out) out.textContent = sprCmPlan(L, p).txt;
       return;
     }
     var v = parseInt(t.value, 10); if (!(v > 0)) return; if (t.dataset.slIn === 'rows') L.cm = 0;
     if (t.dataset.slIn === 'min') L.min = Math.min(600, v); else L.rows = Math.min(999, v);
-    t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
+    t.closest('.sprl__box').querySelectorAll('[data-sl="rows"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
   }
   function sprLaunchClick(ev) {
     ev.stopPropagation();
@@ -10680,6 +10683,7 @@
     var a = b.dataset.sl, v = b.dataset.v;
     if (a === 'mode') L.mode = v;
     else if (a === 'min') L.min = +v;
+    else if (a === 'rmin') L.rmin = +v;
     else if (a === 'rows') { L.cm = 0; L.rows = v === 'end' ? 'end' : +v; }
     else if (a === 'x') { SPL = null; sprLaunchRender(); return; }
     else if (a === 'go') { sprLaunchGo(); return; }
@@ -10694,9 +10698,9 @@
       var plan = sprCmPlan(L, pr), left = plan.left || 0;
       if (plan.left !== null && left <= 0) { toast(plan.txt); return; }
       if (plan.now > 0 && plan.done > 0 && !(pr.gauge && pr.gauge.me && pr.gauge.me.r)) { pr.gauge = pr.gauge || {}; pr.gauge.me = pr.gauge.me || {}; pr.gauge.me.r = Math.round(plan.r10 * 10) / 10; pr.cmAt = pr.rows || 0; saveProjects(); }
-      ok = sprStart(pr, 600, { mode: 'rows', goal: left }); if (ok) { SPR.cm = L.cm; sprPersist(); }
+      ok = sprStart(pr, L.rmin || 600, { mode: 'rows', goal: left, timed: L.rmin > 0 }); if (ok) { SPR.cm = L.cm; sprPersist(); }
     }
-    else if (L.mode === 'rows') { var g = L.rows === 'end' ? rm.n : L.rows; if (!(g > 0)) { toast('Entre un nombre de rangs.'); return; } ok = sprStart(pr, 600, { mode: 'rows', goal: g }); }
+    else if (L.mode === 'rows') { var g = L.rows === 'end' ? rm.n : L.rows; if (!(g > 0)) { toast('Entre un nombre de rangs.'); return; } ok = sprStart(pr, L.rmin || 600, { mode: 'rows', goal: g, timed: L.rmin > 0 }); }
     else ok = sprStart(pr, 600, { mode: 'special' });
     if (!ok) { toast('Impossible de lancer le sprint.'); return; }
     SPL = null; sprLaunchRender(); if (repWin === 'full') repWin = 'open'; repSync();
