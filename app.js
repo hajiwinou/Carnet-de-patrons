@@ -11742,7 +11742,10 @@
     else if (a === 'lg') { repAddLog(b.dataset.k, b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
     else if (a === 'clrlog') { if (REP && confirm('Effacer toutes les notes de session ?')) { REP.log = []; repSave(); toast('Notes de session effacées.'); } }
     else if (a === 'spr') { sprLaunchOpen(); return; }
-    else if (a === 'sprshow') { sprWin = 'full'; sprPopSync(); return; }
+    else if (a === 'sprshow') { /* Patch 228 : on reconstruit la fenêtre du sprint ; toute erreur est affichée */
+      try { var oldS = document.getElementById('sprpop'); if (oldS) oldS.remove(); sprWin = 'full'; sprPopSync(); if (!document.getElementById('sprpop')) toast('Sprint introuvable (code S1). Envoie-moi ce message.'); }
+      catch (e) { toast('Erreur sprint : ' + e.message); }
+      return; }
     else if (a === 'undo') repUndo();
     else if (a === 'cell') repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i;
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
