@@ -10625,6 +10625,15 @@
     if (!f) { REP.row = pr.rows || 0; REP.n = Math.max(REP.n, REP.row + 14); }
     if (!REP.pj) REP.pj = pr.id; repSave(); sprLaunchOpen();
   }
+  /* Patch 220 : rangs restants jusqu'à X cm, d'après la mesure du jour (sinon la gauge) */
+  function sprCmPlan(L, pr) {
+    var base = 0; Object.keys((REP && REP.sec) || {}).forEach(function(k) { if (+k <= REP.row && +k > base) base = +k; });
+    var auto = REP ? REP.row - base : 0, done = L.done !== undefined ? L.done : auto, now = L.now || 0;
+    var r10 = now > 0 && done > 0 ? done * 10 / now : +(pr.gauge && pr.gauge.me && pr.gauge.me.r) || 0;
+    var left = L.cm > 0 && r10 ? Math.round(now > 0 ? (L.cm - now) * r10 / 10 : L.cm * r10 / 10 - done) : null;
+    var txt = !(L.cm > 0) ? '' : left === null ? 'Ajoute ta mesure actuelle pour voir les rangs restants. Sinon je te la demanderai à la fin.' : left > 0 ? 'Encore environ ' + left + ' rang' + (left > 1 ? 's' : '') + ' pour arriver à ' + L.cm + ' cm.' : 'D’après ces données, tu as déjà atteint ' + L.cm + ' cm.';
+    return { left: left, r10: r10, done: done, now: now, txt: txt };
+  }
   function sprLaunchRender() {
     var el = document.getElementById('sprlaunch'), L = SPL, pr = L && S.projects.find(function(x) { return x.id === L.pid; });
     if (!L || !pr || !REP) { if (el) el.remove(); SPL = null; return; }
@@ -10638,7 +10647,9 @@
     } else if (L.mode === 'rows') {
       pane = '<p class="sprl__q">Combien de rangs à faire sans y penser ?</p><div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
         '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 && !L.cm ? L.rows : '') + '"></label>' +
-        '<label class="sprl__oth">Jusqu’à mesurer<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label><small>Sans ta gauge en rangs, je te demanderai la mesure à la fin.</small>';
+        '<label class="sprl__oth">Jusqu’à mesurer<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
+        '<label class="sprl__oth">Ça mesure déjà<input type="number" inputmode="decimal" min="0" placeholder="cm" data-sl-in="now" value="' + (L.now || '') + '"></label>' +
+        '<label class="sprl__oth">En combien de rangs<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small>';
     } else {
       var nx = repNext(0);
       pane = '<p class="sprl__q">Tu tapes sans réfléchir : le sprint te prévient (vibration) avant chaque câble, diminution, changement de couleur…</p><p class="sprl__nx">' + (nx ? esc(nx) : 'Aucun rang spécial repéré dans ce compteur pour l’instant : le sprint tournera jusqu’à ce que tu l’arrêtes. Tu peux en marquer avec ✏️ Rang.') + '</p><small>À chaque rang spécial, le chrono se met en pause et le détail du rang s’affiche. Tu touches « Vu » (ou « Rang fait ») pour reprendre.</small>';
@@ -10652,7 +10663,13 @@
   }
   function sprLaunchInput(ev) {
     var t = ev.target, L = SPL; if (!L || !t.dataset || !t.dataset.slIn) return;
-    if (t.dataset.slIn === 'cm') { L.cm = parseFloat(t.value.replace(',', '.')) || 0; if (L.cm) t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); }); return; }
+    var key = t.dataset.slIn;
+    if (key === 'cm' || key === 'now' || key === 'done') {
+      L[key] = parseFloat(t.value.replace(',', '.')) || 0;
+      if (key === 'cm' && L.cm) t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
+      var p = S.projects.find(function(x) { return x.id === L.pid; }), out = t.closest('.sprl__box').querySelector('[data-cmest]'); if (p && out) out.textContent = sprCmPlan(L, p).txt;
+      return;
+    }
     var v = parseInt(t.value, 10); if (!(v > 0)) return; if (t.dataset.slIn === 'rows') L.cm = 0;
     if (t.dataset.slIn === 'min') L.min = Math.min(600, v); else L.rows = Math.min(999, v);
     t.closest('.sprl__box').querySelectorAll('.sprl__chip').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
@@ -10674,8 +10691,9 @@
     try { localStorage.setItem('knitos.sprlast', JSON.stringify({ mode: L.mode, min: L.min, rows: L.rows })); } catch (e) {}
     if (L.mode === 'time') ok = sprStart(pr, L.min, { mode: 'time', est: rate ? Math.max(1, Math.round(rate * L.min)) : 0 });
     else if (L.mode === 'rows' && L.cm > 0) {
-      var gr = +(pr.gauge && pr.gauge.me && pr.gauge.me.r) || 0, base = 0; Object.keys(REP.sec || {}).forEach(function(k) { if (+k <= REP.row && +k > base) base = +k; });
-      var left = gr ? Math.round(L.cm * gr / 10) - (REP.row - base) : 0; if (gr && left <= 0) { toast('D’après ta gauge, tu as déjà ' + L.cm + ' cm.'); return; }
+      var plan = sprCmPlan(L, pr), left = plan.left || 0;
+      if (plan.left !== null && left <= 0) { toast(plan.txt); return; }
+      if (plan.now > 0 && plan.done > 0 && !(pr.gauge && pr.gauge.me && pr.gauge.me.r)) { pr.gauge = pr.gauge || {}; pr.gauge.me = pr.gauge.me || {}; pr.gauge.me.r = Math.round(plan.r10 * 10) / 10; pr.cmAt = pr.rows || 0; saveProjects(); }
       ok = sprStart(pr, 600, { mode: 'rows', goal: left }); if (ok) { SPR.cm = L.cm; sprPersist(); }
     }
     else if (L.mode === 'rows') { var g = L.rows === 'end' ? rm.n : L.rows; if (!(g > 0)) { toast('Entre un nombre de rangs.'); return; } ok = sprStart(pr, 600, { mode: 'rows', goal: g }); }
@@ -11398,7 +11416,7 @@
   function repDelRows(from, c) {
     c = Math.min(c, REP.n - 1 - from + 1); if (REP.n - c < 1) c = REP.n - 1;
     if (c < 1) { toast('Il faut garder au moins un rang.'); return 0; }
-    if (repHasData(from, c) && !confirm('Supprimer ' + c + ' rang' + (c > 1 ? 's' : '') + ' (du rang ' + (from + 1) + ' au rang ' + (from + c) + ') avec ce qui est noté dessus ?')) return 0;
+    if ((repHasData(from, c) || (REP.log || []).some(function(e) { return e.row >= from && e.row < from + c; })) && !confirm('Supprimer ' + c + ' rang' + (c > 1 ? 's' : '') + ' (du rang ' + (from + 1) + ' au rang ' + (from + c) + ') avec ce qui est noté dessus ?')) return 0;
     for (var x = 0; x < c; x++) repShift(from, -1); return c;
   }
   /* Insère (d = 1) ou retire (d = -1) le rang à l'index « at » en décalant marques et notes. */
@@ -11410,6 +11428,8 @@
     var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
     var mc = {}; Object.keys(REP.st || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; mc[i >= at ? i + d : i] = REP.st[k]; }); REP.st = mc;
     ['rs', 'steps', 'spr'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
+    /* Patch 221 : les notes 📝 ⚠ 🔖 suivent aussi leur rang */
+    if (REP.log) REP.log = REP.log.filter(function(e) { return !(d < 0 && e.row === at); }).map(function(e) { if (e.row >= at) e.row += d; return e; });
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
