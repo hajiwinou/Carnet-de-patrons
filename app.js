@@ -4041,6 +4041,11 @@
   function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0) pr.lastRowAt = Date.now(); if (d > 0 && d <= 200) gameRows(d);
     try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (e) {}
     return r; }
+  function rowsApplyF(pr, n) {
+    var was = pr.rows || 0, r = rowsApply(pr, n);
+    try { if ((pr.rows || 0) !== was) repFollowPj(pr, (pr.rows || 0) - was); } catch (e) {}
+    return r;
+  }
   function rowsApplyRaw(pr, n) {
     var th = toolsHost(); if (th) return th.counter.apply(pr, n, toolsCtx());
     var was = pr.rows || 0;
@@ -4281,7 +4286,7 @@
   }
   function vrcAdd(n) {
     var pr = VRC.pr; if (!pr) return;
-    if (!rowsApply(pr, n)) return;
+    if (!rowsApplyF(pr, n)) return;
     vrcStat(); vrcSubUi();
     var v = $('#vrcV'), nb = $('#vrcN');
     v.textContent = pr.rows;
@@ -4719,7 +4724,7 @@
       // Export also works if the browser can no longer persist the catalog.
       try {await persistNow();} catch(e) {console.warn('Export de secours depuis la mémoire',e);}
       var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,bujo:bjBackup(),ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
-      data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+      data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
       var keys=Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k){return !String(k).startsWith('meta_');});
       var required=new Set();
       function refs(x,key) {
@@ -4813,7 +4818,12 @@
     if (data.ui && data.ui.island && !S.ui.island) { stUiValue('island', data.ui.island); saveUiCfg(); }
     if (data.ui && data.ui.wallpaperId && !S.ui.wallpaperId) { stUiValue('wallpaperId', data.ui.wallpaperId); saveUiCfg(); }
     if (Array.isArray(data.photosIg) && data.photosIg.length && !(load('carnet.photosIg', []) || []).length) keep('carnet.photosIg', data.photosIg);
-    if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
+    if (data.viewer && typeof data.viewer === 'object') Object.keys(data.viewer).forEach(function(k) { if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(k) && load(k, null) == null) keep(k, data.viewer[k]); });
+    if (data.reps && typeof data.reps === 'object') {
+      var all = repAll(), empty = function(r) { return !r || (!r.row && !r.reps && !(r.log || []).length && !Object.keys(r.marks || {}).length && !Object.keys(r.notes || {}).length && !Object.keys(r.sec || {}).length); };
+      Object.keys(data.reps).forEach(function(k) { var r = data.reps[k]; if (r && r.marks && r.notes && empty(all[k])) all[k] = r; });
+      try { localStorage.setItem('knitos.reps', JSON.stringify(all)); if (REP && all[repKey()]) REP = all[repKey()]; } catch (e) { toast('Compteurs non restaurés : stockage plein.'); }
+    }
     saveFolders(); saveDocs(); saveIdeas(); persist();
     thumbTried = {};
   }
@@ -7895,7 +7905,7 @@
   }
   function dbxCollect() {
     var data = { v: 1, at: Date.now(), patterns: S.patterns.map(lite), folders: S.folders, projects: S.projects, grids: S.grids, docs: S.docs, ideas: S.ideas, wish: S.wish, boards: S.boards, scratchpad: S.scratchpad, bujo: bjBackup(), ui: { wallpaperId: S.ui.wallpaperId || '', stats: S.ui.stats || null, island: S.ui.island || null } };
-    data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+    data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
     data.photosIg = load('carnet.photosIg', []);
     return data;
   }
@@ -9993,7 +10003,7 @@
       S.tab = v === 'pj' ? 'pj' : 'lib'; S.fOpen = ''; render(); window.scrollTo(0, 0);
     } else if (a === 'kxHmRow') {
       var pr = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (!pr) return;
-      rowsApply(pr, 1); saveSoonPj();
+      rowsApplyF(pr, 1); saveSoonPj();
       document.querySelectorAll('[data-hmrow]').forEach(function(el) { if (el.dataset.hmrow === pr.id) el.textContent = pr.rows || 0; });
       hmCheer(['Un rang de plus !', 'Bravo !', 'Ça avance !', 'Maille après maille…'][(pr.rows || 0) % 4]);
     } else if (a === 'kxHmSpr') {
@@ -10884,7 +10894,7 @@
   function sprEndConfirm() {
     var E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; }); if (!E || !pr) { SPE = null; sprEndSave(); sprEndRender(); return; }
     var name = (E.name || '').trim() || 'Sprint ' + ((pr.sprSeq || 0) + 1), diff = E.n - E.d;
-    if (diff !== 0) rowsApply(pr, diff);
+    if (diff !== 0) rowsApplyF(pr, diff);
     if (E.ask) { pr.cmAt = pr.rows || 0; if (E.cm > 0 && E.cmr > 0) { pr.gauge = pr.gauge || {}; pr.gauge.me = pr.gauge.me || {}; pr.gauge.me.r = Math.round(E.cmr * 100 / E.cm) / 10; } }
     SPE = null; sprEndSave(); sprEndRender();
     if (E.n > 0) {
@@ -10970,8 +10980,8 @@
     var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
     if (!pr || (pr.rows || 0) - SPR.rows0 <= 0) { toast('Aucun rang à retirer pendant ce sprint.'); return; }
     var rp = SPR.rep && sprRepLive() && repPj();
-    if (rp && rp.id === pr.id) { var w0 = pr.rows || 0; repUndo(); repSync(); if ((pr.rows || 0) === w0) { rowsApply(pr, -1); saveSoonPj(); } }
-    else if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(-1); else { rowsApply(pr, -1); saveSoonPj(); if (!V.pdf) render(); }
+    if (rp && rp.id === pr.id) { var w0 = pr.rows || 0; repUndo(); repSync(); if ((pr.rows || 0) === w0) { rowsApplyF(pr, -1); saveSoonPj(); } }
+    else if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(-1); else { rowsApplyF(pr, -1); saveSoonPj(); if (!V.pdf) render(); }
     var l = SPR.log || []; if (l.length) { if (l[l.length - 1].n > 1) l[l.length - 1].n--; else l.pop(); sprPersist(); }
     gameUndoRow(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} toast('Dernier rang retiré ↩');
   }
@@ -11073,7 +11083,7 @@
     else if (a === 'row' && pr) {
       if (SPR.rep && sprRepTap(pr)) { /* le compteur de rangs avance (et le projet avec) */ }
       else if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
-      else { rowsApply(pr, 1); saveSoonPj(); if (!V.pdf) render(); }
+      else { rowsApplyF(pr, 1); saveSoonPj(); if (!V.pdf) render(); }
       sprHappyUntil = Date.now() + 2000; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
       try { sprCheck(); } catch (e) {}
     }
@@ -11098,7 +11108,7 @@
   function repAll() { try { var o = JSON.parse(localStorage.getItem('knitos.reps') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   /* Un compteur par projet : REP.key = id du projet ('' = compteur libre). knitos.rep = le compteur affiché, knitos.reps = tous. */
   function repKey() { if (REP && REP.key === undefined) { var pr = repPj(); REP.key = pr ? pr.id : ''; REP.pj = REP.key; } return REP ? REP.key : ''; }
-  function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); } else localStorage.removeItem('knitos.rep'); } catch (e) {} }
+  function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
   function repNew(k) { return { free: true, n: 14, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
   function repSwitch(ev) {
     if (!ev.target.dataset || ev.target.dataset.f !== 'sw' || !REP) return;
@@ -11108,7 +11118,7 @@
   }
   function repSwitcher() {
     var all = repAll(), cur = repKey(), list = (S.projects || []).filter(function(x) { return pjStageOf(x) !== 'termine' || all[x.id]; });
-    var o = function(v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + (all[v] ? ' · rang ' + (all[v].row + 1) : '') + '</option>'; };
+    var o = function(v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + (all[v] && cur !== v ? ' · rang ' + (all[v].row + 1) : '') + '</option>'; };
     var lost = Object.keys(all).filter(function(k) { return k && !list.some(function(x) { return x.id === k; }); });
     var unl = !!(REP && REP.unl);
     return '<div class="rep__swr"><button type="button" class="rep__lock' + (unl ? '' : ' is-on') + '" data-rp="lock" aria-pressed="' + (!unl) + '" aria-label="' + (unl ? 'Verrouiller le choix du projet' : 'Déverrouiller pour changer de projet') + '">' + (unl ? '🔓' : '🔒') + '</button><select class="rep__sw" data-f="sw"' + (unl ? '' : ' disabled') + ' aria-label="Compteur du projet">' + o('', 'Compteur libre') + list.map(function(x) { return o(x.id, x.name || 'Projet'); }).join('') + lost.map(function(k) { return o(k, all[k].label || 'Ancien projet'); }).join('') + '</select></div>';
@@ -11158,7 +11168,7 @@
     REP.row++; repPopI = REP.row - 1; repAnim = Math.min(REP.n - 1, REP.row + 1);
     if (REP.free && REP.row >= REP.n) {
       var staged = REP.sec && Object.keys(REP.sec).length;
-      if (!staged) REP.n += 7;
+      if (!staged) REP.n += 1; /* Patch 225 : un seul rang à la fois, plus de lot de 7 */
       else { REP.n += 1; if (REP.endAsked !== REP.n) { REP.endAsked = REP.n; repEd = -1; repRp = true; repQ = -1; toast('Étape terminée ✨ Ajoute la suivante.'); } }
     }
     if (REP.row >= REP.n) {
@@ -11193,7 +11203,7 @@
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
       if (REP.sec && REP.sec[i]) h += '<button type="button" class="rep__sec" data-rp="step" data-i="' + i + '">' + esc(REP.sec[i]) + ' ✎</button>';
       h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
-        (a.length ? '<u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : (nt || repLogOf(i).length) ? '<u class="rep__un"></u>' : '') + '</button>';
+        (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : (nt || repLogOf(i).length) ? '<u class="rep__un"></u>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
   }
@@ -11202,6 +11212,7 @@
   function repWhere() {
     var sec = '', st = '';
     for (var i = 0; i <= REP.row; i++) { if (REP.sec && REP.sec[i]) sec = REP.sec[i]; if (REP.st && REP.st[i]) st = REP.st[i] + ' mailles' + (i < REP.row ? ' (rang ' + repNo(i) + ')' : ''); }
+    if (/^inc$/i.test(sec)) sec = 'Augmentations'; else if (/^dec$/i.test(sec)) sec = 'Diminutions';
     return [sec, st].filter(Boolean).join(' · ');
   }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
@@ -11280,7 +11291,7 @@
     var tabs = []; if (repFeat('grille') || REP.shp) tabs.push(['grille', 'Grille']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
-      if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : '<small class="rep__lk">Aucune grille liée à cette étape. Dans l’onglet Outils, touche ➕ Étape pour en choisir une, ou ± Dim./Aug. pour dessiner la forme.</small>')) + repLegend();
+      if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : '<small class="rep__lk">Pas de grille pour cette étape.</small>')) + repLegend();
       else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
@@ -11294,7 +11305,7 @@
   }
   var repTkSet = false, repShape = false;
   /* Patch 207 : formulaire diminutions / augmentations / rangs raccourcis -> rangs spéciaux du compteur */
-  function repShCfg() { var c = REP.shp || {}; return { k: c.k === 'a' || c.k === 'r' ? c.k : 'd', every: c.every || 6, times: c.times || 4, start: c.start || Math.min(REP.n, REP.row + 1), sts: c.sts || 1, base: c.base || 0 }; }
+  function repShCfg() { var c = REP.shp || {}; return { k: c.k === 'a' || c.k === 'r' ? c.k : 'd', every: c.every || 6, times: c.times || 4, start: c.start || Math.min(REP.n, REP.row + 1), sts: c.tot ? c.tot / 2 : c.sts || 1, tot: c.tot || 2 * (c.sts || 1), wait: c.wait || 0, base: c.base || 0 }; }
   function repShRows(c) { var o = []; for (var k = 0; k < c.times; k++) o.push(c.start - 1 + c.every * k); return o; }
   /* Patch 212 : grille qui se dessine toute seule à partir du formulaire (forme du tricot), adaptée en taille */
   function repShapeChart() {
@@ -11317,15 +11328,37 @@
     }
     return h + '</div><small class="rep__lk">' + (c.k === 'r' ? 'T = rang raccourci' : '+ augmentation · − diminution') + ' · rang en cours entouré · ' + base + (c.base ? '' : ' mailles (exemple : mets tes mailles au départ)') + (c.base ? ' mailles au départ' : '') + '</small>';
   }
-  function repShapeHtml() {
-    var c = repShCfg(), rows = repShRows(c), kn = { d: 'Diminutions', a: 'Augmentations', r: 'Rangs raccourcis' };
-    var st = function(l, k, v, lo) { return '<div class="rep__tkr"><span>' + l + ' : <b>' + (v || (lo === 0 ? '—' : v)) + '</b></span><button type="button" data-rp="shs" data-k="' + k + '" data-d="-1">−</button><button type="button" data-rp="shs" data-k="' + k + '" data-d="1">+</button></div>'; };
-    var end = c.base && c.k !== 'r' ? ' · ' + c.base + ' → ' + (c.base + (c.k === 'a' ? 1 : -1) * 2 * c.sts * c.times) + ' mailles' : '';
-    return '<div class="rep__tks"><b>± Diminutions / augmentations</b><div class="rep__tkr">' + ['d', 'a', 'r'].map(function(k) { return '<button type="button" data-rp="shk" data-k="' + k + '" aria-pressed="' + (c.k === k) + '">' + kn[k] + '</button>'; }).join('') + '</div>' +
-      st('Tous les … rangs', 'every', c.every) + st('Répéter … fois', 'times', c.times) + st('À partir du rang', 'start', c.start) + st('Mailles par fois', 'sts', c.sts) + st('Mailles au départ (facultatif)', 'base', c.base, 0) +
-      repShapeChart() + '<small>Rangs concernés : ' + rows.map(function(i) { return repNo(Math.min(i, REP.n - 1)) === i + 1 ? i + 1 : i + 1; }).join(', ') + end + '</small>' +
-      '<div class="rep__tkr"><button type="button" class="rep__go" data-rp="shok">Appliquer aux rangs</button><button type="button" data-rp="shrm">Retirer ces marques</button></div></div>';
+  /* Patch 225 : augmentations / diminutions en une phrase, aperçu en direct, annulation */
+  var repShUndo = null;
+  function repShPrev(c) {
+    var rows = repShRows(c), off = repNo(REP.row) - REP.row, last = rows[rows.length - 1], add = Math.max(0, last + 1 - REP.n);
+    var t = 'Aux rangs ' + rows.map(function(i) { return i + off; }).join(', ') + '.';
+    if (c.base && c.k !== 'r') t += ' Mailles : ' + c.base + ' → ' + (c.base + (c.k === 'a' ? 1 : -1) * c.tot * c.times) + '.';
+    if (add) t += ' ' + add + ' rang' + (add > 1 ? 's seront ajoutés' : ' sera ajouté') + ' à la fin.';
+    return t;
   }
+  function repShEnd() {
+    var last = REP.row; [REP.marks, REP.notes, REP.st, REP.sec].forEach(function(o) { Object.keys(o || {}).forEach(function(k) { if (+k > last) last = +k; }); });
+    (REP.log || []).forEach(function(e) { if (e.row > last) last = e.row; });
+    return REP.n - 1 - last;
+  }
+  function repShapeHtml() {
+    var c = repShCfg(); c.start = REP.row + 1 + c.wait;
+    var f = function(l, k, v) { return '<label class="rep__shf"><span>' + l + '</span><input type="number" inputmode="numeric" min="0" data-shin="' + k + '" value="' + v + '"></label>'; };
+    var extra = repShEnd(), sts = Object.keys(REP.st || {}).some(function(k) { return +k > REP.row; });
+    return '<div class="rep__tks"><div class="rep__tkr">' + [['a', 'Augmenter'], ['d', 'Diminuer'], ['r', 'Rangs raccourcis']].map(function(x) { return '<button type="button" data-rp="shk" data-k="' + x[0] + '" aria-pressed="' + (c.k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (c.k === 'r' ? '' : f('Mailles à chaque fois (en tout)', 'tot', c.tot)) + f('Tous les … rangs', 'every', c.every) + f('Nombre de fois', 'times', c.times) + f('1re fois dans … rangs (0 = ce rang)', 'wait', c.wait) + f('Mailles actuelles (facultatif)', 'base', c.base || '') +
+      '<p class="rep__shp" data-shprev>' + esc(repShPrev(c)) + '</p><button type="button" class="rep__go" data-rp="shok">Ajouter au compteur</button>' +
+      (repShUndo && repShUndo.key === repKey() ? '<button type="button" data-rp="shundo">↩ Annuler cet ajout</button>' : '') +
+      (extra > 0 ? '<button type="button" data-rp="shcut">✂ Enlever les ' + extra + ' rangs vides à la fin</button>' : '') +
+      (sts ? '<button type="button" data-rp="shst">Effacer les nombres de mailles à venir</button>' : '') + '</div>';
+  }
+  document.addEventListener('input', function(ev) {
+    var k = ev.target.dataset && ev.target.dataset.shin; if (!k || !REP) return;
+    var c = repShCfg(), v = parseInt(ev.target.value, 10) || 0, lim = { every: [1, 60], times: [1, 60], wait: [0, 500], tot: [1, 20], base: [0, 999] };
+    c[k] = Math.max(lim[k][0], Math.min(lim[k][1], v)); c.sts = c.tot / 2; REP.shp = c; repSave();
+    c.start = REP.row + 1 + c.wait; var out = document.querySelector('#reppop [data-shprev]'); if (out) out.textContent = repShPrev(c);
+  });
   function repTkCfg(st) { var c = st.tkc || {}; return { n: Math.max(1, c.n || 1), j: Math.max(0, c.j || 0), pos: c.pos === 'before' ? 'before' : 'after', auto: !!c.auto }; }
   function repTkUnits(cfg) {
     var u = []; if (cfg.j && cfg.pos === 'before') u.push('j');
@@ -11440,6 +11473,8 @@
   function repQuickAct(a, k) {
     var i = repQ;
     var cn = Math.max(1, +k || 1);
+    var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm)$/.test(a);
+    if (sync) setTimeout(function() { if (REP && REP.row !== r0) { repPjAdd(REP.row - r0); repSave(); repSync(); } }, 0);
     if (a === 'more') { var ad = repAddRows(REP.n, cn); if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
     else if (a === 'less') {
       if (REP.n - cn <= REP.row) { toast('Tu es déjà au rang ' + (REP.row + 1) + ' : je ne peux pas retirer plus.'); return; }
@@ -11501,7 +11536,7 @@
     else if (a === 'qaddb') { if (repAddRows(i, repCnt)) toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' avant le rang ' + repNo(i)); }
     else if (a === 'qadda') { if (repAddRows(i + 1, repCnt)) { repQ = i + 1; toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' après'); } }
     else if (a === 'qrm') { var rm = repDelRows(i, repCnt); if (rm) repQ = Math.min(i, REP.n - 1); else return; }
-    else if (a === 'qclr') { delete REP.marks[i]; delete REP.notes[i]; if (REP.st) delete REP.st[i]; }
+    else if (a === 'qclr') { if (!confirm('Vider ce rang (marques, note, mailles, 📝 ⚠ 🔖) ?')) return; delete REP.marks[i]; delete REP.notes[i]; if (REP.st) delete REP.st[i]; if (REP.log) REP.log = REP.log.filter(function(e) { return e.row !== i; }); }
     else if (a === 'qev') {
       var src = repArr(REP.marks, i), nt = REP.notes[i];
       if (!src.length && !nt) { toast('Coche d’abord ce qui se passe sur ce rang.'); return; }
@@ -11547,9 +11582,10 @@
     repSave(); repSync(); toast(T[1] + ' ajouté au rang ' + (row + 1) + (pr && REP.jr !== 'off' ? ' et au journal' : ''));
   }
   function repLegend() {
-    var used = {}, any = false, nts = false;
-    Object.keys(REP.marks).forEach(function(k) { if (+k < REP.n) repArr(REP.marks, k).forEach(function(c) { used[c] = 1; any = true; }); });
-    Object.keys(REP.notes).forEach(function(k) { if (+k < REP.n && REP.notes[k]) nts = true; });
+    var used = {}, any = false, nts = false, from = 0, to = REP.n;
+    Object.keys(REP.sec || {}).forEach(function(k) { var x = +k; if (x <= REP.row && x > from) from = x; if (x > REP.row && x < to) to = x; });
+    Object.keys(REP.marks).forEach(function(k) { if (+k >= from && +k < to) repArr(REP.marks, k).forEach(function(c) { used[c] = 1; any = true; }); });
+    Object.keys(REP.notes).forEach(function(k) { if (+k >= from && +k < to && REP.notes[k]) nts = true; });
     if (!any && !nts) return '';
     return '<div class="rep__leg">' + REP_ORD.filter(function(k) { return used[k]; }).map(function(k) { return '<span><i style="background:' + REP_COL[k] + '"></i>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</span>'; }).join('') + (nts ? '<span><i style="background:#e0a100"></i>✎ note</span>' : '') + '</div>';
   }
@@ -11654,7 +11690,7 @@
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><button type="button" data-rp="set" class="rep__ttl" aria-label="Nommer cette partie">' + esc(REP.label || 'Rangs') + ' ✎</button>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
-        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total : rang ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
+        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Tous les rangs' : '⌃ Une ligne') + '</button><button type="button" data-rp="panel" aria-expanded="' + !REP.cp + '">' + (REP.cp ? '⌄ Afficher le panneau' : '⌃ Réduire le panneau') + '</button><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') +
@@ -11692,7 +11728,7 @@
     if (repWin === 'pick') repReadDraft(el);
     if (a === 'tap') repTap();
     else if (a === 'lg') { repAddLog(b.dataset.k, b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
-    else if (a === 'clrlog') { if (REP) { REP.log = []; repSave(); toast('Notes de session effacées.'); } }
+    else if (a === 'clrlog') { if (REP && confirm('Effacer toutes les notes de session ?')) { REP.log = []; repSave(); toast('Notes de session effacées.'); } }
     else if (a === 'spr') { sprLaunchOpen(); return; }
     else if (a === 'sprshow') { sprWin = 'full'; sprPopSync(); return; }
     else if (a === 'undo') repUndo();
@@ -11719,18 +11755,22 @@
       sc[sk] = Math.max(lim[sk][0], Math.min(lim[sk][1], sc[sk] + sd)); REP.shp = sc; repSave();
     }
     else if (a === 'shok' || a === 'shrm') {
-      var hc = repShCfg(), hr = repShRows(hc), last = hr[hr.length - 1] + 1;
+      var hc = repShCfg(); hc.start = REP.row + 1 + hc.wait; var hr = repShRows(hc), last = hr[hr.length - 1] + 1;
+      if (a === 'shok') repShUndo = { key: repKey(), s: JSON.stringify({ marks: REP.marks, st: REP.st || {}, n: REP.n }) };
       if (a === 'shok' && last > REP.n) { if (last > 999 || !repAddRows(REP.n, last - REP.n)) { toast('Entre 1 et 999 rangs.'); return repSync(); } }
       var cnt = 0; REP.st = REP.st || {};
       hr.forEach(function(i, kx) {
         if (i >= REP.n) return;
         var arr = repArr(REP.marks, i).slice(), at = arr.indexOf(hc.k);
-        if (a === 'shok') { if (at < 0) arr.push(hc.k); if (hc.base && hc.k !== 'r') REP.st[i] = hc.base + (hc.k === 'a' ? 1 : -1) * 2 * hc.sts * (kx + 1); cnt++; }
+        if (a === 'shok') { if (at < 0) arr.push(hc.k); if (hc.base && hc.k !== 'r') REP.st[i] = hc.base + (hc.k === 'a' ? 1 : -1) * hc.tot * (kx + 1); cnt++; }
         else if (at >= 0) { arr.splice(at, 1); cnt++; }
         if (arr.length) REP.marks[i] = arr; else delete REP.marks[i];
       });
       REP.shp = hc; repSave(); toast(a === 'shok' ? cnt + ' rang' + (cnt > 1 ? 's' : '') + ' marqué' + (cnt > 1 ? 's' : '') + ' dans le compteur.' : cnt + ' marque' + (cnt > 1 ? 's' : '') + ' retirée' + (cnt > 1 ? 's' : '') + '.');
     }
+    else if (a === 'shundo' && repShUndo && repShUndo.key === repKey()) { var old = JSON.parse(repShUndo.s); REP.marks = old.marks; REP.st = old.st; REP.n = Math.max(old.n, REP.row + 1); repShUndo = null; repSave(); toast('Ajout annulé.'); }
+    else if (a === 'shcut') { var cut = repShEnd(); if (cut > 0 && confirm('Enlever ' + cut + ' rangs vides à la fin ?')) { REP.n -= cut; repSave(); } }
+    else if (a === 'shst') { if (confirm('Effacer les nombres de mailles après ce rang ?')) { Object.keys(REP.st || {}).forEach(function(k) { if (+k > REP.row) delete REP.st[k]; }); repSave(); } }
     else if (a === 'tkall') { var ta = repTkHit(); if (ta) { var tg2 = repTkNow(), tu = repTkUnits(repTkCfg(ta.st)); if (tg2.u < tu.length) repTkAdvance(); else { tg2.u = 0; tg2.c = {}; repSave(); } } }
     else if (a === 'tkset') repTkSet = !repTkSet;
     else if (a === 'tkc') {
@@ -11775,8 +11815,9 @@
     else if (a === 'undot') repWin = 'mini';
     else if (a === 'set') repWin = 'pick';
     else if (a === 'x') repWin = '';
-    else if (a === 'zero') { REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
+    else if (a === 'zero') { if (!confirm('Remettre à 0 le compteur et le total du projet ?')) return; var pz = repPj(); if (pz) { rowsApply(pz, -(pz.rows || 0)); saveSoonPj(); } REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
     else if (a === 'del') {
+      if (!confirm('Supprimer ce compteur, ses notes et ses repères ?')) return;
       var rest = repAll(); delete rest[repKey()]; try { localStorage.setItem('knitos.reps', JSON.stringify(rest)); } catch (e) {}
       var nx0 = Object.keys(rest)[0]; REP = nx0 === undefined ? null : rest[nx0]; repSave(); repWin = REP ? 'open' : '';
     }
@@ -12584,7 +12625,7 @@
     else if (a === 'pjRedo') { var pd0 = curPj(); if (pd0) { var nr = newProject({ name: pd0.name, patternId: pd0.patternId, stage: 'attente' }); if (pd0.size) nr.size = pd0.size; if (pd0.needleList) nr.needleList = JSON.parse(JSON.stringify(pd0.needleList)); if (pd0.needles) nr.needles = pd0.needles; S.curProj = nr.id; S.pjTab = 'suivi'; saveProjects(); render(); window.scrollTo(0, 0); toast('Nouveau projet créé, il est « En attente ».'); } }
     else if (a === 'pjRank') { S.pjRank = !S.pjRank; render(); }
     else if (a === 'pjMove') { pjMove(b.dataset.id, parseInt(v, 10)); }
-    else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApply(pq, 1); saveSoonPj(); render(); } }
+    else if (a === 'pjQuick') { var pq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (pq) { rowsApplyF(pq, 1); saveSoonPj(); render(); } }
     else if (a === 'pjStep') { var ps = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (ps) { var ask0 = v === 'wip' && pjStageOf(ps) === 'attente' && !ps.feat; setPjStage(ps, v); if (ask0) pjAskFeat(ps).then(function() { repOpenPj(ps); }); } }
     else if (a === 'undoPj') { var up = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (up) { setPjStage(up, up.stagePrev || 'attente', true); $('#toast').style.display = 'none'; } }
     else if (a === 'pjRows') {
