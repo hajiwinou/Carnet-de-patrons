@@ -11441,7 +11441,7 @@
     var motif = (repFeat('rayures') ? '<button type="button" class="rep__sbtn" data-rp="qstripes">🎨 Faire des rayures (couleurs)</button>' : '') + (repFeat('grille') ? gsel : '') + '<div class="rep__qr">' + num('pl', 'Rangs du motif', p ? p.len : 2) + num('pf', 'Combien de fois', p ? p.times : 2) + '</div>' + lines +
       '<div class="rep__qr">' + num('ps', 'Mailles au départ', p && p.st0 > 0 ? p.st0 : '') + num('pd', '+ ou − par motif', p && p.dlt ? p.dlt : '') + '</div>';
     var ok = '<button type="button" class="rep__okb" data-rp="qblk">' + (ed ? 'Enregistrer' : 'Ajouter') + '</button>';
-    if (!ed) return head + motif + '<div class="rep__qr">' + num('pa', 'Commencer au rang (total)', repFree1()) + '</div>' + ok + '</div>';
+    if (!ed) return head + '<button type="button" class="rep__okb" data-rp="qfree">▶ Sans répétition : commencer au rang 1</button><small class="rep__tot">Les rangs s’ajoutent un par un avec « Rang fait ». Sinon, remplis la répétition ci-dessous.</small>' + motif + '<div class="rep__qr">' + num('pa', 'Commencer au rang (total)', repFree1()) + '</div>' + ok + '</div>';
     var pvK = -1; if (spx) Object.keys(REP.sec || {}).forEach(function(k) { if (+k < repEd && +k > pvK) pvK = +k; });
     var sprInfo = spx ? '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<div class="rep__qr"><button type="button" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button></div>' : '') : '';
     return head + (p ? motif : '') + sprInfo + ok + '<div class="rep__qr"><button type="button" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div></div>';
@@ -11485,6 +11485,13 @@
     }
     else if (a === 'qcn') { repCnt = Math.max(1, Math.min(99, repCnt + (+k || 0))); }
     else if (a === 'qnot') { delete REP.sec[repEd]; if (REP.rs) delete REP.rs[repEd]; if (REP.steps) delete REP.steps[repEd]; if (REP.spr) delete REP.spr[repEd]; repRp = false; repEd = -1; }
+    else if (a === 'qfree') { /* Patch 227 : étape ouverte, sans répétition */
+      var fa = document.querySelector('#reppop [data-f="pa"]'), ft = document.querySelector('#reppop [data-f="pt"]'), at = (parseInt(fa && fa.value, 10) || repFree1()) - 1;
+      if (!(at >= 0 && at <= REP.n + 500)) { toast('Vérifie le rang de départ.'); return; }
+      REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; REP.rs[at] = 1;
+      REP.free = true; REP.n = Math.max(REP.n, at + 1); repEd = -1; repRp = false; repQ = -1; repSave();
+      toast(at > REP.row ? 'Étape prête : elle commencera au rang total ' + (at + 1) + '.' : 'Étape commencée : rang 1.');
+    }
     else if (a === 'qblk') {
       var el2 = function(f) { return document.querySelector('#reppop [data-f="' + f + '"]'); }, val = function(f) { return parseInt((el2(f) || {}).value, 10); };
       var ed = repEd >= 0, old = ed && !(REP.spr && REP.spr[repEd]) && ((REP.steps || {})[repEd] || repGuess(repEd)), title = el2('pt').value.trim(), reset = el2('pr').checked, from = ed ? repEd : val('pa') - 1;
