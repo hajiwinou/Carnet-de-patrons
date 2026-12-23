@@ -3151,3 +3151,8 @@ body #reppop .rep__sec button{border:0;background:none;color:inherit;font:inheri
 .ls-info { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
 .ls-list .ls-card { flex-direction: row; }
 .ls-list .ls-photo { width: 110px; flex: none; }
+
+.lg-panel .dos-btn { width: 100%; justify-content: center; }
+.lg-panel .dos-btn--primary { color: #fff; }
+.lg-log { margin: 0; padding: 0; list-style: none; font-size: .85rem; overflow-wrap: anywhere; }
+.ls-wrap:has(> .ls-closed) { flex-direction: column; align-items: stretch; }
