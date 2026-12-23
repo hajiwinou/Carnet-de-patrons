@@ -3113,8 +3113,8 @@ body #reppop .rep__menu button{display:flex;justify-content:space-between;align-
 body #reppop .rep__menu i{font-style:normal;opacity:.5}
 
 /* Patch 240 : fenêtre « Ajouter / supprimer des rangs » */
-body #reppop .rep__edveil{position:fixed;inset:0;z-index:95;background:rgba(40,20,30,.45)}
-body #reppop .rep__edpop{position:fixed;z-index:96;left:12px;right:12px;top:50%;transform:translateY(-50%);max-width:420px;margin:0 auto;max-height:85dvh;overflow-y:auto;box-sizing:border-box;padding:16px;border:3px solid var(--accent);border-radius:22px;background:var(--card,#fff);color:var(--ink,#222)}
+body #reppop dialog.rep__edpop{width:calc(100vw - 24px);max-width:420px;max-height:85dvh;margin:auto;overflow-y:auto;box-sizing:border-box;padding:16px;border:3px solid var(--accent);border-radius:22px;background:var(--card,#fff);color:var(--ink,#222)}
+body #reppop dialog.rep__edpop::backdrop{background:rgba(40,20,30,.45)}
 body #reppop .rep__edh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-weight:700}
 body #reppop .rep__edpop .rep__ed{display:grid;gap:10px;text-align:center}
 body #reppop .rep__edpop .rep__qr{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:stretch}
