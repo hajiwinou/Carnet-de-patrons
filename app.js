@@ -9282,29 +9282,74 @@
     });
     return b;
   }
+  function lgLog(m) { var j = lgGet(); j.log = [m].concat(j.log || []).slice(0, 8); lgPut(j); }
+  async function lgAsk(prompt, opts) {
+    LG.ctl = new AbortController(); LG.t0 = Date.now(); LG.slow = false;
+    var limit = setTimeout(function() { LG.slow = true; LG.ctl.abort(); }, 90000);
+    var tick = setInterval(function() { var el = document.getElementById('lgTime'); if (el) el.textContent = Math.round((Date.now() - LG.t0) / 1000) + ' s'; }, 1000);
+    try { opts.signal = LG.ctl.signal; opts.only = 'gemini'; opts.model = GM.fix(S.ai.models.gemini || GM.flash); return extractJsonBlock((await callAI(prompt, opts)).data); }
+    finally { clearTimeout(limit); clearInterval(tick); }
+  }
+  /* Capture d'écran : Gemini repère les laines et les couleurs, on découpe leurs photos. */
+  async function lgShot(files) {
+    if (LG.live) return;
+    if (!provReady('gemini')) { lgSay('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    LG.live = true;
+    try {
+      for (var f of files) {
+        lgSay('Gemini regarde ta capture…');
+        var img = await shrink(f, 1600), bmp = await createImageBitmap(img);
+        var d = await lgAsk('Capture d’écran d’une boutique de laine. N’invente rien. ' + (lgGet().note ? 'Consigne : ' + lgGet().note + '. ' : '') +
+          'Pour chaque laine visible, et chaque pastille de couleur, donne le cadre de sa photo "box":[ymin,xmin,ymax,xmax] de 0 à 1000. Ignore la disponibilité. JSON seul : {"yarns":[{"brand":"","name":"","comp":"","wl":"","box":[],"colors":[{"name":"","box":[]}]}]}',
+          { images: [img], json: true });
+        var cut = async function(box) {
+          if (!box || box.length !== 4) return '';
+          var x = box[1] * bmp.width / 1000, y = box[0] * bmp.height / 1000, w = (box[3] - box[1]) * bmp.width / 1000, h = (box[2] - box[0]) * bmp.height / 1000;
+          if (!(w > 8 && h > 8)) return '';
+          var c = document.createElement('canvas'); c.width = Math.round(w); c.height = Math.round(h);
+          c.getContext('2d').drawImage(bmp, x, y, w, h, 0, 0, c.width, c.height);
+          var key = 'yarn_' + uid(); await saveBlob(key, await new Promise(function(r) { c.toBlob(r, 'image/jpeg', 0.9); })); return key;
+        };
+        var found = (d && d.yarns) || [];
+        for (var n of found) {
+          n.name = n.name || 'Laine à nommer'; n.img = await cut(n.box);
+          var cols = [];
+          for (var col of n.colors || []) {
+            var big = await cut(col.box); if (!big) continue;
+            cols.push({ name: col.name || 'Couleur ' + (cols.length + 1), img: big, sw: await lyThumb(await loadBlob(big)) });
+          }
+          n.colors = cols; KX.shopBrand = lgAdd(n.brand, n).id; wishSave();
+          lgLog('✓ ' + n.name + (cols.length ? ' (' + cols.length + ' couleurs)' : ''));
+        }
+        if (!found.length) lgLog('✕ Aucune laine vue sur la capture');
+      }
+      lgSay('Terminé.');
+    } catch (e) { lgSay(arClassify(e).kind === 'quota' ? 'Limite gratuite atteinte, réessaie ' + arWhen(arNextReset()) + '.' : 'Capture non lue : ' + String(e.message || e).slice(0, 140)); }
+    finally { LG.live = false; if (document.querySelector('.lg-panel')) render(); }
+  }
   async function lgRun() {
     if (LG.live) return;
     if (!provReady('gemini')) { lgSay('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
-    LG.live = true; LG.ctl = new AbortController();
+    LG.live = true; LG.paused = false;
     var waits = 0;
     try {
       while (lgGet().queue.length) {
         var j = lgGet(), url = j.queue[0], data;
-        lgSay('Gemini lit : ' + url);
+        LG.now = url; lgSay('Gemini lit la page…');
         try {
-          data = await callAI('Lis la page ' + url + ' (boutique ou fabricant de laine). N’invente rien : laisse vide ce qui n’est pas écrit sur la page. ' +
+          data = await lgAsk('Lis la page ' + url + ' (boutique ou fabricant de laine). N’invente rien : laisse vide ce qui n’est pas écrit sur la page. ' +
             'Si c’est une liste de laines, mets les adresses complètes des fiches dans "links" et la page suivante dans "next". Si c’est la fiche d’une laine, remplis "yarn". ' +
             (j.note ? 'Consigne de l’utilisatrice : ' + j.note + '. ' : '') +
             'Mets TOUTES les couleurs, même épuisées ou barrées, sans jamais indiquer la disponibilité (ni croix ni mention dans le nom). Pour chaque couleur, "img" est l’adresse de la GRANDE photo, pas de la miniature. ' +
             'Réponds uniquement en JSON : {"links":[],"next":"","yarn":null ou {"brand":"","name":"","wl":"50 g · 160 m","price":"","desc":"description courte avec tes mots","comp":"","needles":"","gauge":"","care":"","img":"https://…","colors":[{"name":"","img":"https://… ou vide"}]}}',
-            { only: 'gemini', urls: true, json: false, signal: LG.ctl.signal, model: GM.fix(S.ai.models.gemini || GM.flash) });
-          data = extractJsonBlock(data.data);
+            { urls: true, json: false });
         } catch (e) {
           var k = arClassify(e);
-          if (LG.ctl.signal.aborted) { lgSay('En pause. Rien n’est perdu.'); break; }
+          if (LG.paused) { lgSay('En pause. Rien n’est perdu.'); break; }
+          if (LG.slow) { lgSay('Pas de réponse après 90 s. Réessaie, ou envoie une capture d’écran.'); break; }
           if (k.kind === 'rate' && waits++ < 3) { lgSay('Limite par minute, petite pause…'); await new Promise(function(r) { setTimeout(r, (k.wait + 2) * 1000); }); continue; }
           if (k.kind === 'quota' || k.kind === 'rate') { lgSay('Limite gratuite atteinte. Touche « Reprendre » ' + arWhen(arNextReset()) + ' : il continuera ici.'); break; }
-          if (e.code === 'unread' || k.kind === 'parse') { j = lgGet(); j.queue.shift(); j.failed = (j.failed || []).concat(url).slice(-50); lgPut(j); continue; }
+          if (e.code === 'unread' || k.kind === 'parse') { lgLog('✕ Page illisible (envoie une capture) : ' + url); j = lgGet(); j.queue.shift(); j.failed = (j.failed || []).concat(url).slice(-50); lgPut(j); continue; }
           lgSay('Arrêt : ' + String(e.message || e).slice(0, 140)); break;
         }
         waits = 0;
@@ -9314,7 +9359,11 @@
           y.url = url; y.img = wishUrl(y.img);
           y.colors = (y.colors || []).map(function(c) { return { name: c && c.name, img: wishUrl(c && c.img) }; });
           KX.shopBrand = lgAdd(y.brand, y).id; wishSave();
+          lgLog('✓ ' + y.name + ' (' + y.colors.length + ' couleurs)');
         }
+        var nl = ((data && data.links) || []).length;
+        if (!(y && y.name)) { lgLog(nl ? '✓ Liste lue : ' + nl + ' laines à ouvrir' : '✕ Rien trouvé : ' + url); j.log = lgGet().log; }
+        else j.log = lgGet().log;
         [].concat((data && data.links) || [], (data && data.next) || []).forEach(function(u) {
           if (wishUrl(u) && u !== url && j.done.indexOf(u) < 0 && j.queue.indexOf(u) < 0) j.queue.push(u);
         });
@@ -9326,15 +9375,17 @@
     } finally { LG.live = false; if (document.querySelector('.lg-panel')) render(); }
   }
   function lgPanel() {
-    var j = lgGet(), f = (j.failed || []).length;
+    var j = lgGet(), n = j.queue.length, log = j.log || [];
+    var big = function(a, label, cls) { return '<button type="button" class="dos-btn ' + (cls || '') + '" data-lg="' + a + '">' + label + '</button>'; };
     return '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec Gemini</h2>' +
-      '<textarea class="dos-input" id="lgUrls" rows="2" aria-label="Liens" placeholder="Colle un ou plusieurs liens (un par ligne)"></textarea>' +
-      '<input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne (ex. : seulement les mérinos)" value="' + esc(j.note) + '">' +
-      '<div class="dos-row dos-wrap">' + (LG.live ? '<button type="button" class="dos-btn" data-lg="stop">Pause</button>' :
-        '<button type="button" class="dos-btn dos-btn--primary" data-lg="go">' + (j.queue.length ? 'Reprendre' : 'Lancer') + '</button>') +
-      '<button type="button" class="dos-btn" data-lg="export">Exporter pour GitHub</button>' +
-      (j.queue.length && !LG.live ? '<button type="button" class="dos-btn" data-lg="clear">Vider la liste d’attente</button>' : '') + '</div>' +
-      '<p class="dos-muted" aria-live="polite">' + j.done.length + ' page(s) faite(s), ' + j.queue.length + ' en attente' + (f ? ', ' + f + ' illisible(s)' : '') + (LG.msg ? '<br>' + esc(LG.msg) : '') + '</p></div></section>';
+      (LG.live ? '<p aria-live="polite"><b>' + esc(LG.msg) + '</b> <span id="lgTime"></span><br><small class="dos-muted">' + esc(LG.now || '') + '</small></p>' + big('stop', 'Pause') :
+        '<textarea class="dos-input" id="lgUrls" rows="2" aria-label="Lien" placeholder="Colle un lien"></textarea>' +
+        big('go', n ? 'Reprendre (' + n + ')' : 'Lancer', 'dos-btn--primary') +
+        '<label class="dos-btn">📷 Envoyer une capture<input type="file" accept="image/*" multiple id="lgShot" hidden></label>' +
+        (LG.msg ? '<p aria-live="polite">' + esc(LG.msg) + '</p>' : '')) +
+      (log.length ? '<ul class="lg-log">' + log.map(function(l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
+      '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
+      big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
   }
   async function lgExport() {
     var c = JSON.parse(JSON.stringify(lyCat())), lost = 0;
@@ -9373,14 +9424,18 @@
       lgPut(j); wishSave(); keep('carnet.lyRepo', d.stamp); render();
     } catch (e) { LG.repo = false; }
   }
+  document.addEventListener('change', function(e) {
+    if (e.target.id === 'lgNote') { var j = lgGet(); j.note = e.target.value.trim(); lgPut(j); }
+    if (e.target.id === 'lgShot' && e.target.files.length) lgShot(Array.from(e.target.files));
+  });
   document.addEventListener('click', function(e) {
     var t = e.target.closest && e.target.closest('[data-lg]'); if (!t) return;
     var a = t.dataset.lg, j = lgGet();
-    if (a === 'stop') { if (LG.ctl) LG.ctl.abort(); }
+    if (a === 'stop') { LG.paused = true; if (LG.ctl) LG.ctl.abort(); }
     else if (a === 'clear') { j.queue = []; lgPut(j); render(); }
     else if (a === 'export') lgExport();
     else {
-      var add = document.getElementById('lgUrls').value.split(/\s+/).filter(wishUrl);
+      var add = document.getElementById('lgUrls').value.split(/\s+/).map(function(u) { return /^[\w-]+(\.[\w-]+)+\//.test(u) ? 'https://' + u : u; }).filter(wishUrl);
       j.note = document.getElementById('lgNote').value.trim();
       j.queue = add.concat(j.queue.filter(function(u) { return add.indexOf(u) < 0; })); lgPut(j);
       if (j.queue.length) lgRun(); else lgSay('Colle d’abord un lien qui commence par https://');
