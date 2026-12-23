@@ -279,3 +279,6 @@ body #reppop[data-mode="open"], body #reppop[data-mode="full"] { padding-top: 0;
 body #reppop[data-mode="full"] .rep__bartop { padding-top: calc(10px + env(safe-area-inset-top)); }
 #reppop .rep__bartop .rep__sw { margin: 0; }
 #reppop .rep__ttl { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-weight: 700; }
+body #reppop .rep__pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; flex: none; }
+body #reppop .rep__pick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; height: auto; padding: 6px 2px; overflow-wrap: anywhere; }
+body #reppop .rep__pick img { width: 56px; height: 56px; object-fit: contain; }
