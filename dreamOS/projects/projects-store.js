@@ -11,7 +11,7 @@
  * Même principe qu'ailleurs : le magasin ADOPTE le tableau d'app.js (même référence) ; l'écriture physique (localStorage + miroir
  * IndexedDB « meta_projects ») reste la fonction fournie par app.js.
  */
-export const PROJECTS_PERSISTED_KEYS = Object.freeze(['carnet.pjStage', 'carnet.migPj']);
+export const PROJECTS_PERSISTED_KEYS = Object.freeze(['carnet.pjStage', 'carnet.migPj', 'carnet.pjView']);
 export function createProjectsStore({ eventBus } = {}) {
   let arr = null, write = null;
   const emit = (type, extra) => { try { eventBus?.emit('projects:' + type, { count: arr ? arr.length : 0, ...extra }); } catch (e) { /* un abonné défaillant ne doit jamais bloquer une sauvegarde */ } };
