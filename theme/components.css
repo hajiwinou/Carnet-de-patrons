@@ -2772,7 +2772,7 @@ button.mt-tile__img { width: 100%; padding: 0; cursor: pointer; font: inherit; c
 #sprpop[data-mode=full] .sprfull__zone{display:none;position:relative}
 #sprpop[data-mode=full][data-compact] .sprfull__zone{display:block;flex:1 1 0;min-height:0;width:100%;max-width:520px}
 #sprpop .sprfull__pane{display:none;position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;text-align:left}
-#sprpop[data-view=care] [data-pane=care],#sprpop[data-view=yarn] [data-pane=yarn],#sprpop[data-view=story] [data-pane=story]{display:block}
+#sprpop[data-view=care] [data-pane=care],#sprpop[data-view=story] [data-pane=story]{display:block}
 #sprpop[data-mode=full][data-compact] .sprfull__clk{flex-direction:row;gap:12px;width:100%;max-width:520px}
 #sprpop[data-mode=full][data-compact] .sprfull__clk img{width:56px;height:56px}
 #sprpop[data-mode=full][data-compact] .sprfull__clk b{font-size:clamp(30px,9.5vw,52px)}
@@ -3049,3 +3049,37 @@ body #reppop[data-mode] .rep__cells.rep__cells--one{height:auto !important;min-h
 .ly-edit .dos-row > .dos-btn, .ly-line .dos-btn { flex: 0 0 auto; width: auto; min-width: 44px; }
 .ly-line { flex-flow: row wrap; justify-content: flex-end; }
 .ly-line .dos-grow { flex: 1 1 calc(100% - 60px); }
+
+/* Patch 234 : pelote du Sprint */
+.sprballs{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;flex:none;max-width:100%}
+.sprball{display:inline-flex;align-items:center;border:2px solid var(--accent);border-radius:999px;overflow:hidden;max-width:100%}
+#sprpop .sprball button{display:inline-flex;align-items:center;gap:6px;width:auto;min-width:44px;min-height:44px;margin:0;border:0;border-radius:0;background:transparent;color:inherit;font:inherit;font-size:17px;justify-content:center;cursor:pointer}
+#sprpop .sprball__m{opacity:.6;border-right:1px solid var(--accent)!important}
+#sprpop .sprball__p{padding:0 14px}
+.sprball i{width:14px;height:14px;flex:none;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+.sprball small{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.sprball em{font-style:normal;font-size:13px;font-weight:700;color:var(--accent)}
+#sprpop .sprball b{display:inline-flex;align-items:center;gap:6px;font-size:20px!important;line-height:1;margin:0;letter-spacing:0}
+#sprpop .sprball b img,#sprpop .sprball b svg{width:24px!important;height:24px!important;margin:0;flex:none}
+
+/* Patch 236 : étape, style maquette */
+#reppop .rep__wz [hidden]{display:none!important}
+body #reppop .rep__wz.rep__q.rep__step{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;max-width:520px;max-height:88dvh;margin:0 auto;overflow-y:auto;z-index:60;box-sizing:border-box;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));border:3px solid var(--accent);border-bottom:0;border-radius:28px 28px 0 0;background:var(--surface,#fffdf8);color:var(--ink);text-align:left}
+body #reppop .rep__veil:has(+ .rep__wz){position:fixed;inset:0;z-index:59;background:rgba(40,20,30,.45)}
+.rep__wz .rep__qh{display:flex;justify-content:space-between;align-items:center}
+.rep__wz .rep__qh>b{font-size:22px}
+#reppop .rep__wz .rep__wx{width:44px;height:44px;flex:none;border-radius:50%}
+.rep__wq{margin:14px 0;display:flex;flex-direction:column;gap:8px}
+.rep__wq>b{font-size:17px}
+.rep__wr{display:flex;gap:8px}
+.rep__wr>*{flex:1 1 0;min-width:0}
+.rep__wk{display:flex;flex-direction:column;gap:10px}
+#reppop .rep__wz button:not(.rep__wl):not([data-rp=abbr]):not([data-rp=pgpick]){min-height:52px;padding:8px 12px;border:2px solid var(--accent);border-radius:20px;background:transparent;color:inherit;font:inherit;font-size:16px}
+#reppop .rep__wk button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}
+#reppop .rep__wk button b{font-size:17px}
+#reppop .rep__wz button[aria-pressed=true]:not([data-rp=pgpick]),#reppop .rep__wz button.rep__okb{background:var(--accent)!important;color:#fff!important}
+#reppop .rep__wz button.rep__okb{width:100%;font-weight:700;border-radius:999px}
+#reppop .rep__wz input[type=text],#reppop .rep__wz input[type=number]{min-height:52px;border:2px solid var(--accent);border-radius:18px;padding:0 14px;background:color-mix(in srgb,var(--accent) 8%,var(--surface,#fff));color:var(--ink)}
+.rep__wsum{margin:14px 0;padding:14px;border-radius:18px;background:color-mix(in srgb,var(--accent) 9%,var(--surface,#fff));font-weight:700;font-size:16px;line-height:1.4}
+#reppop .rep__wz .rep__wl{width:100%;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;text-decoration:underline}
+#reppop .rep__wz details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
