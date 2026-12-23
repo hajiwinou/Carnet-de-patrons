@@ -1652,6 +1652,7 @@
       }
       var payload = { contents: [{ role: 'user', parts: parts }] };
       if (options.json) payload.generationConfig = { responseMimeType: 'application/json' };
+      if (options.urls) payload.tools = [{ url_context: {} }];
 
       var gk = gemKeys(), data = null, lastErr = null, tried = 0;
       for (var gi = 0; gi < gk.length; gi++) {
@@ -1693,6 +1694,11 @@
         throw lastErr;
       }
       var txt = data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts && data.candidates[0].content.parts[0] && data.candidates[0].content.parts[0].text;
+      if (options.urls) {
+        var cd = data.candidates && data.candidates[0], um = cd && cd.urlContextMetadata && cd.urlContextMetadata.urlMetadata;
+        if (!um || !um.some(function(m) { return /SUCCESS/.test(m.urlRetrievalStatus); })) { var eu = new Error('Page illisible par Gemini'); eu.code = 'unread'; throw eu; }
+        txt = ((cd.content && cd.content.parts) || []).map(function(p) { return p.text || ''; }).join('');
+      }
       if (!txt) throw new Error('Réponse vide de Gemini');
       return options.json ? extractJsonBlock(txt) : txt;
     }
@@ -9130,6 +9136,7 @@
     return rows ? '<div class="dos-col">' + rows + '<p><b>' + n + ' pelote' + (n > 1 ? 's' : '') + (total ? ' · ' + total.toFixed(2).replace('.', ',') + ' €' + (exact ? '' : ' (hors laines sans prix)') : '') + '</b></p></div>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Ton panier est vide.</p></div>';
   }
   function viewShop() {
+    lgRepo();
     var c = lyCat(), dev = lyDev(), cart = KX.shopView === 'cart';
     var b = c.brands.find(function(x) { return x.id === KX.shopBrand; }) || c.brands[0];
     var head = '<header class="dos-pagehead dos-row dos-between"><h1 class="dos-h1">' + (cart ? 'Mon panier' : 'Centre de laine') + '</h1>' + lyBtn('kxShopView', cart ? '' : 'cart', cart ? '← Laines' : 'Panier (' + lyCart().reduce(function(s, l) { return s + l.qty; }, 0) + ')', '', ' ') + '</header>';
@@ -9138,8 +9145,133 @@
     var chips = '<div class="dos-chiprow">' + c.brands.map(function(x) { return '<button type="button" class="dos-chipbtn" data-act="kxShopBrand" data-v="' + x.id + '" aria-pressed="' + (x === b) + '">' + (x.img ? '<span class="ly-logo">' + lyImg(x.img) + '</span>' : '') + esc(x.name) + '</button>'; }).join('') + '</div>';
     var tools = !dev ? '' : '<section class="dos-panel dos-col ly-edit"><div class="dos-row"><input class="dos-input dos-grow" id="lyNewB" placeholder="Nouvelle marque">' + lyBtn('kxShopBAdd', '', '+ Marque') + '</div>' +
       (b ? lyField(b.id, 'bname', 'Nom de la marque affichée', b.name) + '<div class="dos-row dos-wrap">' + lyFile('brand', b.id, 'Logo') + lyBtn('kxShopBLeft', b.id, '←') + lyBtn('kxShopBRight', b.id, '→') + lyBtn('kxShopBDel', b.id, 'Supprimer la marque') + lyBtn('kxShopYAdd', b.id, '+ Laine', '', 'dos-btn--sm dos-btn--primary') + '</div>' : '') + '</section>';
-    return head + chips + tools + '<div class="dos-yarns">' + c.yarns.filter(function(y) { return b && y.brand === b.id; }).map(function(y) { return lyCard(y, opts); }).join('') + '</div>';
+    return head + lgPanel() + chips + tools + '<div class="dos-yarns">' + c.yarns.filter(function(y) { return b && y.brand === b.id; }).map(function(y) { return lyCard(y, opts); }).join('') + '</div>';
   }
+  /* ============ Centre de laine : aide Gemini + export (patch 245) ============ */
+  var LG = { live: false, ctl: null, msg: '', repo: false };
+  function lgGet() { var j = load('carnet.lyGem', null) || {}; j.queue = j.queue || []; j.done = j.done || []; j.note = j.note || ''; return j; }
+  function lgPut(j) { keep('carnet.lyGem', j); }
+  function lgSay(m) { LG.msg = m; if (document.querySelector('.lg-panel')) render(); else toast(m); }
+  function lgNorm(t) { return String(t || '').trim().toLowerCase(); }
+  /* Ajoute sans rien écraser : complète les vides et les nouvelles couleurs. */
+  function lgAdd(brandName, n) {
+    var c = lyCat(), b = c.brands.find(function(x) { return lgNorm(x.name) === lgNorm(brandName); });
+    if (!b) c.brands.push(b = { id: 'lb' + uid(), name: brandName || 'Sans marque', img: '' });
+    var y = c.yarns.find(function(x) { return (n.id && x.id === n.id) || (x.brand === b.id && lgNorm(x.name) === lgNorm(n.name)); });
+    if (!y) c.yarns.push(y = { id: n.id || 'ly' + uid(), brand: b.id, name: String(n.name), colors: [] });
+    ['wl', 'price', 'desc', 'comp', 'needles', 'gauge', 'care', 'url', 'img'].forEach(function(k) { y[k] = y[k] || String(n[k] || ''); });
+    (n.colors || []).forEach(function(col) {
+      if (!col || !col.name) return;
+      var o = y.colors.find(function(x) { return lgNorm(x.name) === lgNorm(col.name); });
+      var img = col.sw || col.img || '';
+      if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.sw ? col.img || '' : '' });
+      else { o.sw = o.sw || img; o.img = o.img || col.img || ''; }
+    });
+    return b;
+  }
+  async function lgRun() {
+    if (LG.live) return;
+    if (!provReady('gemini')) { lgSay('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    LG.live = true; LG.ctl = new AbortController();
+    var waits = 0;
+    try {
+      while (lgGet().queue.length) {
+        var j = lgGet(), url = j.queue[0], data;
+        lgSay('Gemini lit : ' + url);
+        try {
+          data = await callAI('Lis la page ' + url + ' (boutique ou fabricant de laine). N’invente rien : laisse vide ce qui n’est pas écrit sur la page. ' +
+            'Si c’est une liste de laines, mets les adresses complètes des fiches dans "links" et la page suivante dans "next". Si c’est la fiche d’une laine, remplis "yarn". ' +
+            (j.note ? 'Consigne de l’utilisatrice : ' + j.note + '. ' : '') +
+            'Réponds uniquement en JSON : {"links":[],"next":"","yarn":null ou {"brand":"","name":"","wl":"50 g · 160 m","price":"","desc":"description courte avec tes mots","comp":"","needles":"","gauge":"","care":"","img":"https://…","colors":[{"name":"","img":"https://… ou vide"}]}}',
+            { only: 'gemini', urls: true, json: false, signal: LG.ctl.signal, model: GM.fix(S.ai.models.gemini || GM.flash) });
+          data = extractJsonBlock(data.data);
+        } catch (e) {
+          var k = arClassify(e);
+          if (LG.ctl.signal.aborted) { lgSay('En pause. Rien n’est perdu.'); break; }
+          if (k.kind === 'rate' && waits++ < 3) { lgSay('Limite par minute, petite pause…'); await new Promise(function(r) { setTimeout(r, (k.wait + 2) * 1000); }); continue; }
+          if (k.kind === 'quota' || k.kind === 'rate') { lgSay('Limite gratuite atteinte. Touche « Reprendre » ' + arWhen(arNextReset()) + ' : il continuera ici.'); break; }
+          if (e.code === 'unread' || k.kind === 'parse') { j = lgGet(); j.queue.shift(); j.failed = (j.failed || []).concat(url).slice(-50); lgPut(j); continue; }
+          lgSay('Arrêt : ' + String(e.message || e).slice(0, 140)); break;
+        }
+        waits = 0;
+        j = lgGet(); j.queue = j.queue.filter(function(u) { return u !== url; });
+        var y = data && data.yarn;
+        if (y && y.name) {
+          y.url = url; y.img = wishUrl(y.img);
+          y.colors = (y.colors || []).map(function(c) { return { name: c && c.name, img: wishUrl(c && c.img) }; });
+          KX.shopBrand = lgAdd(y.brand, y).id; wishSave();
+        }
+        [].concat((data && data.links) || [], (data && data.next) || []).forEach(function(u) {
+          if (wishUrl(u) && u !== url && j.done.indexOf(u) < 0 && j.queue.indexOf(u) < 0) j.queue.push(u);
+        });
+        if (j.done.indexOf(url) < 0) j.done.push(url);
+        lgPut(j);
+        if (!j.queue.length) { lgSay('Terminé.'); break; }
+        await new Promise(function(r) { setTimeout(r, 4000); });
+      }
+    } finally { LG.live = false; if (document.querySelector('.lg-panel')) render(); }
+  }
+  function lgPanel() {
+    var j = lgGet(), f = (j.failed || []).length;
+    return '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec Gemini</h2>' +
+      '<textarea class="dos-input" id="lgUrls" rows="2" aria-label="Liens" placeholder="Colle un ou plusieurs liens (un par ligne)"></textarea>' +
+      '<input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne (ex. : seulement les mérinos)" value="' + esc(j.note) + '">' +
+      '<div class="dos-row dos-wrap">' + (LG.live ? '<button type="button" class="dos-btn" data-lg="stop">Pause</button>' :
+        '<button type="button" class="dos-btn dos-btn--primary" data-lg="go">' + (j.queue.length ? 'Reprendre' : 'Lancer') + '</button>') +
+      '<button type="button" class="dos-btn" data-lg="export">Exporter pour GitHub</button>' +
+      (j.queue.length && !LG.live ? '<button type="button" class="dos-btn" data-lg="clear">Vider la liste d’attente</button>' : '') + '</div>' +
+      '<p class="dos-muted" aria-live="polite">' + j.done.length + ' page(s) faite(s), ' + j.queue.length + ' en attente' + (f ? ', ' + f + ' illisible(s)' : '') + (LG.msg ? '<br>' + esc(LG.msg) : '') + '</p></div></section>';
+  }
+  async function lgExport() {
+    var c = JSON.parse(JSON.stringify(lyCat())), lost = 0;
+    async function inline(o, k) {
+      if (!o[k] || o[k].indexOf('yarn_') !== 0) return;
+      var b = await loadBlob(o[k]); if (!b) { lost++; o[k] = ''; return; }
+      o[k] = await new Promise(function(r) { var fr = new FileReader(); fr.onload = function() { r(fr.result); }; fr.readAsDataURL(b); });
+    }
+    for (var b of c.brands) await inline(b, 'img');
+    for (var y of c.yarns) { await inline(y, 'img'); for (var col of y.colors) { await inline(col, 'sw'); await inline(col, 'img'); } }
+    var j = lgGet();
+    downloadBlob('laines.json', JSON.stringify({ v: 1, stamp: Date.now(), brands: c.brands, yarns: c.yarns, gemini: { done: j.done, queue: j.queue, note: j.note } }));
+    lgSay('laines.json créé' + (lost ? ' (' + lost + ' photo(s) introuvable(s))' : '') + '. Dépose-le sur GitHub à côté de index.html.');
+  }
+  /* Au premier affichage : reprend le laines.json publié avec le site. */
+  async function lgRepo() {
+    if (LG.repo) return; LG.repo = true;
+    try {
+      var r = await fetch('laines.json', { cache: 'no-store' }); if (!r.ok) return;
+      var d = await r.json(); if (d.v !== 1 || load('carnet.lyRepo', 0) === d.stamp) return;
+      async function local(src) {
+        if (!src || src.indexOf('data:') !== 0) return src || '';
+        var key = 'yarn_' + uid(); await saveBlob(key, await (await fetch(src)).blob()); return key;
+      }
+      for (var b of d.brands) b.img = await local(b.img);
+      for (var y of d.yarns) { y.img = await local(y.img); for (var c of y.colors) { c.sw = await local(c.sw); c.img = await local(c.img); } }
+      if (!S.wish.cat) S.wish.cat = { brands: d.brands, yarns: d.yarns };
+      else d.yarns.forEach(function(n) {
+        var br = d.brands.find(function(x) { return x.id === n.brand; }) || {}, mine = lgAdd(br.name, n);
+        mine.img = mine.img || br.img || '';
+      });
+      var j = lgGet(), g = d.gemini || {};
+      (g.done || []).forEach(function(u) { if (j.done.indexOf(u) < 0) j.done.push(u); });
+      (g.queue || []).forEach(function(u) { if (j.done.indexOf(u) < 0 && j.queue.indexOf(u) < 0) j.queue.push(u); });
+      j.note = j.note || g.note || '';
+      lgPut(j); wishSave(); keep('carnet.lyRepo', d.stamp); render();
+    } catch (e) { LG.repo = false; }
+  }
+  document.addEventListener('click', function(e) {
+    var t = e.target.closest && e.target.closest('[data-lg]'); if (!t) return;
+    var a = t.dataset.lg, j = lgGet();
+    if (a === 'stop') { if (LG.ctl) LG.ctl.abort(); }
+    else if (a === 'clear') { j.queue = []; lgPut(j); render(); }
+    else if (a === 'export') lgExport();
+    else {
+      var add = document.getElementById('lgUrls').value.split(/\s+/).filter(wishUrl);
+      j.note = document.getElementById('lgNote').value.trim();
+      j.queue = add.concat(j.queue.filter(function(u) { return add.indexOf(u) < 0; })); lgPut(j);
+      if (j.queue.length) lgRun(); else lgSay('Colle d’abord un lien qui commence par https://');
+    }
+  });
   function lyDevPanel() {
     return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Mode développeur</h2><p class="dos-muted">Pour ajouter et ranger les marques, laines et photos du Centre de laine.</p>' +
       '<div class="dos-row dos-wrap">' + lyBtn('kxShopDev', '', lyDev() ? 'Désactiver' : 'Activer', 'aria-pressed="' + lyDev() + '"', 'dos-btn--primary') + lyBtn('tab', 'shop', 'Ouvrir le Centre de laine', '', ' ') + '</div></div></section>';
