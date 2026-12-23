@@ -11311,9 +11311,16 @@
   function repHeadIco() {
     var pr = repPj(); if (!pr) return '';
     var ys = pjYarns(pr), pat = patternOf(pr), h = '';
-    if (ys.length) h += '<button type="button" class="rep__hico" data-rp="pan" data-k="yar" aria-label="Pelotes ' + esc(pjSkeinsTxt(pr)) + '">🧶</button>';
+    if (ys.length) h += '<button type="button" class="rep__hico" data-rp="yarp" aria-label="Pelotes ' + esc(pjSkeinsTxt(pr)) + '">🧶</button>';
     if (pat && pjHasPdf(pr)) h += '<button type="button" class="rep__hico" data-rp="pdf" aria-label="Voir le PDF">📄</button>';
     return h;
+  }
+  /* Patch 243 : les pelotes s'ouvrent en fenêtre, les rangs restent derrière. */
+  var repYarP = false;
+  function repYarPop() {
+    if (!repYarP || !repPj()) return '';
+    var keep = repYar; repYar = true; var body = repLinkBtns(true); repYar = keep;
+    return '<div class="rep__edveil" data-rp="yarp"></div><div class="rep__edpop" role="dialog" aria-modal="true" aria-label="Pelotes"><div class="rep__edh"><span>🧶 Pelotes</span><button type="button" data-rp="yarp" aria-label="Fermer">✕</button></div>' + body + '</div>';
   }
   function repPanel() {
     var t = { shp: '± Diminutions / augmentations', grid: '▦ Grille', size: '🔢 Nombre de rangs', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : '', body = '';
@@ -11980,6 +11987,7 @@
     var el = document.getElementById('reppop');
     if (repWin !== 'pick') { repDraft = null; repSel = -1; }
     if (repQ < 0) repEdR = false;
+    if (repWin !== 'open') repYarP = false;
     if (repWin !== 'open' && repWin !== 'full') { repQ = -1; repRp = false; repEd = -1; }
     var top0 = el ? el.scrollTop : 0;
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
@@ -12011,7 +12019,7 @@
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
         '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist() + repYarPop());
       el.scrollTop = top0;
       var cw = el.querySelector('.rep__cells'), cc = cw && cw.querySelector('[data-i="' + REP.row + '"]');
       if (cc) { if (REP.cr || (repWin === 'full' && !REP.ro)) cw.scrollLeft += cc.getBoundingClientRect().left - cw.getBoundingClientRect().left - 60; else cw.scrollTop += cc.getBoundingClientRect().top - cw.getBoundingClientRect().top - 50; }
@@ -12056,6 +12064,7 @@
       catch (e) { toast('Erreur sprint : ' + e.message); }
       return; }
     else if (a === 'undo') repUndo();
+    else if (a === 'yarp') repYarP = !repYarP;
     else if (a === 'edr') { repEdR = true; repQ = REP.row; repCnt = 1; }
     else if (a === 'edx') { repEdR = false; repQ = -1; }
     else if (a === 'cell') repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i;
