@@ -3124,3 +3124,6 @@ body #reppop .rep__edh button{width:44px;min-height:44px;border-radius:50%}
 
 /* Patch 241 : étapes repliables */
 body #reppop .rep__sec button{border:0;background:none;color:inherit;font:inherit;font-weight:700;min-height:44px;min-width:44px;padding:0 6px;cursor:pointer}
+
+.ly-sw.ly-z { overflow: hidden; }
+.ly-sw.ly-z img { transform: scale(2); }
