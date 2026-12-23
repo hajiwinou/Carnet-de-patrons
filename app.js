@@ -8984,7 +8984,7 @@
       (y.desc ? '<p class="dos-muted">' + esc(y.desc) + '</p>' : '') +
       (specs.length ? '<dl class="dos-yarn__specs">' + specs.map(function(r) { return '<div><dt>' + esc(r[0]) + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>' : '') +
       (cols || more ? '<h3 class="dos-yarn__h">Couleurs</h3><div class="dos-yarn__colors">' + cols + more + '</div>' : '') +
-      '<div class="dos-row dos-wrap">' + (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Voir sur le site</a>' : '') + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWishDel" data-v="y" data-id="' + esc(y.id) + '" aria-label="Retirer ' + esc(y.name) + ' de la wishlist">Retirer</button></div></div></article>';
+      '<div class="dos-row dos-wrap">' + '<button type="button" class="dos-btn dos-btn--sm" data-act="kxWishDel" data-v="y" data-id="' + esc(y.id) + '" aria-label="Retirer ' + esc(y.name) + ' de la wishlist">Retirer</button></div></div></article>';
   }
   function wishPatHtml(w) {
     var u = wishUrl(w.url);
@@ -9128,7 +9128,6 @@
       (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw' + (c.z ? ' ly-z' : '') + '" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + lyImg(c.sw) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
       '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="lq_' + y.id + '" type="number" min="1" value="1"></label>' + lyBtn('kxShopCart', y.id, 'Ajouter au panier', '', 'dos-btn--primary') + '</div>' +
       '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" id="lp_' + y.id + '" aria-label="Projet">' + opts + '</select>' + lyBtn('kxShopAdd', y.id, 'Ajouter au projet', '', ' ') + '</div>' +
-      (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Voir sur le site</a>' : '') +
       (lyDev() ? lyBtn('kxShopEditY', y.id, KX.lyEdit === y.id ? 'Terminer' : '✎ Modifier') + (KX.lyEdit === y.id ? lyEditor(y) : '') : '') + '</div></article>';
   }
   function lyCartView() {
