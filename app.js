@@ -3089,6 +3089,7 @@
       (st === 'attente' ? plannedColorsHtml(pr) : '') +
       (isIsland(pr) ? islandReasonsHtml(pr) : '') +
       (st === 'attente' || st === 'wip' ? '' : st === 'termine' ? yarnsLockedHtml(pr) : yarnsHtml(pr)) +
+      (st === 'termine' ? '' : (p ? '<button type="button" class="dos-btn dos-btn--primary" data-pjpat="1">Remplir avec les infos du patron</button>' : '') + pjFillHtml()) +
       dz(st === 'termine' ? '<span class="sub">Projet terminé : ces infos sont figées. Repassez-le en WIP pour les modifier ; photos et journal restent ouverts.</span>' : '') + (('</div></section>'));
     if (st !== 'termine') h += pjGaugeHtml(pr, p, false);
     if (st === 'wip') h += pjFold('stitch', dz(stitchMarkersHtml(pr)), '</h3>', false);
@@ -9169,9 +9170,97 @@
   function lsBtn(act, v, label, cls) { return '<button type="button" class="dos-btn ' + (cls || '') + '" data-ls="' + act + '" data-v="' + esc(v) + '">' + label + '</button>'; }
   function lsHead(title) { return '<header class="dos-pagehead dos-row dos-between"><h1 class="dos-h1">' + title + '</h1>' + lsBtn('view', '', '← Laine', 'dos-btn--sm') + '</header>'; }
   function lsProjects() { return lyOpts(S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }), ''); }
+  /* Code-barres : lu sur l'appareil ; l'étiquette inconnue est lue par Gemini. */
+  async function lsBarcode(img) {
+    try {
+      if (!window.ZXing) await new Promise(function(ok, ko) { var sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; sc.onload = ok; sc.onerror = ko; document.head.appendChild(sc); });
+      var url = URL.createObjectURL(img);
+      try { return (await new ZXing.BrowserMultiFormatReader().decodeFromImageUrl(url)).getText(); }
+      finally { URL.revokeObjectURL(url); }
+    } catch (e) { return ''; }
+  }
+  async function lsScan(file) {
+    var say = function(m) { var el = document.getElementById('lsMsg'); if (el) el.textContent = m; else toast(m); };
+    say('Lecture de l’étiquette…');
+    var img = await shrink(file, 1600), code = await lsBarcode(img);
+    var all = lsSync(), known = code && all.find(function(x) { return x.ean === code; });
+    if (known) { known.qty += 1; lsSync(all); render(); say('+1 pelote : ' + known.name + ' ' + known.color); return; }
+    var d = {};
+    if (provReady('gemini') && !LG.live) {
+      try { d = await lgAsk('Étiquette de pelote de laine. N’invente rien, laisse vide ce qui est illisible. JSON seul : {"brand":"","name":"","color":"nom ou numéro de couleur","ean":"chiffres sous le code-barres"}', { images: [img], json: true }) || {}; }
+      catch (e) { d = {}; }
+    }
+    LS.ean = code || String(d.ean || '').replace(/\D/g, '');
+    var same = LS.ean && all.find(function(x) { return x.ean === LS.ean; });
+    if (same) { same.qty += 1; LS.ean = ''; lsSync(all); render(); say('+1 pelote : ' + same.name + ' ' + same.color); return; }
+    [['lsB', d.brand], ['lsN', d.name], ['lsC', d.color], ['lsQ', 1]].forEach(function(f) { var el = document.getElementById(f[0]); if (el) el.value = f[1] || ''; });
+    say(d.name ? 'Vérifie les champs puis touche « Ajouter ».' : (LS.ean ? 'Code ' + LS.ean + ' inconnu : remplis les champs une fois, il sera retenu.' : 'Étiquette illisible, réessaie de plus près.'));
+  }
+  document.addEventListener('change', function(e) { if (e.target.id === 'lsScan' && e.target.files[0]) { lsScan(e.target.files[0]); e.target.value = ''; } });
+  document.addEventListener('input', function(e) {
+    if (!e.target.classList.contains('ls-find')) return;
+    var q = lgNorm(e.target.value);
+    document.querySelectorAll('.ls-grid .ls-card').forEach(function(c) { var t = c.querySelector('select'); var txt = c.textContent; if (t) txt = txt.replace(t.textContent, ''); c.style.display = lgNorm(txt).indexOf(q) < 0 ? 'none' : ''; });
+  });
+  /* Remplir la fiche projet avec les infos d'une laine du centre : complète les vides, n'écrase rien. */
+  function pjFillClean() {
+    var pr = curPj(); if (!pr || !pr.log) return;
+    var auto = lyCat().yarns.map(function(y) { return [lyBrand(y.brand).name + ' ' + y.name].concat(LY_SPECS.filter(function(k) { return y[k[0]]; }).map(function(k) { return k[1] + ' : ' + y[k[0]]; })).join('\n'); });
+    var kept = pr.log.filter(function(e) { return !(/^pat_/.test(e.id) && /^Infos du patron\n/.test(e.text)) && !((e.photos || []).length === 0 && auto.indexOf(e.text) >= 0); });
+    if (kept.length !== pr.log.length) { pr.log = kept; saveSoonPj(); }
+  }
+  function pjFillHtml() {
+    pjFillClean();
+    var c = lyCat();
+    return '<label class="dos-col">Remplir depuis le centre de laine<select class="dos-input" id="pjFill"><option value="">Choisir une laine…</option>' + c.yarns.map(function(y) {
+      return '<optgroup label="' + esc(lyBrand(y.brand).name + ' ' + y.name) + '"><option value="' + y.id + '|">' + esc(y.name) + ' (sans couleur)</option>' + y.colors.map(function(k) { return '<option value="' + y.id + '|' + k.id + '">' + esc(y.name + ' · ' + k.name) + '</option>'; }).join('') + '</optgroup>';
+    }).join('') + '</select></label>';
+  }
+  /* Recopie dans la fiche ce qui a été rangé sur le patron lié ; complète les vides. */
+  function pjFromPattern(pr, p) {
+    var f = p.f || {}, done = [];
+    if (filled(f.needle_mm) && !needleListOf(pr).some(function(e) { return e.size; })) { needleSet(pr, [{ size: String(f.needle_mm), type: '' }]); done.push('aiguilles'); }
+    pr.gauge = pr.gauge || {}; var pt = pr.gauge.pat = pr.gauge.pat || {};
+    if (!pt.st && !pt.r && (filled(f.gauge_sts) || filled(f.gauge_rows))) { pt.st = String(f.gauge_sts || ''); pt.r = String(f.gauge_rows || ''); done.push('échantillon'); }
+    if (filled(f.yarn_name) && !(pr.yarns || []).some(function(y) { return y.name; })) {
+      var y = (pr.yarns || []).find(function(x) { return !x.brand && !x.color && !x.used; }) || pjAddYarn(pr);
+      y.name = String(f.yarn_name); done.push('fil');
+    }
+    return done;
+  }
+  document.addEventListener('click', function(e) {
+    if (!(e.target.closest && e.target.closest('[data-pjpat]'))) return;
+    var pr = curPj(), p = pr && patternOf(pr); if (!p) return;
+    var done = pjFromPattern(pr, p);
+    saveProjects(); render(); toast(done.length ? 'Ajouté : ' + done.join(', ') + '.' : 'Rien de nouveau à ajouter pour ce patron.');
+  });
+  function pjFill(pr, y, col) {
+    var done = [], brand = lyBrand(y.brand).name, color = col ? col.name : '';
+    var same = (pr.yarns || []).some(function(f) { return lgNorm([f.brand, f.name, f.color].join('|')) === lgNorm([brand, y.name, color].join('|')); });
+    if (!same) {
+      var f = (pr.yarns || []).find(function(x) { return !x.name && !x.brand && !x.color && !x.used; }) || pjAddYarn(pr);
+      f.name = y.name; f.brand = brand; f.color = color; done.push('fil');
+    }
+    var nd = String(y.needles || '').replace(/\s*mm\b/i, '').trim();
+    if (nd && !needleListOf(pr).some(function(e) { return e.size; })) { needleSet(pr, [{ size: nd, type: '' }]); done.push('aiguilles'); }
+    var g = String(y.gauge || '').match(/(\d+(?:[.,]\d+)?)\s*m\D*?(\d+(?:[.,]\d+)?)\s*r/i);
+    if (g) {
+      pr.gauge = pr.gauge || {}; var pt = pr.gauge.pat = pr.gauge.pat || {};
+      if (!pt.st && !pt.r) { pt.st = g[1]; pt.r = g[2]; done.push('échantillon'); }
+    }
+    return done;
+  }
+  document.addEventListener('change', function(e) {
+    if (e.target.id !== 'pjFill' || !e.target.value) return;
+    var ids = e.target.value.split('|'), y = lyYarn(ids[0]), pr = curPj(); if (!y || !pr) return;
+    var done = pjFill(pr, y, y.colors.find(function(k) { return k.id === ids[1]; }));
+    saveProjects(); render(); toast(done.length ? 'Ajouté : ' + done.join(', ') + '.' : 'Ces infos sont déjà remplies.');
+  });
   function lsStockView() {
     var all = lsSync();
-    return lsHead('Mon stock') + '<section class="dos-panel dos-col"><h2 class="dos-h2">Ajouter une laine</h2><input class="dos-input" id="lsB" placeholder="Marque"><input class="dos-input" id="lsN" placeholder="Nom de la laine"><input class="dos-input" id="lsC" placeholder="Couleur"><input class="dos-input" id="lsQ" type="number" min="0" placeholder="Pelotes">' +
+    return lsHead('Mon stock') + '<label class="dos-btn dos-btn--primary ls-scan">📷 Scanner une étiquette<input type="file" accept="image/*" capture="environment" id="lsScan" hidden></label><p id="lsMsg" aria-live="polite"></p>' +
+      '<p><b>' + all.reduce(function(n, it) { return n + Math.max(0, it.qty); }, 0) + '</b> pelote(s) en stock</p><input class="dos-input ls-find" type="search" placeholder="Chercher (nom, marque, couleur)" aria-label="Chercher">' +
+      '<section class="dos-panel dos-col"><h2 class="dos-h2">Ajouter une laine</h2><input class="dos-input" id="lsB" placeholder="Marque"><input class="dos-input" id="lsN" placeholder="Nom de la laine"><input class="dos-input" id="lsC" placeholder="Couleur"><input class="dos-input" id="lsQ" type="number" min="0" placeholder="Pelotes">' +
       '<label>Photo <input type="file" accept="image/*" id="lsP"></label>' + lsBtn('add', '', 'Ajouter', 'dos-btn--primary') + '</section><div class="ls-grid">' +
       all.map(function(it) {
         var names = lsUses(it).map(function(u) { return u.p.name || 'Projet'; });
@@ -9192,7 +9281,7 @@
     var cur = LS_MAT.find(function(m) { return m[0] === LS.mat; });
     var list = cur ? all.filter(function(y) { return has(y, cur[1]); }) : all.slice();
     if (LS.sort) list.sort(function(a, z) { return a.name.localeCompare(z.name, 'fr'); });
-    return '<div class="ls-bubbles">' + bubble('Tous', all) + LS_MAT.map(function(m) { var l = all.filter(function(y) { return has(y, m[1]); }); return l.length ? bubble(m[0], l) : ''; }).join('') + '</div>' +
+    return '<input class="dos-input ls-find" type="search" placeholder="Chercher une laine" aria-label="Chercher"><div class="ls-bubbles">' + bubble('Tous', all) + LS_MAT.map(function(m) { var l = all.filter(function(y) { return has(y, m[1]); }); return l.length ? bubble(m[0], l) : ''; }).join('') + '</div>' +
       '<div class="dos-row dos-wrap">' + lsBtn('sort', '', LS.sort ? 'Tri : A → Z' : 'Trier', 'dos-btn--sm') + lsBtn('list', '', LS.list ? '▦ Grille' : '☰ Liste', 'dos-btn--sm') + '</div>' +
       '<div class="ls-grid' + (LS.list ? ' ls-list' : '') + '">' + list.map(function(y) {
         var src = y.img || (y.colors[0] && (y.colors[0].img || y.colors[0].sw));
@@ -9243,11 +9332,11 @@
     else if (a === 'back') LS.open = KX.lyEdit = '';
     else if (a === 'add') {
       var val = function(i) { return document.getElementById(i).value.trim(); };
-      var o = { brand: val('lsB'), name: val('lsN'), color: val('lsC'), qty: Math.max(0, parseInt(val('lsQ'), 10) || 0), img: '' };
+      var o = { brand: val('lsB'), name: val('lsN'), color: val('lsC'), qty: Math.max(0, parseInt(val('lsQ'), 10) || 0), img: '', ean: LS.ean || '' };
       if (!o.name) { toast('Donne un nom à la laine.'); return; }
       var f = document.getElementById('lsP').files[0];
       if (f) { o.img = 'yarn_' + uid(); await saveBlob(o.img, await shrink(f, 700)); }
-      push(o);
+      push(o); LS.ean = '';
     } else if (a === 'own') {
       var y = lyYarn(v), col = lyCol(y, LY_SEL[v]);
       push({ brand: lyBrand(y.brand).name, name: y.name, color: col ? col.name : '', qty: parseInt(document.getElementById('lq_' + v).value, 10) || 1, img: col ? col.sw : y.img });
