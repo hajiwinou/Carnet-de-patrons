@@ -3037,3 +3037,15 @@ body #reppop[data-mode] .rep__cells.rep__cells--one{height:auto !important;min-h
 #sprpop[data-mode=full] .sprfull__count{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:8px;text-align:center}
 #sprpop[data-mode=full] .sprfull__count b{font-size:44px;line-height:1}
 #sprpop[data-mode=full] .sprfull__count span{font-size:17px}
+
+/* Patch 232 : Centre de laine */
+.ly-sw { padding: 0; border: 3px solid transparent; border-radius: 10px; background: none; cursor: pointer; }
+.ly-sw[aria-pressed="true"] { border-color: var(--accent); }
+.ly-sw img, .ly-mini img { display: block; width: 44px; height: 44px; object-fit: cover; border-radius: 7px; }
+.ly-mini { flex: 0 0 44px; }
+.ly-logo img { width: 20px; height: 20px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+.ly-edit, .ly-line { padding: var(--sp-3); align-items: stretch; }
+.ly-line { align-items: center; gap: var(--sp-2); }
+.ly-edit .dos-row > .dos-btn, .ly-line .dos-btn { flex: 0 0 auto; width: auto; min-width: 44px; }
+.ly-line { flex-flow: row wrap; justify-content: flex-end; }
+.ly-line .dos-grow { flex: 1 1 calc(100% - 60px); }
