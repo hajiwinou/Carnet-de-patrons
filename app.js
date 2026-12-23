@@ -11387,11 +11387,24 @@
     return h || '<span class="rep__tag rep__tag--0">Rang normal</span>';
   }
   /* Vue d'ensemble de la répétition : une case par rang (faits, en cours, à venir) avec une pastille de couleur pour les rangs spéciaux */
+  /* Patch 242 : une nouvelle étape replie celle juste avant. */
+  function repFoldPrev(at) {
+    var ks = Object.keys(REP.sec || {}).map(Number).filter(function(k) { return k < at && REP.sec[k]; }).sort(function(a, b) { return a - b; });
+    if (!ks.length) return;
+    var nm = REP.sec[ks[ks.length - 1]], n = ks.filter(function(k) { return REP.sec[k] === nm; }).length;
+    REP.fold = REP.fold || {}; REP.fold[nm + '#' + n] = 1;
+  }
   function repCells() {
-    var h = '';
+    /* Patch 241 : étapes repliables. Mémorisé par nom (+ rang d'apparition) : les ajouts de rangs ne le décalent pas. */
+    var h = '', shut = false, seen = {};
     for (var i = 0; i < REP.n; i++) {
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
-      if (REP.sec && REP.sec[i]) h += '<button type="button" class="rep__sec" data-rp="step" data-i="' + i + '">' + esc(REP.sec[i]) + ' ✎</button>';
+      if (REP.sec && REP.sec[i]) {
+        var nm = REP.sec[i], fk = nm + '#' + (seen[nm] = (seen[nm] || 0) + 1);
+        shut = !!(REP.fold && REP.fold[fk]) && !(repWin === 'full' ? !REP.ro : REP.cr);
+        h += '<div class="rep__sec"><button type="button" data-rp="fold" data-k="' + esc(fk) + '" aria-expanded="' + !shut + '">' + (shut ? '▸' : '▾') + ' ' + esc(nm) + '</button><button type="button" data-rp="step" data-i="' + i + '" aria-label="Modifier l’étape">✎</button></div>';
+      }
+      if (shut && i !== REP.row) continue;
       h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
         (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] ? '<i class="rep__ring-mk" aria-hidden="true" style="border-color:' + REP.dots[i] + '"></i>' : nt || repLogOf(i).length ? '<i class="rep__pin" style="background:#e0a100"></i>' : '') + '</button>';
     }
@@ -11776,7 +11789,7 @@
     else if (a === 'qfree') { /* Patch 227 : étape ouverte, sans répétition */
       var fa = document.querySelector('#reppop [data-f="pa"]'), ft = document.querySelector('#reppop [data-f="pt"]'), at = (parseInt(fa && fa.value, 10) || repFree1()) - 1;
       if (!(at >= 0 && at <= REP.n + 500)) { toast('Vérifie le rang de départ.'); return; }
-      REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; repWzNum(at);
+      REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; if (!REP.sec[at]) repFoldPrev(at); REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; repWzNum(at);
       REP.free = true; REP.n = Math.max(REP.n, at + 1); repEd = -1; repRp = false; repQ = -1; repSave();
       toast('Étape ajoutée ✨');
     }
@@ -11807,7 +11820,7 @@
         REP.steps = REP.steps || {}; REP.steps[from] = { len: len, times: times, st0: st0 || 0, dlt: dlt, m: mm, t: tt, gid: (el2('pg') || {}).value || '' };
       }
       REP.sec = REP.sec || {}; REP.rs = REP.rs || {};
-      if (title || reset || old || !ed) REP.sec[from] = title || 'Étape'; else delete REP.sec[from];
+      if (title || reset || old || !ed) { if (!REP.sec[from]) repFoldPrev(from); REP.sec[from] = title || 'Étape'; } else delete REP.sec[from];
       repWzNum(from);
       if (REP.spr && REP.spr[from]) { if (REP.sec[from]) REP.spr[from].name = REP.sec[from]; else delete REP.spr[from]; }
       repRp = false; repEd = -1; toast(ed ? 'Étape modifiée ✨' : 'Étape ajoutée ✨');
@@ -12047,6 +12060,7 @@
     else if (a === 'edx') { repEdR = false; repQ = -1; }
     else if (a === 'cell') repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i;
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
+    else if (a === 'fold') { REP.fold = REP.fold || {}; if (REP.fold[b.dataset.k]) delete REP.fold[b.dataset.k]; else REP.fold[b.dataset.k] = 1; repSave(); }
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
     else if (a === 'rpt') { repEd = -1; repRp = true; repQ = -1; }
     else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
