@@ -11320,7 +11320,7 @@
   function repYarPop() {
     if (!repYarP || !repPj()) return '';
     var keep = repYar; repYar = true; var body = repLinkBtns(true); repYar = keep;
-    return '<div class="rep__edveil" data-rp="yarp"></div><div class="rep__edpop" role="dialog" aria-modal="true" aria-label="Pelotes"><div class="rep__edh"><span>🧶 Pelotes</span><button type="button" data-rp="yarp" aria-label="Fermer">✕</button></div>' + body + '</div>';
+    return '<dialog class="rep__edpop" aria-label="Pelotes"><div class="rep__edh"><span>🧶 Pelotes</span><button type="button" data-rp="yarp" aria-label="Fermer">✕</button></div>' + body + '</dialog>';
   }
   function repPanel() {
     var t = { shp: '± Diminutions / augmentations', grid: '▦ Grille', size: '🔢 Nombre de rangs', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : '', body = '';
@@ -11436,7 +11436,7 @@
   }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
-    if (repEdR) return '<div class="rep__edveil" data-rp="edx"></div><div class="rep__edpop" role="dialog" aria-modal="true" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '</div>';
+    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '</dialog>';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div><input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
@@ -12021,6 +12021,8 @@
         '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist() + repYarPop());
       el.scrollTop = top0;
+      /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
+      var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
       var cw = el.querySelector('.rep__cells'), cc = cw && cw.querySelector('[data-i="' + REP.row + '"]');
       if (cc) { if (REP.cr || (repWin === 'full' && !REP.ro)) cw.scrollLeft += cc.getBoundingClientRect().left - cw.getBoundingClientRect().left - 60; else cw.scrollTop += cc.getBoundingClientRect().top - cw.getBoundingClientRect().top - 50; }
     }
