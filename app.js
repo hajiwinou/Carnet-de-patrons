@@ -11407,8 +11407,16 @@
   }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
   function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + ((REP.rs || {})[from] === 'z' ? 0 : from === 0 && REP.first != null ? REP.first : 1); }
+  /* Patch 240 : « Rangs » ouvre une fenêtre rien que pour ajouter / supprimer. */
+  var repEdR = false;
+  function repEdBox(i) {
+    var b = function(act, txt) { return '<button type="button" data-rp="' + act + '">' + txt + '</button>'; };
+    return '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
+        '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div>';
+  }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
+    if (repEdR) return '<div class="rep__edveil" data-rp="edx"></div><div class="rep__edpop" role="dialog" aria-modal="true" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '</div>';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div><input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
@@ -11418,8 +11426,7 @@
       '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Ligne au-dessus (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' +
       '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
       '<div class="rep__lgb">' + [['e', '⚠ Faute'], ['k', '🪡 Aiguilles']].map(function(x) { return '<button type="button" data-rp="lg" data-k="' + x[0] + '" data-i="' + i + '">' + x[1] + '</button>'; }).join('') + (repFeat('rayures') ? '<button type="button" data-rp="stripes" data-i="' + i + '">🎨 Rayures</button>' : '') + '</div>' +
-      '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
-        '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div></div>';
+      repEdBox(i) + '</div>';
   }
   /* Étape de patron : « un motif de L rangs, T fois », avec action par rang et mailles calculées. */
   function repFree1() {
@@ -11534,7 +11541,7 @@
       else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
-        '<div class="rep__acts"><button type="button" data-rp="cell" data-i="' + REP.row + '">✏️ Rang ' + repNo(REP.row) + '</button><button type="button" data-rp="rpt">➕ Étape</button></div>' +
+        '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button></div>' +
         (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + '</button><button type="button" data-rp="set">⚙ Réglages</button></div>' +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
@@ -11959,6 +11966,7 @@
     repAutoSwitch();
     var el = document.getElementById('reppop');
     if (repWin !== 'pick') { repDraft = null; repSel = -1; }
+    if (repQ < 0) repEdR = false;
     if (repWin !== 'open' && repWin !== 'full') { repQ = -1; repRp = false; repEd = -1; }
     var top0 = el ? el.scrollTop : 0;
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
@@ -11989,7 +11997,7 @@
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__acts"><button type="button" data-rp="cell" data-i="' + REP.row + '">✏️ Rang ' + repNo(REP.row) + '</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
+        '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist());
       el.scrollTop = top0;
       var cw = el.querySelector('.rep__cells'), cc = cw && cw.querySelector('[data-i="' + REP.row + '"]');
@@ -12035,6 +12043,8 @@
       catch (e) { toast('Erreur sprint : ' + e.message); }
       return; }
     else if (a === 'undo') repUndo();
+    else if (a === 'edr') { repEdR = true; repQ = REP.row; repCnt = 1; }
+    else if (a === 'edx') { repEdR = false; repQ = -1; }
     else if (a === 'cell') repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i;
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
