@@ -3127,3 +3127,27 @@ body #reppop .rep__sec button{border:0;background:none;color:inherit;font:inheri
 
 .ly-sw.ly-z { overflow: hidden; }
 .ly-sw.ly-z img { transform: scale(2); }
+
+.ls-home { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ls-home .dos-btn { flex-direction: column; min-height: 180px; font-size: 1.15rem; white-space: normal; }
+.ls-home span { font-size: 3rem; }
+.ls-wrap { display: flex; gap: 8px; align-items: flex-start; }
+.ls-side { display: flex; flex-direction: column; gap: 6px; width: 118px; flex: none; }
+.ls-side .dos-btn { padding: 6px; white-space: normal; }
+.ls-side.ls-closed { width: 44px; }
+.ls-main { flex: 1; min-width: 0; }
+.ls-bubbles { display: flex; gap: 12px; overflow-x: auto; padding: 4px; }
+.ls-bubble { display: flex; flex-direction: column; align-items: center; width: 72px; flex: none; background: none; border: 0; color: var(--ink); font: inherit; font-size: .8rem; }
+.ls-bubble span { width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--paper); border: var(--border); }
+.ls-bubble[aria-pressed="true"] span { outline: 3px solid currentColor; }
+.ls-bubble img { width: 100%; height: 100%; object-fit: cover; }
+.ls-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.ls-list { grid-template-columns: 1fr; }
+.ls-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; text-align: left; font: inherit; background: var(--surface); color: var(--ink); border: var(--border); border-radius: var(--radius-lg); }
+.ls-card > img, .ls-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.ls-card > div { padding: 8px; }
+.ls-photo { position: relative; display: block; }
+.ls-photo em { position: absolute; left: 6px; bottom: 8px; background: var(--surface); border-radius: 99px; padding: 2px 8px; font-size: .75rem; font-style: normal; }
+.ls-info { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+.ls-list .ls-card { flex-direction: row; }
+.ls-list .ls-photo { width: 110px; flex: none; }
