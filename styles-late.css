@@ -262,3 +262,11 @@ body #reppop .rep__step .rep__qr > label { min-width: 0; flex: 1 1 0; }
 
 .rep__sz{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}.rep__sz span{flex:1;text-align:center;min-width:80px}.rep__sz i{flex-basis:100%;height:0}.rep__sz button{min-width:44px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit;font:inherit;cursor:pointer}.rep__sz i{display:none}
 .rep__ed{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.rep__ed .rep__qr{display:flex;gap:6px;align-items:center}.rep__ed .rep__qr button{flex:1;min-height:44px}.rep__ed .rep__qr span{flex:1;text-align:center}
+
+/* Patch 230 : grille de points */
+.rep__pick{display:flex;gap:8px;overflow-x:auto;padding:4px 0}
+body #reppop .rep__pick button{flex:0 0 92px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:inherit}
+body #reppop .rep__pick button[aria-pressed="true"]{outline:3px solid #e11d48}
+.rep__pick img,.rep__none{width:72px;height:56px;object-fit:contain;display:flex;align-items:center;justify-content:center}
+.rep__words p{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0;font-size:16px}
+.rep__words p span{border:1px solid var(--line);border-radius:8px;padding:4px 8px}

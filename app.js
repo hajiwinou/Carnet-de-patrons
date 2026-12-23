@@ -5233,7 +5233,7 @@
   }
   function chartCell(r, x, v) {
     var color = S.chart.mode === 'color';
-    return '<button type="button" class="ccell" data-act="cell" data-r="' + r + '" data-c="' + x + '" aria-label="Rang ' + (r + 1) + ', maille ' + (x + 1) + '"' + (color ? ' style="background:' + esc(v) + '"' : '') + '>' + (color ? '' : esc(v)) + '</button>';
+    return '<button type="button" class="ccell" data-act="cell" data-r="' + r + '" data-c="' + x + '" aria-label="Rang ' + (S.chart.cells[S.chart.mode].length - r) + ', maille ' + (x + 1) + '"' + (color ? ' style="background:' + esc(v) + '"' : '') + '>' + (color ? '' : esc(v)) + '</button>';
   }
   function drawGrid(cells, mode, cs) {
     var h = cells.length, w = cells[0].length, c = document.createElement('canvas');
@@ -5281,22 +5281,51 @@
     else { data.id = 'g' + uid(); gridsAdd(data); S.curGrid = data.id; }
     render(); toast(ex ? 'Grille mise à jour.' : 'Grille enregistrée.');
   }
+  /* Patch 230 : éditeur simplifié (gomme, glisser pour peindre, annuler, rang 1 en bas). */
+  var chartUndo = [], chartStroke = false;
+  function chartSnap() { chartUndo.push({ mode: S.chart.mode, cells: JSON.stringify(chartGrid()) }); if (chartUndo.length > 30) chartUndo.shift(); }
+  function chartPaint(b) {
+    var c = S.chart, t = chartTools(c.mode)[c.tool], val = t ? t[1] : c.mode === 'color' ? c.palette[0] : '';
+    var r = +b.dataset.r, x = +b.dataset.c;
+    if (c.cells[c.mode][r][x] === val) return;
+    if (!chartStroke) { chartSnap(); chartStroke = true; var u = document.querySelector('[data-act="cundo"]'); if (u) u.disabled = false; }
+    c.cells[c.mode][r][x] = val;
+    if (c.mode === 'color') b.style.background = val; else b.textContent = val;
+  }
+  function chartResize(k, d) {
+    var c = S.chart, g = chartGrid(), v = (k === 'w' ? g[0].length : g.length) + d;
+    if (v < 5 || v > 40) return;
+    chartSnap();
+    var blank = c.mode === 'color' ? c.palette[0] : '';
+    /* les rangs s'ajoutent / s'enlèvent en haut : le rang 1 ne bouge pas */
+    if (k === 'h') { if (d > 0) g.unshift(g[0].map(function() { return blank; })); else g.shift(); }
+    c.w = k === 'w' ? v : g[0].length; c.h = k === 'h' ? v : g.length;
+    c.cells[c.mode] = g;
+  }
+  document.addEventListener('pointerdown', function(e) {
+    var b = e.target.closest && e.target.closest('#cgrid [data-act="cell"]'); chartStroke = false;
+    if (!b || S.chart.scroll || e.button > 0) return;
+    chartPaint(b);
+    function mv(ev) { var t = document.elementFromPoint(ev.clientX, ev.clientY), q = t && t.closest && t.closest('#cgrid [data-act="cell"]'); if (q) chartPaint(q); }
+    function end() { removeEventListener('pointermove', mv); removeEventListener('pointerup', end); removeEventListener('pointercancel', end); toolsSave('carnet.chart', S.chart); }
+    addEventListener('pointermove', mv); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
   function viewToolChart() {
-    var c = S.chart, g = chartGrid(), tools = chartTools(c.mode);
-    if (c.tool >= tools.length) c.tool = 0;
-    var modes = [['color', 'Couleurs (jacquard)'], ['lace', 'Dentelle'], ['cables', 'Torsades']];
+    var c = S.chart, g = chartGrid(), tools = chartTools(c.mode), w = g[0].length, h = g.length;
+    if (c.tool > tools.length) c.tool = 0;
+    var chip = function(act, v, on, inner) { return '<button type="button" class="chip' + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + v + '" aria-pressed="' + on + '">' + inner + '</button>'; };
+    var sw = function(col) { return '<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:' + esc(col) + ';margin-right:6px;vertical-align:-2px"></span>'; };
+    var step = function(k, lab, v) { var b = function(d, t) { return '<button type="button" class="btn small" data-act="csize" data-v="' + k + d + '" aria-label="' + (d === '+' ? 'Ajouter' : 'Retirer') + ' : ' + lab + '">' + t + '</button>'; }; return '<div class="row u-align-items-center">' + b('-', '−') + '<span class="grow" style="text-align:center"><b>' + v + '</b> ' + lab + '</span>' + b('+', '+') + '</div>'; };
     return '<div class="stack"><div class="card stack"><h2>Grilles de points</h2>' +
-      '<label class="fl"><span class="n">Type de grille</span><select class="in" data-chartcfg="mode">' + modes.map(function(m) { return '<option value="' + m[0] + '"' + (c.mode === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') + '</select></label>' +
-      '<div class="row"><label class="fl grow"><span class="n">Largeur (mailles)</span><input class="in" type="number" inputmode="numeric" min="5" max="40" data-chartcfg="w" value="' + g[0].length + '"></label>' +
-      '<label class="fl grow"><span class="n">Hauteur (rangs)</span><input class="in" type="number" inputmode="numeric" min="5" max="40" data-chartcfg="h" value="' + g.length + '"></label></div>' +
-      '<div class="chips">' + tools.map(function(t, i) {
-        return '<button type="button" class="chip' + (c.tool === i ? ' on' : '') + '" data-act="ctool" data-v="' + i + '">' + (c.mode === 'color' ? '<span style="display:inline-block;width:14px;height:14px;border-radius:3px;border:1px solid var(--line);background:' + t[1] + ';margin-right:6px;vertical-align:-2px"></span>' : '<b class="u-margin-right-6px">' + esc(t[1]) + '</b>') + esc(t[0]) + '</button>';
-      }).join('') + '</div>' +
-      (c.mode === 'color' ? '<div class="row u-gap-14px">' + tools.map(function(t, i) { return '<label class="fl u-align-items-center"><span class="n">' + esc(t[0]) + '</span><input type="color" class="pcol" data-cc="' + i + '" value="' + esc(t[1]) + '"></label>'; }).join('') + '</div>' : '') +
-      '<div class="scroll-x u-border-1px-solid-var-line-border-radius-12px-padding-8px-max-height-60vh-overflow-auto"><div id="cgrid" style="grid-template-columns:repeat(' + g[0].length + ',30px);display:grid;gap:1px;width:max-content;background:var(--line)">' +
-      g.map(function(row, r) { return row.map(function(v, x) { return chartCell(r, x, v); }).join(''); }).join('') + '</div></div>' +
-      '<div class="row"><button class="btn small" data-act="cclear">Effacer la grille</button></div>' +
-      '<p class="sub">Appuyez sur une case pour appliquer l\'outil choisi. Chaque type de grille garde son propre dessin.</p></div>' + savedGridsHtml() + '</div>';
+      '<div class="chips">' + [['color', 'Couleurs'], ['lace', 'Dentelle'], ['cables', 'Torsades']].map(function(m) { return chip('cmode', m[0], c.mode === m[0], m[1]); }).join('') + '</div>' +
+      step('w', 'mailles', w) + step('h', 'rangs', h) +
+      '<div class="chips">' + tools.map(function(t, i) { return chip('ctool', i, c.tool === i, (c.mode === 'color' ? sw(t[1]) : '<b class="u-margin-right-6px">' + esc(t[1]) + '</b>') + esc(t[0])); }).join('') + chip('ctool', tools.length, c.tool === tools.length, '🧽 Gomme') + '</div>' +
+      (c.mode === 'color' ? '<details><summary>Changer les couleurs</summary><div class="row u-gap-14px">' + tools.map(function(t, i) { return '<label class="fl u-align-items-center"><span class="n">' + esc(t[0]) + '</span><input type="color" class="pcol" data-cc="' + i + '" value="' + esc(t[1]) + '"></label>'; }).join('') + '</div></details>' : '') +
+      '<div class="scroll-x u-border-1px-solid-var-line-border-radius-12px-padding-8px-max-height-60vh-overflow-auto"><div id="cgrid" style="grid-template-columns:24px repeat(' + w + ',30px);display:grid;gap:1px;width:max-content;background:var(--line);' + (c.scroll ? '' : 'touch-action:none') + '">' +
+      g.map(function(row, r) { return '<span style="display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--surface)">' + (h - r) + '</span>' + row.map(function(v, x) { return chartCell(r, x, v); }).join(''); }).join('') + '</div></div>' +
+      '<div class="chips">' + chip('cscroll', 0, !c.scroll, '🖌 Glisser = dessiner') + chip('cscroll', 1, !!c.scroll, '✋ Glisser = faire défiler') + '</div>' +
+      '<div class="row"><button class="btn small" data-act="cundo"' + (chartUndo.length ? '' : ' disabled') + '>↩ Annuler</button><button class="btn small" data-act="cclear">Tout effacer</button></div>' +
+      '<p class="sub">1. Choisis un outil. 2. Touche ou glisse sur les cases. 3. Enregistre en bas. Le rang 1 est en bas.</p></div>' + savedGridsHtml() + '</div>';
   }
 
   var TOOLS = [
@@ -11280,6 +11309,52 @@
   function repGridOf(gid) { return gid && S.grids.find(function(g) { return g.id === gid; }); }
   function repGridOpts(sel) { return '<option value="">Aucune</option>' + S.grids.map(function(g) { return '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc(g.name) + ' (' + g.w + '×' + g.h + ')</option>'; }).join(''); }
   var repGImg = {}, repGZ = false;
+  /* Patch 230 : rang du motif en toutes lettres (à plat : les rangs pairs se lisent de gauche à droite, endroit/envers inversés). */
+  function repRowText(g, line) {
+    var row = g.cells[g.cells.length - 1 - line] || [], back = !REP.rnd && line % 2 === 1, lace = g.mode !== 'color';
+    var seq = back ? row.slice() : row.slice().reverse(), runs = [];
+    seq.forEach(function(v) {
+      var n, sw = '';
+      if (lace) {
+        var t = (CHART_TOOLS[g.mode] || []).find(function(x) { return x[1] === v; }); n = t ? t[0] : v || 'Endroit';
+        if (back) n = n === 'Endroit' ? 'Envers' : n === 'Envers' ? 'Endroit' : n;
+      } else {
+        var i = S.chart.palette.indexOf(v); n = ['Fond', 'Principal', 'Contraste', 'Accent'][i] || 'Couleur';
+        sw = '<i style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:' + esc(v || '#ffffff') + ';margin-right:4px"></i>';
+      }
+      var l = runs[runs.length - 1];
+      if (l && l.n === n && l.sw === sw) l.c++; else runs.push({ n: n, sw: sw, c: 1 });
+    });
+    return '<div class="rep__words"><p>' + runs.map(function(x) { return '<span>' + x.sw + '<b>' + x.c + '</b> ' + esc(x.n.toLowerCase()) + '</span>'; }).join('') + '</p>' +
+      '<small>' + (back ? 'Rang envers : de gauche à droite' : 'De droite à gauche') + (g.mode === 'color' ? '' : ' · case vide = endroit') + '</small>' +
+      '<div class="rep__qr"><button type="button" data-rp="grnd">' + (REP.rnd ? '⭕ En rond' : '↔ À plat') + '</button><button type="button" data-rp="gpick" aria-expanded="' + !!repGPick + '">🔲 Changer de grille</button></div></div>' +
+      (repGPick ? repGridPicker(g.id, 'gset') : '');
+  }
+  var repGPick = false;
+  function repGridEmpty() { return S.grids.length ? '<small class="rep__lk">Touche une grille pour l’ajouter ici :</small>' + repGridPicker('', 'gset') : '<small class="rep__lk">Aucune grille enregistrée : crée-la dans Outils → Grilles de points.</small>'; }
+  function repGridPicker(sel, act) {
+    var card = function(id, inner) { return '<button type="button" data-rp="' + act + '" data-k="' + esc(id) + '" aria-pressed="' + (id === (sel || '')) + '">' + inner + '</button>'; };
+    return '<div class="rep__pick">' + card('', '<span class="rep__none">✕</span><small>Aucune</small>') + S.grids.map(function(g) { return card(g.id, '<img alt="" src="' + esc(g.thumb || '') + '"><small>' + esc(g.name) + '<br>' + g.w + '×' + g.h + '</small>'); }).join('') + '</div>';
+  }
+  /* Un toucher : la grille va sur l'étape en cours, sinon une étape est créée à partir de ce rang. */
+  function repGridSet(gid) {
+    var hit = repStepHit(), g = repGridOf(gid);
+    repGPick = false;
+    if (hit) hit.st.gid = gid;
+    else if (g) {
+      var from = REP.row, end = REP.n;
+      Object.keys(REP.steps || {}).forEach(function(k) { if (+k > from && +k < end) end = +k; });
+      var times = Math.max(1, Math.floor((end - from) / g.h));
+      REP.steps = REP.steps || {}; REP.steps[from] = { len: g.h, times: times, st0: 0, dlt: 0, m: [], t: [], gid: gid };
+      REP.sec = REP.sec || {}; if (!REP.sec[from]) REP.sec[from] = g.name.slice(0, 30);
+      REP.n = Math.min(999, Math.max(REP.n, from + g.h));
+    }
+    REP.tk = null; repSave();
+  }
+  function repStepHit() {
+    var hit = null; Object.keys(REP.steps || {}).forEach(function(k) { var st = REP.steps[k], a = +k; if (st && REP.row >= a && REP.row < a + st.len * st.times) hit = { a: a, st: st }; });
+    return hit;
+  }
   /* Grille de points liée à l'étape en cours : le rang courant du motif est surligné. */
   function repFeat(k) { var pr = repPj(), f = pr && pr.feat; if (!f || f.all) return true; if (k === 'grille') return !!(f.dentelle || f.cables || f.color); return !!f[k]; }
   function repGridHtml() {
@@ -11287,10 +11362,10 @@
     var hit = null; Object.keys(REP.steps || {}).forEach(function(k) { var st = REP.steps[k], a = +k; if (st && st.gid && REP.row >= a && REP.row < a + st.len * st.times) hit = { a: a, st: st }; });
     var g = hit && repGridOf(hit.st.gid); if (!g || !g.cells || !g.cells.length) return '';
     var key = g.id + g.ts; if (!repGImg[key]) { try { repGImg[key] = drawGrid(g.cells, g.mode, 16).toDataURL(); } catch (e) { return ''; } }
-    var r = (REP.row - hit.a) % hit.st.len, h = g.cells.length, line = Math.min(r, h - 1), top = (h - 1 - line) / h * 100;
+    var r = (REP.row - hit.a) % hit.st.len, h = g.cells.length, line = r % h, top = (h - 1 - line) / h * 100;
     var gridTk = repTkHtml(hit.st, g, line);
-    return '<div class="rep__grid' + (repGZ ? ' is-zoom' : '') + '" data-rp="gz" role="button" aria-label="Grille ' + esc(g.name) + ', rang ' + (r + 1) + ' sur ' + hit.st.len + ' du motif. Toucher pour agrandir."><div class="rep__gcap"><b>🔲 ' + esc(g.name) + '</b><small>rang ' + (r + 1) + ' / ' + hit.st.len + ' du motif' + (g.mode === 'color' ? '' : ' · lis de droite à gauche sur l’endroit') + '</small></div>' +
-      '<div class="rep__gwrap"><div class="rep__gin"><img alt="" src="' + repGImg[key] + '"><i style="top:' + top + '%;height:' + (100 / h) + '%"></i></div></div></div>' + gridTk;
+    return '<div class="rep__grid' + (repGZ ? ' is-zoom' : '') + '" data-rp="gz" role="button" aria-label="Grille ' + esc(g.name) + ', rang ' + (r + 1) + ' sur ' + hit.st.len + ' du motif. Toucher pour agrandir."><div class="rep__gcap"><b>🔲 ' + esc(g.name) + '</b><small>rang ' + (r + 1) + ' / ' + hit.st.len + ' du motif</small></div>' +
+      '<div class="rep__gwrap"><div class="rep__gin"><img alt="" src="' + repGImg[key] + '"><i style="top:' + top + '%;height:' + (100 / h) + '%"></i></div></div></div>' + repRowText(g, line) + gridTk;
   }
   /* Patch 206 : cocher les mailles du rang sur la grille liée, avec répétitions dans le rang et mailles en jersey. */
   /* Patch 209 : en plein écran, le compteur est organisé en onglets Grille / Rayures / Notes / Outils */
@@ -11298,7 +11373,7 @@
     var tabs = []; if (repFeat('grille') || REP.shp) tabs.push(['grille', 'Grille']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
-      if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : '<small class="rep__lk">Pas de grille pour cette étape.</small>')) + repLegend();
+      if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : repGridEmpty())) + repLegend();
       else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
@@ -11441,7 +11516,7 @@
     var head = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step" role="dialog" aria-label="Étape"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Étape du patron') + '</b><button type="button" data-rp="qx">✕</button></div>' +
       '<label>Titre' + (ed ? '' : ' (facultatif)') + '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Yoke" value="' + esc(ed ? (REP.sec || {})[repEd] || '' : '') + '"></label>' +
       '<label class="rep__chk"><input data-f="pr" type="checkbox"' + (ed && (REP.rs || {})[repEd] ? ' checked' : '') + '> Recommencer à « rang 1 » ici</label>';
-    var gsel = '<label>🔲 Grille de points (facultatif)<select data-f="pg">' + repGridOpts(p && p.gid) + '</select></label>' + (S.grids.length ? '' : '<small class="rep__tot">Crée une grille dans Outils → Grilles de points, enregistre-la, puis choisis-la ici.</small>');
+    var gsel = '<div class="rep__gsel"><small>🔲 Grille de points (facultatif)</small><input type="hidden" data-f="pg" value="' + esc((p && p.gid) || '') + '">' + repGridPicker(p && p.gid, 'pgpick') + '</div>' + (S.grids.length ? '' : '<small class="rep__tot">Crée une grille dans Outils → Grilles de points, enregistre-la, puis choisis-la ici.</small>');
     var motif = (repFeat('rayures') ? '<button type="button" class="rep__sbtn" data-rp="qstripes">🎨 Faire des rayures (couleurs)</button>' : '') + (repFeat('grille') ? gsel : '') + '<div class="rep__qr">' + num('pl', 'Rangs du motif', p ? p.len : 2) + num('pf', 'Combien de fois', p ? p.times : 2) + '</div>' + lines +
       '<div class="rep__qr">' + num('ps', 'Mailles au départ', p && p.st0 > 0 ? p.st0 : '') + num('pd', '+ ou − par motif', p && p.dlt ? p.dlt : '') + '</div>';
     var ok = '<button type="button" class="rep__okb" data-rp="qblk">' + (ed ? 'Enregistrer' : 'Ajouter') + '</button>';
@@ -11710,7 +11785,7 @@
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Tous les rangs' : '⌃ Une ligne') + '</button><button type="button" data-rp="panel" aria-expanded="' + !REP.cp + '">' + (REP.cp ? '⌄ Afficher le panneau' : '⌃ Réduire le panneau') + '</button><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') +
-        (REP.cp ? '' : repGridHtml()) + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + (REP.cp ? '' : repLegend() + repSize()) + repQuick() +
+        (REP.cp ? '' : repGridHtml() || (repFeat('grille') && S.grids.length ? repGridEmpty() : '')) + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + (REP.cp ? '' : repLegend() + repSize()) + repQuick() +
         '<div class="rep__acts"><button type="button" data-rp="cell" data-i="' + REP.row + '">✏️ Rang ' + repNo(REP.row) + '</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + (!repPlus ? '' : repHist() +
         (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + '</button><button type="button" data-rp="set">⚙ Réglages</button></div>' +
@@ -11742,7 +11817,16 @@
     var b = ev.target.closest('[data-rp]'); if (!b || repDragged) { repDragged = false; return; }
     var a = b.dataset.rp, el = ev.currentTarget;
     if (repWin === 'pick') repReadDraft(el);
+    if (a === 'pgpick') {
+      var pf = el.querySelector('[data-f="pg"]'), pl = el.querySelector('[data-f="pl"]'), pg = repGridOf(b.dataset.k);
+      pf.value = b.dataset.k; b.parentNode.querySelectorAll('button').forEach(function(q) { q.setAttribute('aria-pressed', q === b); });
+      if (pg && pl) { pl.value = pg.h; pl.dispatchEvent(new Event('input', { bubbles: true })); }
+      return;
+    }
     if (a === 'tap') repTap();
+    else if (a === 'gset') repGridSet(b.dataset.k);
+    else if (a === 'gpick') repGPick = !repGPick;
+    else if (a === 'grnd') { REP.rnd = !REP.rnd; repSave(); }
     else if (a === 'lg') { repAddLog(b.dataset.k, b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
     else if (a === 'clrlog') { if (REP && confirm('Effacer toutes les notes de session ?')) { REP.log = []; repSave(); toast('Notes de session effacées.'); } }
     else if (a === 'spr') { sprLaunchOpen(); return; }
@@ -12822,13 +12906,12 @@
       render();
     }
     else if (a === 'ctool') { S.chart.tool = parseInt(v, 10) || 0; toolsSave('carnet.chart', S.chart); render(); }
-    else if (a === 'cell') {
-      var cr = +b.dataset.r, cx = +b.dataset.c, tl = chartTools(S.chart.mode)[S.chart.tool], val = tl[1];
-      S.chart.cells[S.chart.mode][cr][cx] = val;
-      if (S.chart.mode === 'color') b.style.background = val; else b.textContent = val;
-      toolsSave('carnet.chart', S.chart);
-    }
-    else if (a === 'cclear') { S.chart.cells[S.chart.mode] = []; toolsSave('carnet.chart', S.chart); render(); }
+    else if (a === 'cell') { chartStroke = false; chartPaint(b); toolsSave('carnet.chart', S.chart); }
+    else if (a === 'cmode') { S.chart.mode = v; S.chart.tool = 0; S.curGrid = null; S.gridName = ''; toolsSave('carnet.chart', S.chart); render(); }
+    else if (a === 'csize') { chartResize(v[0], v[1] === '+' ? 1 : -1); toolsSave('carnet.chart', S.chart); render(); }
+    else if (a === 'cscroll') { S.chart.scroll = v === '1'; toolsSave('carnet.chart', S.chart); render(); }
+    else if (a === 'cundo') { var un = chartUndo.pop(); if (un) { var uc = JSON.parse(un.cells); S.chart.mode = un.mode; S.chart.cells[un.mode] = uc; S.chart.w = uc[0].length; S.chart.h = uc.length; toolsSave('carnet.chart', S.chart); render(); } }
+    else if (a === 'cclear') { chartSnap(); S.chart.cells[S.chart.mode] = []; toolsSave('carnet.chart', S.chart); render(); }
     else if (a === 'toggleGrp') {
       var gid = b.dataset.gid;
       if (gid) {
