@@ -11075,7 +11075,7 @@
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   /* Patch 198 : dans le plein écran du Sprint, choix entre le compagnon (minuteur + historique) et l'histoire « Le Fil manquant ». Choix gardé dans knitos.sprview. */
-  var SPR_VIEWS = ['pal', 'care', 'yarn', 'story'];
+  var SPR_VIEWS = ['pal', 'care', 'story'];
   var sprView = (function() { try { var v = localStorage.getItem('knitos.sprview'); return SPR_VIEWS.indexOf(v) >= 0 ? v : 'pal'; } catch (e) { return 'pal'; } })();
   function sprViewApply(el) {
     var v = SPR_VIEWS.indexOf(sprView) >= 0 ? sprView : 'pal', z = el.querySelector('[data-story]');
@@ -11084,7 +11084,7 @@
       el.querySelectorAll('[data-sp="view"]').forEach(function(b) { var on = b.dataset.v === v; b.setAttribute('aria-pressed', String(on)); if (on) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} } });
       if (v === 'pal') el.removeAttribute('data-compact'); else el.setAttribute('data-compact', '1');
       if (v === 'care') sprCareRefresh();
-      if (v === 'yarn') sprYarnRefresh();
+      
     }
     if (v === 'story' && z && !z.dataset.sl) { z.dataset.sl = '1'; palStory(z); }
   }
@@ -11111,18 +11111,19 @@
       '</div></section>';
   }
   function sprCareRefresh() { var z = document.querySelector('#sprpop [data-pane="care"]'); if (z) { z.innerHTML = palCareHtml(); try { palPaint(); } catch (e) {} } }
+  /* Patch 234 : petite pelote toujours visible sur le Sprint (plus d'onglet). Toucher la pelote = +1, « − » corrige. */
   function sprYarnHtml() {
     var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }); if (!pr) return '';
     var ys = pjYarns(pr);
-    return '<div class="sprym"><h3>🧶 Pelotes utilisées</h3><p class="sprym__tot">' + esc(pr.name || pr.title || 'Projet') + ' · ' + esc(pjSkeinSum(pr)) + '</p>' +
-      (ys.length ? ys.map(function(y) {
-        var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '', det = [y.brand, y.color].filter(Boolean).join(' · ');
-        return '<div class="sprym__row">' + (hex ? '<i class="sprym__dot" style="background:' + hex + '"></i>' : '') + '<span class="sprym__nm">' + esc(y.name || 'Fil sans nom') + (det ? '<small>' + esc(det) + '</small>' : '') + '</span>' +
-          '<button type="button" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="-1" aria-label="Une pelote de moins">−</button><span class="sprym__n"><span aria-hidden="true">🧶</span> ' + esc(yarnCountTxt(y)) + '</span><button type="button" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="1" aria-label="Une pelote de plus">+</button></div>';
-      }).join('') : '<p class="sprym__empty">Aucun fil dans ce projet pour l’instant.</p>') +
-      '<button type="button" class="sprym__add" data-sp="yadd">＋ Ajouter un fil</button></div>';
+    if (!ys.length) return '<span class="sprball"><button type="button" class="sprball__add" data-sp="yadd">🧶 ＋ fil</button></span>';
+    return ys.map(function(y) {
+      var hex = /^#[0-9a-f]{6}$/i.test(y.hex || '') ? y.hex : '', nm = y.name || 'Fil sans nom';
+      return '<span class="sprball"><button type="button" class="sprball__m" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="-1" aria-label="' + esc('Une pelote de moins : ' + nm) + '">−</button>' +
+        '<button type="button" class="sprball__p" data-sp="yinc" data-id="' + esc(y.id) + '" data-d="1" aria-label="' + esc('Une pelote de plus : ' + nm) + '">' + (hex ? '<i style="background:' + hex + '"></i>' : '') +
+        (ys.length > 1 ? '<small>' + esc(nm) + '</small>' : '') + '<b>🧶 ' + esc(yarnCountTxt(y)) + '</b><em>+1</em></button></span>';
+    }).join('');
   }
-  function sprYarnRefresh() { var z = document.querySelector('#sprpop [data-pane="yarn"]'); if (z) z.innerHTML = sprYarnHtml(); }
+  function sprYarnRefresh() { var z = document.querySelector('#sprpop [data-ball]'); if (!z) return; var h = sprYarnHtml(); if (z.dataset.h !== h) { z.dataset.h = h; z.innerHTML = h; } }
   function sprYarnInc(id, d) {
     var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }), y = pr && pjYarns(pr).find(function(x) { return x.id === id; }); if (!y) return;
     y.used = Math.max(0, (y.used || 0) + d);
@@ -11176,18 +11177,19 @@
       el.dataset.mode = sprWin; el.dataset.rk = rk; el.dataset.ln = ''; el.dataset.view = '';
       var img = '<img alt="" draggable="false">', time = '<b data-t></b>';
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
-      else if (full) el.innerHTML = '<div class="sprfull__top"><button type="button" data-sp="back" aria-label="Retour au compteur de rangs">←</button><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, pelotes, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
-        '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['yarn', '🧶 Pelotes'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
-        '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="yarn"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
+      else if (full) el.innerHTML = '<div class="sprfull__top"><button type="button" data-sp="back" aria-label="Retour au compteur de rangs">←</button><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
+        '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><div class="sprballs" data-ball></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
+        '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
         (SPR.rep ? '<div class="sprfull__count" aria-live="polite"><b data-padn>0</b><span data-pads></span></div><button type="button" class="sprfull__pad" data-sp="row"><em>✓ J’ai fini un rang</em></button>' : '') + '<div class="sprfull__btns">' + (SPR.rep ? '' : '<button type="button" class="sprfull__row" data-sp="row">+1 rang</button>') + '<button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
-      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprballs" data-ball></div><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
     if (im.getAttribute('src') !== src) im.setAttribute('src', src);
     var shown = SPR.open ? sprEl() : left;
     el.querySelector('[data-t]').textContent = (full ? sprHms(Math.ceil(shown / 1000) * 1000) : sprFmt(shown)) + (pz && mini ? ' ⏸' : '');
     var pb = el.querySelector('[data-pz]'); if (pb) { pb.textContent = pz ? (full ? '▶ Reprendre' : '▶') : (full ? '⏸ Pause' : '⏸'); pb.setAttribute('aria-label', pz ? 'Reprendre' : 'Pause'); }
+    if (!mini) sprYarnRefresh();
     if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint' + (pz && !full ? ' · en pause' : ''); }
     if (full) {
       var tmb = el.querySelector('[data-sp="tm"]'); if (tmb) tmb.disabled = left <= 61000;
@@ -11382,7 +11384,7 @@
     return [sec, st].filter(Boolean).join(' · ');
   }
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
-  function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + (from === 0 && REP.first != null ? REP.first : 1); }
+  function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + ((REP.rs || {})[from] === 'z' ? 0 : from === 0 && REP.first != null ? REP.first : 1); }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
     var a = repArr(REP.marks, i);
@@ -11392,7 +11394,7 @@
       (i === 0 ? '<label class="rep__shf"><span>Numéro de ce 1er rang (0 = montage)</span><input data-f="first" type="number" inputmode="numeric" min="0" value="' + (REP.first != null ? REP.first : 1) + '"></label>' : '') +
       '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
       '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Ligne au-dessus (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' +
-      '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="dot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+      '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
       '<div class="rep__lgb">' + [['e', '⚠ Faute'], ['k', '🪡 Aiguilles']].map(function(x) { return '<button type="button" data-rp="lg" data-k="' + x[0] + '" data-i="' + i + '">' + x[1] + '</button>'; }).join('') + (repFeat('rayures') ? '<button type="button" data-rp="stripes" data-i="' + i + '">🎨 Rayures</button>' : '') + '</div>' +
       '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
         '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div></div>';
@@ -11641,23 +11643,68 @@
     if (tk.u >= units.length && cfg.auto) { repTap(); }
     repSave();
   }
+  /* Patch 236 : « + Étape » au style de la maquette (4 parties, résumé, feuille en bas). Les champs data-f restent ceux de qblk / qfree. */
   function repRpHtml() {
-    var num = function(f, t, v) { return '<label>' + t + '<input data-f="' + f + '" type="number" inputmode="numeric" value="' + v + '"></label>'; };
-    var opts = '<option value="">rang normal</option>' + REP_ORD.map(function(k) { return '<option value="' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</option>'; }).join('');
-    var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null, m = p ? p.m : [];
-    var lines = '<details class="rep__dt"' + (p && p.t && p.t.some(Boolean) ? ' open' : '') + '><summary>Détail rang par rang (facultatif)</summary><small class="rep__tot">Laisse vide pour du jersey simple. Sinon, écris ce que tu veux sur chaque rang : il s’affichera quand tu y seras.</small><div id="repLns">' + repLns(p ? p.len : 2, m, opts, p && p.t) + '</div></details>';
-    var head = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step" role="dialog" aria-label="Étape"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Étape du patron') + '</b><button type="button" data-rp="qx">✕</button></div>' +
-      '<label>Titre' + (ed ? '' : ' (facultatif)') + '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Yoke" value="' + esc(ed ? (REP.sec || {})[repEd] || '' : '') + '"></label>' +
-      '<label class="rep__chk"><input data-f="pr" type="checkbox"' + (ed && (REP.rs || {})[repEd] ? ' checked' : '') + '> Recommencer à « rang 1 » ici</label>';
-    var gsel = '<div class="rep__gsel"><small>🔲 Grille de points (facultatif)</small><input type="hidden" data-f="pg" value="' + esc((p && p.gid) || '') + '">' + repGridPicker(p && p.gid, 'pgpick') + '</div>' + (S.grids.length ? '' : '<small class="rep__tot">Crée une grille dans Outils → Grilles de points, enregistre-la, puis choisis-la ici.</small>');
-    var motif = (repFeat('rayures') ? '<button type="button" class="rep__sbtn" data-rp="qstripes">🎨 Faire des rayures (couleurs)</button>' : '') + (repFeat('grille') ? gsel : '') + '<div class="rep__qr">' + num('pl', 'Rangs du motif', p ? p.len : 2) + num('pf', 'Combien de fois', p ? p.times : 2) + '</div>' + lines +
-      '<div class="rep__qr">' + num('ps', 'Mailles au départ', p && p.st0 > 0 ? p.st0 : '') + num('pd', '+ ou − par motif', p && p.dlt ? p.dlt : '') + '</div>';
-    var ok = '<button type="button" class="rep__okb" data-rp="qblk">' + (ed ? 'Enregistrer' : 'Ajouter') + '</button>';
-    if (!ed) return head + '<button type="button" class="rep__okb" data-rp="qfree">▶ Sans répétition : commencer au rang 1</button><small class="rep__tot">Les rangs s’ajoutent un par un avec « Rang fait ». Sinon, remplis la répétition ci-dessous.</small>' + motif + '<div class="rep__qr">' + num('pa', 'Commencer au rang (total)', repFree1()) + '</div>' + ok + '</div>';
-    var pvK = -1; if (spx) Object.keys(REP.sec || {}).forEach(function(k) { if (+k < repEd && +k > pvK) pvK = +k; });
-    var sprInfo = spx ? '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<div class="rep__qr"><button type="button" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button></div>' : '') : '';
-    return head + (p ? motif : '') + sprInfo + ok + '<div class="rep__qr"><button type="button" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div></div>';
+    var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null;
+    var kind = p ? 'motif' : 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
+    var title = ed ? (REP.sec || {})[repEd] || '' : '', gid = (p && p.gid) || '', gr = gid && repGridOf(gid);
+    var btn = function(w, k, t, on) { return '<button type="button" data-wz="' + w + '" data-k="' + k + '" aria-pressed="' + !!on + '">' + t + '</button>'; };
+    var step = 0, q = function(t, body) { return '<div class="rep__wq"><b>' + (++step) + '. ' + t + '</b>' + body + '</div>'; };
+    var inp = function(f, t, v) { return '<label>' + t + '<input data-f="' + f + '" type="number" inputmode="numeric" min="1" value="' + v + '"></label>'; };
+    var h = '<div class="rep__veil" data-rp="qx"></div><div class="rep__q rep__step rep__wz" role="dialog" aria-label="Étape" data-kind="' + kind + '" data-num="' + num + '"><div class="rep__qh"><b>' + (ed ? '✎ Modifier l’étape' : '➕ Nouvelle étape') + '</b><button type="button" class="rep__wx" data-rp="qx" aria-label="Fermer">✕</button></div>';
+    var name = function() { return q('Nom (facultatif)', '<input data-f="pt" type="text" maxlength="30" placeholder="ex. Pan droit" aria-label="Nom de l’étape" value="' + esc(title) + '">'); };
+    if (spx) {
+      var pvK = -1; Object.keys(REP.sec || {}).forEach(function(k) { if (+k < repEd && +k > pvK) pvK = +k; });
+      return h + name() + '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<button type="button" class="rep__wl" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button>' : '') +
+        '<button type="button" class="rep__okb" data-rp="qblk">Enregistrer</button><button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div>';
+    }
+    if (!ed) h += q('Comment tricotes-tu cette étape ?', '<div class="rep__wk">' + btn('kind', 'free', '<b>👣 Rang par rang</b><small>Je les ajoute au fur et à mesure</small>', true) + btn('kind', 'motif', '<b>🔁 Motif répété</b><small>Ex. 2 rangs, 2 fois</small>') + '</div>');
+    h += '<div data-motif><div class="rep__wr">' + inp('pl', 'Rangs du motif', p ? p.len : 2) + inp('pf', 'Combien de fois', p ? p.times : 2) + '</div>' +
+      '<details class="rep__dt"' + (p && p.t && p.t.some(Boolean) ? ' open' : '') + '><summary>Détail rang par rang (facultatif)</summary><div id="repLns">' + repLns(p ? p.len : 2, p ? p.m : [], null, p && p.t) + '</div></details></div>';
+    h += name();
+    h += q('Numérotation des rangs', '<div class="rep__wr">' + btn('num', '1', 'Rang 1', num === '1') + btn('num', 'c', 'Je continue', num === 'c') + btn('num', '0', 'Montage = 0', num === '0') + '</div>');
+    var opt = (repFeat('rayures') ? '<button type="button" data-rp="qstripes">🎨 Rayures</button>' : '') + (repFeat('grille') ? '<button type="button" data-wz="grid" aria-expanded="false">▦ Grille : <span data-gname>' + esc(gr ? gr.name : 'aucune') + '</span></button>' : '');
+    if (opt) h += q('Options', '<div class="rep__wr">' + opt + '</div><div data-grid hidden>' + (S.grids.length ? repGridPicker(gid, 'pgpick') : '<small>Aucune grille enregistrée : crée-la dans Outils → Grilles de points.</small>') + '</div>');
+    h += '<input type="hidden" data-f="pg" value="' + esc(gid) + '"><input type="hidden" data-f="ps" value="' + (p && p.st0 > 0 ? p.st0 : '') + '"><input type="hidden" data-f="pd" value="' + (p && p.dlt || 0) + '"><input type="hidden" data-f="pa" value="' + repFree1() + '"><input type="checkbox" data-f="pr" hidden' + (num === 'c' ? '' : ' checked') + '>';
+    h += '<p class="rep__wsum" aria-live="polite"></p><button type="button" class="rep__okb" data-wzok data-rp="' + (ed ? 'qblk' : 'qfree') + '">' + (ed ? 'Enregistrer' : 'Ajouter l’étape') + '</button>';
+    if (ed) h += '<button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button>';
+    setTimeout(repWzSync, 0);
+    return h + '</div>';
   }
+  /* Numérotation choisie : « 1 » repart à 1, « z » repart à 0 (montage), rien = on continue. */
+  function repWzNum(at) {
+    var z = document.querySelector('#reppop .rep__wz'); if (!z || (REP.spr && REP.spr[at])) return;
+    var n = z.dataset.num; REP.rs = REP.rs || {};
+    if (n === 'c') delete REP.rs[at]; else REP.rs[at] = n === '0' ? 'z' : 1;
+    if (at === 0 && n !== 'c') delete REP.first;
+  }
+  function repWzSync() {
+    var z = document.querySelector('#reppop .rep__wz'), out = z && z.querySelector('.rep__wsum'); if (!out) return;
+    var kind = z.dataset.kind, v = function(f) { return parseInt(z.querySelector('[data-f="' + f + '"]').value, 10); };
+    z.querySelector('[data-motif]').hidden = kind !== 'motif';
+    var ok = z.querySelector('[data-wzok]'); if (repEd < 0) ok.dataset.rp = kind === 'motif' ? 'qblk' : 'qfree';
+    var nom = z.querySelector('[data-f="pt"]').value.trim() || (repEd < 0 ? 'Nouvelle étape' : 'Étape');
+    var deb = z.dataset.num === '1' ? ', au rang 1' : z.dataset.num === '0' ? ', au rang 0 (montage)' : ', la numérotation continue';
+    var n = v('pl') * v('pf');
+    out.textContent = kind === 'free' ? '« ' + nom + ' » commence ici' + deb + '. Les rangs s’ajoutent un par un avec « Rang fait ».' :
+      n > 0 ? '« ' + nom + ' » : ' + v('pl') + ' rang' + (v('pl') > 1 ? 's' : '') + ' × ' + v('pf') + ' = ' + n + ' rang' + (n > 1 ? 's' : '') + deb + '.' : 'Indique le nombre de rangs et de fois.';
+  }
+  document.addEventListener('click', function(e) {
+    var z = e.target.closest && e.target.closest('#reppop .rep__wz'); if (!z) return;
+    var g = e.target.closest('[data-rp="pgpick"]');
+    if (g) {
+      var gr = repGridOf(g.dataset.k); z.querySelector('[data-gname]').textContent = gr ? gr.name : 'aucune';
+      if (gr) { z.dataset.kind = 'motif'; z.querySelectorAll('[data-wz="kind"]').forEach(function(b) { b.setAttribute('aria-pressed', String(b.dataset.k === 'motif')); }); }
+      setTimeout(repWzSync, 0); return;
+    }
+    var c = e.target.closest('[data-wz]'); if (!c) return;
+    var w = c.dataset.wz;
+    if (w === 'grid') { var box = z.querySelector('[data-grid]'); box.hidden = !box.hidden; c.setAttribute('aria-expanded', String(!box.hidden)); return; }
+    z.dataset[w] = c.dataset.k;
+    c.parentNode.querySelectorAll('[data-wz]').forEach(function(b) { b.setAttribute('aria-pressed', String(b === c)); });
+    repWzSync();
+  }, true);
+  document.addEventListener('input', function(e) { if (e.target.closest && e.target.closest('#reppop .rep__wz')) repWzSync(); });
   var repCnt = 1;
   function repSize() {
     var b = function(act, k, t, lab) { return '<button type="button" data-rp="' + act + '" data-k="' + k + '" aria-label="' + lab + '">' + t + '</button>'; };
@@ -11700,9 +11747,9 @@
     else if (a === 'qfree') { /* Patch 227 : étape ouverte, sans répétition */
       var fa = document.querySelector('#reppop [data-f="pa"]'), ft = document.querySelector('#reppop [data-f="pt"]'), at = (parseInt(fa && fa.value, 10) || repFree1()) - 1;
       if (!(at >= 0 && at <= REP.n + 500)) { toast('Vérifie le rang de départ.'); return; }
-      REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; REP.rs[at] = 1;
+      REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; repWzNum(at);
       REP.free = true; REP.n = Math.max(REP.n, at + 1); repEd = -1; repRp = false; repQ = -1; repSave();
-      toast(at > REP.row ? 'Étape prête : elle commencera au rang total ' + (at + 1) + '.' : 'Étape commencée : rang 1.');
+      toast('Étape ajoutée ✨');
     }
     else if (a === 'qblk') {
       var el2 = function(f) { return document.querySelector('#reppop [data-f="' + f + '"]'); }, val = function(f) { return parseInt((el2(f) || {}).value, 10); };
@@ -11732,7 +11779,7 @@
       }
       REP.sec = REP.sec || {}; REP.rs = REP.rs || {};
       if (title || reset || old || !ed) REP.sec[from] = title || 'Étape'; else delete REP.sec[from];
-      if (reset) REP.rs[from] = 1; else delete REP.rs[from];
+      repWzNum(from);
       if (REP.spr && REP.spr[from]) { if (REP.sec[from]) REP.spr[from].name = REP.sec[from]; else delete REP.spr[from]; }
       repRp = false; repEd = -1; toast(ed ? 'Étape modifiée ✨' : 'Étape ajoutée ✨');
     }
@@ -11748,7 +11795,7 @@
     else if (a === 'qnext' && repQ < REP.n - 1) { repQ++; }
     else if (a === 'qcur') { repQ = REP.row; }
     else if (i < 0) return;
-    else if (a === 'dot' && repQ >= 0) { REP.dots = REP.dots || {}; if (REP.dots[repQ] === b.dataset.k) delete REP.dots[repQ]; else REP.dots[repQ] = b.dataset.k; repSave(); }
+    else if (a === 'qdot' && repQ >= 0) { REP.dots = REP.dots || {}; if (REP.dots[repQ] === k) delete REP.dots[repQ]; else REP.dots[repQ] = k; repSave(); }
     else if (a === 'qtg') {
       var c = repArr(REP.marks, i).slice(), p = c.indexOf(k); if (p >= 0) c.splice(p, 1); else c.push(k);
       c.sort(function(x, y) { return REP_ORD.indexOf(x) - REP_ORD.indexOf(y); });
