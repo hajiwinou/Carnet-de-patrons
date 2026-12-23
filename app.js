@@ -9094,6 +9094,15 @@
   }
   function lyBtn(act, v, label, extra, cls) { return '<button type="button" class="dos-btn ' + (cls || 'dos-btn--sm') + '" data-act="' + act + '" data-v="' + v + '" ' + (extra || '') + '>' + label + '</button>'; }
   function lyOpts(list, sel) { return list.map(function(x) { return '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name || 'Sans nom') + '</option>'; }).join(''); }
+  /* Miniature = gros plan du centre de la grande photo. */
+  async function lyThumb(blob) {
+    var bmp = await createImageBitmap(blob), s = Math.min(bmp.width, bmp.height) / 2, c = document.createElement('canvas');
+    c.width = c.height = 160;
+    c.getContext('2d').drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, 160, 160);
+    var key = 'yarn_' + uid();
+    await saveBlob(key, await new Promise(function(r) { c.toBlob(r, 'image/jpeg', 0.86); }));
+    return key;
+  }
   function lyFile(kind, id, label, multi) { return '<label class="dos-btn dos-btn--sm">' + label + '<input type="file" accept="image/*" data-lyf="' + kind + '" data-id="' + id + '"' + (multi ? ' multiple' : '') + ' hidden></label>'; }
   function lyField(id, k, label, val) { return '<label class="dos-wr__f"><span>' + label + '</span><input class="dos-input" data-lyk="' + k + '" data-id="' + id + '" value="' + esc(val || '') + '"></label>'; }
   function lyEditor(y) {
@@ -9116,7 +9125,7 @@
       (y.desc ? '<p class="dos-muted">' + esc(y.desc) + '</p>' : '') +
       (specs.length ? '<dl class="dos-yarn__specs">' + specs.map(function(s) { return '<div><dt>' + s[1] + '</dt><dd>' + esc(y[s[0]]) + '</dd></div>'; }).join('') + '</dl>' : '') +
       '<h3 class="dos-yarn__h">Couleur <small class="ly-cname">' + esc(sel ? sel.name : '') + '</small></h3>' +
-      (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + lyImg(c.sw) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
+      (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw' + (c.z ? ' ly-z' : '') + '" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + lyImg(c.sw) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
       '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="lq_' + y.id + '" type="number" min="1" value="1"></label>' + lyBtn('kxShopCart', y.id, 'Ajouter au panier', '', 'dos-btn--primary') + '</div>' +
       '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" id="lp_' + y.id + '" aria-label="Projet">' + opts + '</select>' + lyBtn('kxShopAdd', y.id, 'Ajouter au projet', '', ' ') + '</div>' +
       (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Voir sur le site</a>' : '') +
@@ -9164,7 +9173,7 @@
       if (!col || !col.name) return;
       var o = y.colors.find(function(x) { return lgNorm(x.name) === lgNorm(col.name); });
       var img = col.sw || col.img || '';
-      if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.sw ? col.img || '' : '' });
+      if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.img || '', z: col.z || (!col.sw && img ? 1 : 0) });
       else { o.sw = o.sw || img; o.img = o.img || col.img || ''; }
     });
     return b;
@@ -9182,6 +9191,7 @@
           data = await callAI('Lis la page ' + url + ' (boutique ou fabricant de laine). N’invente rien : laisse vide ce qui n’est pas écrit sur la page. ' +
             'Si c’est une liste de laines, mets les adresses complètes des fiches dans "links" et la page suivante dans "next". Si c’est la fiche d’une laine, remplis "yarn". ' +
             (j.note ? 'Consigne de l’utilisatrice : ' + j.note + '. ' : '') +
+            'Mets TOUTES les couleurs, même épuisées ou barrées, sans jamais indiquer la disponibilité (ni croix ni mention dans le nom). Pour chaque couleur, "img" est l’adresse de la GRANDE photo, pas de la miniature. ' +
             'Réponds uniquement en JSON : {"links":[],"next":"","yarn":null ou {"brand":"","name":"","wl":"50 g · 160 m","price":"","desc":"description courte avec tes mots","comp":"","needles":"","gauge":"","care":"","img":"https://…","colors":[{"name":"","img":"https://… ou vide"}]}}',
             { only: 'gemini', urls: true, json: false, signal: LG.ctl.signal, model: GM.fix(S.ai.models.gemini || GM.flash) });
           data = extractJsonBlock(data.data);
@@ -9293,11 +9303,11 @@
       if (!files.length) return;
       try {
         for (var f of files) {
-          var key = 'yarn_' + uid(); await saveBlob(key, await shrink(f, 1000));
+          var key = 'yarn_' + uid(), big = await shrink(f, 1000); await saveBlob(key, big);
           if (kind === 'brand') lyBrand(ids[0]).img = key;
           else if (kind === 'yarn') lyYarn(ids[0]).img = key;
-          else if (kind === 'big') lyCol(lyYarn(ids[0]), ids[1]).img = key;
-          else lyYarn(ids[0]).colors.push({ id: 'lc' + uid(), name: f.name.replace(/\.\w+$/, ''), sw: key, img: '' });
+          else if (kind === 'big') { var th = await lyThumb(big), col = lyCol(lyYarn(ids[0]), ids[1]); col.img = key; col.sw = th; delete col.z; }
+          else lyYarn(ids[0]).colors.push({ id: 'lc' + uid(), name: f.name.replace(/\.\w+$/, ''), sw: await lyThumb(big), img: key });
         }
         wishSave(); toast('Photo ajoutée.');
       } catch (err) { toast('Impossible d’enregistrer cette photo.'); }
