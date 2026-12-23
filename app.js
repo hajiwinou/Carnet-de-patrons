@@ -4811,7 +4811,7 @@
     docsReplace(mergeById(S.docs, data.docs));
     ideasReplace(mergeById(S.ideas, data.ideas));
     bjRestore(data.bujo);
-    if (data.wish && typeof data.wish === 'object') { S.wish.yarns = mergeById(S.wish.yarns, data.wish.yarns || []); S.wish.patterns = mergeById(S.wish.patterns, data.wish.patterns || []); wishSave(); }
+    if (data.wish && typeof data.wish === 'object') { S.wish.yarns = mergeById(S.wish.yarns, data.wish.yarns || []); S.wish.patterns = mergeById(S.wish.patterns, data.wish.patterns || []); if (data.wish.cat) { var lc = lyCat(); S.wish.cat = { brands: mergeById(lc.brands, data.wish.cat.brands || []), yarns: mergeById(lc.yarns, data.wish.cat.yarns || []) }; } if (data.wish.cart) S.wish.cart = mergeById(lyCart(), data.wish.cart); wishSave(); }
     if (data.boards) { boardsReplace(mergeById(S.boards, data.boards), true); }
     if (data.scratchpad && !S.scratchpad) { S.scratchpad = data.scratchpad; toolsSave('carnet.scratchpad', S.scratchpad); }
     if (data.ui && data.ui.stats && !S.ui.stats) { stUiValue('stats', data.ui.stats); saveUiCfg(); }
@@ -6731,7 +6731,7 @@
       '<div class="dos-seg" role="group" aria-label="Taille du texte">' + [['s', 'S'], ['m', 'M'], ['l', 'L']].map(function(x) { return '<button type="button" data-act="a11ySize" data-v="' + x[0] + '" aria-pressed="' + (u.size === x[0]) + '" aria-label="Taille du texte ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
-  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel())) + dz(viewSettingsRaw()); }
+  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + lyDevPanel())) + dz(viewSettingsRaw()); }
   function viewSettingsRaw() {
     var u = S.ui;
     var configuredText = PROVIDER_IDS.filter(provReady);
@@ -9022,23 +9022,6 @@
   }
 
   /* ============ Centre de laine + patrons combinés (patch 178) ============ */
-  var YARNS = [['Lana Grossa','Cool Wool Baby','50 g · 220 m'],['Lana Grossa','Cool Wool','50 g · 160 m'],['Drops','Baby Merino','50 g · 175 m'],['Drops','Air','50 g · 150 m'],['Sandnes Garn','Tynn Merinoull','50 g · 175 m'],['Sandnes Garn','Double Sunday','50 g · 108 m'],['KFO','Merino','50 g · 250 m'],['KFO','Soft Silk Mohair','25 g · 210 m'],['Isager','Alpaca 2','50 g · 250 m'],['Isager','Silk Mohair','25 g · 212 m'],['Lang Yarns','Merino 120','50 g · 120 m'],['Lang Yarns','Mohair Luxe','25 g · 175 m']];
-  function shopCard(y, i, opts) {
-    var sw = '';
-    if (i === 0) for (var n = 1; n <= 19; n++) sw += '<label class="kx-sw"><input type="radio" name="sc0" value="' + n + '" aria-label="Teinte ' + n + '"><img src="assets/wish/c' + (n < 10 ? '0' : '') + n + '.jpg" alt="" loading="lazy"></label>';
-    return '<article class="dos-yarn"><div class="dos-yarn__img"><span class="dos-yarn__ph" aria-hidden="true">' + blissIco('yarn') + '</span></div><div class="dos-yarn__body"><small class="dos-yarn__brand">' + y[0] + '</small><h2 class="dos-yarn__name">' + y[1] + '</h2><p class="dos-muted">' + y[2] + '</p>' +
-      '<h3 class="dos-yarn__h">Couleur</h3>' + (sw ? '<div class="dos-yarn__colors">' + sw + '</div>' : '<input class="dos-input" id="scol' + i + '" type="text" placeholder="N° ou nom de la couleur">') +
-      '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="sq' + i + '" type="number" min="1" value="1"></label><select class="dos-input dos-grow" id="sp' + i + '" aria-label="Projet">' + opts + '</select></div>' +
-      '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxShopAdd" data-v="' + i + '">Ajouter au projet</button><a class="dos-btn" href="https://lindehobby.be/" target="_blank" rel="noopener noreferrer">Voir sur Lindehobby</a></div></div></article>';
-  }
-  function viewShop() {
-    var cur = KX.shopBrand || 'Lana Grossa', brands = [];
-    YARNS.forEach(function(y) { if (brands.indexOf(y[0]) < 0) brands.push(y[0]); });
-    var opts = '<option value="">Choisir un projet…</option>' + S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }).map(function(p) { return '<option value="' + esc(p.id) + '">' + esc(p.name || 'Projet') + '</option>'; }).join('');
-    return '<header class="dos-pagehead"><h1 class="dos-h1">Centre de laine</h1><p class="dos-muted">Choisis ta laine et ajoute-la à un projet.</p></header><div class="dos-chiprow">' +
-      brands.map(function(b) { return '<button type="button" class="dos-chipbtn" data-act="kxShopBrand" data-v="' + b + '" aria-pressed="' + (b === cur) + '">' + b + '</button>'; }).join('') + '</div><div class="dos-yarns">' +
-      YARNS.map(function(y, i) { return y[0] === cur ? shopCard(y, i, opts) : ''; }).join('') + '</div>';
-  }
   /* Patrons combinés : dans la boîte « Patron lié », modifiables avec le bouton Modifier de la boîte */
   function kxXpatHtml(pr) {
     var ex = pr.extraPatterns || [], edit = !!S.pjHeadEdit, open = edit && KX.xpatOpen;
@@ -9070,24 +9053,174 @@
     root.querySelectorAll('.dos-xpick__opt').forEach(function(b) { var show = !k || (b.dataset.k || '').indexOf(k) >= 0; b.hidden = !show; if (show) n++; });
     var none = root.querySelector('.dos-xpick__none'); if (none) none.hidden = !(k && !n);
   }
-  function kxShopAct(a, b, v) {
-    if (a === 'kxShopBrand') KX.shopBrand = v;
-    else if (a === 'kxShopEdit') { KX.xpatEdit = KX.xpatEdit === b.dataset.id ? null : b.dataset.id; KX.xpatOpen = false; }
-    else if (a === 'kxShopPickOpen') { KX.xpatOpen = !KX.xpatOpen; render(); if (KX.xpatOpen) setTimeout(function() { var q = document.getElementById('xpatQ'); if (q) q.focus(); }, 30); return; }
-    else if (a === 'kxShopPick') {
-      var xp = S.projects.find(function(x) { return x.id === b.dataset.id; });
-      if (xp && v && (xp.extraPatterns || []).indexOf(v) < 0) { (xp.extraPatterns = xp.extraPatterns || []).push(v); saveProjects(); toast('Patron ajouté.'); }
-      KX.xpatOpen = true; render(); setTimeout(function() { var q = document.getElementById('xpatQ'); if (q) q.focus(); }, 30); return;
+  /* ============ Centre de laine + mode développeur (patch 232) ============ */
+  var LY_URL = {}, LY_SEL = {};
+  var LY_SPECS = [['comp', 'Composition'], ['wl', 'Poids / métrage'], ['needles', 'Aiguilles'], ['gauge', 'Échantillon'], ['care', 'Entretien']];
+  function lyCat() {
+    if (S.wish.cat) return S.wish.cat;
+    var c = { brands: [], yarns: [] }, s = wishSeed()[0];
+    [['Lana Grossa', 'Cool Wool Baby|50 g · 220 m', 'Cool Wool|50 g · 160 m'], ['Drops', 'Baby Merino|50 g · 175 m', 'Air|50 g · 150 m'], ['Sandnes Garn', 'Tynn Merinoull|50 g · 175 m', 'Double Sunday|50 g · 108 m'], ['KFO', 'Merino|50 g · 250 m', 'Soft Silk Mohair|25 g · 210 m'], ['Isager', 'Alpaca 2|50 g · 250 m', 'Silk Mohair|25 g · 212 m'], ['Lang Yarns', 'Merino 120|50 g · 120 m', 'Mohair Luxe|25 g · 175 m']].forEach(function(r, i) {
+      c.brands.push({ id: 'lb' + i, name: r[0], img: '' });
+      r.slice(1).forEach(function(t, j) { var p = t.split('|'); c.yarns.push({ id: 'ly' + i + '_' + j, brand: 'lb' + i, name: p[0], wl: p[1], price: '', desc: '', comp: '', needles: '', gauge: '', care: '', url: '', img: '', colors: [] }); });
+    });
+    var y = c.yarns[0];
+    ['price', 'desc', 'comp', 'needles', 'gauge', 'care', 'url', 'img'].forEach(function(k) { y[k] = s[k]; });
+    y.colors = s.colors.map(function(src, n) { return { id: 'lc' + n, name: 'Teinte ' + (n + 1), sw: src, img: '' }; });
+    return (S.wish.cat = c);
+  }
+  function lyCart() { return S.wish.cart || (S.wish.cart = []); }
+  function lyDev() { return !!load('carnet.dev', false); }
+  function lyYarn(id) { return lyCat().yarns.find(function(y) { return y.id === id; }); }
+  function lyBrand(id) { return lyCat().brands.find(function(b) { return b.id === id; }) || { name: '' }; }
+  function lyCol(y, id) { return y && y.colors.find(function(c) { return c.id === id; }); }
+  /* src : chemin du site, ou clé « yarn_… » d'une photo stockée dans IndexedDB */
+  function lyImg(src, alt) { return '<img ' + (src.indexOf('yarn_') === 0 ? 'data-ly="' + esc(src) + '"' + (LY_URL[src] ? ' src="' + LY_URL[src] + '"' : '') : 'src="' + esc(src) + '"') + ' alt="' + esc(alt || '') + '">'; }
+  function lyHydrate() {
+    document.querySelectorAll('img[data-ly]:not([src])').forEach(function(im) {
+      var k = im.dataset.ly;
+      loadBlob(k).then(function(b) { if (b) im.src = LY_URL[k] || (LY_URL[k] = URL.createObjectURL(b)); });
+    });
+  }
+  new MutationObserver(lyHydrate).observe(document.documentElement, { childList: true, subtree: true });
+  function lyBig(y) {
+    var c = lyCol(y, LY_SEL[y.id]), src = c ? (c.img || c.sw) : y.img;
+    return src ? lyImg(src, y.name + (c ? ' ' + c.name : '')) : '<span class="dos-yarn__ph" aria-hidden="true">' + blissIco('yarn') + '</span>';
+  }
+  function lyBtn(act, v, label, extra, cls) { return '<button type="button" class="dos-btn ' + (cls || 'dos-btn--sm') + '" data-act="' + act + '" data-v="' + v + '" ' + (extra || '') + '>' + label + '</button>'; }
+  function lyOpts(list, sel) { return list.map(function(x) { return '<option value="' + x.id + '"' + (x.id === sel ? ' selected' : '') + '>' + esc(x.name || 'Sans nom') + '</option>'; }).join(''); }
+  function lyFile(kind, id, label, multi) { return '<label class="dos-btn dos-btn--sm">' + label + '<input type="file" accept="image/*" data-lyf="' + kind + '" data-id="' + id + '"' + (multi ? ' multiple' : '') + ' hidden></label>'; }
+  function lyField(id, k, label, val) { return '<label class="dos-wr__f"><span>' + label + '</span><input class="dos-input" data-lyk="' + k + '" data-id="' + id + '" value="' + esc(val || '') + '"></label>'; }
+  function lyEditor(y) {
+    var id = y.id;
+    return '<div class="dos-col ly-edit">' + lyField(id, 'name', 'Nom', y.name) + '<label class="dos-wr__f"><span>Marque</span><select class="dos-input" data-lyk="brand" data-id="' + id + '">' + lyOpts(lyCat().brands, y.brand) + '</select></label>' +
+      lyField(id, 'price', 'Prix', y.price) + lyField(id, 'desc', 'Description', y.desc) + LY_SPECS.map(function(s) { return lyField(id, s[0], s[1], y[s[0]]); }).join('') + lyField(id, 'url', 'Lien (https://…)', y.url) +
+      '<div class="dos-row dos-wrap">' + lyFile('yarn', id, 'Photo de la laine') + lyFile('colors', id, '+ Couleurs (photos)', true) + '</div>' +
+      y.colors.map(function(c) {
+        var d = 'data-id="' + id + '"';
+        return '<div class="dos-row dos-wrap ly-crow"><span class="ly-mini">' + lyImg(c.sw) + '</span><input class="dos-input dos-grow" data-lyk="cname" data-id="' + id + '" data-c="' + c.id + '" value="' + esc(c.name) + '" aria-label="Nom de la couleur">' +
+          lyFile('big', id + '|' + c.id, c.img ? 'Changer la photo' : 'Grande photo') + lyBtn('kxShopCUp', c.id, '↑', d + ' aria-label="Monter"') + lyBtn('kxShopCDel', c.id, '✕', d + ' aria-label="Supprimer la couleur"') + '</div>';
+      }).join('') +
+      '<div class="dos-row dos-wrap">' + lyBtn('kxShopUp', id, '↑ Monter') + lyBtn('kxShopDown', id, '↓ Descendre') + lyBtn('kxShopDrop', id, 'Supprimer la laine') + '</div></div>';
+  }
+  function lyCard(y, opts) {
+    var sel = lyCol(y, LY_SEL[y.id]), u = wishUrl(y.url);
+    var specs = LY_SPECS.filter(function(s) { return y[s[0]]; });
+    return '<article class="dos-yarn" data-yarn="' + y.id + '"><div class="dos-yarn__img">' + lyBig(y) + '</div><div class="dos-yarn__body"><small class="dos-yarn__brand">' + esc(lyBrand(y.brand).name) + '</small>' +
+      '<div class="dos-row dos-between"><h2 class="dos-yarn__name">' + esc(y.name) + '</h2>' + (y.price ? '<b class="dos-yarn__price">' + esc(y.price) + '</b>' : '') + '</div>' +
+      (y.desc ? '<p class="dos-muted">' + esc(y.desc) + '</p>' : '') +
+      (specs.length ? '<dl class="dos-yarn__specs">' + specs.map(function(s) { return '<div><dt>' + s[1] + '</dt><dd>' + esc(y[s[0]]) + '</dd></div>'; }).join('') + '</dl>' : '') +
+      '<h3 class="dos-yarn__h">Couleur <small class="ly-cname">' + esc(sel ? sel.name : '') + '</small></h3>' +
+      (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + lyImg(c.sw) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
+      '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="lq_' + y.id + '" type="number" min="1" value="1"></label>' + lyBtn('kxShopCart', y.id, 'Ajouter au panier', '', 'dos-btn--primary') + '</div>' +
+      '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" id="lp_' + y.id + '" aria-label="Projet">' + opts + '</select>' + lyBtn('kxShopAdd', y.id, 'Ajouter au projet', '', ' ') + '</div>' +
+      (u ? '<a class="dos-btn" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">Voir sur le site</a>' : '') +
+      (lyDev() ? lyBtn('kxShopEditY', y.id, KX.lyEdit === y.id ? 'Terminer' : '✎ Modifier') + (KX.lyEdit === y.id ? lyEditor(y) : '') : '') + '</div></article>';
+  }
+  function lyCartView() {
+    var total = 0, n = 0, exact = true;
+    var rows = lyCart().map(function(l) {
+      var y = lyYarn(l.yarnId), c = lyCol(y, l.colorId), qty = l.qty;
+      var price = y ? parseFloat(String(y.price).replace(',', '.')) : NaN;
+      if (price >= 0) total += price * qty; else exact = false;
+      n += qty;
+      var src = c ? c.sw : y && y.img;
+      return '<div class="dos-panel dos-row ly-line"><span class="ly-mini">' + (src ? lyImg(src) : blissIco('yarn')) + '</span><span class="dos-grow"><b>' + esc(l.name) + '</b><br><small class="dos-muted">' + esc(l.color) + (y && y.price ? ' · ' + esc(y.price) : '') + '</small></span>' +
+        lyBtn('kxShopQty', l.id, '−', 'data-d="-1" aria-label="Une pelote de moins"') + '<b>' + qty + '</b>' + lyBtn('kxShopQty', l.id, '+', 'data-d="1" aria-label="Une pelote de plus"') + lyBtn('kxShopRm', l.id, '✕', 'aria-label="Retirer du panier"') + '</div>';
+    }).join('');
+    return rows ? '<div class="dos-col">' + rows + '<p><b>' + n + ' pelote' + (n > 1 ? 's' : '') + (total ? ' · ' + total.toFixed(2).replace('.', ',') + ' €' + (exact ? '' : ' (hors laines sans prix)') : '') + '</b></p></div>' : '<div class="dos-panel dos-panel--dashed dos-empty"><p class="dos-muted">Ton panier est vide.</p></div>';
+  }
+  function viewShop() {
+    var c = lyCat(), dev = lyDev(), cart = KX.shopView === 'cart';
+    var b = c.brands.find(function(x) { return x.id === KX.shopBrand; }) || c.brands[0];
+    var head = '<header class="dos-pagehead dos-row dos-between"><h1 class="dos-h1">' + (cart ? 'Mon panier' : 'Centre de laine') + '</h1>' + lyBtn('kxShopView', cart ? '' : 'cart', cart ? '← Laines' : 'Panier (' + lyCart().reduce(function(s, l) { return s + l.qty; }, 0) + ')', '', ' ') + '</header>';
+    if (cart) return head + lyCartView();
+    var opts = '<option value="">Choisir un projet…</option>' + lyOpts(S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }), '');
+    var chips = '<div class="dos-chiprow">' + c.brands.map(function(x) { return '<button type="button" class="dos-chipbtn" data-act="kxShopBrand" data-v="' + x.id + '" aria-pressed="' + (x === b) + '">' + (x.img ? '<span class="ly-logo">' + lyImg(x.img) + '</span>' : '') + esc(x.name) + '</button>'; }).join('') + '</div>';
+    var tools = !dev ? '' : '<section class="dos-panel dos-col ly-edit"><div class="dos-row"><input class="dos-input dos-grow" id="lyNewB" placeholder="Nouvelle marque">' + lyBtn('kxShopBAdd', '', '+ Marque') + '</div>' +
+      (b ? lyField(b.id, 'bname', 'Nom de la marque affichée', b.name) + '<div class="dos-row dos-wrap">' + lyFile('brand', b.id, 'Logo') + lyBtn('kxShopBLeft', b.id, '←') + lyBtn('kxShopBRight', b.id, '→') + lyBtn('kxShopBDel', b.id, 'Supprimer la marque') + lyBtn('kxShopYAdd', b.id, '+ Laine', '', 'dos-btn--sm dos-btn--primary') + '</div>' : '') + '</section>';
+    return head + chips + tools + '<div class="dos-yarns">' + c.yarns.filter(function(y) { return b && y.brand === b.id; }).map(function(y) { return lyCard(y, opts); }).join('') + '</div>';
+  }
+  function lyDevPanel() {
+    return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Mode développeur</h2><p class="dos-muted">Pour ajouter et ranger les marques, laines et photos du Centre de laine.</p>' +
+      '<div class="dos-row dos-wrap">' + lyBtn('kxShopDev', '', lyDev() ? 'Désactiver' : 'Activer', 'aria-pressed="' + lyDev() + '"', 'dos-btn--primary') + lyBtn('tab', 'shop', 'Ouvrir le Centre de laine', '', ' ') + '</div></div></section>';
+  }
+  function lyMove(list, item, d, same) {
+    var peers = list.filter(same || function() { return true; }), o = peers[peers.indexOf(item) + d];
+    if (!o) return;
+    var i = list.indexOf(item), j = list.indexOf(o); list[i] = o; list[j] = item;
+  }
+  document.addEventListener('change', async function(e) {
+    var el = e.target, d = el && el.dataset; if (!d) return;
+    if (d.lyk) {
+      var v = el.value.trim();
+      if (d.lyk === 'bname') { if (v) lyBrand(d.id).name = v; }
+      else { var y = lyYarn(d.id); if (!y) return; if (d.lyk === 'cname') lyCol(y, d.c).name = v; else y[d.lyk] = v; }
+      wishSave(); if (d.lyk === 'brand') render();
+    } else if (d.lyf) {
+      var files = Array.from(el.files || []), ids = d.id.split('|'), kind = d.lyf;
+      if (!files.length) return;
+      try {
+        for (var f of files) {
+          var key = 'yarn_' + uid(); await saveBlob(key, await shrink(f, 1000));
+          if (kind === 'brand') lyBrand(ids[0]).img = key;
+          else if (kind === 'yarn') lyYarn(ids[0]).img = key;
+          else if (kind === 'big') lyCol(lyYarn(ids[0]), ids[1]).img = key;
+          else lyYarn(ids[0]).colors.push({ id: 'lc' + uid(), name: f.name.replace(/\.\w+$/, ''), sw: key, img: '' });
+        }
+        wishSave(); toast('Photo ajoutée.');
+      } catch (err) { toast('Impossible d’enregistrer cette photo.'); }
+      render();
     }
-    else if (a === 'kxShopAdd') {
-      var y = YARNS[v], sel = $('#sp' + v), pr = S.projects.find(function(p) { return p.id === sel.value; });
-      var r = v === '0' ? document.querySelector('input[name="sc0"]:checked') : $('#scol' + v), col = r ? r.value.trim() : '';
-      if (!col) { toast('Choisis une couleur.'); return; }
-      if (!pr) { toast('Choisis un projet (crées-en un s’il n’y en a pas).'); return; }
-      (pr.yarnShop = pr.yarnShop || []).push({ id: 'ys' + uid(), name: y[0] + ' ' + y[1], color: v === '0' ? 'teinte ' + col : col, qty: Math.max(1, parseInt($('#sq' + v).value, 10) || 1) });
-      saveProjects(); toast('Laine ajoutée à « ' + (pr.name || 'Projet') + ' ».'); return;
-    } else {
-      var id = b.dataset.id, p = S.projects.find(function(x) { return x.id === id; });
+  });
+  function kxShopAct(a, b, v) {
+    var c = lyCat(), y = lyYarn(v), id = b && b.dataset.id;
+    var color = function() { var col = lyCol(y, LY_SEL[y.id]), inp = $('#lc_' + y.id); return col ? col.name : inp ? inp.value.trim() : ''; };
+    var qty = function() { return Math.max(1, parseInt($('#lq_' + y.id).value, 10) || 1); };
+    if (a === 'kxShopColor') {
+      var yy = lyYarn(id), card = b.closest('.dos-yarn'); LY_SEL[id] = v;
+      card.querySelector('.dos-yarn__img').innerHTML = lyBig(yy);
+      card.querySelector('.ly-cname').textContent = lyCol(yy, v).name;
+      card.querySelectorAll('.ly-sw').forEach(function(s) { s.setAttribute('aria-pressed', s === b); });
+      card.querySelector('.dos-yarn__img').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
+    if (a === 'kxShopAdd' || a === 'kxShopCart') {
+      var col = color(); if (!col) { toast('Choisis une couleur.'); return; }
+      var name = lyBrand(y.brand).name + ' ' + y.name;
+      if (a === 'kxShopCart') {
+        var line = lyCart().find(function(l) { return l.yarnId === y.id && l.color === col; });
+        if (line) line.qty += qty(); else lyCart().push({ id: 'lk' + uid(), yarnId: y.id, colorId: LY_SEL[y.id] || '', name: name, color: col, qty: qty() });
+        wishSave(); toast('Ajouté au panier ♥');
+      } else {
+        var pr = S.projects.find(function(p) { return p.id === $('#lp_' + y.id).value; });
+        if (!pr) { toast('Choisis un projet.'); return; }
+        (pr.yarnShop = pr.yarnShop || []).push({ id: 'ys' + uid(), name: name, color: col, qty: qty() });
+        saveProjects(); toast('Laine ajoutée à « ' + (pr.name || 'Projet') + ' ».'); return;
+      }
+    }
+    else if (a === 'kxShopBrand') { KX.shopBrand = v; KX.lyEdit = ''; }
+    else if (a === 'kxShopView') KX.shopView = v;
+    else if (a === 'kxShopDev') keep('carnet.dev', !lyDev());
+    else if (a === 'kxShopEditY') KX.lyEdit = KX.lyEdit === v ? '' : v;
+    else if (a === 'kxShopQty' || a === 'kxShopRm') {
+      var l = lyCart().find(function(x) { return x.id === v; }); if (!l) return;
+      if (a === 'kxShopRm') S.wish.cart = lyCart().filter(function(x) { return x !== l; }); else l.qty = Math.max(1, l.qty + +b.dataset.d);
+      wishSave();
+    }
+    else if (/^kxShop(B|YAdd|Up|Down|Drop|CUp|CDel)/.test(a)) {
+      if (!lyDev()) return;
+      var br = c.brands.find(function(x) { return x.id === v; });
+      if (a === 'kxShopBAdd') { var n = $('#lyNewB').value.trim(); if (!n) { toast('Donne un nom à la marque.'); return; } var nb = { id: 'lb' + uid(), name: n, img: '' }; c.brands.push(nb); KX.shopBrand = nb.id; }
+      else if (a === 'kxShopBLeft' || a === 'kxShopBRight') lyMove(c.brands, br, a === 'kxShopBLeft' ? -1 : 1);
+      else if (a === 'kxShopBDel') { if (!confirm('Supprimer la marque « ' + br.name + ' » et toutes ses laines ?')) return; c.brands = c.brands.filter(function(x) { return x !== br; }); c.yarns = c.yarns.filter(function(x) { return x.brand !== v; }); }
+      else if (a === 'kxShopYAdd') { var ny = { id: 'ly' + uid(), brand: v, name: 'Nouvelle laine', colors: [] }; c.yarns.push(ny); KX.lyEdit = ny.id; }
+      else if (a === 'kxShopUp' || a === 'kxShopDown') lyMove(c.yarns, y, a === 'kxShopUp' ? -1 : 1, function(x) { return x.brand === y.brand; });
+      else if (a === 'kxShopDrop') { if (!confirm('Supprimer « ' + y.name + ' » ?')) return; c.yarns = c.yarns.filter(function(x) { return x !== y; }); }
+      else { var ye = lyYarn(id), ce = lyCol(ye, v); if (a === 'kxShopCUp') lyMove(ye.colors, ce, -1); else { if (!confirm('Supprimer cette couleur ?')) return; ye.colors = ye.colors.filter(function(x) { return x !== ce; }); } }
+      wishSave();
+    }
+    else {
+      var p = S.projects.find(function(x) { return x.id === id; });
       if (!p) return;
       if (a === 'kxShopDel') p.yarnShop = (p.yarnShop || []).filter(function(x) { return x.id !== v; });
       else if (a === 'kxShopUnlink') p.extraPatterns = (p.extraPatterns || []).filter(function(x) { return x !== v; });
