@@ -10671,6 +10671,8 @@
   function sprUseBlob(b, name) { if (sprCustomUrl) URL.revokeObjectURL(sprCustomUrl); sprCustomUrl = URL.createObjectURL(b); sprCustomName = name || ''; sprAud = null; try { localStorage.setItem('knitos.sprMusicName', sprCustomName); } catch (e) {} }
   function sprMusSet(v) { sprAudStop(); sprMus = v; sprAud = null; try { localStorage.setItem('knitos.sprMusic', v); } catch (e) {} }
   function sprAudUrl() { return sprMus === 'none' ? '' : sprMus === 'custom' ? sprCustomUrl : (SPR_MUS[sprMus] || SPR_MUS.dreams)[1]; }
+  /* Patch 239 : ne plus couper la musique des autres applis (Spotify). ambient = se mélange, transient = la baisse puis la rend. */
+  function sprSess(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
   function sprAudMake() { var u = sprAudUrl(); if (!u) { sprAud = null; return null; } if (!sprAud || sprAud._u !== u) { sprAud = new Audio(u); sprAud._u = u; sprAud.preload = 'auto'; } return sprAud; }
   sprIdbGet().then(function(b) { if (b) sprUseBlob(b, sprCustomName); else if (sprMus === 'custom') sprMusSet('dreams'); }).catch(function() {});
   /* Patch 203 : Réglages > Mon compagnon (départ gratuit, compagnons adoptés, boutique en 🧶) */
@@ -10723,10 +10725,10 @@
     if (f.size > 15e6) { toast('Fichier trop gros (15 Mo max).'); return; }
     sprIdbPut(f).then(function() { sprUseBlob(f, f.name); sprMusSet('custom'); render(); toast('Musique importée.'); }).catch(function() { toast('Impossible d\'enregistrer ce fichier.'); });
   });
-  function sprAudStop() { try { if (sprAud) { sprAud.pause(); sprAud.currentTime = 0; } } catch (e) {} }
-  function sprAudUnlock() { try { var a = sprAudMake(); if (!a) return; a.muted = true; var p = a.play(); if (p && p.then) p.then(function() { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function() { a.muted = false; }); } catch (e) {} }
-  function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {} }
-  function sprSet(v) { if (v) sprAudUnlock(); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
+  function sprAudStop() { sprSess(SPR ? 'ambient' : 'auto'); try { if (sprAud) { sprAud.pause(); sprAud.currentTime = 0; } } catch (e) {} }
+  function sprAudUnlock() { sprSess('ambient'); try { var a = sprAudMake(); if (!a) return; a.muted = true; var p = a.play(); if (p && p.then) p.then(function() { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function() { a.muted = false; }); } catch (e) {} }
+  function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; sprSess('transient'); a.onended = function() { sprSess('auto'); }; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {} }
+  function sprSet(v) { if (v) sprAudUnlock(); else sprSess('auto'); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
   function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function sprLeft() { return SPR.pauseAt ? SPR.end - SPR.pauseAt : SPR.end - Date.now(); }
   function sprEl() { return SPR.dur - sprLeft(); }
