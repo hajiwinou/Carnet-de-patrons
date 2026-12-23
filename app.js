@@ -11179,7 +11179,7 @@
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
       else if (full) el.innerHTML = '<div class="sprfull__top"><button type="button" data-sp="back" aria-label="Retour au compteur de rangs">←</button><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
         '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><div class="sprballs" data-ball></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
+        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div><div class="sprballs" data-ball></div></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
         '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
         (SPR.rep ? '<div class="sprfull__count" aria-live="polite"><b data-padn>0</b><span data-pads></span></div><button type="button" class="sprfull__pad" data-sp="row"><em>✓ J’ai fini un rang</em></button>' : '') + '<div class="sprfull__btns">' + (SPR.rep ? '' : '<button type="button" class="sprfull__row" data-sp="row">+1 rang</button>') + '<button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
       else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprballs" data-ball></div><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
@@ -11293,11 +11293,11 @@
   }
   /* Patch 205 : boutons Pelotes / PDF du WIP dans le compteur */
   var repYar = false;
-  function repLinkBtns() {
+  function repLinkBtns(only) {
     var pr = repPj(); if (!pr) return '';
     var ys = pjYarns(pr), pat = patternOf(pr), hasPdf = pat && pjHasPdf(pr), h = '';
     if (!ys.length && !hasPdf) return '';
-    h += '<div class="rep__lnk">' + (ys.length ? '<button type="button" data-rp="yar" aria-expanded="' + repYar + '">🧶 Pelotes ' + esc(pjSkeinsTxt(pr)) + '</button>' : '') + (hasPdf ? '<button type="button" data-rp="pdf">📄 Voir le PDF</button>' : '') + '</div>';
+    if (!only) h += '<div class="rep__lnk">' + (ys.length ? '<button type="button" data-rp="yar" aria-expanded="' + repYar + '">🧶 Pelotes ' + esc(pjSkeinsTxt(pr)) + '</button>' : '') + (hasPdf ? '<button type="button" data-rp="pdf">📄 Voir le PDF</button>' : '') + '</div>';
     if (repYar && ys.length) h += '<div class="rep__yar">' + ys.map(function(y) {
       return '<div class="rep__yr"><span class="rep__yn">' + esc(y.name || 'Fil sans nom') + (y.color ? ' · ' + esc(y.color) : '') + '</span><button type="button" data-rp="yinc" data-id="' + esc(y.id) + '" data-d="-1" aria-label="Une pelote de moins">−</button><b class="num" data-yused="' + esc(y.id) + '">' + esc(yarnCountTxt(y)) + '</b><button type="button" class="rep__go" data-rp="yinc" data-id="' + esc(y.id) + '" data-d="1" aria-label="Une pelote de plus">+</button></div>';
     }).join('') + '</div>';
@@ -11305,6 +11305,26 @@
   }
   function repVib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
   /* Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP.pj : absent = automatique (projet ouvert, sinon le seul WIP), '' = aucun, sinon l'id du projet choisi dans ⚙ */
+  /* Patch 238 : compteur rangé. Sur l'écran : ce qui sert en tricotant. Le reste dans ⋯ Plus, un outil à la fois. */
+  function repHeadIco() {
+    var pr = repPj(); if (!pr) return '';
+    var ys = pjYarns(pr), pat = patternOf(pr), h = '';
+    if (ys.length) h += '<button type="button" class="rep__hico" data-rp="pan" data-k="yar" aria-label="Pelotes ' + esc(pjSkeinsTxt(pr)) + '">🧶</button>';
+    if (pat && pjHasPdf(pr)) h += '<button type="button" class="rep__hico" data-rp="pdf" aria-label="Voir le PDF">📄</button>';
+    return h;
+  }
+  function repPanel() {
+    var t = { shp: '± Diminutions / augmentations', grid: '▦ Grille', size: '🔢 Nombre de rangs', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : '', body = '';
+    var row = function(act, lab, key) { return '<button type="button" data-rp="' + act + '"' + (key ? ' data-k="' + key + '"' : '') + '><span>' + lab + '</span><i aria-hidden="true">›</i></button>'; };
+    if (k === 'shp') body = repShapeHtml();
+    else if (k === 'grid') body = (repGridHtml() || repGridEmpty()) + repLegend();
+    else if (k === 'size') body = repSize();
+    else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
+    else body = '<div class="rep__menu">' + row('pan', t.shp, 'shp') + (repFeat('grille') ? row('pan', t.grid, 'grid') : '') + row('pan', t.size, 'size') +
+      (repPj() ? row('feat', '🧭 Outils du projet') : '') + row('free', REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + row('set', '⚙ Réglages') + '</div>' +
+      '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' · ' + (REP.reps * REP.n + REP.row) + ' rangs tricotés</small>';
+    return '<div class="rep__phead">' + (k ? '<button type="button" data-rp="pan" data-k="menu" aria-label="Retour">‹</button>' : '') + '<b>' + (t[k] || 'Plus') + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
+  }
   function repPj() {
     if (!REP || REP.pj === '') return null;
     var all = S.projects || [];
@@ -11371,7 +11391,7 @@
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
       if (REP.sec && REP.sec[i]) h += '<button type="button" class="rep__sec" data-rp="step" data-i="' + i + '">' + esc(REP.sec[i]) + ' ✎</button>';
       h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
-        (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] || nt || repLogOf(i).length ? '<i class="rep__pin" style="background:' + ((REP.dots || {})[i] || '#e0a100') + '"></i>' : '') + '</button>';
+        (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] ? '<i class="rep__ring-mk" aria-hidden="true" style="border-color:' + REP.dots[i] + '"></i>' : nt || repLogOf(i).length ? '<i class="rep__pin" style="background:#e0a100"></i>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
   }
@@ -11960,18 +11980,15 @@
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
-      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + esc(REP.label || 'Rangs') + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + esc(REP.label || 'Rangs') + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '</div><div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        (full ? repTabbedBody(tot) : repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
+        (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
         '<div class="rep__acts"><button type="button" data-rp="cell" data-i="' + REP.row + '">✏️ Rang ' + repNo(REP.row) + '</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + (!repPlus ? '' : '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Diminutions / augmentations</button></div>' + (repShape ? repShapeHtml() : '') + (repFeat('grille') && S.grids.length && !repGridHtml() ? repGridEmpty() : '') + repLegend() + repSize() + repHist() +
-        (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + '</button><button type="button" data-rp="set">⚙ Réglages</button></div>' +
-        '<small class="rep__lk">' + repLinkTxt() + '</small>' +
-        '<small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>'));
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist());
       el.scrollTop = top0;
       var cw = el.querySelector('.rep__cells'), cc = cw && cw.querySelector('[data-i="' + REP.row + '"]');
       if (cc) { if (REP.cr || (repWin === 'full' && !REP.ro)) cw.scrollLeft += cc.getBoundingClientRect().left - cw.getBoundingClientRect().left - 60; else cw.scrollTop += cc.getBoundingClientRect().top - cw.getBoundingClientRect().top - 50; }
@@ -12020,7 +12037,8 @@
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
     else if (a === 'rpt') { repEd = -1; repRp = true; repQ = -1; }
-    else if (a === 'plus') repPlus = !repPlus;
+    else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
+    else if (a === 'pan') { repPlus = b.dataset.k === 'menu' ? true : b.dataset.k; repShape = repPlus === 'shp'; }
     else if (a === 'tk') {
       if (repTkMoved) { repTkMoved = false; return; }
       var th = repTkHit(); if (th) {
