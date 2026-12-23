@@ -10655,18 +10655,21 @@
       pane = '<p class="sprl__q">Combien de temps as-tu devant toi ?</p><div class="sprl__chips">' + [10, 20, 30, 45, 60, 90].map(function(m) { return chip('min', m, m + ' min', L.min === m); }).join('') + '</div>' +
         '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="min" value="' + ([10, 20, 30, 45, 60, 90].indexOf(L.min) < 0 ? L.min : '') + '"></label>';
     } else if (L.mode === 'rows') {
-      var tps = '<p class="sprl__q">En combien de temps ?</p><div class="sprl__chips">' + [0, 10, 20, 30, 45, 60].map(function(m) { return chip('rmin', m, m ? m + ' min' : 'Sans limite', (L.rmin || 0) === m); }).join('') + '</div>' +
-        '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="rmin" value="' + ([0, 10, 20, 30, 45, 60].indexOf(L.rmin || 0) < 0 ? L.rmin : '') + '"></label>';
-      pane = '<p class="sprl__q">Combien de rangs à faire sans y penser ?</p><div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
-        '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 && !L.cm ? L.rows : '') + '"></label>' +
-        '<details class="sprl__more"' + (L.cm ? ' open' : '') + '><summary>📏 Tricoter jusqu’à une longueur (cm)</summary><label class="sprl__oth">Longueur voulue<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
-        '<label class="sprl__oth">Ça mesure déjà<input type="number" inputmode="decimal" min="0" placeholder="cm" data-sl-in="now" value="' + (L.now || '') + '"></label>' +
-        '<label class="sprl__oth">Rangs déjà faits<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small></details><details class="sprl__more"' + (L.rmin ? ' open' : '') + '><summary>⏱ Limiter le temps</summary>' + tps + '</details>';
+      var cmOn = L.by === 'cm';
+      pane = '<p class="sprl__q">Je m’arrête après…</p><div class="sprl__chips">' + chip('by', 'rows', 'un nombre de rangs', !cmOn) + chip('by', 'cm', 'une longueur (cm)', cmOn) + '</div>';
+      if (!cmOn) pane += '<div class="sprl__chips">' + (rm.n > 0 ? chip('rows', 'end', rm.lab + ' · ' + rm.n, L.rows === 'end') : '') + [10, 20, 50, 100].map(function(m) { return chip('rows', m, m + ' rangs', L.rows === m); }).join('') + '</div>' +
+        '<label class="sprl__oth">Autre nombre<input type="number" inputmode="numeric" min="1" max="999" placeholder="rangs" data-sl-in="rows" value="' + ([10, 20, 50, 100, 'end'].indexOf(L.rows) < 0 ? L.rows : '') + '"></label>';
+      else pane += '<label class="sprl__oth">Mon tricot mesure maintenant<input type="number" inputmode="decimal" min="0" placeholder="cm" data-sl-in="now" value="' + (L.now || '') + '"></label>' +
+        '<label class="sprl__oth">Je veux arriver à<input type="number" inputmode="decimal" min="1" placeholder="cm" data-sl-in="cm" value="' + (L.cm || '') + '"></label>' +
+        '<label class="sprl__oth">Rangs déjà tricotés pour cette mesure<input type="number" inputmode="numeric" min="0" placeholder="rangs" data-sl-in="done" value="' + (sprCmPlan(L, pr).done || '') + '"></label><small data-cmest>' + esc(sprCmPlan(L, pr).txt) + '</small>';
+      pane += '<p class="sprl__q">Ajouter un minuteur ? (facultatif)</p><div class="sprl__chips">' + [0, 10, 20, 30, 45, 60].map(function(m) { return chip('rmin', m, m ? m + ' min' : 'Non', (L.rmin || 0) === m); }).join('') + '</div>' +
+        '<label class="sprl__oth">Autre durée<input type="number" inputmode="numeric" min="1" max="600" placeholder="min" data-sl-in="rmin" value="' + ([0, 10, 20, 30, 45, 60].indexOf(L.rmin || 0) < 0 ? L.rmin : '') + '"></label>' +
+        '<small>' + (L.rmin ? 'Le sprint s’arrête à ton objectif ou à la fin du minuteur, selon ce qui arrive en premier.' : 'Sans minuteur, prends tout ton temps : le sprint s’arrête à ton objectif.') + '</small>';
     } else {
       var nx = repNext(0);
       pane = '<p class="sprl__q">Tu tapes sans réfléchir : le sprint te prévient (vibration) avant chaque câble, diminution, changement de couleur…</p><p class="sprl__nx">' + (nx ? esc(nx) : 'Aucun rang spécial repéré dans ce compteur pour l’instant : le sprint tournera jusqu’à ce que tu l’arrêtes. Tu peux en marquer avec ✏️ Rang.') + '</p><small>À chaque rang spécial, le chrono se met en pause et le détail du rang s’affiche. Tu touches « Vu » (ou « Rang fait ») pour reprendre.</small>';
     }
-    var n = L.mode === 'time' ? L.min : L.mode === 'rows' ? (L.rows === 'end' ? rm.n : L.rows) : 0, est = '';
+    var n = L.mode === 'time' ? L.min : L.mode === 'rows' && L.by !== 'cm' ? (L.rows === 'end' ? rm.n : L.rows) : 0, est = '';
     if (L.mode === 'time') est = rate ? '≈ ' + Math.max(1, Math.round(rate * n)) + ' rangs à ton rythme habituel (' + sprNum(rate) + ' rang/min).' : 'Je mesurerai ton rythme pour les prochains sprints.';
     else if (L.mode === 'rows') est = rate && n ? '≈ ' + Math.max(1, Math.round(n / rate)) + ' min à ton rythme habituel (' + sprNum(rate) + ' rang/min).' : '';
     el.innerHTML = '<div class="sprl__box" role="dialog" aria-modal="true" aria-label="Lancer un sprint"><h2>⏱ Sprint</h2><p class="sprl__sub">' + esc(pr.name || pr.title || 'Projet') + ' · rang ' + (REP.row + 1) + '</p>' +
@@ -10679,11 +10682,10 @@
     if (key === 'rmin') { L.rmin = Math.min(600, parseInt(t.value, 10) || 0); t.closest('.sprl__box').querySelectorAll('[data-sl="rmin"]').forEach(function(b) { b.setAttribute('aria-pressed', String(!L.rmin && b.dataset.v === '0')); }); return; }
     if (key === 'cm' || key === 'now' || key === 'done') {
       L[key] = parseFloat(t.value.replace(',', '.')) || 0;
-      if (key === 'cm' && L.cm) t.closest('.sprl__box').querySelectorAll('[data-sl="rows"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
       var p = S.projects.find(function(x) { return x.id === L.pid; }), out = t.closest('.sprl__box').querySelector('[data-cmest]'); if (p && out) out.textContent = sprCmPlan(L, p).txt;
       return;
     }
-    var v = parseInt(t.value, 10); if (!(v > 0)) return; if (t.dataset.slIn === 'rows') L.cm = 0;
+    var v = parseInt(t.value, 10); if (!(v > 0)) return;
     if (t.dataset.slIn === 'min') L.min = Math.min(600, v); else L.rows = Math.min(999, v);
     t.closest('.sprl__box').querySelectorAll('[data-sl="rows"]').forEach(function(b) { b.setAttribute('aria-pressed', 'false'); });
   }
@@ -10693,8 +10695,9 @@
     var a = b.dataset.sl, v = b.dataset.v;
     if (a === 'mode') L.mode = v;
     else if (a === 'min') L.min = +v;
+    else if (a === 'by') L.by = v;
     else if (a === 'rmin') L.rmin = +v;
-    else if (a === 'rows') { L.cm = 0; L.rows = v === 'end' ? 'end' : +v; }
+    else if (a === 'rows') { L.rows = v === 'end' ? 'end' : +v; }
     else if (a === 'x') { SPL = null; sprLaunchRender(); return; }
     else if (a === 'go') { sprLaunchGo(); return; }
     sprLaunchRender();
@@ -10704,7 +10707,8 @@
     var rate = sprRate(pr), rm = sprRemain(), ok = false;
     try { localStorage.setItem('knitos.sprlast', JSON.stringify({ mode: L.mode, min: L.min, rows: L.rows })); } catch (e) {}
     if (L.mode === 'time') ok = sprStart(pr, L.min, { mode: 'time', est: rate ? Math.max(1, Math.round(rate * L.min)) : 0 });
-    else if (L.mode === 'rows' && L.cm > 0) {
+    else if (L.mode === 'rows' && L.by === 'cm') {
+      if (!(L.cm > 0)) { toast('Écris la longueur que tu veux atteindre.'); return; }
       var plan = sprCmPlan(L, pr), left = plan.left || 0;
       if (plan.left !== null && left <= 0) { toast(plan.txt); return; }
       if (plan.now > 0 && plan.done > 0 && !(pr.gauge && pr.gauge.me && pr.gauge.me.r)) { pr.gauge = pr.gauge || {}; pr.gauge.me = pr.gauge.me || {}; pr.gauge.me.r = Math.round(plan.r10 * 10) / 10; pr.cmAt = pr.rows || 0; saveProjects(); }
@@ -10765,7 +10769,7 @@
   function sprRepPanel(el, pr) {
     var done = Math.max(0, (pr.rows || 0) - SPR.rows0), n = el.querySelector('[data-padn]'), s = el.querySelector('[data-pads]'), al = el.querySelector('[data-alert]');
     if (n && n.textContent !== String(done)) n.textContent = done;
-    var t = SPR.mode === 'rows' && SPR.goal > 0 ? 'sur ' + SPR.goal + ' · encore ' + Math.max(0, SPR.goal - done) : 'rang' + (done > 1 ? 's' : '') + ' fait' + (done > 1 ? 's' : '');
+    var t = SPR.mode === 'rows' && SPR.goal > 0 ? '/ ' + SPR.goal + ' rangs faits · encore ' + Math.max(0, SPR.goal - done) : 'rang' + (done > 1 ? 's' : '') + ' fait' + (done > 1 ? 's' : '');
     if (s && s.textContent !== t) s.textContent = t;
     if (al) { var h = sprAlertHtml(); if (al.dataset.h !== h) { al.dataset.h = h; al.innerHTML = h; } }
   }
@@ -11014,7 +11018,7 @@
         '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['yarn', '🧶 Pelotes'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
         '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="yarn"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
-        (SPR.rep ? '<button type="button" class="sprfull__pad" data-sp="row" aria-label="Rang fait : touche n’importe où"><b data-padn>0</b><span data-pads></span><em>✓ Rang fait</em></button>' : '') + '<div class="sprfull__btns">' + (SPR.rep ? '' : '<button type="button" class="sprfull__row" data-sp="row">+1 rang</button>') + '<button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+        (SPR.rep ? '<div class="sprfull__count" aria-live="polite"><b data-padn>0</b><span data-pads></span></div><button type="button" class="sprfull__pad" data-sp="row"><em>✓ J’ai fini un rang</em></button>' : '') + '<div class="sprfull__btns">' + (SPR.rep ? '' : '<button type="button" class="sprfull__row" data-sp="row">+1 rang</button>') + '<button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
       else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
