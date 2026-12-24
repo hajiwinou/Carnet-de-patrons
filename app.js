@@ -11742,7 +11742,7 @@
      Patch 138 : rangs spéciaux placés où l'on veut (✕ câble / ↘ dim. / ↗ aug.), objectif de répétitions + barre de progression, alerte « prochain rang spécial », total de rangs. Anciennes données (n + cable) migrées automatiquement.
      Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et porter une note libre. */
   var REP = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.rep') || 'null'); if (r && !r.marks) { r.marks = {}; if (r.cable) r.marks[r.n - 1] = 'c'; } if (r) { Object.keys(r.marks).forEach(function(k) { if (!Array.isArray(r.marks[k])) r.marks[k] = r.marks[k] ? [r.marks[k]] : []; }); if (!r.notes) r.notes = {}; if (!r.goal) r.goal = 0; } return r; } catch (e) { return null; } })();
-  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1;
+  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1, repDet = false;
   /* Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et avoir une note libre. marks[i] = tableau de codes, notes[i] = texte. */
   var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'], o: ['couleur', '🎨'], r: ['rangs raccourcis', '↻'], m: ['mesurer', '📏'], n: ['montage (cast on)', '🧵'], f: ['rabattage (cast off)', '🏁'], w: ['double knit', '⧉'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k', 'o', 'r', 'm', 'n', 'f', 'w'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017', o: '#e0607e', r: '#00838f', m: '#795548', n: '#3949ab', f: '#c62828', w: '#607d8b' };
   function repArr(o, i) { var v = o && o[i]; return !v ? [] : Array.isArray(v) ? v : [v]; }
@@ -11807,7 +11807,7 @@
     else if (k === 'size') body = repSize();
     else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
     else body = '<div class="rep__menu">' + row('pan', t.shp, 'shp') + (repFeat('grille') ? row('pan', t.grid, 'grid') : '') + row('pan', t.size, 'size') +
-      (repPj() ? row('feat', '🧭 Outils du projet') : '') + row('free', REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + row('set', '⚙ Réglages') + '</div>' +
+      (repPj() ? row('feat', '🧭 Outils du projet') : '') + row('free', REP.free ? '🔁 Répéter un motif' : '➡️ Arrêter la répétition') + row('set', '⚙ Régler le compteur') + '</div>' +
       '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' · ' + (REP.reps * REP.n + REP.row) + ' rangs tricotés</small>';
     return '<div class="rep__phead">' + (k ? '<button type="button" data-rp="pan" data-k="menu" aria-label="Retour">‹</button>' : '') + '<b>' + (t[k] || 'Plus') + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
   }
@@ -12039,7 +12039,7 @@
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
         '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button></div>' +
-        (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Activer la répétition' : '∞ Sans répétition') + '</button><button type="button" data-rp="set">⚙ Réglages</button></div>' +
+        (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Répéter un motif' : '➡️ Arrêter la répétition') + '</button><button type="button" data-rp="set">⚙ Régler le compteur</button></div>' +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
     return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div><div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
@@ -12405,12 +12405,14 @@
   function repPickHtml() {
     if (!repDraft) repDraft = REP ? { n: REP.n, marks: JSON.parse(JSON.stringify(REP.marks)), notes: JSON.parse(JSON.stringify(REP.notes || {})), label: REP.label || '', goal: REP.goal || 0, pj: REP.pj, jr: REP.jr } : { n: 8, marks: { 7: ['c'] }, notes: {}, label: '', goal: 0 };
     var d = repDraft;
-    return '<div class="sprpop__head"><span>Répétitions</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
+    return '<div class="sprpop__head"><span>Régler le compteur</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
       '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + esc(d.label) + '" placeholder="ex. Câble 6/6"></label>' +
-      '<label>Nombre de rangs de la répétition<input data-f="n" type="number" inputmode="numeric" min="1" max="999" value="' + d.n + '" placeholder="ex. 8"></label>' +
-      '<div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
-      '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small>' +
-      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label>' + '<label>Notes de session dans le journal<select data-f="jr" aria-label="Journal"><option value="grp"' + (d.jr !== 'off' ? ' selected' : '') + '>Une seule entrée regroupée</option><option value="off"' + (d.jr === 'off' ? ' selected' : '') + '>Ne pas copier dans le journal</option></select></label>' + repPjSel(d) +
+      /* sans répétition (jersey, côtes) : rien à régler sur le motif */
+      '<div' + (REP && REP.free ? ' hidden' : '') + '><label>Le motif se répète tous les combien de rangs ?<input data-f="n" type="number" inputmode="numeric" min="1" max="999" value="' + d.n + '" placeholder="ex. 8"></label>' +
+      '<button type="button" class="rep__sbtn" data-rp="det" aria-expanded="' + repDet + '">' + (repDet ? '⌃ Cacher le détail des rangs' : '⌄ Détailler les rangs (facultatif)') + '</button>' +
+      '<div' + (repDet ? '' : ' hidden') + '><div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
+      '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small></div>' +
+      '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label></div>' + '<label>Notes de session dans le journal<select data-f="jr" aria-label="Journal"><option value="grp"' + (d.jr !== 'off' ? ' selected' : '') + '>Une seule entrée regroupée</option><option value="off"' + (d.jr === 'off' ? ' selected' : '') + '>Ne pas copier dans le journal</option></select></label>' + repPjSel(d) +
       '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' + (REP && REP.log && REP.log.length ? '<div class="sprpop__btns"><button type="button" data-rp="clrlog">Effacer les ' + REP.log.length + ' notes de session</button></div>' : '') +
       (REP ? '<div class="sprpop__btns"><button type="button" data-rp="zero">Remettre à 0</button><button type="button" data-rp="del">Supprimer</button></div>' : '');
   }
@@ -12629,7 +12631,8 @@
     else if (a === 'clr') { if (repSel >= 0) { delete repDraft.marks[repSel]; delete repDraft.notes[repSel]; } }
     else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a;
     else if (a === 'undot') repWin = 'mini';
-    else if (a === 'set') repWin = 'pick';
+    else if (a === 'set') { repWin = 'pick'; repDet = false; }
+    else if (a === 'det') repDet = !repDet;
     else if (a === 'x') repWin = '';
     else if (a === 'zero') { if (!confirm('Remettre à 0 le compteur et le total du projet ?')) return; var pz = repPj(); if (pz) { rowsApply(pz, -(pz.rows || 0)); saveSoonPj(); } REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
     else if (a === 'del') {
