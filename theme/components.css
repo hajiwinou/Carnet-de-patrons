@@ -3227,3 +3227,10 @@ body.bliss-preview.has-tbar { overflow-x:clip; }
 body #reppop .rep__menu { grid-template-columns:1fr 1fr; }
 body #reppop .rep__menu button { justify-content:center; text-align:center; padding:6px 8px; font-size:14px; line-height:1.25; }
 body #reppop .rep__menu i { display:none; }
+/* Patch 262 : noms d'étapes dans des cases */
+body #reppop[data-mode] .rep__cells .rep__sec { grid-column:1 / -1; flex-basis:100%; width:100%; display:flex; align-items:center; gap:4px; margin:8px 0 2px; padding:0 4px 0 10px; box-sizing:border-box; background:var(--pink-soft); color:var(--ink); border:1px solid var(--ink); border-radius:12px; box-shadow:var(--shadow-card); }
+body #reppop[data-mode] .rep__cells .rep__sec::before, body #reppop[data-mode] .rep__cells .rep__sec::after { display:none; }
+body #reppop[data-mode] .rep__cells .rep__sec button[data-rp="fold"] { flex:1; min-width:0; min-height:44px; text-align:left; overflow-wrap:anywhere; font-weight:700; }
+body #reppop[data-mode] .rep__cells .rep__sec button[data-rp="step"] { flex:none; width:36px; min-width:36px; height:36px; min-height:36px; border:1px solid var(--ink); border-radius:10px; background:var(--surface-alt); }
+body #reppop[data-mode] .rep__cells.rep__cells--one .rep__sec { flex:none; width:auto; margin:0; }
+body #reppop .rep__where { display:inline-block; max-width:100%; box-sizing:border-box; padding:4px 10px; background:var(--pink-soft); border:1px solid var(--ink); border-radius:10px; overflow-wrap:anywhere; }
