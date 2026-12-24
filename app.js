@@ -2069,7 +2069,6 @@
   function pjChangeStage(pr, from, st) { var c = pjCmd(); if (c) { c.changeStage(pr, from, st); return; } pr.stagePrev = from; if (st === 'termine' && pr.timer && pr.timer.start) { pr.timer.acc += Date.now() - pr.timer.start; pr.timer.start = 0; } pr.stage = st; pr.stageAt[st] = Date.now(); if (st === 'termine') { delete pr.islandSince; delete pr.islandPin; delete pr.leftIsland; } else if (st === 'wip' && from !== 'wip') { pr.workAt = Date.now(); } }
   function pjSetStageDate(pr, st, ts) { var c = pjCmd(); if (c) { c.setStageDate(pr, st, ts); return; } pr.stageAt = pr.stageAt || {}; pr.stageAt[st] = ts; }
   function pjPinToIsland(pr) { var c = pjCmd(); if (c) { c.pinToIsland(pr); return; } pr.islandPin = true; delete pr.leftIsland; pr.islandSeen = true; }
-  function pjExitIsland(pr, was) { var c = pjCmd(); if (c) { c.exitIsland(pr, was); return; } delete pr.islandPin; if (was) pr.leftIsland = Date.now(); }
   function pjTouch(pr) { var c = pjCmd(); if (c) { c.touch(pr); return; } pr.workAt = Date.now(); }
   function pjEnsureLog(pr) { var c = pjCmd(); if (c) { c.ensureLog(pr); return; } if (!Array.isArray(pr.log)) pr.log = []; }
   function pjSetPatternId(pr, id) { var c = pjCmd(); if (c) { c.setPatternId(pr, id); return; } pr.patternId = id || ''; }
@@ -2340,14 +2339,6 @@
     ['Enfant / bébé', ['Naissance', '1 mois', '3 mois', '6 mois', '12 mois', '18 mois', '2 ans', '3 ans', '4 ans', '6 ans', '8 ans', '10 ans', '12 ans', '14 ans']],
     ['Autre', ['Taille unique', 'Sur mesure']]
   ];
-  function pjStatsHtml(pr, st) {
-    var out = [], id = esc(pr.id);
-    if (statOn('days')) out.push('<div><b class="num">' + (st === 'wip' ? (isFinite(daysSince(pjStartTs(pr))) ? daysSince(pjStartTs(pr)) + ' j' : '—') : st === 'termine' && pr.stageAt.termine ? new Date(pr.stageAt.termine).toLocaleDateString('fr-BE') : '—') + '</b><span>' + (st === 'wip' ? 'depuis le début' : st === 'termine' ? 'terminé le' : 'pas commencé') + '</span></div>');
-    if (statOn('time')) out.push('<div><b class="num" data-tmtot="' + id + '">' + tmShort(tmTotal(pr)) + '</b><span>tricoté au total</span></div>');
-    if (statOn('rows')) out.push('<div><b class="num">' + (pr.rows || 0) + '</b><span>rangs comptés</span></div>');
-    if (statOn('skeins')) out.push('<div><b class="num" data-skeins="' + id + '">' + pjSkeinsTxt(pr) + '</b><span>pelote(s) utilisée(s)</span></div>');
-    return out.length ? '<div class="pjst" style="grid-template-columns:repeat(' + (out.length === 4 ? 2 : out.length) + ',minmax(0,1fr))">' + out.join('') + '</div>' : '';
-  }
   function yarnRowHtml(y) { return dz(yarnRowHtmlRaw(y)); }
   function yarnRowHtmlRaw(y) {
     var id = esc(y.id), on = statOn('skeins');
@@ -2405,14 +2396,6 @@
     return false;
   }
   /* Appelée juste avant qu'une modification fasse sortir un WIP de l'île : on garde la trace pour pouvoir le remettre */
-  function islandExit(pr) {
-    if (!ISLAND_VISIBLE) return;
-    var was = isIsland(pr);
-    pjExitIsland(pr, was);
-    if (was) {
-      toastAct('« ' + (pr.name || 'Sans nom') + ' » est sorti de WIP island.', 'Remettre sur l’île', 'islandBack', pr.id);
-    }
-  }
   function islandBackHtml(pr) {
     if (pjStageOf(pr) !== 'wip' || !islandCfg().on || isIsland(pr) || !pr.leftIsland || (Date.now() - pr.leftIsland) > 7 * 86400000) return '';
     return '<div class="note info"><div class="grow">Ce WIP vient de sortir de WIP island. Sorti sans faire exprès ?</div><button type="button" class="btn small" data-act="islandBack" data-id="' + esc(pr.id) + '">Remettre sur l’île</button></div>';
@@ -5110,32 +5093,6 @@
     var rows = Math.max(2, Math.round(cm * a.r10 / 10)), turns = srClamp(Math.round(rows / 2), 1, 30);
     return { a: a, z: z, lvs: lvs, L: L, cm: cm, rows: rows, turns: turns, real: Math.round(turns * 200 / a.r10) / 10 };
   }
-  function srAdvHtml() {
-    var c = srAdvCalc(), a = c.a, z = c.z, pc = a.p === 'pants';
-    var seg = function(k, v, txt, on) { return '<button type="button" class="sra__b" data-act="srAdv" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + !!on + '">' + txt + '</button>'; };
-    var stp = function(act, d, lab) { return '<button type="button" class="sra__s" data-act="' + act + '" data-v="' + d + '" aria-label="' + lab + '">' + (d < 0 ? '−' : '+') + '</button>'; };
-    var pcs = Object.keys(SR_PIECES).map(function(k) { return seg('p', k, SR_PIECES[k][0], a.p === k); }).join('');
-    var zns = SR_PIECES[a.p][1].map(function(k) { return seg('z', k, SR_ZONES[k].l, a.z === k); }).join('');
-    var lvs = c.lvs.map(function(L, i) { return '<button type="button" class="sra__lv" data-act="srAdv" data-k="lv" data-v="' + i + '" aria-pressed="' + (a.cm == null && a.lv === i) + '"><b>' + esc(L[0]) + '</b><small>' + srN(L[1]) + ' cm · repère ' + srN(L[2]) + '–' + srN(L[3]) + ' cm</small></button>'; }).join('');
-    var out = c.cm < c.L[2] || c.cm > c.L[3];
-    return '<div id="srAdv"><div class="card stack sra">' +
-      '<h2>Combien de rangs raccourcis ?</h2>' +
-      '<p class="sub">Choisis la pièce, la zone et l’effet : tu obtiens la hauteur à ajouter, le nombre de rangs et d’allers-retours.</p>' +
-      '<div class="sra__lbl">1 · Pièce</div><div class="sra__seg">' + pcs + '</div>' +
-      '<div class="sra__lbl">2 · Zone</div><div class="sra__seg">' + zns + '</div>' +
-      '<p class="sra__hint">' + esc(pc && z.hp ? z.hp : z.h) + '</p>' +
-      '<div class="sra__lbl">3 · Effet recherché</div><div class="sra__lvs">' + lvs + '</div>' +
-      (a.z === 'bust' ? '<div class="sra__row"><span>Je connais mon écart (tour de poitrine − haut de poitrine)</span><span class="sra__stp">' + stp('srEc', -1, 'Moins 1 cm') + '<b>' + a.ec + ' cm</b>' + stp('srEc', 1, 'Plus 1 cm') + '</span></div>' : '') +
-      '<div class="sra__res"><div class="sra__big">' + stp('srCm', -0.5, 'Moins 0,5 cm') + '<span><b>+' + srN(c.cm) + ' cm</b><small>' + (a.cm != null ? 'valeur ajustée' : 'norme conseillée') + '</small></span>' + stp('srCm', 0.5, 'Plus 0,5 cm') + '</div>' +
-        (a.cm != null ? '<button type="button" class="sra__lnk" data-act="srReset">↺ Revenir à la norme (' + srN(c.L[1]) + ' cm)</button>' : '') +
-        (out ? '<small class="sra__warn">En dehors du repère (' + srN(c.L[2]) + '–' + srN(c.L[3]) + ' cm) : à vérifier sur un essayage.</small>' : '') + '</div>' +
-      '<div class="sra__row"><span>Mon échantillon : rangs pour 10 cm</span><span class="sra__stp">' + stp('srRg', -1, 'Moins un rang') + '<b>' + a.r10 + '</b>' + stp('srRg', 1, 'Plus un rang') + '</span></div>' +
-      '<div class="sra__out"><b>≈ ' + c.rows + ' rangs</b> de hauteur → <b>' + c.turns + ' aller' + (c.turns > 1 ? 's' : '') + '-retour' + (c.turns > 1 ? 's' : '') + '</b> par côté (' + (c.turns * 2) + ' rangs, soit ≈ ' + srN(c.real) + ' cm)</div>' +
-      '<p class="sra__where">📍 ' + esc(z.w) + '</p>' +
-      '<button type="button" class="sra__go" data-act="srApply">Utiliser ' + c.turns + ' aller' + (c.turns > 1 ? 's' : '') + '-retour' + (c.turns > 1 ? 's' : '') + ' dans le calculateur ↓</button>' +
-      '<small class="sub">Repères indicatifs courants en tricot top-down : ajuste avec ton échantillon et un essayage (− / + pour modifier la hauteur).</small>' +
-      '</div></div>';
-  }
 
   function viewToolShortRowsPage() {
     if (!window.RangsR) {
@@ -6036,19 +5993,9 @@
     var l = docCats(); if (l.indexOf(name) < 0) { l.push(name); keep('knitos.docCats', l); dbxSoon(); }
     S.docDraft.category = name; if (!S.docEditorOpen) S.docCat = name; render();
   }
-  function tarotRoman(n) { var o = ''; [[1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'], [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']].forEach(function(r) { while (n >= r[0]) { o += r[1]; n -= r[0]; } }); return o; }
   var TAROT_ART = ['<circle cx="60" cy="20" r="9"/><path d="M60 3v5M60 32v5M43 20h5M72 20h5M48 8l4 4M68 28l4 4M72 8l-4 4M52 28l-4 4"/>',
     '<path d="M66 8a13 13 0 1 0 0 24a10 10 0 1 1 0-24Z"/><path d="M40 12v8M36 16h8M84 22v8M80 26h8"/>',
     '<path d="M60 5l4 11 11 4-11 4-4 11-4-11-11-4 11-4Z"/><circle cx="34" cy="20" r="2"/><circle cx="86" cy="20" r="2"/>'];
-  function tarotArt(i) { return '<svg class="tarot__art" viewBox="0 0 120 40" aria-hidden="true">' + TAROT_ART[i % 3] + '</svg>'; }
-  function bujoMonth() {
-    var d = new Date(), y = d.getFullYear(), m = d.getMonth(), has = {};
-    S.docs.forEach(function(p) { var x = new Date(p.created); if (x.getFullYear() === y && x.getMonth() === m) has[x.getDate()] = 1; });
-    var h = ''; ['L', 'M', 'M', 'J', 'V', 'S', 'D'].forEach(function(j) { h += '<b>' + j + '</b>'; });
-    for (var e = (new Date(y, m, 1).getDay() + 6) % 7; e > 0; e--) h += '<i></i>';
-    for (var n = 1, max = new Date(y, m + 1, 0).getDate(); n <= max; n++) h += '<i class="' + (has[n] ? 'is-on' : '') + (n === d.getDate() ? ' is-today' : '') + '">' + n + '</i>';
-    return '<section class="tarot bujo-cal" aria-label="Calendrier du mois">' + tarotArt(1) + '<h2 class="tarot__title">' + d.toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' }) + '</h2><div class="bujo-grid">' + h + '</div></section>';
-  }
   /* Patch 190 : pages bujo du Journal (Level 10 Life, habitudes, livres, films, séries). */
   var BJ_TABS = [['', '✦ Cartes'], ['mood', 'Mood'], ['level', 'Level 10'], ['habit', 'Habitudes'], ['books', 'Livres'], ['movies', 'Films'], ['series', 'Séries'], ['lune', '🌙 Lune'], ['me', 'Moi & futur moi'], ['hair', 'Routine cheveux'], ['flags', 'Drapeaux'], ['week', 'Semaine diner'], ['maze', 'Labyrinthe']];
   var BJ_PLUS = ['lune', 'me', 'hair', 'flags', 'week', 'maze'], bjPlusBusy = false;
@@ -6335,10 +6282,6 @@
     if (i === undefined) return;
     var d = bjData(); d.areas[+i].goal = e.target.value; keep('knitos.bujo', d); dbxSoon();
   });
-  function bjIndex() {
-    var cur = BJ_TABS.filter(function(x) { return x[0] === (S.bj || ''); })[0] || BJ_TABS[0];
-    return '<details class="bj-index"><summary>Sommaire · <b>' + cur[1] + '</b></summary><ol>' + BJ_TABS.map(function(x, i) { return '<li>' + bjB('kxBjTab', x[0], '<span>' + x[1] + '</span><i></i><em>' + (i + 1) + '</em>', x === cur ? 'is-cur' : '') + '</li>'; }).join('') + '</ol></details>';
-  }
   function journalEnabledPages(d) {
     return BJ_TABS.filter(function(x) { return x[0] !== '' && d.pageEnabled[x[0]] !== false; });
   }
@@ -6399,77 +6342,6 @@
   function viewDocs() {
     var mode = S.journalMode || 'bujo';
     return '<div class="journal-shell"><header class="journal-top"><div><h1>Journal</h1><p>Ton carnet créatif et ton espace de notes.</p></div><div class="journal-mode"><button type="button" data-act="kxJournalMode" data-v="bujo" class="' + (mode === 'bujo' ? 'is-active' : '') + '">✦ BuJo</button><button type="button" data-act="kxJournalMode" data-v="blog" class="' + (mode === 'blog' ? 'is-active' : '') + '">▤ Blog</button></div></header>' + (mode === 'blog' ? journalBlogHtml() : journalBujoHome()) + (S.bjManage ? journalManageHtml() : '') + '</div>';
-  }
-  function viewDocsRaw() {
-    var draft = S.docDraft, dcx = docHost();
-    var dq = gkey(S.docQ || '');
-    function docCatOf(post) { return dcx ? dcx.engine.categoryOf(post) : post.category || 'Note'; }
-    function docHit(post) { if ((S.docCat) && docCatOf(post) !== S.docCat) return false; var lh = libHost(); if (lh) return lh.search.docMatches(post, S.docQ || ''); return !dq || gkey([post.title, post.content, post.category].join(' ')).indexOf(dq) >= 0; }
-    var nHits = S.docs.filter(docHit).length;
-    var editor = S.docEditorOpen ?
-      '<div class="card stack u-border-color-var-accent">' +
-      '<div class="row"><h2 class="grow">' + (S.docEditId ? 'Modifier la carte' : 'Nouvelle carte') + '</h2><button class="btn small" data-act="docToggleEditor">Fermer</button></div>' +
-      '<input class="in" id="docTitle" placeholder="Titre de l\'article (ex. : Maîtriser le montage tubulaire)" value="' + esc(draft.title) + '">' +
-      '<select class="in" id="docCat">' +
-      docCats().map(function(c) {
-        return '<option' + (draft.category === c ? ' selected' : '') + '>' + esc(c) + '</option>';
-      }).join('') +
-      '</select>' +
-      '<div class="row"><input class="in grow" id="docNewCat" maxlength="30" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie"><button type="button" class="btn small" data-act="docCatNew">Créer</button></div>' +
-      '<textarea class="in" id="docBody" rows="6" placeholder="Rédigez vos explications, notes techniques, liens ou étapes…">' + esc(draft.content) + '</textarea>' +
-      '<div class="row">' +
-      '<label class="btn small" for="docMediaIn">+ Ajouter photos ou vidéos</label>' +
-      '<input id="docMediaIn" type="file" accept="image/*,video/*" multiple>' +
-      '<span class="sub">' + draft.media.length + ' média(s) joint(s)</span>' +
-      '</div>' +
-      (draft.media.length ? '<div class="row">' + draft.media.map(function(m, idx) {
-        return '<span class="chip">' + (m.type === 'video' ? '🎬 Vidéo' : '🖼️ Image') + ' ' + (idx + 1) + '</span>';
-      }).join('') + '</div>' : '') +
-      '<button class="btn primary" data-act="docSave">' + (S.docEditId ? 'Enregistrer' : 'Publier dans ma documentation') + '</button>' +
-      '</div>' :
-      '<button class="btn primary" data-act="docToggleEditor">+ Écrire un article / ajouter une vidéo</button>';
-
-    var posts = S.docs.length ? S.docs.map(function(post, idx) {
-      if (!docHit(post)) return '';
-      var mediaHtml = (post.media || []).map(function(m) {
-        var u = getBlobUrl(m.id);
-        if (m.type === 'video') {
-          return u ? '<video controls playsinline src="' + esc(u) + '"></video>' :
-            '<video controls playsinline data-blob-id="' + esc(m.id) + '"></video>';
-        }
-        return u ? '<img loading="lazy" src="' + esc(u) + '" alt="Illustration">' :
-          '<img loading="lazy" data-blob-id="' + esc(m.id) + '" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Illustration">';
-      }).join('');
-
-      var first = (post.media || [])[0], cover = '', rest = mediaHtml;
-      if (first) { var cut = mediaHtml.indexOf(first.type === 'video' ? '</video>' : '>'); cut += first.type === 'video' ? 8 : 1; cover = mediaHtml.slice(0, cut); rest = mediaHtml.slice(cut); }
-      var txt = post.content || '', long = txt.length > 180;
-      return '<article class="tarot blog-post"><span class="tarot__num">' + tarotRoman(S.docs.length - idx) + '</span>' + tarotArt(S.docs.length - idx) +
-        (cover ? '<div class="tarot__cover">' + cover + '</div>' : '') +
-        '<h2 class="tarot__title">' + esc(post.title) + '</h2>' +
-        '<small class="tarot__meta">' + esc(docCatOf(post)) + ' ✦ ' + (dcx ? dcx.engine.dateLabel(post.created) : new Date(post.created).toLocaleDateString('fr-BE')) + '</small>' +
-        (txt ? '<div class="blog-content">' + esc(long ? txt.slice(0, 180) + '…' : txt) + '</div>' : '') +
-        (long || rest ? '<details class="tarot__more"><summary>Lire la suite</summary>' + (long ? '<div class="blog-content">' + esc(txt) + '</div>' : '') + rest + '</details>' : '') +
-        '<div class="row"><button type="button" class="btn small" data-act="docEdit" data-i="' + idx + '">Modifier</button><button type="button" class="btn small" data-act="docDel" data-i="' + idx + '">Supprimer</button></div></article>';
-    }).join('') : '<div class="empty"><h2>Votre blog et base de connaissances</h2><p>Archivez ici vos propres tutoriels vidéo, explications de points, astuces de montage et fiches techniques.</p></div>';
-
-    if (S.docs.length && dq && !nHits) posts = '<div class="empty"><p>Aucun résultat pour « ' + esc(S.docQ.trim()) + ' ».</p></div>';
-    var searchBar = (S.docSearch || dq) ?
-      '<div class="row u-margin-bottom-12px"><input class="search grow u-margin-0" id="docQ" type="search" placeholder="Rechercher dans ma documentation…" autocomplete="off" value="' + esc(S.docQ) + '"><span class="sub num" id="docCount">' + (dq ? nHits + ' / ' + S.docs.length : '') + '</span></div>' : '';
-    var docPill = (S.docs.length && !S.docSearch && !dq) ? '<button type="button" class="btn" data-act="docSearch" style="width:100%;justify-content:flex-start;gap:8px;margin-bottom:12px;color:var(--muted)">' + ico('find') + ' Rechercher dans ma documentation</button>' : '';
-    var bTools = '';
-    {
-      var cats = docCats(), cnt = {}; cats.forEach(function(c) { cnt[c] = 0; });
-      S.docs.forEach(function(x) { var c = docCatOf(x); if (cats.indexOf(c) < 0) { cnt[c] = 0; cats.push(c); } cnt[c]++; });
-      bTools = '<input type="search" class="dos-input dos-search" id="docQ" placeholder="Rechercher un article, un tutoriel…" autocomplete="off" value="' + esc(S.docQ) + '">' +
-        '<div class="dos-row dos-wrap" role="group" aria-label="Catégories">' +
-        [['', 'Toutes', S.docs.length]].concat(cats.map(function(c) { return [c, c, cnt[c]]; })).map(function(c) {
-          return '<button type="button" class="dos-btn dos-btn--chip" data-act="docCat" data-v="' + esc(c[0]) + '" aria-pressed="' + (S.docCat === c[0]) + '">' + esc(c[1]) + ' ' + c[2] + '</button>';
-        }).join('') + '</div>' +
-        '<div class="dos-row"><input class="dos-input" id="docNewCatF" maxlength="30" placeholder="Nouvelle catégorie" aria-label="Nouvelle catégorie"><button type="button" class="dos-btn dos-btn--sm" data-act="docCatNewF">Créer</button>' +
-        (S.docCat && docCats().indexOf(S.docCat) >= 0 && !cnt[S.docCat] ? '<button type="button" class="dos-btn dos-btn--sm" data-act="docCatDel">Retirer « ' + esc(S.docCat) + ' »</button>' : '') + '</div>';
-    }
-    return '<div class="stack bujo">' + bujoMonth() + '' + editor + bTools + '<div class="stack" id="docList">' + posts + '</div></div>';
   }
 
   /* ============ Onglet Idées (Tableau Pinterest + Bloc-note rapide) ============ */
@@ -7275,14 +7147,6 @@
     var un = ps.filter(function(p) { return !p.folder; });
     return '<div class="dos-folderpage"><div class="dos-row dos-wrap"><button type="button" class="dos-btn" data-act="folderBack">← Retour</button><h2 class="dos-h2 dos-grow"><span class="dos-dot" aria-hidden="true"></span>À classer</h2><span class="dos-tag">' + un.length + ' patron' + (un.length > 1 ? 's' : '') + '</span></div>' +
       (un.length ? '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortOpen">Ranger en swipant</button><button type="button" class="dos-btn" data-act="kxAiRgOpen">🤖 Laisser Gemini ranger</button></div><div class="dos-pgrid">' + favFirst(un).map(cardHtml).join('') + '</div>' : '<p class="dos-muted">Tout est rangé, bravo !</p>') + '</div>';
-  }
-  function resumeCardHtml() {
-    var w = S.projects.filter(function(p) { return pjStageOf(p) === 'wip'; });
-    if (!w.length) return '';
-    w.sort(function(x, y) { return (lastActivity(y) || 0) - (lastActivity(x) || 0); });
-    var pr = w[0];
-    return '<div class="dos-panel dos-resume">' + blissIco('wip') + '<div class="dos-resume__txt"><small class="dos-muted">REPRENDRE</small><b>' + esc(pr.name || 'Projet') + '</b>' + (pr.rows ? '<span class="dos-muted">rang ' + esc(pr.rows) + '</span>' : '') + '</div>' +
-      '<button type="button" class="dos-btn dos-btn--primary" data-act="openPj" data-id="' + esc(pr.id) + '">Ouvrir</button></div>';
   }
   /* ---- Accueil de la bibliothèque : récents + 4 gros boutons ; collections (plusieurs par patron, contrairement aux dossiers) ---- */
   var RECENT = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.recentOpen') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } })();
@@ -10522,9 +10386,6 @@
       osc.connect(gain); gain.connect(ctx.destination); osc.start(now); osc.stop(now + .12);
     } catch (_) { /* Audio indisponible : le jeu reste entièrement utilisable. */ }
   }
-  function kxArchiveSoundButton(action) {
-    return '<button type="button" class="dos-btn dos-btn--sm" data-act="' + action + '" aria-pressed="' + kxArchiveSoundEnabled() + '">Son : ' + (kxArchiveSoundEnabled() ? 'activé' : 'désactivé') + '</button>';
-  }
   function kxArchiveHistory(kind, entry) {
     var key = 'carnet.archiveBureau.' + kind + '.history';
     var rows = load(key, []);
@@ -10756,16 +10617,7 @@
   }
   /* Patch 143 : accueil allégé — « Reprendre » juste sous l'en-tête, « Mon compagnon » replié (un appui l'ouvre ; l'état est gardé) */
   /* Patch 162 : « Le Fil manquant » en carte visible sur l'accueil (avant, le bouton était caché dans « Mon compagnon » replié). */
-  function storyCardHtml() {
-    var id = hmPal(), st = {}; try { st = JSON.parse(localStorage.getItem('knitos.story2') || '{}') || {}; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10760'); }
-    var sub = st.at && st.at !== 'pa' ? 'Reprendre l’enquête · ' + Object.keys(st.cl || {}).length + ' preuves au dossier' : 'Une enquête à choix, payée en 🧶';
-    return '<section class="dos-home__sec"><button type="button" class="dos-palfold__btn" data-act="kxStory" style="width:100%"><img src="assets/companion/' + id + '-happy.png" alt=""><span class="dos-col"><b>📖 Le Fil manquant</b><small class="dos-muted">' + esc(sub) + '</small></span></button></section>';
-  }
   function palFoldOn() { return load('carnet.palOpen', false) === true; }
-  function palFoldHtml() {
-    var id = hmPal(), nm = HM_NAMES[id], on = palFoldOn(), m = palMood(palGet(id));
-    return '<section class="dos-home__sec dos-palfold' + (on ? ' is-open' : '') + '"><button type="button" class="dos-palfold__btn" data-act="kxHmPalFold" aria-expanded="' + on + '"><img src="assets/companion/' + id + '-idle.png" alt=""><span class="dos-col"><b>Mon compagnon · ' + esc(nm) + '</b><small class="dos-muted">' + esc(on ? 'Toucher pour replier' : m.txt) + '</small></span><span class="dos-palfold__chev" aria-hidden="true">' + (on ? '▴' : '▾') + '</span></button>' + (on ? palHtml() : '') + '</section>';
-  }
   function viewHome() {
     kxLoadNews();
     var pats = S.patterns.slice().sort(function(a, b) { return (b.created || 0) - (a.created || 0); }).slice(0, 8);
@@ -11984,7 +11836,6 @@
     var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = go; document.head.appendChild(sc);
   }
   function repGridOf(gid) { return gid && S.grids.find(function(g) { return g.id === gid; }); }
-  function repGridOpts(sel) { return '<option value="">Aucune</option>' + S.grids.map(function(g) { return '<option value="' + esc(g.id) + '"' + (g.id === sel ? ' selected' : '') + '>' + esc(g.name) + ' (' + g.w + '×' + g.h + ')</option>'; }).join(''); }
   var repGImg = {}, repGZ = false;
   /* Patch 230 : rang du motif en toutes lettres (à plat : les rangs pairs se lisent de gauche à droite, endroit/envers inversés). */
   function repRowText(g, line) {
@@ -12362,10 +12213,6 @@
   function repHist() {
     var lg = repLogOf(REP.row); if (!lg.length) return '';
     return '<div class="rep__hist" role="status"><b>Déjà noté sur ce rang :</b>' + lg.slice(-3).reverse().map(function(e) { return '<div>' + REP_LG[e.t][1] + ' rép. ' + e.rep + ' · ' + esc(e.txt || REP_LG[e.t][0]) + '</div>'; }).join('') + '</div>';
-  }
-  function repLgBtns(row) {
-    var d = row == null ? '' : ' data-i="' + row + '"';
-    return '<div class="rep__lgb"><button type="button" data-rp="lg" data-k="n"' + d + '>📝 Note</button><button type="button" data-rp="lg" data-k="e"' + d + '>⚠ Faute</button><button type="button" data-rp="lg" data-k="m"' + d + '>🔖 Repère</button><button type="button" data-rp="lg" data-k="k"' + d + '>🪡 Aiguilles</button>' + (repFeat('rayures') ? '<button type="button" data-rp="stripes"' + d + '>🎨 Rayures</button>' : '') + '</div>';
   }
   (function() { var st = document.createElement('style'); st.textContent = '.rep__lgb{display:flex;gap:6px;margin:8px 0}.rep__lgb button{flex:1;padding:8px 4px;border-radius:12px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.7);font:inherit;font-size:.85em}.rep__hist{margin:6px 0;padding:6px 10px;border-radius:12px;background:rgba(185,83,76,.1);font-size:.9em;text-align:left}.rep__ttl{background:none;border:0;font:inherit;font-weight:700;color:inherit;padding:0}.rep__tag--k{background:#d4a017;color:#fff}.rep__chip--k{background:#d4a017;color:#fff}.rep__t--k.rep__t--on{background:#d4a017;color:#fff}'; document.head.appendChild(st); })();
   /* ajoute une note / faute / marqueur sur le rang en cours ; copié dans le journal du projet lié, et rappelé aux prochaines répétitions */
