@@ -699,12 +699,35 @@
   function provReady(id) {
     if (id === 'omniroute') return !!((S.ai.urls && S.ai.urls.omniroute) || '').trim();
     if (id === 'gemini') return gemKeys().length > 0;
+    if (id === 'openai') return gptKeys().length > 0;
     return !!(S.ai.keys[id] || '').trim();
   }
   function gemKeys() {
     var out = [], seen = {};
     [(S.ai.keys.gemini || '')].concat(String(S.ai.geminiExtra || '').split(/[\s,;]+/)).forEach(function(k) { k = String(k).trim(); if (k && !seen[k]) { seen[k] = 1; out.push(k); } });
     return out;
+  }
+  function gptKeys() {
+    return [(S.ai.keys.openai || '')].concat(String(S.ai.openaiExtra || '').split(/[\s,;]+/)).map(function(k) { return String(k).trim(); }).filter(function(k, i, a) { return k && a.indexOf(k) === i; });
+  }
+  /* ChatGPT : clés essayées une par une. Gemini plein ou en panne : relais par ChatGPT si activé. */
+  async function callProv(id, prompt, o) {
+    var quit = function(e) { return e && (e.name === 'AbortError' || e.code === 'cancelled'); };
+    if (id === 'openai') {
+      var keys = gptKeys(), last = null;
+      for (var i = 0; i < keys.length; i++) {
+        try { return await callSingleProvider(id, prompt, Object.assign({}, o, { key: keys[i] })); }
+        catch (e) { last = e; if (quit(e) || [401, 402, 403, 429].indexOf(e.status) < 0) throw e; }
+      }
+      throw last || new Error('Aucune clé ChatGPT.');
+    }
+    try { return await callSingleProvider(id, prompt, o); }
+    catch (e) {
+      var k = arClassify(e).kind;
+      if (id !== 'gemini' || quit(e) || S.ai.gptRelay === false || !gptKeys().length || ['quota', 'rate', 'busy', 'key'].indexOf(k) < 0) throw e;
+      toast('Gemini indisponible : ChatGPT prend le relais.');
+      return callProv('openai', prompt, Object.assign({}, o, { model: gptModel() }));
+    }
   }
   var GEM_DEAD = {}, GEM_NEXT = 0;
   function provVision(id) {
@@ -1626,7 +1649,7 @@
   }
   async function callSingleProvider(provId, prompt, options) {
     var prov = AI_PROVIDERS[provId];
-    var apiKey = (S.ai.keys[provId] || '').trim();
+    var apiKey = String(options.key || S.ai.keys[provId] || '').trim();
     if (!provReady(provId)) {
       var noKeyErr = new Error((provId === 'omniroute' ? 'Adresse du serveur non configurée pour ' : 'Clé API non configurée pour ') + prov.name);
       noKeyErr.code = 'no_key';
@@ -1728,6 +1751,9 @@
     }
 
     var bodyObj = { model: model, messages: [{ role: 'user', content: userContent }], temperature: 0.1 };
+    if (provId === 'openai' && /^gpt-[56]/.test(model)) delete bodyObj.temperature;
+    var web = provId === 'openai' && options.urls;
+    if (web) { endpoint = 'https://api.openai.com/v1/responses'; bodyObj = { model: model, input: prompt, tools: [{ type: 'web_search' }] }; }
     if (options.json && provId !== 'openrouter' && provId !== 'omniroute') bodyObj.response_format = { type: 'json_object' };
 
     var r2;
@@ -1753,7 +1779,7 @@
       e2.status = r2.status;
       throw e2;
     }
-    var reply = d2 && d2.choices && d2.choices[0] && d2.choices[0].message && d2.choices[0].message.content;
+    var reply = web ? ((d2 && d2.output) || []).reduce(function(all, o) { return all.concat(o.content || []); }, []).map(function(c) { return c.text || ''; }).join('') : d2 && d2.choices && d2.choices[0] && d2.choices[0].message && d2.choices[0].message.content;
     if (!reply) throw new Error('Réponse vide de ' + prov.name);
     return options.json ? extractJsonBlock(reply) : reply;
   }
@@ -1793,7 +1819,7 @@
         throw ae;
       }
       try {
-        var result = await callSingleProvider(provId, prompt, options);
+        var result = await callProv(provId, prompt, options);
         if (i > 0) toast('Bascule automatique vers ' + AI_PROVIDERS[provId].name + '.');
         return { data: result, provider: AI_PROVIDERS[provId].name, providerId: provId };
       } catch (e) {
@@ -6764,6 +6790,9 @@
         (id === 'gemini' ? '<label class="sub u-display-block-margin-top-6px"><b>Autres clés Gemini</b> (une par ligne) : l’appli passe à la suivante quand une clé atteint sa limite.</label>' +
           '<textarea class="in u-webkit-text-security-disc-font-family-monospace" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-aigemextra="1" placeholder="AIza… (clé du compte 2)&#10;AIza… (clé du compte 3)">' + esc(S.ai.geminiExtra || '') + '</textarea>' +
           '<span class="sub">' + gemKeys().length + ' clé' + (gemKeys().length > 1 ? 's' : '') + ' Gemini enregistrée' + (gemKeys().length > 1 ? 's' : '') + '.</span>' : '') +
+        (id === 'openai' ? '<label class="sub u-display-block-margin-top-6px"><b>Autres clés ChatGPT</b> (une par ligne), essayées dans l’ordre.</label>' +
+          '<textarea class="in u-webkit-text-security-disc-font-family-monospace" rows="3" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-aigptextra="1" placeholder="sk-…">' + esc(S.ai.openaiExtra || '') + '</textarea>' +
+          '<label class="toggle"><input type="checkbox" data-aigptrelay="1"' + (S.ai.gptRelay !== false ? ' checked' : '') + '> Passer à ChatGPT (payant) quand Gemini est plein ou en panne</label>' : '') +
         '<details><summary class="hint u-cursor-pointer">Modèle & lien clé API</summary>' +
         '<div class="stack u-margin-top-8px">' +
         '<a href="' + esc(p.url) + '" target="_blank" rel="noopener noreferrer" class="u-font-size-13px">↗ ' + esc(p.urlLabel) + '</a>' +
@@ -7483,6 +7512,22 @@
   function arSave(j) { j.updated = Date.now(); AR.job = j; keep(AR_KEY, j); }
   function arLog(j, k, p, msg) { j.log.unshift({ t: Date.now(), k: k, id: p ? p.id : '', title: p ? p.title : '', msg: msg }); if (j.log.length > 150) j.log.length = 150; }
   function arPat(id) { return S.patterns.find(function(p) { return p.id === id; }); }
+  /* IA au choix pour le rangement et le centre de laine */
+  var GPT = [['gpt-6-luna', 'Luna (éco)'], ['gpt-6.2-sol', 'Sol (équilibré)'], ['gpt-6.3-astra', 'Astra (le plus fort)']];
+  function aiMain() { return load('carnet.aiMain', 'gemini') === 'openai' ? 'openai' : 'gemini'; }
+  function gptModel() { return load('carnet.gptModel', 'gpt-6-luna'); }
+  function aiName() { return aiMain() === 'openai' ? 'ChatGPT' : 'Gemini'; }
+  function aiPickHtml() {
+    var b = function(k, v, label, on) { return '<button type="button" data-' + k + '="' + v + '" aria-pressed="' + on + '">' + label + '</button>'; };
+    return '<div class="dos-seg dos-seg--one" role="group" aria-label="IA">' + b('aimain', 'gemini', 'Gemini', aiMain() === 'gemini') + b('aimain', 'openai', 'ChatGPT', aiMain() === 'openai') + '</div>' +
+      (aiMain() === 'openai' ? '<div class="dos-seg dos-seg--one" role="group" aria-label="Modèle ChatGPT">' + GPT.map(function(m) { return b('gptm', m[0], m[1], gptModel() === m[0]); }).join('') + '</div>' +
+        '<p class="dos-muted">Payant à l’usage, avec une clé API OpenAI (Réglages > IA). L’abonnement ChatGPT ne la remplace pas.</p>' : '');
+  }
+  document.addEventListener('click', function(e) {
+    var t = e.target.closest && e.target.closest('[data-aimain],[data-gptm]'); if (!t) return;
+    if (t.dataset.aimain) keep('carnet.aiMain', t.dataset.aimain); else keep('carnet.gptModel', t.dataset.gptm);
+    render();
+  });
   function arFixM(m) { return GM.fix(m); }
   function arModelName(o) { return arFixM(o.model || S.ai.models.gemini || GM.flash); }
   function arPace(o) { var m = arModelName(o); return (/pro/i.test(m) ? 13000 : /lite/i.test(m) ? 4500 : 6500) * (AR.mult || 0.8); }
@@ -7526,9 +7571,9 @@
       return l[0] || '';
     } catch (e) { return ''; }
   }
-  function arOpt(sig, o) { var h = AR.prov && AR.prov !== 'gemini'; return { json: true, signal: sig, only: h ? AR.prov : 'gemini', model: h ? undefined : arModelName(o) }; }
+  function arOpt(sig, o) { var h = AR.prov && AR.prov !== 'gemini'; if (!h && aiMain() === 'openai') return { json: true, signal: sig, only: 'openai', model: gptModel() }; return { json: true, signal: sig, only: h ? AR.prov : 'gemini', model: h ? undefined : arModelName(o) }; }
   function arHid() { return ['groq', 'openrouter', 'omniroute'].filter(function(id) { return provReady(id); })[0] || ''; }
-  function arHelperOK(j) { return !!(j.opt.helper && arHid() && !AR.hDead); }
+  function arHelperOK(j) { return !!(aiMain() === 'gemini' && j.opt.helper && arHid() && !AR.hDead); }
   async function arCall(j, fn) {
     var tries = 0;
     for (;;) {
@@ -7546,9 +7591,9 @@
         if (k.kind === 'net' && tries < 3) { tries++; await arCountdown(10 * tries, 'Connexion perdue, nouvel essai'); continue; }
         if (k.kind === 'rate' && tries < 3) { tries++; await arCountdown(k.wait + 2, 'Petite limite par minute atteinte, pause'); continue; }
         if (k.kind === 'rate') e.ar = { kind: 'quota' };
-        if (e.ar.kind === 'quota' && !j.liteFall && !/lite/i.test(arModelName(j.opt))) { j.liteFall = 1; j.opt.model = GM.lite; arLog(j, 'info', null, 'Limite atteinte : passage au modèle Flash-Lite (autre quota).'); arSave(j); tries = 0; continue; }
+        if (e.ar.kind === 'quota' && aiMain() === 'gemini' && !j.liteFall && !/lite/i.test(arModelName(j.opt))) { j.liteFall = 1; j.opt.model = GM.lite; arLog(j, 'info', null, 'Limite atteinte : passage au modèle Flash-Lite (autre quota).'); arSave(j); tries = 0; continue; }
         if (k.kind === 'busy' && tries < 2) { tries++; arLog(j, 'warn', null, 'Gemini : ' + String(e.message || e.status || '').slice(0, 160)); await arCountdown(15 * tries, 'Gemini est occupé, nouvel essai'); continue; }
-        if ((k.kind === 'busy' || k.kind === 'model') && !j.swapped) { j.swapped = 1; var nm = await arPickModel(j.opt); if (nm) { arLog(j, 'info', null, 'Modèle remplacé : ' + nm + ' (erreur : ' + String(e.message || e.status || '').slice(0, 100) + ')'); j.opt.model = nm; arSave(j); tries = 0; continue; } }
+        if ((k.kind === 'busy' || k.kind === 'model') && aiMain() === 'gemini' && !j.swapped) { j.swapped = 1; var nm = await arPickModel(j.opt); if (nm) { arLog(j, 'info', null, 'Modèle remplacé : ' + nm + ' (erreur : ' + String(e.message || e.status || '').slice(0, 100) + ')'); j.opt.model = nm; arSave(j); tries = 0; continue; } }
         throw e;
       }
     }
@@ -7563,7 +7608,7 @@
       var r2 = await callAI(prompt2(txt, p), opt);
       n += applyGrids(p, r2.data, false) + applyOptGrids(p, r2.data && r2.data.options, false);
     }
-    patSetAnalysis(p, n, AR.prov && AR.prov !== 'gemini' ? AI_PROVIDERS[AR.prov].name : 'Gemini');
+    patSetAnalysis(p, n, AR.prov && AR.prov !== 'gemini' ? AI_PROVIDERS[AR.prov].name : aiName());
     persist();
     return n;
   }
@@ -7684,7 +7729,7 @@
   }
   async function arRun(silent) {
     var j = arGet(); if (!j || AR.live) return;
-    if (!provReady('gemini')) { toast('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    if (!provReady(aiMain())) { toast('Ajoute d’abord ta clé ' + aiName() + ' dans Réglages > IA.'); return; }
     AR.live = true; AR.ctl = new AbortController(); AR.fails = 0; AR.hDead = 0; AR.hFails = 0; if (!silent) AR.screen = 'job'; AR.arm = ''; j.auto = 1;
     j.status = 'running'; j.reason = ''; j.hint = ''; arSave(j); arWake(true); if (!silent) { KX.arOn = true; S.tab = 'lib'; } render();
     try {
@@ -7724,7 +7769,7 @@
     } catch (_) { /* facultatif */ }
   }
   AR.autoN = 0;
-  function arAuto() { var j = arGet(); if (j && !AR.live && j.status === 'paused' && j.auto && (j.reason === 'net' || j.reason === 'interrupted') && AR.autoN < 40 && provReady('gemini')) { AR.autoN++; arRun(true); } }
+  function arAuto() { var j = arGet(); if (j && !AR.live && j.status === 'paused' && j.auto && (j.reason === 'net' || j.reason === 'interrupted') && AR.autoN < 40 && provReady(aiMain())) { AR.autoN++; arRun(true); } }
   window.addEventListener('online', function() { setTimeout(arAuto, 1500); });
   setTimeout(arAuto, 3000);
   document.addEventListener('visibilitychange', function() { if (document.visibilityState === 'visible' && !AR.live) setTimeout(arAuto, 1000); });
@@ -7772,18 +7817,18 @@
     var o = AR.draft || (AR.draft = Object.assign(arDefaults(), (arGet() && arGet().opt) || {}));
     var ids = arCandidates(o), n = ids.length, noTxt = ids.filter(function(id) { var p = arPat(id); return p && !(p.raw || '').trim(); }).length;
     var calls = o.fill ? (n - (o.ocr ? 0 : noTxt)) * (o.grids ? 2 : 1) : 0, min = Math.ceil(calls * arPace(o) / 60000);
-    var keyOk = provReady('gemini'), sm = arFixM(S.ai.models.gemini || GM.flash);
+    var keyOk = provReady(aiMain()), sm = arFixM(S.ai.models.gemini || GM.flash);
     var models = [[GM.pro, 'Le meilleur (Pro)'], [GM.flash, 'Rapide (Flash)']];
     if (sm !== GM.pro && sm !== GM.flash) models.push([sm, 'Mes Réglages (' + sm + ')']);
-    return '<div class="dos-sort__bulletin ar-setup"><h2>🤖 Rangement par Gemini</h2>' +
-      '<p>Gemini lit chaque patron, <b>remplit sa fiche</b> (sans jamais écraser ce que tu as écrit) puis le <b>range dans un dossier</b> par auteur ou par pièce, en créant les dossiers qui manquent.</p>' +
-      '<p class="dos-muted">S’il atteint sa limite d’utilisation, il <b>s’arrête</b> et note ce qui est fait et pas fait : tu reprends plus tard exactement où il en était. Le texte des patrons est envoyé à Google.</p>' +
-      (keyOk ? '' : '<div class="note warn"><b>Clé Gemini manquante.</b> <button type="button" class="dos-btn dos-btn--sm" data-act="kxAiRgKey">Ouvrir Réglages > IA</button></div>') +
+    return '<div class="dos-sort__bulletin ar-setup"><h2>🤖 Rangement par IA</h2>' + aiPickHtml() +
+      '<p>' + aiName() + ' lit chaque patron, <b>remplit sa fiche</b> (sans jamais écraser ce que tu as écrit) puis le <b>range dans un dossier</b> par auteur ou par pièce, en créant les dossiers qui manquent.</p>' +
+      '<p class="dos-muted">S’il atteint sa limite d’utilisation, il <b>s’arrête</b> et note ce qui est fait et pas fait : tu reprends plus tard exactement où il en était. Le texte des patrons est envoyé à ' + (aiMain() === 'openai' ? 'OpenAI' : 'Google') + '.</p>' +
+      (keyOk ? '' : '<div class="note warn"><b>Clé ' + aiName() + ' manquante.</b> <button type="button" class="dos-btn dos-btn--sm" data-act="kxAiRgKey">Ouvrir Réglages > IA</button></div>') +
       '<h3 class="ar-h">Quels patrons ?</h3><div class="dos-seg" role="group" aria-label="Quels patrons">' + arSegBtn('kxAiRgScope', 'unfiled', 'Sans dossier', o.scope === 'unfiled') + arSegBtn('kxAiRgScope', 'incomplete', 'Fiches incomplètes', o.scope === 'incomplete') + arSegBtn('kxAiRgScope', 'all', 'Tous', o.scope === 'all') + '</div>' +
       '<p class="dos-muted">' + n + ' patron' + (n > 1 ? 's' : '') + ' concerné' + (n > 1 ? 's' : '') + (noTxt ? ' · ' + noTxt + ' sans texte' + (o.ocr ? ' (lus par OCR)' : ' (laissés de côté, ou active l’OCR)') : '') + '. Les patrons déjà dans un dossier ne sont jamais déplacés.</p>' +
       '<h3 class="ar-h">Que fait-il ?</h3><div class="dos-row dos-wrap">' + arOptBtn('fill', '📝 Remplir les fiches', o.fill) + arOptBtn('file', '📁 Ranger dans des dossiers', o.file) + arOptBtn('create', '✨ Créer les dossiers manquants', o.create) + arOptBtn('grids', '📏 Tableaux par taille (2e appel)', o.grids) + arOptBtn('ocr', '🔎 Lire les PDF scannés (OCR)', o.ocr) + (arHid() ? arOptBtn('helper', '🤝 Avec ' + AI_PROVIDERS[arHid()].name.split(' (')[0] + ' (aide Gemini)', o.helper) : '') + '</div>' + (arHid() ? '' : '<p class="dos-muted">Pour qu’une 2e IA aide Gemini : ajoute une clé Groq (gratuite) dans Réglages > IA.</p>') +
       '<h3 class="ar-h">Dossier au nom de</h3><div class="dos-seg" role="group" aria-label="Dossier au nom de">' + arSegBtn('kxAiRgMode', 'author', 'L’auteur', o.mode !== 'garment') + arSegBtn('kxAiRgMode', 'garment', 'La pièce', o.mode === 'garment') + '</div>' +
-      '<h3 class="ar-h">Modèle Gemini</h3><div class="dos-seg" role="group" aria-label="Modèle">' + models.map(function(m) { return arSegBtn('kxAiRgModel', m[0], m[1], arModelName(o) === m[0]); }).join('') + '</div>' +
+      (aiMain() === 'openai' ? '' : '<h3 class="ar-h">Modèle Gemini</h3><div class="dos-seg" role="group" aria-label="Modèle">' + models.map(function(m) { return arSegBtn('kxAiRgModel', m[0], m[1], arModelName(o) === m[0]); }).join('') + '</div>') +
       '<p class="dos-muted">' + (calls ? '≈ ' + calls + ' appel' + (calls > 1 ? 's' : '') + ', environ ' + (min > 1 ? min + ' minutes' : '1 minute') + ' avec une pause de ' + Math.round(arPace(o) / 1000) + ' s entre deux appels pour respecter la limite par minute.' : 'Aucun appel IA : seulement du rangement avec ce qui est déjà sur les fiches.') + ' Garde l’écran allumé pendant le travail.</p>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="kxAiRgStart" data-focus="1"' + (n && keyOk ? '' : ' disabled') + '>▶ Lancer l’assistant</button></div>';
   }
@@ -9168,7 +9213,13 @@
     return all;
   }
   function lsBtn(act, v, label, cls) { return '<button type="button" class="dos-btn ' + (cls || '') + '" data-ls="' + act + '" data-v="' + esc(v) + '">' + label + '</button>'; }
-  function lsHead(title) { return '<header class="dos-pagehead dos-row dos-between"><h1 class="dos-h1">' + title + '</h1>' + lsBtn('view', '', '← Laine', 'dos-btn--sm') + '</header>'; }
+  document.addEventListener('toggle', function(e) { if (e.target.classList && e.target.classList.contains('lz-adm')) LS.adm = e.target.open; }, true);
+  function lsHead() {
+    var cur = LS.pane === 'cart' && KX.shopView === 'center' ? 'cart' : KX.shopView === 'center' ? 'center' : 'stock';
+    var n = lyCart().reduce(function(s, l) { return s + l.qty; }, 0);
+    return '<header class="dos-pagehead"><h1 class="dos-h1">Laine</h1>' + lsBtn('view', '', '← Laine', 'dos-btn--sm') + '</header><nav class="lz-tabs" aria-label="Laine">' + [['stock', 'Mon stock'], ['center', 'Catalogue'], ['cart', 'Panier' + (n ? ' (' + n + ')' : '')]].map(function(t) {
+      return '<button type="button" data-ls="tab" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>';
+  }
   function lsProjects() { return lyOpts(S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }), ''); }
   /* Code-barres : lu sur l'appareil ; l'étiquette inconnue est lue par Gemini. */
   async function lsBarcode(img) {
@@ -9186,13 +9237,14 @@
     var all = lsSync(), known = code && all.find(function(x) { return x.ean === code; });
     if (known) { known.qty += 1; lsSync(all); render(); say('+1 pelote : ' + known.name + ' ' + known.color); return; }
     var d = {};
-    if (provReady('gemini') && !LG.live) {
+    if (provReady(aiMain()) && !LG.live) {
       try { d = await lgAsk('Étiquette de pelote de laine. N’invente rien, laisse vide ce qui est illisible. JSON seul : {"brand":"","name":"","color":"nom ou numéro de couleur","ean":"chiffres sous le code-barres"}', { images: [img], json: true }) || {}; }
       catch (e) { d = {}; }
     }
     LS.ean = code || String(d.ean || '').replace(/\D/g, '');
     var same = LS.ean && all.find(function(x) { return x.ean === LS.ean; });
     if (same) { same.qty += 1; LS.ean = ''; lsSync(all); render(); say('+1 pelote : ' + same.name + ' ' + same.color); return; }
+    LS.form = true; var fm = document.querySelector('.lz-form'); if (fm) fm.hidden = false;
     [['lsB', d.brand], ['lsN', d.name], ['lsC', d.color], ['lsQ', 1]].forEach(function(f) { var el = document.getElementById(f[0]); if (el) el.value = f[1] || ''; });
     say(d.name ? 'Vérifie les champs puis touche « Ajouter ».' : (LS.ean ? 'Code ' + LS.ean + ' inconnu : remplis les champs une fois, il sera retenu.' : 'Étiquette illisible, réessaie de plus près.'));
   }
@@ -9258,16 +9310,17 @@
   });
   function lsStockView() {
     var all = lsSync();
-    return lsHead('Mon stock') + '<label class="dos-btn dos-btn--primary ls-scan">📷 Scanner une étiquette<input type="file" accept="image/*" capture="environment" id="lsScan" hidden></label><p id="lsMsg" aria-live="polite"></p>' +
-      '<p><b>' + all.reduce(function(n, it) { return n + Math.max(0, it.qty); }, 0) + '</b> pelote(s) en stock</p><input class="dos-input ls-find" type="search" placeholder="Chercher (nom, marque, couleur)" aria-label="Chercher">' +
-      '<section class="dos-panel dos-col"><h2 class="dos-h2">Ajouter une laine</h2><input class="dos-input" id="lsB" placeholder="Marque"><input class="dos-input" id="lsN" placeholder="Nom de la laine"><input class="dos-input" id="lsC" placeholder="Couleur"><input class="dos-input" id="lsQ" type="number" min="0" placeholder="Pelotes">' +
-      '<label>Photo <input type="file" accept="image/*" id="lsP"></label>' + lsBtn('add', '', 'Ajouter', 'dos-btn--primary') + '</section><div class="ls-grid">' +
-      all.map(function(it) {
+    var total = all.reduce(function(n, it) { return n + Math.max(0, it.qty); }, 0);
+    var inp = function(id, label, extra) { return '<label class="lz-f">' + label + '<input class="dos-input" id="' + id + '" ' + (extra || '') + '></label>'; };
+    return lsHead() + '<div class="lz-actions"><label class="dos-btn dos-btn--primary">📷 Scanner<input type="file" accept="image/*" capture="environment" id="lsScan" hidden></label>' + lsBtn('form', '', LS.form ? 'Fermer' : '+ Ajouter') + '</div><p id="lsMsg" aria-live="polite"></p>' +
+      '<section class="dos-panel lz-form"' + (LS.form ? '' : ' hidden') + '>' + inp('lsN', 'Nom de la laine') + inp('lsB', 'Marque') + '<div class="lz-two">' + inp('lsC', 'Couleur') + inp('lsQ', 'Pelotes', 'type="number" min="0" inputmode="numeric" value="1"') + '</div>' +
+      '<label class="dos-btn">Choisir une photo<input type="file" accept="image/*" id="lsP" hidden></label>' + lsBtn('add', '', 'Ajouter au stock', 'dos-btn--primary') + '</section>' +
+      (all.length ? '<input class="dos-input ls-find" type="search" placeholder="Chercher (' + total + ' en stock)" aria-label="Chercher">' : '<p class="dos-muted">Ton stock est vide. Scanne une étiquette ou touche « + Ajouter ».</p>') +
+      '<div class="ls-grid lz-stock">' + all.map(function(it) {
         var names = lsUses(it).map(function(u) { return u.p.name || 'Projet'; });
-        return '<article class="ls-card">' + (it.img ? lyImg(it.img, it.name) : '') + '<div class="dos-col"><small>' + esc(it.brand) + '</small><b>' + esc(it.name) + '</b><span>' + esc(it.color) + '</span>' +
-          '<div class="dos-row">' + lsBtn('less', it.id, '−', 'dos-btn--sm') + '<b>' + it.qty + ' pelote(s)</b>' + lsBtn('more', it.id, '+', 'dos-btn--sm') + '</div>' +
-          (names.length ? '<small class="dos-muted">Dans : ' + esc(names.join(', ')) + '</small>' : '') +
-          '<select class="dos-input" data-ls-proj="' + it.id + '" aria-label="Utiliser dans un projet"><option value="">Utiliser dans…</option>' + lsProjects() + '</select>' + lsBtn('del', it.id, 'Retirer', 'dos-btn--sm') + '</div></article>';
+        return '<article class="ls-card"><div class="lz-top"><span class="lz-thumb">' + (it.img ? lyImg(it.img, it.name) : blissIco('yarn')) + '</span><span class="lz-txt"><b>' + esc(it.name) + '</b><small>' + esc([it.brand, it.color].filter(Boolean).join(', ')) + '</small>' +
+          (names.length ? '<small>Dans : ' + esc(names.join(', ')) + '</small>' : '') + '</span></div><div class="lz-row">' + lsBtn('less', it.id, '−', 'dos-btn--sm') + '<b title="pelotes">' + it.qty + '</b>' + lsBtn('more', it.id, '+', 'dos-btn--sm') +
+          '<select class="dos-input" data-ls-proj="' + it.id + '" aria-label="Utiliser dans un projet"><option value="">Projet…</option>' + lsProjects() + '</select>' + lsBtn('del', it.id, '✕', 'dos-btn--sm') + '</div></article>';
       }).join('') + '</div>';
   }
   var LS_MAT = [['Alpaga', /alpa/], ['Coton', /coton|cotton/], ['100% coton', /100 ?% (pur )?(coton|cotton)/], ['Coton mélangé', /^(?!.*100 ?% (pur )?co).*(coton|cotton)/], ['Laine', /laine|wool|mérinos|merino/], ['Mérinos', /m[ée]rinos/], ['Mohair', /mohair/], ['Soie', /soie|silk/], ['Acrylique', /acryl/]];
@@ -9296,17 +9349,16 @@
     var b = c.brands.find(function(x) { return x.id === KX.shopBrand; }) || c.brands[0];
     if (KX.lyEdit && lyYarn(KX.lyEdit)) LS.open = KX.lyEdit;
     var y = lyYarn(LS.open);
-    var nav = '<nav class="ls-side' + (LS.menu ? '' : ' ls-closed') + '" aria-label="Menu laine">' + lsBtn('menu', '', LS.menu ? '‹ Replier' : '☰') + (!LS.menu ? '' :
-      c.brands.map(function(x) { return lsBtn('brand', x.id, esc(x.name), LS.pane === 'brand' && x === b ? 'dos-btn--primary' : ''); }).join('') +
-      lsBtn('pane', 'cart', '🛒 Panier (' + lyCart().reduce(function(n, l) { return n + l.qty; }, 0) + ')', LS.pane === 'cart' ? 'dos-btn--primary' : '') +
-      lsBtn('pane', 'add', '＋ Ajouter', LS.pane === 'add' ? 'dos-btn--primary' : '')) + '</nav>';
+    var nav = LS.pane === 'brand' && !y ? '<div class="lz-brands">' + c.brands.map(function(x) { return lsBtn('brand', x.id, esc(x.name), x === b ? 'dos-btn--primary' : ''); }).join('') + '</div>' : '';
     var body;
     if (LS.pane === 'cart') body = lyCartView();
     else if (LS.pane === 'add') body = lgPanel() + lyBtn('kxShopDev', '', dev ? 'Quitter le mode administrateur' : 'Mode administrateur') +
       (dev ? '<div class="dos-row dos-wrap"><input class="dos-input dos-grow" id="lyNewB" placeholder="Nouvelle marque">' + lyBtn('kxShopBAdd', '', '+ Marque') + '</div><p class="dos-muted">Pour ajouter une laine, ouvre sa marque dans le menu.</p>' : '');
     else if (y) body = lsBtn('back', '', '← Toutes les laines', 'dos-btn--sm') + '<div class="dos-yarns">' + lyCard(y, '<option value="">Choisir un projet…</option>' + lsProjects()) + '</div>' + lsBtn('own', y.id, 'J’ai cette couleur : ajouter à mon stock', 'dos-btn--primary');
-    else body = (dev && b ? '<section class="dos-panel dos-col ly-edit">' + lyField(b.id, 'bname', 'Nom de la marque affichée', b.name) + '<div class="dos-row dos-wrap">' + lyFile('brand', b.id, 'Logo') + lyBtn('kxShopBLeft', b.id, '↑') + lyBtn('kxShopBRight', b.id, '↓') + lyBtn('kxShopBDel', b.id, 'Supprimer la marque') + lyBtn('kxShopYAdd', b.id, '+ Laine', '', 'dos-btn--sm dos-btn--primary') + '</div></section>' : '') + lsBrandView(b);
-    return lsHead(LS.pane === 'cart' ? 'Mon panier' : LS.pane === 'add' ? 'Ajouter des laines' : esc(b ? b.name : 'Centre de laine')) + '<div class="ls-wrap">' + nav + '<div class="ls-main dos-col">' + body + '</div></div>';
+    else body = (dev && b ? '<details class="dos-panel lz-adm"' + (LS.adm ? ' open' : '') + '><summary>Modifier la marque</summary><div class="dos-col ly-edit">' + lyField(b.id, 'bname', 'Nom de la marque affichée', b.name) + '<div class="dos-row dos-wrap">' + lyFile('brand', b.id, 'Logo') + lyBtn('kxShopBLeft', b.id, '↑') + lyBtn('kxShopBRight', b.id, '↓') + lyBtn('kxShopBDel', b.id, 'Supprimer la marque') + lyBtn('kxShopYAdd', b.id, '+ Laine', '', 'dos-btn--sm dos-btn--primary') + '</div></div></details>' : '') + lsBrandView(b);
+    if (LS.pane === 'brand' && !y) body += lsBtn('pane', 'add', 'Ajouter des laines ou des marques');
+    if (LS.pane === 'add') body = lsBtn('brand', b ? b.id : '', '← Catalogue', 'dos-btn--sm') + body;
+    return lsHead() + '<div class="dos-col lz-cat">' + nav + body + '</div>';
   }
   document.addEventListener('change', function(e) {
     var id = e.target.dataset && e.target.dataset.lsProj; if (!id) return;
@@ -9322,7 +9374,9 @@
     var t = e.target.closest && e.target.closest('[data-ls]'); if (!t) return;
     var a = t.dataset.ls, v = t.dataset.v, all = lsSync();
     var push = function(o) { o.id = 'st' + uid(); o.seen = {}; lsUses(o).forEach(function(u) { o.seen[u.y.id] = u.y.used || 0; }); all.push(o); lsSync(all); };
-    if (a === 'view') { KX.shopView = v; LS.open = KX.lyEdit = ''; LS.pane = 'brand'; }
+    if (a === 'tab') { KX.shopView = v === 'stock' ? 'stock' : 'center'; LS.pane = v === 'cart' ? 'cart' : 'brand'; LS.open = KX.lyEdit = ''; }
+    else if (a === 'form') LS.form = !LS.form;
+    else if (a === 'view') { KX.shopView = v; LS.open = KX.lyEdit = ''; LS.pane = 'brand'; }
     else if (a === 'menu') LS.menu = !LS.menu;
     else if (a === 'brand' || a === 'pane') { if (a === 'brand') { KX.shopBrand = v; LS.pane = 'brand'; LS.mat = ''; } else LS.pane = v; LS.open = KX.lyEdit = ''; if (window.innerWidth <= 600) LS.menu = false; }
     else if (a === 'mat') LS.mat = v;
@@ -9336,7 +9390,7 @@
       if (!o.name) { toast('Donne un nom à la laine.'); return; }
       var f = document.getElementById('lsP').files[0];
       if (f) { o.img = 'yarn_' + uid(); await saveBlob(o.img, await shrink(f, 700)); }
-      push(o); LS.ean = '';
+      push(o); LS.ean = ''; LS.form = false;
     } else if (a === 'own') {
       var y = lyYarn(v), col = lyCol(y, LY_SEL[v]);
       push({ brand: lyBrand(y.brand).name, name: y.name, color: col ? col.name : '', qty: parseInt(document.getElementById('lq_' + v).value, 10) || 1, img: col ? col.sw : y.img });
@@ -9376,17 +9430,17 @@
     LG.ctl = new AbortController(); LG.t0 = Date.now(); LG.slow = false;
     var limit = setTimeout(function() { LG.slow = true; LG.ctl.abort(); }, 90000);
     var tick = setInterval(function() { var el = document.getElementById('lgTime'); if (el) el.textContent = Math.round((Date.now() - LG.t0) / 1000) + ' s'; }, 1000);
-    try { opts.signal = LG.ctl.signal; opts.only = 'gemini'; opts.model = GM.fix(S.ai.models.gemini || GM.flash); return extractJsonBlock((await callAI(prompt, opts)).data); }
+    try { opts.signal = LG.ctl.signal; opts.only = aiMain(); opts.model = aiMain() === 'openai' ? gptModel() : GM.fix(S.ai.models.gemini || GM.flash); return extractJsonBlock((await callAI(prompt, opts)).data); }
     finally { clearTimeout(limit); clearInterval(tick); }
   }
   /* Capture d'écran : Gemini repère les laines et les couleurs, on découpe leurs photos. */
   async function lgShot(files) {
     if (LG.live) return;
-    if (!provReady('gemini')) { lgSay('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    if (!provReady(aiMain())) { lgSay('Ajoute d’abord ta clé ' + aiName() + ' dans Réglages > IA.'); return; }
     LG.live = true;
     try {
       for (var f of files) {
-        lgSay('Gemini regarde ta capture…');
+        lgSay(aiName() + ' regarde ta capture…');
         var img = await shrink(f, 1600), bmp = await createImageBitmap(img);
         var d = await lgAsk('Capture d’écran d’une boutique de laine. N’invente rien. ' + (lgGet().note ? 'Consigne : ' + lgGet().note + '. ' : '') +
           'Pour chaque laine visible, et chaque pastille de couleur, donne le cadre de sa photo "box":[ymin,xmin,ymax,xmax] de 0 à 1000. Ignore la disponibilité. JSON seul : {"yarns":[{"brand":"","name":"","comp":"","wl":"","box":[],"colors":[{"name":"","box":[]}]}]}',
@@ -9418,13 +9472,13 @@
   }
   async function lgRun() {
     if (LG.live) return;
-    if (!provReady('gemini')) { lgSay('Ajoute d’abord ta clé Gemini dans Réglages > IA.'); return; }
+    if (!provReady(aiMain())) { lgSay('Ajoute d’abord ta clé ' + aiName() + ' dans Réglages > IA.'); return; }
     LG.live = true; LG.paused = false;
     var waits = 0;
     try {
       while (lgGet().queue.length) {
         var j = lgGet(), url = j.queue[0], data;
-        LG.now = url; lgSay('Gemini lit la page…');
+        LG.now = url; lgSay(aiName() + ' lit la page…');
         try {
           data = await lgAsk('Lis la page ' + url + ' (boutique ou fabricant de laine). N’invente rien : laisse vide ce qui n’est pas écrit sur la page. ' +
             'Si c’est une liste de laines, mets les adresses complètes des fiches dans "links" et la page suivante dans "next". Si c’est la fiche d’une laine, remplis "yarn". ' +
@@ -9466,7 +9520,7 @@
   function lgPanel() {
     var j = lgGet(), n = j.queue.length, log = j.log || [];
     var big = function(a, label, cls) { return '<button type="button" class="dos-btn ' + (cls || '') + '" data-lg="' + a + '">' + label + '</button>'; };
-    return '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec Gemini</h2>' +
+    return '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec ' + aiName() + '</h2>' + (LG.live ? '' : aiPickHtml()) +
       (LG.live ? '<p aria-live="polite"><b>' + esc(LG.msg) + '</b> <span id="lgTime"></span><br><small class="dos-muted">' + esc(LG.now || '') + '</small></p>' + big('stop', 'Pause') :
         '<textarea class="dos-input" id="lgUrls" rows="2" aria-label="Lien" placeholder="Colle un lien"></textarea>' +
         big('go', n ? 'Reprendre (' + n + ')' : 'Lancer', 'dos-btn--primary') +
@@ -12831,6 +12885,8 @@
       return;
     }
     if (t.id === 'bulkBoard') { S.bulkBoard = t.value; return; }
+    if (t.dataset.aigptextra) { S.ai.openaiExtra = t.value; delete S.aiTestStatus.openai; saveAiCfg(); return; }
+    if (t.dataset.aigptrelay) { S.ai.gptRelay = t.checked; saveAiCfg(); return; }
     if (t.dataset.aigemextra) { S.ai.geminiExtra = t.value; GEM_DEAD = {}; delete S.aiTestStatus.gemini; saveAiCfg(); return; }
     if (t.id === 'bulkTag') { S.bulkTag = t.value; return; }
     if (t.dataset.ideafilter) { S.ideaTag = t.value; render(); return; }
