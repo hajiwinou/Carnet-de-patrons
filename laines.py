@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Ajoute des fiches LindeHobby à laines.json.  Usage : laines.py LIEN [LIEN…]"""
-import html, json, os, re, sys, time, urllib.request
+import html, json, os, re, sys, time, urllib.parse, urllib.request
 
 # Traductions ratées de la boutique (danois « sort » = noir, « lilla » = violet).
 CORRECTIONS = {'trier': 'Noir', 'petit': 'Violet'}
@@ -108,6 +108,43 @@ def analyser(h, url):
         'img': un(r'property="og:image" content="([^"]+)"').replace('fb_image_thumb', 'product_info_main_thumb'),
         'colors': couleurs}
 
+MAX_MARQUE = 40  # nouvelles laines par lancement
+
+def liens_marque(url, connus):
+    """Lien d'une page de marque -> les fiches pas encore enregistrées."""
+    base = url.split('#')[0].split('?')[0].rstrip('/') + '/'
+    slug = re.sub(r'-\d+$', '', base.split('/')[-2]) + '-'
+    a_voir, vues, fiches = [base], set(), []
+    while a_voir and len(vues) < 30:
+        u = a_voir.pop(0)
+        if u in vues:
+            continue
+        vues.add(u)
+        for h in re.findall(r'href="([^"]+)"', lire(u)):
+            v = urllib.parse.urljoin(u, html.unescape(h)).split('#')[0]
+            if v.startswith(base + '?'):
+                a_voir.append(v)
+                continue
+            v = v.split('?')[0]
+            if re.match(r'https://(www\.)?lindehobby\.be/', v) and re.search(r'-p\d+$', v) \
+                    and v.split('/')[-1].startswith(slug) and v not in connus and v not in fiches:
+                fiches.append(v)
+    return fiches
+
+def developper(liens, connus, bilan):
+    for url in liens:
+        if re.search(r'-p\d+', url):
+            yield url
+            continue
+        try:
+            fiches = liens_marque(url, connus)
+        except Exception as e:
+            bilan.append(f'ÉCHEC {url} : {e}')
+            continue
+        bilan.append(f'OK marque : {len(fiches)} nouvelles laines trouvées'
+                     + (f', {MAX_MARQUE} ajoutées, relance pour la suite' if len(fiches) > MAX_MARQUE else ''))
+        yield from fiches[:MAX_MARQUE]
+
 def ajouter(d, marque, y):
     ranger(d, marque, y)
     for i, x in enumerate(d['yarns']):
@@ -126,12 +163,14 @@ if __name__ == '__main__':
     repare = reparer(d)
     if repare:
         bilan.append('OK anciennes fiches réparées')
-    for url in re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])):
+    connus = {y.get('url') for y in d['yarns']}
+    for url in developper(re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])), connus, bilan):
         try:
             page = lire(url)
             marque, y = analyser(page, url)
             ajouter(d, marque, y)
             ok += 1
+            time.sleep(1)
             bilan.append(f"OK {marque} {y['name']} : {len(y['colors'])} couleurs")
             annonce = re.search(r'(\d+)\s*couleurs\s*·\s*tout voir', page)
             if annonce and int(annonce.group(1)) != len(y['colors']):
