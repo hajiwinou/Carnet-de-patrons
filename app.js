@@ -6860,7 +6860,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 281; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 283; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -8783,6 +8783,39 @@
       '<div id="m9List">' + m9PickList(b, u) + '</div>' +
       (m9Ok(cur) ? '<div class="mt-cta"><button type="button" class="dos-btn" data-act="m9Clear" data-i="' + u.pick + '">Vider cette case</button></div>' : '') + '</div>';
   }
+  /* Patch 282 : Favori, En attente et Make 9 depuis la fiche patron. */
+  function ficheActsHtml(p) {
+    var ex = mtOpenProj(p), wip = ex && pjStageOf(ex) === 'wip', m9 = m9InAny(p.id);
+    function b(attrs, on, ic, label) { return '<button type="button" class="dos-btn dos-fiche-act' + (on ? ' is-on' : '') + '" ' + attrs + '><span aria-hidden="true">' + ic + '</span>' + label + '</button>'; }
+    return '<div class="dos-fiche-acts">' +
+      b('data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '"', p.fav, p.fav ? '★' : '☆', p.fav ? 'Favori' : 'Favoris') +
+      (ex ? b('data-act="openPj" data-id="' + esc(ex.id) + '"', true, wip ? '🧶' : '⏳', wip ? 'En cours' : 'En attente ✓')
+          : b('data-act="m9Hold" data-id="' + esc(p.id) + '"', false, '⏳', 'Mettre en attente')) +
+      b('data-act="m9Fiche" data-id="' + esc(p.id) + '" aria-haspopup="dialog"', m9, '🎯', m9 ? 'Make 9 ✓' : 'Make 9') + '</div>';
+  }
+  async function m9FromFiche(pid) {
+    var p = mtPat(pid); if (!p) return;
+    var d = m9Data();
+    if (!d.boards.length) { m9Quick(pid); return; }
+    var ch = d.boards.map(function(b) { var on = m9In(b, pid), n = m9Stats(b).filled; return { label: b.name, sub: n + '/9' + (n >= 9 && !on ? ' · plein' : ''), off: !on }; });
+    ch.push({ label: '＋ Nouveau Make 9', sub: 'Créer une grille avec ce patron', off: true });
+    var sel = await dlgOpen({ title: '🎯 Make 9', text: 'Coche les grilles qui doivent contenir ce patron.', choices: ch, multi: true, ok: 'Valider' });
+    if (!sel) return;
+    var nb = null;
+    if (sel.indexOf(ch.length - 1) >= 0) {
+      var nm = await dlgOpen({ title: 'Nouveau Make 9', input: true, value: 'Make 9 2027', ok: 'Créer' });
+      if (nm) nb = m9Blank(nm);
+    }
+    var nd = m9Data(), full = [];
+    d.boards.forEach(function(old, k) {
+      var b = m9Board(nd, old.id); if (!b) return;
+      var want = sel.indexOf(k) >= 0; if (want === m9In(b, pid)) return;
+      if (m9Toggle(b, pid) === 'full') full.push(b.name); else if (want) nd.cur = b.id;
+    });
+    if (nb) { m9Toggle(nb, pid); nd.boards.push(nb); nd.cur = nb.id; }
+    m9Save(nd); render();
+    toast(full.length ? 'Grille pleine : ' + full.join(', ') : 'Make 9 mis à jour 🎯');
+  }
   function viewMake9() {
     var d = m9Data(), u = m9Ui(), b = m9Board(d, u.bid);
     if (!b) { u.bid = ''; return m9ListView(d); }
@@ -8820,6 +8853,8 @@
       render(); window.scrollTo(0, 0); return;
     }
     if (a === 'm9Quick') { m9Quick(id); return; }
+    if (a === 'm9Hold') { p = mtPat(id); if (p) { mtMakeProj(p); render(); toast('Ajouté aux projets en attente ⏳'); } return; }
+    if (a === 'm9Fiche') { m9FromFiche(id); return; }
     if (a === 'm9PjF') { S.pjM9 = !S.pjM9; render(); return; }
     if (a === 'm9New') {
       var nm = await dlgOpen({ title: 'Nouveau Make 9', text: 'Un nom : « Make 9 2027 », « Beanies », « Robes », « Janvier »…', input: true, value: 'Make 9 ' + (d.boards.length ? '' : '2027'), ok: 'Créer' });
@@ -10002,8 +10037,9 @@
         '<section class="dos-hero"><div class="dos-hero__side">' + (hasPdf ? '<button type="button" class="dos-hero__cover" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</button><button type="button" class="dos-btn dos-hero__pdf" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '<div class="dos-hero__cover">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</div>') + '</div><div class="dos-hero__info">' +
         (S.editMode ? '' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + (p.f.designer ? '<p class="dos-muted">par ' + esc(p.f.designer) + '</p>' : '') +
         '<div class="dos-row dos-wrap">' + metaChips.filter(function(c, ix) { return !(p.f.designer && ix === 0); }).join('') + '</div>' +
-        '<button type="button" class="dos-hero__fav" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Dans tes favoris' : '☆ Ajouter aux favoris') + '</button></div></section>' +
+        '</div></section>' +
         '<button type="button" class="dos-cta" data-act="newProjFor" data-id="' + esc(p.id) + '"><span><b>Commencer ce projet</b><small>Créer un projet à partir du patron' + (nProj ? ' · ' + nProj + ' déjà fait' + (nProj > 1 ? 's' : '') : '') + '</small></span><span aria-hidden="true">›</span></button>' +
+        ficheActsHtml(p) +
         '<div class="dos-row dos-wrap dos-detacts">' + gauBtnHtml(p) +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier') + '</button>' +
         (p.source && p.source.written ? '<button type="button" class="dos-btn" data-act="kxWrEdit" data-id="' + esc(p.id) + '">✏️ Rouvrir dans l’éditeur</button>' : '') +
@@ -12443,7 +12479,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
     if (REP && !REP.free && Object.keys(REP.steps || {}).concat(Object.keys(REP.sec || {})).length) { REP.free = true; repSave(); }
-    el.dataset.mode = repWin; el.dataset.free = REP && REP.free ? '1' : '';
+    el.dataset.mode = repWin; try { el.dataset.side = localStorage.getItem('carnet.repSide') || 'r'; } catch (_s) { el.dataset.side = el.dataset.side || 'r'; } el.dataset.free = REP && REP.free ? '1' : '';
     var a1 = REP && repWin !== 'pick' ? repArr(REP.marks, REP.row) : [];
     el.dataset.mk = a1.length ? a1[0] : (REP && repWin !== 'pick' && REP.notes[REP.row] ? 'n' : '');
     if (repWin === 'pick') {
@@ -12489,8 +12525,15 @@
     var el = ev.currentTarget; repDragged = false;
     if (repWin !== 'mini' && repWin !== 'dot' && (!ev.target.closest('.sprpop__head, [data-rp="open"]') || ev.target.closest('[data-rp="mini"], [data-rp="full"]'))) return;
     var r = el.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
-    function move(e) { if (!repDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return; repDragged = true; repXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; repPlace(el); }
-    function up() { removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); }
+    function move(e) { if (!repDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return; repDragged = true; repXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; repPlace(el); if (el.dataset.mode === 'dot') { el.style.setProperty('left', Math.max(0, Math.min(repXY[0], innerWidth - el.offsetWidth)) + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); } }
+    function up(e) {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      /* Patch 283 : au lâcher, le signet se colle au bord le plus proche (gauche ou droite), et le choix est mémorisé. */
+      if (el.dataset.mode !== 'dot' || !repDragged) return;
+      var bx = el.getBoundingClientRect(); el.dataset.side = bx.left + bx.width / 2 < innerWidth / 2 ? 'l' : 'r';
+      try { localStorage.setItem('carnet.repSide', el.dataset.side); } catch (_s) { globalThis.kErr && globalThis.kErr(_s, 'app.js:repSide'); }
+      repPlace(el);
+    }
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
   function repClick(ev) {
