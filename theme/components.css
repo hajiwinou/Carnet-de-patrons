@@ -3191,3 +3191,21 @@ body #reppop .rep__sec button{border:0;background:none;color:inherit;font:inheri
 .lz-cat .ls-photo img { height: 100%; }
 .lz-cat .ls-photo > svg { display: block; width: 40%; height: 40%; margin: 30% auto; }
 .ls-list .ls-photo { align-self: flex-start; }
+
+/* Patch 258 : couverture cliquable (fiche patron) */
+.dos-hero__side { display:flex; flex-direction:column; gap:var(--sp-2); min-width:0; }
+button.dos-hero__cover { display:block; width:100%; padding:0; cursor:pointer; color:inherit; font:inherit; }
+.dos-hero__pdf { width:100%; min-height:44px; padding-left:var(--sp-2); padding-right:var(--sp-2); }
+
+/* Patch 258 : chrono en barre fixe sous « knittingOS » */
+#topbar.has-tbar { position:sticky; top:0; z-index:30; }
+.tbar { display:flex; align-items:center; gap:var(--sp-3); padding:6px var(--sp-4); background:var(--pink-soft); color:var(--ink); border-bottom:var(--border); }
+.tbar__name { flex:1; min-width:0; min-height:36px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; text-align:left; padding:0; border:0; background:transparent; color:inherit; font:600 var(--fs-md) var(--font-body); cursor:pointer; }
+.tbar__time { font-weight:600; font-variant-numeric:tabular-nums; }
+.tbar__pause { min-height:36px; padding:0 var(--sp-4); border:var(--border); border-radius:var(--radius); background:var(--accent); color:var(--on-accent); font:600 var(--fs-md) var(--font-body); cursor:pointer; }
+/* page projet : la barre du haut est masquée, mais un autre chrono en cours doit rester visible */
+.bliss-preview[data-tab="pjd"] #topbar.has-tbar { display:block; }
+.bliss-preview[data-tab="pjd"] #topbar.has-tbar > :not(.tbar) { display:none; }
+@media (min-width:901px) { body.has-tbar .dos-toolbar { top:calc(var(--topbar-h) + 49px); } }
+/* « hidden » sur html + body empêche la barre de rester collée en haut : « clip » coupe pareil sans ce défaut */
+body.bliss-preview.has-tbar { overflow-x:clip; }
