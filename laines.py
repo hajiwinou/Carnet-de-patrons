@@ -1,12 +1,31 @@
 #!/usr/bin/env python3
 """Ajoute des fiches LindeHobby à laines.json.  Usage : laines.py LIEN [LIEN…]"""
-import html, json, re, sys, time, urllib.request
+import html, json, os, re, sys, time, urllib.request
+
+# Traductions ratées de la boutique (danois « sort » = noir, « lilla » = violet).
+CORRECTIONS = {'trier': 'Noir', 'petit': 'Violet'}
+
+def corriger(nom):
+    m = re.match(r'(.*?\d+\s+)(.+)$', nom)
+    if m and m.group(2).strip().lower() in CORRECTIONS:
+        return m.group(1) + CORRECTIONS[m.group(2).strip().lower()]
+    return nom
+
+def poids(texte):
+    """« 50 g = environ 106 mètres » -> « 50 g · 106 mètres »."""
+    return re.sub(r'\s*=\s*(?:environ\b|env\b\.?|ca\b\.?)?\s*', ' · ', re.sub(r'(\d)g\b', r'\1 g', texte))
 
 def lire(url):
     if not re.match(r'https://(www\.)?lindehobby\.be/', url):
         raise ValueError('pas un lien lindehobby.be')
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (knittingOS)', 'Accept-Language': 'fr'})
-    return urllib.request.urlopen(req, timeout=60).read().decode('utf-8', 'replace')
+    for essai in (1, 2, 3):
+        try:
+            return urllib.request.urlopen(req, timeout=60).read().decode('utf-8', 'replace')
+        except OSError:
+            if essai == 3:
+                raise
+            time.sleep(5 * essai)
 
 def analyser(h, url):
     def un(motif):
@@ -40,11 +59,12 @@ def analyser(h, url):
                              'z': 0, 'p': couleurs[0]['p'] if couleurs else '65.4% 50%'})
     couleurs.sort(key=lambda c: c['name'])
     for i, c in enumerate(couleurs):
+        c['name'] = corriger(c['name'])
         c['id'] = f'lc{pid}_{i}'
     if not nom or not couleurs:
         raise ValueError('page non reconnue (nom ou couleurs introuvables)')
     prix = un(r'"price":\s*([\d.]+)')
-    return marque, {'id': 'lylh' + pid, 'name': nom, 'wl': info('poids').replace('= env.', '·').replace('= env', '·'),
+    return marque, {'id': 'lylh' + pid, 'name': nom, 'wl': poids(info('poids')),
         'price': f'{float(prix):.2f} €'.replace('.', ',') if prix else '', 'desc': '',
         'comp': info('composition', 'matière', 'matériau'), 'needles': info('aiguilles'),
         'gauge': info('échantillon', 'jauge'), 'care': info('entretien', 'lav'), 'url': url.split('?')[0],
@@ -69,17 +89,30 @@ if __name__ == '__main__':
         d = json.load(open('laines.json', encoding='utf-8'))
     except FileNotFoundError:
         d = {'v': 1, 'brands': [], 'yarns': []}
-    ok, rate = 0, 0
+    ok, rate, bilan = 0, 0, []
     for url in re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])):
         try:
-            marque, y = analyser(lire(url), url)
+            page = lire(url)
+            marque, y = analyser(page, url)
             ajouter(d, marque, y)
             ok += 1
-            print(f"OK {marque} {y['name']} : {len(y['colors'])} couleurs")
+            bilan.append(f"OK {marque} {y['name']} : {len(y['colors'])} couleurs")
+            annonce = re.search(r'(\d+)\s*couleurs\s*·\s*tout voir', page)
+            if annonce and int(annonce.group(1)) != len(y['colors']):
+                bilan.append(f"ATTENTION : la page annonce {annonce.group(1)} couleurs")
+            vides = [k for k in ('wl', 'price', 'comp', 'needles', 'gauge', 'care', 'img') if not y[k]]
+            if vides:
+                bilan.append('ATTENTION : infos manquantes : ' + ', '.join(vides))
         except Exception as e:
             rate += 1
-            print(f'ÉCHEC {url} : {e}')
+            bilan.append(f'ÉCHEC {url} : {e}')
     if ok:
         d['stamp'] = int(time.time() * 1000)
         json.dump(d, open('laines.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    if not bilan:
+        bilan.append('ÉCHEC : aucun lien https://lindehobby.be trouvé')
+    print('\n'.join(bilan))
+    if os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as s:
+            s.write(''.join(f'- {l}\n' for l in bilan))
     sys.exit(1 if rate or not ok else 0)

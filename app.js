@@ -9319,7 +9319,7 @@
     ['wl', 'price', 'desc', 'comp', 'needles', 'gauge', 'care', 'url', 'img'].forEach(function(k) { y[k] = y[k] || String(n[k] || ''); });
     (n.colors || []).forEach(function(col) {
       if (!col || !col.name) return;
-      var o = y.colors.find(function(x) { return lgNorm(x.name) === lgNorm(col.name); });
+      var o = y.colors.find(function(x) { return lgNorm(x.name) === lgNorm(col.name); }); if (!o && /^https:/.test(col.sw || '')) { o = y.colors.find(function(x) { return x.sw === col.sw; }); if (o && / (Trier|Petit)$/.test(o.name)) o.name = String(col.name); }
       var img = col.sw || col.img || '';
       if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.img || '', z: col.z || (!col.sw && img ? 1 : 0), p: col.p || '' });
       else { o.sw = o.sw || img; o.img = o.img || col.img || ''; }
@@ -9428,8 +9428,8 @@
         '<label class="dos-btn">📷 Envoyer une capture<input type="file" accept="image/*" multiple id="lgShot" hidden></label>' +
         (LG.msg ? '<p aria-live="polite">' + esc(LG.msg) + '</p>' : '')) +
       (log.length ? '<ul class="lg-log">' + log.map(function(l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
-      '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
-      '<a class="dos-btn" target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">🤖 Robot LindeHobby</a>' + big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
+      '<a class="dos-btn" target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">🤖 Robot LindeHobby</a>' + '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
+      big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
   }
   async function lgExport() {
     var c = JSON.parse(JSON.stringify(lyCat())), lost = 0;
