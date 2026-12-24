@@ -3323,3 +3323,7 @@ body #reppop .rzs{display:grid;grid-template-columns:2fr 1fr;gap:8px}
 body #reppop .rzs__g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-height:148px;overflow-y:auto}
 body #reppop .rep__edpop .rzs__g button{min-width:0;min-height:44px;padding:2px}
 body #reppop .rep__edpop .rzs__g button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-3px;background:rgba(192,57,122,.2)}
+
+/* Patch 298 : alerte changement de fil */
+body #reppop .rzal{display:flex;align-items:center;gap:10px;padding:8px 12px;border:2px dashed var(--accent);border-radius:14px;text-align:left}
+body #reppop .rzal i{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid rgba(0,0,0,.3)}
