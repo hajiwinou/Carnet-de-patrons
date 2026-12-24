@@ -4097,7 +4097,7 @@
     clearTimeout(V.pt); vposNow(); vWake(false);
     var hadRows = vrcClose();
     $('#viewer').hidden = true;
-    vfReset(true);
+    vfReset(true); vcClose();
     document.body.style.overflow = '';
     V.pdf = null;
     V.pages = [];
@@ -4527,6 +4527,27 @@
       sm: ['Marqueurs activés : touchez une ligne pour poser un marqueur dans la marge, touchez-le encore pour l’enlever.', 'Marqueurs désactivés.']
     }[t];
     toast(msg[V.tool ? 0 : 1]);
+  }
+  /* ===== Patch 290 : calculette flottante, le PDF reste visible et utilisable ===== */
+  function vcPlace(el, x, y) {
+    var v = $('#viewer').getBoundingClientRect();
+    el.style.left = Math.max(4, Math.min(x, v.width - el.offsetWidth - 4)) + 'px';
+    el.style.top = Math.max(4, Math.min(y, v.height - el.offsetHeight - 4)) + 'px';
+  }
+  function vcClose() { var el = document.getElementById('vcalc'); if (el) el.remove(); var b = $('#vcalcBtn'); if (b) b.setAttribute('aria-expanded', 'false'); }
+  function vcToggle() {
+    if (document.getElementById('vcalc')) return vcClose();
+    var el = document.createElement('div'); el.id = 'vcalc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Calculette');
+    el.innerHTML = '<div class="vcalc__h"><span>⠿ 🧮 Calculette</span><button type="button" data-act="vcalcX" aria-label="Fermer la calculette">✕</button></div>' + viewToolCalc().replace(/<p class="sub">[\s\S]*?<\/p>/, '');
+    $('#viewer').appendChild(el); $('#vcalcBtn').setAttribute('aria-expanded', 'true');
+    var pos = null; try { pos = JSON.parse(localStorage.getItem('carnet.vcalcPos')); } catch (_x) { pos = null; }
+    var v = $('#viewer').getBoundingClientRect();
+    vcPlace(el, pos ? pos[0] : v.width - el.offsetWidth - 8, pos ? pos[1] : v.height - el.offsetHeight - 90);
+    var h = el.querySelector('.vcalc__h'), d = null;
+    h.addEventListener('pointerdown', function(e) { if (e.target.closest('button')) return; e.preventDefault(); d = { x: e.clientX - el.offsetLeft, y: e.clientY - el.offsetTop }; try { h.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:vcalc'); } });
+    h.addEventListener('pointermove', function(e) { if (d) vcPlace(el, e.clientX - d.x, e.clientY - d.y); });
+    var end = function() { if (d) { d = null; try { localStorage.setItem('carnet.vcalcPos', JSON.stringify([el.offsetLeft, el.offsetTop])); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:vcalcPos'); } } };
+    h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
   }
   /* ===== Patch 288 : loupe, chercher un mot dans le PDF ===== */
   var VF = { q: '', hits: [], cur: -1, run: 0, t: null };
@@ -5763,10 +5784,9 @@
     return { ex: '', rs: st.expr ? kcShow(st.expr) : '0' };
   }
   function kcRefresh() {
-    var ex = document.getElementById('kcExpr'), rs = document.getElementById('kcRes');
-    if (!ex || !rs) return;
     var d = kcDisplay();
-    ex.textContent = d.ex; rs.textContent = d.rs; rs.classList.toggle('err', !!d.bad);
+    document.querySelectorAll('[id="kcExpr"]').forEach(function(ex) { ex.textContent = d.ex; });
+    document.querySelectorAll('[id="kcRes"]').forEach(function(rs) { rs.textContent = d.rs; rs.classList.toggle('err', !!d.bad); });
   }
   function kcKey(k) {
     var st = kcState(), e = st.expr, last = e.slice(-1), isOp = /[+−×÷]/;
@@ -6998,6 +7018,7 @@
     if (hd) hd.outerHTML = '<div class="dos-vhead"><button type="button" class="dos-btn dos-btn--icon" data-act="vclose" aria-label="Fermer le lecteur">' + blissIco('close') + '</button><span class="dos-vtitle" id="vtitle"></span><span class="dos-muted" id="vpage"></span>' +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="vdownload" aria-label="Télécharger le PDF" title="Télécharger le PDF">↓</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" id="vfindBtn" data-act="vfind" aria-label="Chercher un mot" aria-expanded="false" title="Chercher un mot">🔍</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" id="vcalcBtn" data-act="vcalc" aria-label="Calculette" aria-expanded="false" title="Calculette">🧮</button>' +
       '<button type="button" class="dos-btn" data-act="pdfToolsOpen">Mes outils</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" id="vmark" data-act="vmark" aria-label="Poser un repère de rang" title="Repère du rang">' + blissIco('pin') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--icon" id="vhl" data-act="vhl" aria-label="Surligner une ligne" title="Surligner">' + blissIco('pencil') + '</button>' +
@@ -11872,17 +11893,21 @@
     z.done = REP.n;
   }
   /* Couleur de fil de chaque rang (null = pas de rayure). */
-  function repRzColors() {
-    var hex = {}, out = [], cur = null, z = REP.rz;
+  function repRzHex() {
+    var hex = {};
     try { var j = JSON.parse(localStorage.getItem('knitos.stripes' + (repKey() ? '.' + repKey() : '')) || 'null'); ((j && j.colors) || []).forEach(function(c) { hex[String(c.name).slice(0, 24)] = c.hex; }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repRzColors'); }
-    Object.assign(hex, REP.rzh || {});
+    return Object.assign(hex, REP.rzh || {});
+  }
+  function repRzColors() {
+    var hex = repRzHex(), out = [], cur = null, z = REP.rz, tint = REP.tint || {};
     var names = Object.keys(hex);
     for (var i = 0; i < REP.n; i++) {
       if (repArr(REP.marks, i).indexOf('o') >= 0) {
         var nt = String((REP.notes || {})[i] || ''), hit = names.filter(function(n) { return nt === n || nt.slice(-(n.length + 3)) === ' · ' + n; })[0];
         if (hit && /^#[0-9a-f]{6}$/i.test(hex[hit])) cur = { hex: hex[hit], name: hit };
       }
-      out.push(z && !z.loop && i >= z.end ? null : cur);
+      var t = tint[i];
+      out.push(t && /^#[0-9a-f]{6}$/i.test(hex[t]) ? { hex: hex[t], name: t, one: true } : z && !z.loop && i >= z.end ? null : cur);
     }
     return out;
   }
@@ -12057,9 +12082,17 @@
   function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + ((REP.rs || {})[from] === 'z' ? 0 : from === 0 && REP.first != null ? REP.first : 1); }
   /* Patch 240 : « Rangs » ouvre une fenêtre rien que pour ajouter / supprimer. */
   var repEdR = false;
+  /* Patch 290 : colorier un seul rang avec les couleurs des rayures (les autres ne bougent pas). */
+  function repTintBox(i) {
+    var hex = repRzHex(), names = Object.keys(hex).filter(function(n) { return /^#[0-9a-f]{6}$/i.test(hex[n]); }), on = (REP.tint || {})[i];
+    if (!names.length) return '';
+    return '<div class="rep__tint"><span>🎨 Couleur du rang ' + repNo(i) + '</span><div>' + names.map(function(n) {
+      return '<button type="button" data-rp="qtint" data-k="' + esc(n) + '" aria-pressed="' + (on === n) + '" aria-label="' + esc(n) + '"><i style="/*k*/background:' + hex[n] + '"></i><small>' + esc(n) + '</small></button>';
+    }).join('') + '<button type="button" data-rp="qtint" data-k="" aria-pressed="' + !on + '"><i class="rep__tint0"></i><small>Comme la rayure</small></button></div></div>';
+  }
   function repEdBox(i) {
     var b = function(act, txt) { return '<button type="button" data-rp="' + act + '">' + txt + '</button>'; };
-    return '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
+    return repTintBox(i) + '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
         '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div>';
   }
   function repSaved(i) {
@@ -12414,7 +12447,7 @@
   /* Insère (d = 1) ou retire (d = -1) le rang à l'index « at » en décalant marques et notes. */
   function repShift(at, d) {
     if (REP.n + d < 1 || REP.n + d > 999) { toast('Entre 1 et 999 rangs.'); return false; }
-    ['marks', 'notes', 'dots'].forEach(function(f) {
+    ['marks', 'notes', 'dots', 'tint'].forEach(function(f) {
       var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; o[i >= at ? i + d : i] = REP[f][k]; }); REP[f] = o;
     });
     var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
@@ -12430,7 +12463,8 @@
     var cn = Math.max(1, +k || 1);
     var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm)$/.test(a);
     if (sync) setTimeout(function() { if (REP && REP.row !== r0) { repPjAdd(REP.row - r0); repSave(); repSync(); } }, 0);
-    if (a === 'szmore') { var ad = repAddRows(REP.n, cn); if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
+    if (a === 'qtint') { REP.tint = REP.tint || {}; if (k) REP.tint[i] = k; else delete REP.tint[i]; }
+    else if (a === 'szmore') { var n0 = REP.n, ad = repAddRows(REP.n, cn); if (ad && repEdR) repQ = n0; if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
     else if (a === 'szless') {
       if (REP.n - cn <= REP.row) { toast('Tu es déjà au rang ' + (REP.row + 1) + ' : je ne peux pas retirer plus.'); return; }
       if (repDelRows(REP.n - cn, cn)) { if (repQ >= REP.n) repQ = -1; }
@@ -12499,7 +12533,7 @@
     else if (a === 'qaddb') { if (repAddRows(i, repCnt)) toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' avant le rang ' + repNo(i)); }
     else if (a === 'qadda') { if (repAddRows(i + 1, repCnt)) { repQ = i + 1; toast(repCnt + ' rang' + (repCnt > 1 ? 's' : '') + ' ajouté' + (repCnt > 1 ? 's' : '') + ' après'); } }
     else if (a === 'qrm') { var rm = repDelRows(i, repCnt); if (rm) repQ = Math.min(i, REP.n - 1); else return; }
-    else if (a === 'qclr') { if (!confirm('Vider ce rang (marques, note, mailles, 📝 ⚠ 🔖) ?')) return; delete REP.marks[i]; delete REP.notes[i]; if (REP.dots) delete REP.dots[i]; if (REP.st) delete REP.st[i]; if (REP.log) REP.log = REP.log.filter(function(e) { return e.row !== i; }); }
+    else if (a === 'qclr') { if (!confirm('Vider ce rang (marques, note, mailles, 📝 ⚠ 🔖) ?')) return; delete REP.marks[i]; delete REP.notes[i]; if (REP.tint) delete REP.tint[i]; if (REP.dots) delete REP.dots[i]; if (REP.st) delete REP.st[i]; if (REP.log) REP.log = REP.log.filter(function(e) { return e.row !== i; }); }
     else if (a === 'qev') {
       var src = repArr(REP.marks, i), nt = REP.notes[i];
       if (!src.length && !nt) { toast('Coche d’abord ce qui se passe sur ce rang.'); return; }
@@ -12656,7 +12690,7 @@
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '</div><div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
-        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + repTags(a1, nt1) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
+        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
@@ -14104,6 +14138,8 @@
       if (np && nd !== (V.docId || '')) { closeViewer(); openViewer(np, npj, nd); }
     }
     else if (a === 'vclose') closeViewer();
+    else if (a === 'vcalc') vcToggle();
+    else if (a === 'vcalcX') vcClose();
     else if (a === 'vfind') vfToggle($('#vfind').hidden);
     else if (a === 'vfclose') vfToggle(false);
     else if (a === 'vfnext') vfGo(VF.cur + 1);

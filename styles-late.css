@@ -304,3 +304,22 @@ body #reppop .rep__rz button{flex:none;width:128px;display:flex;flex-direction:c
 #vfind .icon-btn{flex:none;min-width:40px;min-height:40px}
 #viewer .vov .vfh{position:absolute;display:block;background:#ffe14d;mix-blend-mode:multiply;opacity:.75;border-radius:2px}
 #viewer .vov .vfh.on{background:#ff8a00;outline:3px solid #d6336c}
+
+/* Patch 290 : couleur d'un rang + calculette du PDF */
+.rep__tint{display:grid;gap:8px;text-align:center;font-weight:700;width:100%;margin-bottom:8px}
+.rep__tint>div{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+body #reppop .rep__tint button{width:66px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;border:2px solid transparent;border-radius:14px;background:none;color:inherit;font:inherit}
+body #reppop .rep__tint button[aria-pressed=true]{border-color:var(--accent,#b83a72)}
+.rep__tint i{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.4)}
+.rep__tint i.rep__tint0{border-style:dashed;background:none}
+.rep__tint small{font-size:11px;line-height:1.1;font-weight:600;max-width:62px;overflow:hidden;text-overflow:ellipsis}
+#vcalc{position:absolute;z-index:30;width:236px;padding:6px;border:3px solid var(--accent,#b83a72);border-radius:18px;background:var(--surface,#fff);color:var(--ink,#222);box-shadow:0 8px 24px rgba(0,0,0,.3);touch-action:manipulation}
+#vcalc .vcalc__h{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:14px;cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#vcalc .vcalc__h span{flex:1;padding:8px 4px}
+#vcalc .vcalc__h button{width:36px;height:36px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit}
+#vcalc .kc{margin:0;padding:0;border:0;box-shadow:none;background:none;gap:6px}
+#vcalc .kc-disp{padding:4px 8px;min-height:0}
+#vcalc .kc-expr{min-height:18px;font-size:13px}
+#vcalc .kc-big{font-size:26px;line-height:1.2}
+#vcalc .kc-pad{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+#vcalc .kc-k{min-height:40px;height:40px;min-width:0;padding:0;font-size:18px}

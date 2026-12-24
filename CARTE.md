@@ -1,5 +1,6 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 290 : couleur d’un rang = REP.tint, repTintBox ; calculette du PDF = vcToggle (app.js).
 Patch 288 : loupe du lecteur PDF = VF, vfSearch, vfPaint (app.js), #vfind (index.html).
 Ligne : sujet. Lire seulement la zone utile.
 Plein écran du Sprint : JS vers « sprPopSync » ; style dans theme/components.css (.sprfull__*).
