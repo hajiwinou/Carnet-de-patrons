@@ -3290,3 +3290,17 @@ body #reppop .rep__edpop .rep__sz{display:grid;grid-template-columns:repeat(3,1f
 body #reppop .rep__edpop .rep__sz i{display:none}
 body #reppop .rep__edpop .rep__sz button{width:100%}
 body #reppop .rep__edpop button.rep__ok{position:sticky;bottom:0;margin-top:14px;background:var(--accent);color:var(--on-accent,#fff)}
+
+/* Patch 294 : bande de rangs */
+body #reppop .rzl{display:grid;gap:2px}
+body #reppop .rzl__qty,body #reppop .rzl__end,body #reppop .rzl__row{display:flex;gap:6px;align-items:center}
+body #reppop .rep__edpop .rzl__qty button.is-on{background:var(--accent);color:var(--on-accent,#fff)}
+body #reppop .rep__edpop .rzl button{min-height:44px}
+body #reppop .rep__edpop .rzl button.rzl__in{min-height:28px;border:1px dashed var(--accent);background:none;color:var(--accent)}
+body #reppop .rep__edpop .rzl__row button{width:52px;flex:none}
+body #reppop .rep__edpop .rzl__row button.rzl__pick{flex:1;width:auto;display:flex;align-items:center;gap:10px;padding:4px 10px}
+body #reppop .rzl__pick i{flex:1;height:26px;border-radius:6px;border:1px solid var(--line)}
+body #reppop .rzl__pick b{min-width:2.5em}
+body #reppop .rzl__row.is-on .rzl__pick{border:3px solid var(--accent)}
+body #reppop .rep__edpop .rzl__end{margin-top:12px}
+body #reppop .rzl__end span{font-weight:700;white-space:nowrap}
