@@ -1241,10 +1241,11 @@
   /* Patch 208 : questionnaire de projet (rayures, dentelle, câbles, colorwork) — adapte les outils du compteur */
   function pjAskFeat(pr) {
     var f = pr.feat || {}, all = !!f.all;
-    var ch = [{ label: '🎨 Rayures', off: !f.rayures }, { label: '❀ Dentelle', off: !f.dentelle }, { label: '✕ Câbles', off: !f.cables }, { label: '🔲 Colorwork (plusieurs couleurs dans un rang)', off: !f.color }, { label: 'Afficher tous les outils quand même', off: !all }];
-    return dlgOpen({ title: 'Que tricotes-tu dans ce projet ?', text: 'Je n’affiche que les outils utiles dans le compteur. Rien n’est supprimé et tu pourras changer ça à tout moment. Ne coche rien pour du jersey uni.', choices: ch, multi: true, ok: 'Appliquer' }).then(function(r) {
+    var ch = [{ label: '🧶 Jersey simple (stockinette)', off: !f.jersey }, { label: '🎨 Rayures', off: !f.rayures }, { label: '❀ Dentelle', off: !f.dentelle }, { label: '✕ Câbles', off: !f.cables }, { label: '🔲 Colorwork (plusieurs couleurs dans un rang)', off: !f.color }, { label: 'Afficher tous les outils quand même', off: !all }];
+    return dlgOpen({ title: 'Que tricotes-tu dans ce projet ?', text: 'Je n’affiche que les outils utiles dans le compteur. Rien n’est supprimé et tu pourras changer ça à tout moment.', choices: ch, multi: true, ok: 'Appliquer' }).then(function(r) {
       if (!r) return false;
-      pr.feat = { rayures: r.indexOf(0) >= 0, dentelle: r.indexOf(1) >= 0, cables: r.indexOf(2) >= 0, color: r.indexOf(3) >= 0, all: r.indexOf(4) >= 0 };
+      pr.feat = { rayures: r.indexOf(1) >= 0, dentelle: r.indexOf(2) >= 0, cables: r.indexOf(3) >= 0, color: r.indexOf(4) >= 0, all: r.indexOf(5) >= 0 };
+      pr.feat.jersey = r.indexOf(0) >= 0 && !(pr.feat.rayures || pr.feat.dentelle || pr.feat.cables || pr.feat.color || pr.feat.all);
       saveProjects(); return true;
     });
   }
