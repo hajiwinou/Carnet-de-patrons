@@ -68,6 +68,8 @@
     return out;
   }
   function rows() { return rowsOf(S); }
+  /* Patch 287 : en boucle, l'aperçu montre le motif deux fois (on voit comment il s'enchaîne). */
+  function preview(d) { var l = rowsOf(d); return loops(d) ? l.concat(l) : l; }
   function bands(list) {
     var o = [];
     list.forEach(function(c, i) { var l = o[o.length - 1]; if (l && l.c === c) l.n++; else o.push({ c: c, from: i, n: 1 }); });
@@ -199,9 +201,9 @@
     /* Options : carrousel de swatchs à faire défiler */
     cap();
     h += '<section class="rz-card"><h3>🧵 Mes options <small>· fais défiler et touche pour choisir</small></h3><div class="rz-car" id="rzCar">' + S.designs.map(function(d, k) {
-      var rl = rowsOf(d), bl = bands(rl);
+      var rl = preview(d), bl = bands(rl);
       return '<button type="button" class="rz-opt" data-st="design" data-i="' + k + '" aria-pressed="' + (k === S.cur) + '" aria-label="Option ' + esc(d.name) + ', ' + rl.length + ' rangs"><span class="rz-opt__sw">' +
-        (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + (loops(d) && rl.length ? ' ∞' : '') + '</small></button>';
+        (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + (loops(d) && rl.length ? '∞ jusqu’à la fin' : rl.length + ' rang' + (rl.length > 1 ? 's' : '')) + '</small></button>';
     }).join('') + '<button type="button" class="rz-opt rz-opt--new" data-st="newdesign" aria-label="Nouvelle option"><span>＋</span><b>Nouvelle option</b></button></div>' +
       '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="/*k*/opacity:.35"') + '>🗑</button></div>' + (S.pid && general() ? '<button type="button" class="rz-link" data-st="import">📥 Reprendre mes options hors projet</button>' : '') + '</section>';
     setTimeout(centerCar, 60);
@@ -419,7 +421,7 @@
   function counterHost() { try { return g.knStripeHost ? g.knStripeHost(true) : null; } catch (e) { return null; } }
   R.options = function() {
     init(counterHost()); cap();
-    return S.designs.map(function(d) { var l = rowsOf(d); return { name: d.name, rows: l.length, loop: loops(d), bands: bands(l).map(function(b) { return { n: b.n, hex: col(b.c).hex }; }) }; });
+    return S.designs.map(function(d) { var l = rowsOf(d); return { name: d.name, rows: l.length, loop: loops(d), bands: bands(preview(d)).map(function(b) { return { n: b.n, hex: col(b.c).hex }; }) }; });
   };
   R.addOption = function(k, startRow) {
     var h = counterHost(); init(h); if (!h || !S.designs[k]) return;
