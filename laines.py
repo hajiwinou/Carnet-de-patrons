@@ -15,6 +15,43 @@ def poids(texte):
     """« 50 g = environ 106 mètres » -> « 50 g · 106 mètres »."""
     return re.sub(r'\s*=\s*(?:environ\b|env\b\.?|ca\b\.?)?\s*', ' · ', re.sub(r'(\d)g\b', r'\1 g', texte))
 
+MARQUES = ['BC Garn', 'Cewec', 'Dale Garn', 'DMC', 'DROPS', 'Du Store Alpakka', 'Erika Knight', 'Gjestal', 'Go Handmade',
+           'Hjertegarn', 'Hoooked', 'Ístex', 'Järbo', 'Katia', 'Kremke Soul Wool', 'Lammy', 'Lana Grossa', 'Lang Yarns', 'LindeHobby',
+           'Lion Brand', 'Malabrigo', 'Manos del Uruguay', 'Mayflower', 'Natural Club', 'Navia', 'ONION', 'Opal', 'Permin', 'Phildar',
+           'Regia', 'Rico Design', 'Rowan', 'Sandnes Garn', 'Scheepjes', 'Svarta Fåret', 'Viking', 'Yarn and Colors']
+
+def trouver_marque(nom, h=''):
+    for m in sorted(MARQUES, key=len, reverse=True):
+        if nom.lower().startswith(m.lower() + ' '):
+            return m
+    # les <script> de la page contiennent des modèles du genre ' + esc(brand) + ' : on les ignore
+    m = re.search(r'class="a-brand"[^>]*>([^<]+)<', re.sub(r'<script.*?</script>', '', h, flags=re.S))
+    if m and 'esc(' not in m.group(1) and m.group(1).strip():
+        return html.unescape(m.group(1)).strip()
+    return nom.split(' ')[0]
+
+def reparer(d):
+    """Corrige les fiches déjà enregistrées : marque cassée et noms de couleurs."""
+    avant = json.dumps(d, sort_keys=True)
+    casses = {b['id'] for b in d['brands'] if 'esc(' in b['name']}
+    d['brands'] = [b for b in d['brands'] if b['id'] not in casses]
+    for y in d['yarns']:
+        if y.get('brand') in casses:
+            marque = trouver_marque(y['name'])
+            if y['name'].lower().startswith(marque.lower() + ' '):
+                y['name'] = y['name'][len(marque) + 1:]
+            ranger(d, marque, y)
+        for c in y['colors']:
+            c['name'] = corriger(c['name'])
+    return json.dumps(d, sort_keys=True) != avant
+
+def ranger(d, marque, y):
+    b = next((b for b in d['brands'] if b['name'].lower() == marque.lower()), None)
+    if not b:
+        b = {'id': 'lb' + re.sub(r'\W', '', marque.lower()), 'name': marque, 'img': ''}
+        d['brands'].append(b)
+    y['brand'] = b['id']
+
 def lire(url):
     if not re.match(r'https://(www\.)?lindehobby\.be/', url):
         raise ValueError('pas un lien lindehobby.be')
@@ -32,7 +69,7 @@ def analyser(h, url):
         m = re.search(motif, h, re.S)
         return html.unescape(m.group(1)).replace('\xa0', ' ').strip() if m else ''
     nom = un(r'<h1[^>]*>(.*?)</h1>')
-    marque = un(r'class="a-brand"[^>]*>([^<]+)<') or nom.split(' ')[0]
+    marque = trouver_marque(nom, h)
     if nom.lower().startswith(marque.lower() + ' '):
         nom = nom[len(marque) + 1:]
     infos = {}
@@ -66,17 +103,13 @@ def analyser(h, url):
     prix = un(r'"price":\s*([\d.]+)')
     return marque, {'id': 'lylh' + pid, 'name': nom, 'wl': poids(info('poids')),
         'price': f'{float(prix):.2f} €'.replace('.', ',') if prix else '', 'desc': '',
-        'comp': info('composition', 'matière', 'matériau'), 'needles': info('aiguilles'),
+        'comp': info('composition', 'contenu', 'contenance', 'matière', 'matériau'), 'needles': info('aiguilles'),
         'gauge': info('échantillon', 'jauge'), 'care': info('entretien', 'lav'), 'url': url.split('?')[0],
         'img': un(r'property="og:image" content="([^"]+)"').replace('fb_image_thumb', 'product_info_main_thumb'),
         'colors': couleurs}
 
 def ajouter(d, marque, y):
-    b = next((b for b in d['brands'] if b['name'].lower() == marque.lower()), None)
-    if not b:
-        b = {'id': 'lb' + re.sub(r'\W', '', marque.lower()), 'name': marque, 'img': ''}
-        d['brands'].append(b)
-    y['brand'] = b['id']
+    ranger(d, marque, y)
     for i, x in enumerate(d['yarns']):
         if x.get('url') == y['url']:
             y['id'] = x['id']
@@ -90,6 +123,9 @@ if __name__ == '__main__':
     except FileNotFoundError:
         d = {'v': 1, 'brands': [], 'yarns': []}
     ok, rate, bilan = 0, 0, []
+    repare = reparer(d)
+    if repare:
+        bilan.append('OK anciennes fiches réparées')
     for url in re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])):
         try:
             page = lire(url)
@@ -106,7 +142,7 @@ if __name__ == '__main__':
         except Exception as e:
             rate += 1
             bilan.append(f'ÉCHEC {url} : {e}')
-    if ok:
+    if ok or repare:
         d['stamp'] = int(time.time() * 1000)
         json.dump(d, open('laines.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     if not bilan:

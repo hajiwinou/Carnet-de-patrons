@@ -9421,14 +9421,14 @@
   function lgPanel() {
     var j = lgGet(), n = j.queue.length, log = j.log || [];
     var big = function(a, label, cls) { return '<button type="button" class="dos-btn ' + (cls || '') + '" data-lg="' + a + '">' + label + '</button>'; };
-    return '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec ' + aiName() + '</h2>' + (LG.live ? '' : aiPickHtml()) +
+    return botPanel() + '<section class="dos-panel lg-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Remplir avec ' + aiName() + '</h2>' + (LG.live ? '' : aiPickHtml()) +
       (LG.live ? '<p aria-live="polite"><b>' + esc(LG.msg) + '</b> <span id="lgTime"></span><br><small class="dos-muted">' + esc(LG.now || '') + '</small></p>' + big('stop', 'Pause') :
         '<textarea class="dos-input" id="lgUrls" rows="2" aria-label="Lien" placeholder="Colle un lien"></textarea>' +
         big('go', n ? 'Reprendre (' + n + ')' : 'Lancer', 'dos-btn--primary') +
         '<label class="dos-btn">📷 Envoyer une capture<input type="file" accept="image/*" multiple id="lgShot" hidden></label>' +
         (LG.msg ? '<p aria-live="polite">' + esc(LG.msg) + '</p>' : '')) +
       (log.length ? '<ul class="lg-log">' + log.map(function(l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
-      '<a class="dos-btn" target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">🤖 Robot LindeHobby</a>' + '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
+      '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
       big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
   }
   async function lgExport() {
@@ -9444,9 +9444,68 @@
     downloadBlob('laines.json', JSON.stringify({ v: 1, stamp: Date.now(), brands: c.brands, yarns: c.yarns, gemini: { done: j.done, queue: j.queue, note: j.note } }));
     lgSay('laines.json créé' + (lost ? ' (' + lost + ' photo(s) introuvable(s))' : '') + '. Dépose-le sur GitHub à côté de index.html.');
   }
+  /* Patch 273 : répare la marque « ' + esc(brand) + ' » créée par l’ancien robot. */
+  function lyFix(c) {
+    if (!c || !c.brands) return false;
+    var bad = c.brands.filter(function(b) { return String(b.name).indexOf('esc(') >= 0; });
+    bad.forEach(function(b) {
+      c.yarns.forEach(function(y) {
+        if (y.brand !== b.id) return;
+        var name = String(y.name).split(' ')[0], to = c.brands.find(function(x) { return lgNorm(x.name) === lgNorm(name); });
+        if (!to) c.brands.push(to = { id: 'lb' + lgNorm(name).replace(/\W/g, ''), name: name, img: '' });
+        y.brand = to.id; if (lgNorm(y.name).indexOf(lgNorm(name) + ' ') === 0) y.name = y.name.slice(name.length + 1);
+      });
+      c.brands.splice(c.brands.indexOf(b), 1);
+    });
+    return bad.length > 0;
+  }
+  /* Patch 273 : lance le robot GitHub depuis l’appli (le navigateur ne peut pas lire lindehobby lui-même). */
+  var BOT = { api: 'https://api.github.com/repos/hajiwinou/Carnet-de-patrons', msg: '', live: false };
+  function botToken() { try { return localStorage.getItem('carnet.ghTok') || ''; } catch (e) { return ''; } }
+  function botSay(m) { BOT.msg = m; var el = document.getElementById('botMsg'); if (el) el.textContent = m; }
+  async function botStamp() { var r = await fetch('laines.json?t=' + Date.now(), { cache: 'no-store' }); return r.ok ? (await r.json()).stamp : 0; }
+  async function botRun() {
+    if (BOT.live) return;
+    var field = document.getElementById('botTok');
+    if (field && field.value.trim()) { try { localStorage.setItem('carnet.ghTok', field.value.trim()); } catch (e) { botSay('Impossible de garder le jeton sur cet appareil.'); return; } }
+    var links = (document.getElementById('botUrls').value.match(/https:\/\/(www\.)?lindehobby\.be\/[^\s,]+/g) || []).join(' ');
+    if (!links) { botSay('Colle au moins un lien lindehobby.be.'); return; }
+    if (!botToken()) { botSay('Colle d’abord ton jeton GitHub.'); return; }
+    BOT.live = true;
+    var head = { Authorization: 'Bearer ' + botToken(), Accept: 'application/vnd.github+json' };
+    try {
+      botSay('J’appelle le robot…');
+      var before = await botStamp(), t0 = Date.now();
+      var repo = await fetch(BOT.api, { headers: head });
+      if (repo.status === 401) { localStorage.removeItem('carnet.ghTok'); botSay('Jeton refusé. Colle un nouveau jeton.'); render(); return; }
+      if (!repo.ok) throw new Error('GitHub répond ' + repo.status);
+      var r = await fetch(BOT.api + '/actions/workflows/laines.yml/dispatches', { method: 'POST', headers: head, body: JSON.stringify({ ref: (await repo.json()).default_branch, inputs: { liens: links } }) });
+      if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? 'Le jeton n’a pas le droit « Actions : Read and write » sur ce dépôt.' : 'GitHub répond ' + r.status);
+      botSay('Le robot travaille… (quelques minutes, garde l’appli ouverte)');
+      while (Date.now() - t0 < 300000) {
+        await new Promise(function(ok) { setTimeout(ok, 10000); });
+        var now = await botStamp();
+        if (now && now !== before) { LG.repo = false; await lgRepo(); botSay('Terminé, tes laines sont là 🧶'); return; }
+        var runs = await fetch(BOT.api + '/actions/workflows/laines.yml/runs?per_page=1&event=workflow_dispatch', { headers: head, cache: 'no-store' });
+        var run = runs.ok && (await runs.json()).workflow_runs[0];
+        if (run && run.conclusion === 'failure' && Date.parse(run.created_at) > t0 - 60000) { botSay('Le robot a rencontré un problème : ouvre son bilan sur GitHub.'); return; }
+      }
+      botSay('C’est long. Rouvre l’appli dans quelques minutes, ou regarde le bilan sur GitHub.');
+    } catch (e) { botSay('Raté : ' + String(e.message || e).slice(0, 140)); }
+    finally { BOT.live = false; }
+  }
+  function botPanel() {
+    return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">🤖 Robot LindeHobby</h2>' +
+      '<textarea class="dos-input" id="botUrls" rows="3" aria-label="Liens lindehobby.be" placeholder="Colle tes liens lindehobby.be"></textarea>' +
+      (botToken() ? '' : '<input class="dos-input" id="botTok" type="password" autocomplete="off" aria-label="Jeton GitHub" placeholder="Jeton GitHub (une seule fois)"><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Créer mon jeton</a>') +
+      '<button type="button" class="dos-btn dos-btn--primary" data-lg="bot">Ajouter avec le robot</button><p id="botMsg" aria-live="polite">' + esc(BOT.msg) + '</p>' +
+      '<a target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">Voir le bilan sur GitHub</a>' +
+      (botToken() ? '<button type="button" class="dos-btn" data-lg="botforget">Oublier le jeton</button>' : '') + '</div></section>';
+  }
   /* Au premier affichage : reprend le laines.json publié avec le site. */
   async function lgRepo() {
     if (LG.repo) return; LG.repo = true;
+    if (lyFix(S.wish.cat)) { wishSave(); render(); }
     try {
       var r = await fetch('laines.json', { cache: 'no-store' }); if (!r.ok) return;
       var d = await r.json(); if (d.v !== 1 || load('carnet.lyRepo', 0) === d.stamp) return;
@@ -9454,6 +9513,7 @@
         if (!src || src.indexOf('data:') !== 0) return src || '';
         var key = 'yarn_' + uid(); await saveBlob(key, await (await fetch(src)).blob()); return key;
       }
+      lyFix(d);
       for (var b of d.brands) b.img = await local(b.img);
       for (var y of d.yarns) { y.img = await local(y.img); for (var c of y.colors) { c.sw = await local(c.sw); c.img = await local(c.img); } }
       if (!S.wish.cat) S.wish.cat = { brands: d.brands, yarns: d.yarns };
@@ -9475,7 +9535,9 @@
   document.addEventListener('click', function(e) {
     var t = e.target.closest && e.target.closest('[data-lg]'); if (!t) return;
     var a = t.dataset.lg, j = lgGet();
-    if (a === 'stop') { LG.paused = true; if (LG.ctl) LG.ctl.abort(); }
+    if (a === 'bot') botRun();
+    else if (a === 'botforget') { try { localStorage.removeItem('carnet.ghTok'); } catch (_e) {} render(); }
+    else if (a === 'stop') { LG.paused = true; if (LG.ctl) LG.ctl.abort(); }
     else if (a === 'clear') { j.queue = []; lgPut(j); render(); }
     else if (a === 'export') lgExport();
     else {
