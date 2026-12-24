@@ -11702,7 +11702,7 @@
      Patch 138 : rangs spéciaux placés où l'on veut (✕ câble / ↘ dim. / ↗ aug.), objectif de répétitions + barre de progression, alerte « prochain rang spécial », total de rangs. Anciennes données (n + cable) migrées automatiquement.
      Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et porter une note libre. */
   var REP = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.rep') || 'null'); if (r && !r.marks) { r.marks = {}; if (r.cable) r.marks[r.n - 1] = 'c'; } if (r) { Object.keys(r.marks).forEach(function(k) { if (!Array.isArray(r.marks[k])) r.marks[k] = r.marks[k] ? [r.marks[k]] : []; }); if (!r.notes) r.notes = {}; if (!r.goal) r.goal = 0; } return r; } catch (e) { return null; } })();
-  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1, repDet = false, repMotif = false;
+  var repWin = REP ? 'dot' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1, repDet = false, repMotif = false;
   /* Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et avoir une note libre. marks[i] = tableau de codes, notes[i] = texte. */
   var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'], o: ['couleur', '🎨'], r: ['rangs raccourcis', '↻'], m: ['mesurer', '📏'], n: ['montage (cast on)', '🧵'], f: ['rabattage (cast off)', '🏁'], w: ['double knit', '⧉'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k', 'o', 'r', 'm', 'n', 'f', 'w'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017', o: '#e0607e', r: '#00838f', m: '#795548', n: '#3949ab', f: '#c62828', w: '#607d8b' };
   function repArr(o, i) { var v = o && o[i]; return !v ? [] : Array.isArray(v) ? v : [v]; }
@@ -12479,6 +12479,7 @@
   }
   function repPlace(el) {
     if (el.dataset.mode === 'full') { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; return; }
+    if (el.dataset.mode === 'dot') { el.style.left = el.style.right = ''; el.style.top = repXY ? Math.max(4, Math.min(repXY[1], innerHeight - el.offsetHeight - 4)) + 'px' : ''; el.style.bottom = repXY ? 'auto' : ''; return; } /* Patch 280 : signet collé au bord */
     if (!repXY) return;
     el.style.left = Math.max(4, Math.min(repXY[0], innerWidth - el.offsetWidth - 4)) + 'px';
     el.style.top = Math.max(4, Math.min(repXY[1], innerHeight - el.offsetHeight - 4)) + 'px';
@@ -12583,7 +12584,7 @@
     }
     else if (a === 'pdf') {
       var pp = repPj(), pt = pp && patternOf(pp);
-      if (pt) { if (repWin === 'full' || repWin === 'open') repWin = 'mini'; repSync(); openViewer(pt, pp.id); return; }
+      if (pt) { if (repWin === 'full' || repWin === 'open') repWin = 'dot'; repSync(); openViewer(pt, pp.id); return; }
     }
     else if (a === 'gz') repGZ = !repGZ;
     else if (a === 'stripes' || a === 'qstripes') { repStripes(b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
@@ -12601,7 +12602,7 @@
       }
     }
     else if (a === 'clr') { if (repSel >= 0) { delete repDraft.marks[repSel]; delete repDraft.notes[repSel]; } }
-    else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a;
+    else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a === 'mini' ? 'dot' : a;
     else if (a === 'undot') repWin = 'mini';
     else if (a === 'set' || a === 'motif') { repWin = 'pick'; repDet = false; repMotif = a === 'motif'; repPlus = false; }
     else if (a === 'det') repDet = !repDet;

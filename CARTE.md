@@ -1,4 +1,4 @@
-# Carte de app.js (patch 279)
+# Carte de app.js (patch 280)
 Ligne : sujet. Lire seulement la zone utile.
 Plein écran du Sprint : JS vers « sprPopSync » ; style dans theme/components.css (.sprfull__*).
 
@@ -258,8 +258,8 @@ Plein écran du Sprint : JS vers « sprPopSync » ; style dans theme/components.
 12367: Éditeur du rang sélectionné : on peut cocher plusieurs chose
 12409: Patch 211 : le compteur de rang de la fiche projet et le com
 12426: Ouvrir un autre projet = afficher SON compteur (créé au beso
-12631: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
-12660: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
-13952: Support clavier Entrée/Espace sur les en-têtes de dossiers p
-13961: Glisser-déposer PDF & Photos
-13998: préchauffe pdf.js quand le navigateur est au repos (ouvertur
+12632: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
+12661: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
+13953: Support clavier Entrée/Espace sur les en-têtes de dossiers p
+13962: Glisser-déposer PDF & Photos
+13999: préchauffe pdf.js quand le navigateur est au repos (ouvertur
