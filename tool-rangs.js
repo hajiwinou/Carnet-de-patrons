@@ -15,7 +15,7 @@
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function fm(n) { return String(Math.round(n * 10) / 10).replace('.', ','); }
   function host() { try { return g.knStripeHost ? g.knStripeHost() : null; } catch (e) { return null; } }
-  function toast(m) { try { g.AtelierBridge.toast(m); } catch (e) {} }
+  function toast(m) { try { g.AtelierBridge.toast(m); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rangs.js:18'); } }
   function init() {
     if (S) return S;
     S = jget(KEY) || {};
@@ -28,7 +28,7 @@
     S.cm = S.cm > 0 ? S.cm : null; S.c = S.c > 0 ? S.c : null; S.sd = S.sd >= 0 && S.sd != null && S.sd !== '' ? S.sd : null;
     return S;
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rangs.js:31'); } }
   function calc() {
     var s = init(), z = Z[s.z], cm = s.cm != null ? s.cm : z.lv[s.lv][1];
     var startCm = s.sd != null ? s.sd : z.start[s.lv];

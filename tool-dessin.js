@@ -12,14 +12,14 @@
     dress: ['M410 200 L440 200 Q500 280 560 200 L590 200 L650 330 L700 520 L890 1150 L110 1150 L300 520 L350 330 Z', 'M300 520 L700 520']
   };
   var S = { strokes: [], redo: [], color: COLORS[0], size: 6, tool: 'pen', guide: 'none', paper: PAPERS[0][0], sym: false, penOnly: false, penSeen: false, clearAsk: false, g: 0 };
-  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) { S.strokes = sv.strokes || []; S.color = sv.color || S.color; S.size = sv.size || S.size; S.guide = sv.guide || 'none'; S.paper = sv.paper || S.paper; S.sym = !!sv.sym; S.g = sv.g || 0; } } catch (e) {}
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if (sv) { S.strokes = sv.strokes || []; S.color = sv.color || S.color; S.size = sv.size || S.size; S.guide = sv.guide || 'none'; S.paper = sv.paper || S.paper; S.sym = !!sv.sym; S.g = sv.g || 0; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:15'); }
   var PKEY = KEY + '.photo', saveT = null, curs = null, bg = null, ink = null;
   S.photo = null; S.fade = true;
-  try { var pd = localStorage.getItem(PKEY); if (pd) { S.photo = new Image(); S.photo.onload = function () { redrawBg(); }; S.photo.src = pd; } } catch (e) {}
+  try { var pd = localStorage.getItem(PKEY); if (pd) { S.photo = new Image(); S.photo.onload = function () { redrawBg(); }; S.photo.src = pd; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:18'); }
 
   function persist() {
     clearTimeout(saveT);
-    saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify({ strokes: S.strokes, color: S.color, size: S.size, guide: S.guide, paper: S.paper, sym: S.sym, g: S.g })); } catch (e) {} }, 400);
+    saveT = setTimeout(function () { try { localStorage.setItem(KEY, JSON.stringify({ strokes: S.strokes, color: S.color, size: S.size, guide: S.guide, paper: S.paper, sym: S.sym, g: S.g })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:22'); } }, 400);
   }
   function drawGuide(ctx) {
     ctx.save(); ctx.fillStyle = S.paper; ctx.fillRect(0, 0, W, H);
@@ -86,7 +86,7 @@
       if (e.pointerType === 'pen') S.penSeen = true;
       if (curs || (e.button != null && e.button > 0)) return;
       if (e.pointerType === 'touch' && S.penOnly && S.penSeen) return;
-      e.preventDefault(); try { ink.setPointerCapture(e.pointerId); } catch (x) {}
+      e.preventDefault(); try { ink.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:89'); }
       var er = S.tool === 'eraser', sh = S.tool === 'line' || S.tool === 'rect' || S.tool === 'ellipse', p = pt(e);
       var s = { c: er ? null : S.color, e: er ? 1 : 0, w: er ? S.size * 3 : S.size, pts: sh ? [p, p] : [p], pid: e.pointerId };
       if (sh) s.t = S.tool;
@@ -143,7 +143,7 @@
     else if (a === 'color') { S.color = v; if (S.tool === 'eraser') S.tool = 'pen'; persist(); }
     else if (a === 'paper') { S.paper = v; redrawBg(); persist(); }
     else if (a === 'fade') { S.fade = !S.fade; redrawBg(); }
-    else if (a === 'nophoto') { S.photo = null; try { localStorage.removeItem(PKEY); } catch (x) {} redrawBg(); }
+    else if (a === 'nophoto') { S.photo = null; try { localStorage.removeItem(PKEY); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:146'); } redrawBg(); }
     else if (a === 'sym') { S.sym = !S.sym; redrawBg(); persist(); }
     else if (a === 'undo') {
       var u = S.strokes.pop(); if (u) { var grp = [u]; while (u.g && S.strokes.length && S.strokes[S.strokes.length - 1].g === u.g) grp.push(S.strokes.pop()); S.redo.push(grp.reverse()); redrawInk(); persist(); }
@@ -194,10 +194,10 @@
       return JSON.stringify({ v: 1, strokes: S.strokes, paper: S.paper, guide: S.guide, photo: S.photo && /^data:/.test(S.photo.src) ? S.photo.src : null });
     },
     load: function (json) {
-      var o = {}; try { o = json ? JSON.parse(json) : {}; } catch (e) {}
+      var o = {}; try { o = json ? JSON.parse(json) : {}; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:197'); }
       S.strokes = o.strokes || []; S.redo = []; S.paper = o.paper || PAPERS[0][0]; S.guide = o.guide || 'none'; S.clearAsk = false;
-      if (o.photo) { var n = new Image(); n.onload = function () { S.photo = n; redrawBg(); bar(); }; n.src = o.photo; try { localStorage.setItem(PKEY, o.photo); } catch (e) {} }
-      else { S.photo = null; try { localStorage.removeItem(PKEY); } catch (e) {} }
+      if (o.photo) { var n = new Image(); n.onload = function () { S.photo = n; redrawBg(); bar(); }; n.src = o.photo; try { localStorage.setItem(PKEY, o.photo); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:199'); } }
+      else { S.photo = null; try { localStorage.removeItem(PKEY); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-dessin.js:200'); } }
       redrawBg(); redrawInk(); persist(); bar();
     },
     title: title,

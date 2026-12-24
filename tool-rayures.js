@@ -16,7 +16,7 @@
   /* Patch 203 : plusieurs options (designs). S.seq / times / target / start = l'option affichée (S.cur) ; cap() les range dans S.designs. */
   function cap() { var d = S.designs && S.designs[S.cur]; if (d) { d.seq = S.seq; d.times = S.times; d.target = S.target; d.start = S.start; } }
   function load(d) { S.seq = d.seq; S.times = d.times; S.target = d.target; S.start = d.start; }
-  function save() { cap(); try { localStorage.setItem(KEY, JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (e) {} }
+  function save() { cap(); try { localStorage.setItem(KEY, JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:19'); } }
   function newDesign(name, seq) { return { id: uid(), name: name, seq: seq, times: 2, target: 0, start: 1 }; }
   function init() {
     if (S.ready) return; S.ready = true;
@@ -29,7 +29,7 @@
         else S.designs = [{ id: uid(), name: 'Option 1', seq: ok(j.seq), times: j.times || 1, target: j.target || 0, start: 1 }];
         S.cur = Math.max(0, Math.min(S.designs.length - 1, parseInt(j.cur, 10) || 0));
       }
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:32'); }
     if (!S.colors.length) {
       var h = host(), y = h && h.yarns && h.yarns.length ? h.yarns : null;
       S.colors = y ? y.slice(0, 6).map(function(c) { return { id: uid(), name: c.name, hex: c.hex }; }) : [{ id: uid(), name: 'Bleu marine', hex: '#1f2a5a' }, { id: uid(), name: 'Écru', hex: '#efe6d2' }, { id: uid(), name: 'Rouille', hex: '#b5532f' }];
@@ -257,8 +257,8 @@
     document.body.appendChild(el);
     var sv = el.querySelector('.st-pick__sv'), hue = el.querySelector('.st-pick__hue');
     function drag(node, fn) {
-      node.addEventListener('pointerdown', function(e) { e.preventDefault(); try { node.setPointerCapture(e.pointerId); } catch (er) {} fn(e); });
-      node.addEventListener('pointermove', function(e) { var cap = false; try { cap = node.hasPointerCapture(e.pointerId); } catch (er) {} if (cap) fn(e); });
+      node.addEventListener('pointerdown', function(e) { e.preventDefault(); try { node.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:260'); } fn(e); });
+      node.addEventListener('pointermove', function(e) { var cap = false; try { cap = node.hasPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:261'); } if (cap) fn(e); });
     }
     drag(sv, function(e) { var r = sv.getBoundingClientRect(); P.s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); P.v = 1 - Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)); pickPaint(); });
     drag(hue, function(e) { var r = hue.getBoundingClientRect(); P.h = Math.max(0, Math.min(359.9, (e.clientX - r.left) / r.width * 360)); pickPaint(); });
@@ -286,8 +286,8 @@
     var me = ws[idx], grip = ev.target.closest('.rz-grip'); if (!me || !grip) return;
     var rects = ws.map(function(w) { return w.getBoundingClientRect(); }), gap = ws.length > 1 ? Math.max(0, rects[1].top - rects[0].bottom) : 6,
       hh = rects[idx].height + gap, sc = scroller(root), sc0 = sc ? sc.scrollTop : 0, w0 = window.scrollY, y0 = ev.clientY, lastY = y0, to = idx, timer = null;
-    try { grip.setPointerCapture(ev.pointerId); } catch (e) {}
-    me.classList.add('is-drag'); try { navigator.vibrate && navigator.vibrate(12); } catch (e) {}
+    try { grip.setPointerCapture(ev.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:289'); }
+    me.classList.add('is-drag'); try { navigator.vibrate && navigator.vibrate(12); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:290'); }
     function upd() {
       var dy = lastY - y0 + ((sc ? sc.scrollTop : 0) - sc0) + (window.scrollY - w0);
       me.style.transform = 'translateY(' + dy + 'px)';
@@ -302,7 +302,7 @@
     function move(e) { lastY = e.clientY; upd(); }
     function end(cancel) {
       grip.removeEventListener('pointermove', move); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cn); clearInterval(timer);
-      if (!cancel && to !== idx) { var it = S.seq.splice(idx, 1)[0]; S.seq.splice(to, 0, it); S.sel = -1; save(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} }
+      if (!cancel && to !== idx) { var it = S.seq.splice(idx, 1)[0]; S.seq.splice(to, 0, it); S.sel = -1; save(); try { navigator.vibrate && navigator.vibrate(8); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:305'); } }
       redraw();
     }
     function up() { end(false); } function cn() { end(true); }
@@ -393,7 +393,7 @@
     ovEl.innerHTML = '<div class="row" style="/*k*/align-items:center;justify-content:space-between;margin-bottom:8px"><b style="/*k*/font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="/*k*/min-height:44px">✕ Fermer</button></div>' + R.view();
     document.body.appendChild(ovEl);
   };
-  function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (e) {} }
+  function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:396'); } }
   bind();
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);

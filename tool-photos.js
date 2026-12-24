@@ -30,7 +30,7 @@
   function save() { B.keep(KEY, S.posts); }
   function post(id) { return S.posts.filter(function (p) { return p.id === id; })[0]; }
   function idx(id) { return S.posts.findIndex(function (p) { return p.id === id; }); }
-  function buzz(n) { try { if (navigator.vibrate) navigator.vibrate(n); } catch (e) {} }
+  function buzz(n) { try { if (navigator.vibrate) navigator.vibrate(n); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-photos.js:33'); } }
   function pos(p) { return (p.fx == null ? 50 : p.fx) + '% ' + (p.fy == null ? 50 : p.fy) + '%'; }
   function plural(n, a, b) { return n > 1 ? b : a; }
   function clen(s) { return Array.from(s).length; }
@@ -65,7 +65,7 @@
       busy('Ajout de la photo ' + (i + 1) + ' sur ' + files.length + '…');
       var id = uid();
       try { var r = await prep(files[i]); await B.save(id, r.full); await B.save(id + '_t', r.th); made.push({ id: id, ph: [id], cap: '', title: '', at: '', st: 'ready', done: false, fx: 50, fy: 50 }); }
-      catch (e) { bad++; try { B.del(id); B.del(id + '_t'); } catch (x) {} }
+      catch (e) { bad++; try { B.del(id); B.del(id + '_t'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-photos.js:68'); } }
     }
     busy('');
     if (!made.length) { B.toast('Aucune photo n’a pu être ajoutée.'); return; }
@@ -277,7 +277,7 @@
       busy('Ajout de la photo ' + (i + 1) + ' sur ' + files.length + '…');
       var id = uid();
       try { var r = await prep(files[i]); await B.save(id, r.full); await B.save(id + '_t', r.th); made.push(id); }
-      catch (e) { bad++; try { B.del(id); B.del(id + '_t'); } catch (x) {} }
+      catch (e) { bad++; try { B.del(id); B.del(id + '_t'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-photos.js:280'); } }
     }
     busy('');
     if (!made.length) { B.toast('Aucune photo n’a pu être ajoutée.'); return; }
@@ -411,7 +411,7 @@
     var fr = e.target.closest('#phFrame');
     if (fr) {
       var p = post(S.open), im = fr.querySelector('img');
-      if (p && im && im.naturalWidth && (S.sl | 0) === 0 && fr.classList.contains('ph-pan')) { P = { kind: 'focal', pid: e.pointerId, p: p, im: im, fr: fr, x: e.clientX, y: e.clientY, fx: p.fx == null ? 50 : p.fx, fy: p.fy == null ? 50 : p.fy }; fr.classList.add('ph-drag'); try { fr.setPointerCapture(e.pointerId); } catch (x) {} }
+      if (p && im && im.naturalWidth && (S.sl | 0) === 0 && fr.classList.contains('ph-pan')) { P = { kind: 'focal', pid: e.pointerId, p: p, im: im, fr: fr, x: e.clientX, y: e.clientY, fx: p.fx == null ? 50 : p.fx, fy: p.fy == null ? 50 : p.fy }; fr.classList.add('ph-drag'); try { fr.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-photos.js:414'); } }
       return;
     }
     var t = e.target.closest('.ph-tile[data-id]'); if (!t || S.multi) return;

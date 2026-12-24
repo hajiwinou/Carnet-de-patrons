@@ -22,9 +22,9 @@
     ['total', 'Longueur totale voulue', 'Du haut de l’épaule jusqu’à l’endroit où le pull doit finir.', seg(48, 38, 48, 128)]
   ];
   function load() { try { return JSON.parse(localStorage.getItem(KEY) || 'null') || { v: {}, d: '' }; } catch (e) { return { v: {}, d: '' }; } }
-  function save(d) { try { localStorage.setItem(KEY, JSON.stringify({ v: vals, d: d || load().d || '' })); } catch (e) {} }
+  function save(d) { try { localStorage.setItem(KEY, JSON.stringify({ v: vals, d: d || load().d || '' })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-mesures.js:25'); } }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function toast(m) { try { g.AtelierBridge.toast(m); } catch (e) {} }
+  function toast(m) { try { g.AtelierBridge.toast(m); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-mesures.js:27'); } }
   function num(v) { var n = parseFloat(String(v).replace(',', '.')); return isFinite(n) && n > 0 && n < 400 ? Math.round(n * 10) / 10 : 0; }
   function fmt(n) { return String(n).replace('.', ','); }
   function list(v) { return ST.filter(function(s) { return v[s[0]]; }).map(function(s) { return s[1] + ' : ' + fmt(v[s[0]]) + ' cm'; }).join('\n'); }
@@ -47,7 +47,7 @@
         '<div class="ms-foot"><button type="button" data-ms="prev"' + (i ? '' : ' disabled') + '>←</button><button type="button" data-ms="skip">Passer</button><button type="button" class="ms-pri" data-ms="next">Suivant →</button></div>';
     }
     ov.innerHTML = '<div class="ms-top"><span>' + (last ? 'Terminé' : (i + 1) + ' / ' + ST.length) + '</span><button type="button" data-ms="close" aria-label="Fermer">✕</button></div><div class="ms-bar"><i style="/*k*/width:' + Math.round(i * 100 / ST.length) + '%"></i></div>' + h;
-    var f = ov.querySelector('#msIn'); if (f) setTimeout(function() { try { f.focus(); } catch (e) {} }, 60);
+    var f = ov.querySelector('#msIn'); if (f) setTimeout(function() { try { f.focus(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-mesures.js:50'); } }, 60);
   }
   function grab() { var f = ov && ov.querySelector('#msIn'); if (f && i < ST.length) { var n = num(f.value); if (n) vals[ST[i][0]] = n; else delete vals[ST[i][0]]; save(); } }
   function open() {
@@ -65,7 +65,7 @@
     ov = document.createElement('div'); ov.id = 'msOv'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Prendre mes mesures');
     document.body.appendChild(ov); draw();
   }
-  function close() { if (ov) { ov.remove(); ov = null; } try { var r = document.getElementById('msRoot'); if (r) r.outerHTML = M.view(); } catch (e) {} }
+  function close() { if (ov) { ov.remove(); ov = null; } try { var r = document.getElementById('msRoot'); if (r) r.outerHTML = M.view(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-mesures.js:68'); } }
   function bind() {
     if (M._b) return; M._b = true;
     document.addEventListener('click', async function(e) {

@@ -3,7 +3,7 @@
   var GM = window.GEMINI_MODELS || { pro: 'gemini-pro-latest', flash: 'gemini-flash-latest', lite: 'gemini-flash-lite-latest', chain: ['gemini-flash-latest', 'gemini-flash-lite-latest'], fix: function(m) { return m === 'gemini-2.5-flash' ? 'gemini-flash-latest' : m === 'gemini-2.5-pro' ? 'gemini-pro-latest' : m; } };
 
   /* ---- Jalon 8.2 : le thème Bliss est le seul rendu (le repli ?bliss=0 est retiré). ---- */
-  try { localStorage.removeItem('wp_bliss_preview'); } catch (e) {}
+  try { localStorage.removeItem('wp_bliss_preview'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:6'); }
   { ['theme/tokens.css', 'theme/fonts.css', 'theme/components.css'].forEach(function(h) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l); }); document.body.classList.add('bliss-preview'); document.documentElement.setAttribute('data-theme', 'bliss'); }
   var DZ_MAP = { btn: 'dos-btn', primary: 'dos-btn--primary', danger: 'dos-btn--danger', small: '', grow: 'dos-grow', 'in': 'dos-input', sub: 'dos-muted', n: 'dos-muted', fl: 'dos-stack', stack: 'dos-col', chip: 'dos-tag', mute: '', num: '',
     'timer-big': 'dos-timer', ro: 'dos-readonly', toggle: 'dos-check', star: 'dos-star', stars: 'dos-stars', rrow: 'dos-ratingrow', rl: 'dos-ratinglabel', pjst: 'dos-statgrid', cvtile: 'dos-cvtile', cvck: 'dos-cvck', cvrow: 'dos-cvrow', cvgrp: 'dos-cvgrp', on: 'dos-on', 'icon-btn': 'dos-btn dos-btn--icon', ccbtn: 'dos-btn dos-colorbtn', cdot: 'dos-cdot', none: 'dos-none', cgrid: 'dos-cgrid', cswatch: 'dos-swatch', cmore: 'dos-swatch--more', yrow: 'dos-yrow', yl: 'dos-yline', yplan: 'dos-yplan', yskein: 'dos-yskein', yinc: 'dos-yinc',
@@ -228,7 +228,7 @@
         blobs.set(id, b);
         return b;
       }
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:231'); }
     return null;
   }
 
@@ -445,7 +445,7 @@
     if(k !== 'carnet.patterns' && k !== 'carnet.ts') IDB.put('meta_kv_'+k,JSON.stringify(v)).catch(storageFailure);
     try {
       localStorage.setItem(k, JSON.stringify(v));
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:448'); }
   }
 
   var savedOpts = load('carnet.opts', {});
@@ -598,7 +598,7 @@
   function setWpNewId() { var h = setHost(); if (h && h.media) return h.media.newId(uid); return 'wp_' + uid(); }
   function setWpPut(id, blob) { var h = setHost(); if (h && h.media) return h.media.put(id, blob, saveBlob); return saveBlob(id, blob); }
   function setWpDiscard(id) { var h = setHost(); if (h && h.media) h.media.discard(id, function(x) { IDB.del(x); }); else IDB.del(id); }
-  function pwFailPhys(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (e) {} }
+  function pwFailPhys(k, o) { try { if (o) localStorage.setItem(k, JSON.stringify(o)); else localStorage.removeItem(k); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:601'); } }
   function pwFailSet(o) { var h = setHost(); if (h && h.store) h.store.persist(PW_FAIL_KEY, o, pwFailPhys); else pwFailPhys(PW_FAIL_KEY, o); }
   /* Valeurs des réglages (Jalon 4.9b) : module engagé → commande du module ; sinon code d'origine. */
   function stCmd() { var h = setHost(); return h && h.commands ? h.commands : null; }
@@ -927,7 +927,7 @@
       }
       if (/^[0-9a-f]{64}$/.test(stored)) return pwSupported() && (await legacySha256(pw)) === stored;
       if (stored.indexOf('fallback_') === 0) return legacyFallback(pw) === stored;
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:930'); }
     return false;
   }
   function pwFailGet() {
@@ -971,7 +971,7 @@
       if (await checkPw(val, stored)) {
         pwFailSet(null);
         if (stored.indexOf('pbkdf2$') !== 0 && pwSupported()) {
-          try { stPwHash(await hashPw(val)); } catch (e) {}
+          try { stPwHash(await hashPw(val)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:974'); }
         }
         S.unlocked = true;
         if (inp) inp.value = '';
@@ -1069,7 +1069,7 @@
         var bin = atob(m[2]), arr = new Uint8Array(bin.length);
         for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
         DREAM_ICONS[k] = URL.createObjectURL(new Blob([arr], { type: m[1] }));
-      } catch (e) {}
+      } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1072'); }
     });
   }
   DREAM_ICONS.star_pixel = "data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20viewBox=%220%200%2013%2013%22%20shape-rendering=%22crispEdges%22%3E%3Crect%20x=%226%22%20y=%220%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%225%22%20y=%221%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%226%22%20y=%221%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%221%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%225%22%20y=%222%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%226%22%20y=%222%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%222%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%224%22%20y=%223%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%225%22%20y=%223%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%223%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%223%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%223%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%220%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%221%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%224%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%225%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%229%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2210%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2211%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2212%22%20y=%224%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%221%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%223%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23fff6c4%22/%3E%3Crect%20x=%224%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23fff6c4%22/%3E%3Crect%20x=%225%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2210%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2211%22%20y=%225%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%224%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23fff6c4%22/%3E%3Crect%20x=%225%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2210%22%20y=%226%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%224%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%225%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%227%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%224%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%225%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%227%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%228%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%224%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%225%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%226%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%227%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%228%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2210%22%20y=%229%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%223%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%224%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%225%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%227%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%228%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%229%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2210%22%20y=%2210%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%221%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%223%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%229%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2210%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%23ffd35c%22/%3E%3Crect%20x=%2211%22%20y=%2211%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%221%22%20y=%2212%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%222%22%20y=%2212%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2210%22%20y=%2212%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3Crect%20x=%2211%22%20y=%2212%22%20width=%221%22%20height=%221%22%20fill=%22%2355486f%22/%3E%3C/svg%3E";
@@ -1147,7 +1147,7 @@
   }
   async function safetySnapshot() {
     await persistNow();
-    var snap={at:Date.now(),patterns:S.patterns.map(lite),projects:S.projects,folders:S.folders,docs:S.docs,ideas:S.ideas,boards:S.boards,grids:S.grids,scratchpad:S.scratchpad};
+    var snap={at:Date.now(),patterns:S.patterns.map(lite),projects:S.projects,folders:S.folders,docs:S.docs,ideas:S.ideas,boards:S.boards,grids:S.grids,scratchpad:S.scratchpad,reps:repAll()};
     await IDB.put('meta_snapshot_'+snap.at,JSON.stringify(snap));
     var keys=(await IDB.keys()).filter(function(k) { return String(k).startsWith('meta_snapshot_'); }).sort();
     for(var i=0;i<keys.length-10;i++) await IDB.del(keys[i]);
@@ -1171,18 +1171,22 @@
       COLS.forEach(function(c) { found[c]=[]; seen[c]={}; (S[c]||[]).forEach(function(x) { if(x && x.id) seen[c][x.id]=1; }); });
       function take(c, list) { (list||[]).forEach(function(x) { if(x && x.id && !seen[c][x.id]) { seen[c][x.id]=1; found[c].push(x); } }); }
       /* sources, de la plus récente à la plus ancienne : copies miroir puis instantanés */
-      try { var m=JSON.parse(await IDB.get('meta_patterns')); take('patterns', m && (m.list || m)); } catch(e) {}
-      try { take('patterns', JSON.parse(localStorage.getItem('carnet.patterns')||'[]')); } catch(e) {}
+      try { var m=JSON.parse(await IDB.get('meta_patterns')); take('patterns', m && (m.list || m)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1174'); }
+      try { take('patterns', JSON.parse(localStorage.getItem('carnet.patterns')||'[]')); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1175'); }
       for(var k of snapshots) {
         var snap; try { snap=JSON.parse(await IDB.get(k)); } catch(e) { continue; }
         COLS.forEach(function(c) { take(c, snap[c]); });
       }
+      /* compteurs absents : repris de la copie miroir puis des instantanés */
+      try { var rp=repAll(), nr=0, src=[await IDB.get('meta_reps')]; for(var sk of snapshots) { try { src.push(JSON.stringify(JSON.parse(await IDB.get(sk)).reps)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1181'); } }
+        src.forEach(function(t) { try { var o=JSON.parse(t)||{}; Object.keys(o).forEach(function(i) { if(!rp[i] && S.projects.some(function(p) { return p.id===i; })) { rp[i]=o[i]; nr++; } }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1182'); } });
+        if(nr) { localStorage.setItem('knitos.reps',JSON.stringify(rp)); toast(nr+' compteur(s) de rangs récupéré(s).'); } } catch(e) {console.warn(e);}
       /* PDF présents sans fiche */
       var known={}; S.patterns.concat(found.patterns).forEach(function(p) { if(p.source && p.source.pdf) known[p.source.pdf]=1; docsOf(p).forEach(function(d) { known[d.id]=1; }); });
       for(var k of keys.filter(function(k) { return String(k).startsWith('pdf_') && !known[k]; })) {
         var bl=await IDB.get(k); if(bl && bl.arrayBuffer) orphans.push({k:k, name:bl.name||''});
       }
-      var allStr=''; try { allStr=JSON.stringify([S.patterns,S.projects,S.folders,S.grids,S.docs,S.ideas,S.boards,S.wish].concat(COLS.map(function(c) { return found[c]; }))); } catch(e) {}
+      var allStr=''; try { allStr=JSON.stringify([S.patterns,S.projects,S.folders,S.grids,S.docs,S.ideas,S.boards,S.wish].concat(COLS.map(function(c) { return found[c]; }))); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1189'); }
       var photoOrph=keys.filter(function(k) { return String(k).startsWith('img_') && allStr.indexOf(k)<0; });
       var lines=COLS.filter(function(c) { return found[c].length; }).map(function(c) { return found[c].length+' '+LAB[c]; });
       if(orphans.length) lines.push(orphans.length+' PDF sans fiche');
@@ -1223,7 +1227,7 @@
     var d = DLG; if (!d) return;
     DLG = null;
     var el = $('#dlg'); el.hidden = true; el.innerHTML = '';
-    try { if (d.back && d.back.focus && document.contains(d.back)) d.back.focus(); } catch (e) {}
+    try { if (d.back && d.back.focus && document.contains(d.back)) d.back.focus(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1230'); }
     d.resolve(val);
   }
   function dlgSubmit() {
@@ -1273,7 +1277,7 @@
   function finalizePend() {
     if (!pend) return;
     clearTimeout(pendT); var p = pend; pend = null;
-    try { p.fin(); } catch (e) {}
+    try { p.fin(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1280'); }
   }
   function deferDelete(msg, undo, fin) {
     finalizePend();
@@ -1944,16 +1948,16 @@
          la note se réécoute dans la boîte du journal avant d'être enregistrée (entry.audio = { id: 'pja_…', ms }). ---- */
   var PJ_AUD_MAX = 120000, PJ_AUD_MIN = 500;
   function pjAudSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder); }
-  function pjAudMime() { var L = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']; for (var i = 0; i < L.length; i++) { try { if (MediaRecorder.isTypeSupported(L[i])) return L[i]; } catch (e) {} } return ''; }
+  function pjAudMime() { var L = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']; for (var i = 0; i < L.length; i++) { try { if (MediaRecorder.isTypeSupported(L[i])) return L[i]; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1951'); } } return ''; }
   function pjAudFmt(ms) { var s = Math.max(0, Math.round((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
-  function pjAudClear() { if (pjAud && pjAud.url) { try { URL.revokeObjectURL(pjAud.url); } catch (e) {} } pjAud = null; }
+  function pjAudClear() { if (pjAud && pjAud.url) { try { URL.revokeObjectURL(pjAud.url); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1953'); } } pjAud = null; }
   function pjAudCleanup() { if (pjAud) { clearInterval(pjAud.tick); clearTimeout(pjAud.cap); if (pjAud.stream) pjAud.stream.getTracks().forEach(function(t) { t.stop(); }); } }
   function pjAudTime() { var el = document.getElementById('pjRecTime'); if (el && pjAud && pjAud.t0) el.textContent = pjAudFmt(Date.now() - pjAud.t0); }
   async function pjAudStart(btn, pointerId) {
     if (pjAud || !pjAudSupported()) { if (!pjAudSupported()) toast('Les notes vocales ne sont pas disponibles sur cet appareil.'); return; }
     var me = { st: 'req' }; pjAud = me;
     me.forEdit = (btn && btn.closest && btn.closest('[data-pjedit]')) ? S.pjEdit : null;
-    try { if (btn && pointerId != null && btn.setPointerCapture) btn.setPointerCapture(pointerId); } catch (e) {}
+    try { if (btn && pointerId != null && btn.setPointerCapture) btn.setPointerCapture(pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:1960'); }
     var stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
     catch (er) { if (pjAud === me) pjAud = null; toast('Micro refusé : autorisez-le dans les réglages du navigateur.'); render(); return; }
@@ -3880,7 +3884,7 @@
         await storeThumb(p, d.pdf);
       }
       resolveLazyMedia();
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:3887'); }
     thumbQ = false;
   }
 
@@ -3994,7 +3998,7 @@
           if (!pg.done) V.again = true;
         }
       } while (V.again && V.pdf);
-    } catch (e) {}
+    } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4001'); }
     V.running = false;
   }
 
@@ -4106,11 +4110,11 @@
     return false;
   }
   function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0) pr.lastRowAt = Date.now(); if (d > 0 && d <= 200) gameRows(d);
-    try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (e) {}
+    try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4113'); }
     return r; }
   function rowsApplyF(pr, n) {
     var was = pr.rows || 0, r = rowsApply(pr, n);
-    try { if ((pr.rows || 0) !== was) repFollowPj(pr, (pr.rows || 0) - was); } catch (e) {}
+    try { if ((pr.rows || 0) !== was) repFollowPj(pr, (pr.rows || 0) - was); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4117'); }
     return r;
   }
   function rowsApplyRaw(pr, n) {
@@ -4247,7 +4251,7 @@
     top.addEventListener('pointerdown', function(e) {
       if (e.target.closest('button')) return;
       st = { y: e.clientY, h: panel.offsetHeight, moved: false, id: e.pointerId };
-      try { top.setPointerCapture(e.pointerId); } catch (x) {}
+      try { top.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4254'); }
       panel.style.transition = 'none';
     });
     top.addEventListener('pointermove', function(e) {
@@ -4358,7 +4362,7 @@
     var v = $('#vrcV'), nb = $('#vrcN');
     v.textContent = pr.rows;
     nb.classList.remove('bump'); void nb.offsetWidth; nb.classList.add('bump');
-    try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(8); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4365'); }
     clearTimeout(VRC.t); VRC.t = setTimeout(function() { VRC.t = null; saveProjectsQuiet(); }, 600);
   }
   pjAudBind();
@@ -4406,7 +4410,7 @@
     var nb = $('#vrcN');
     nb.addEventListener('pointerdown', function(e) {
       sd = { x: e.clientX, y: e.clientY, r: el.getBoundingClientRect(), moved: false, id: e.pointerId };
-      try { nb.setPointerCapture(e.pointerId); } catch (x) {}
+      try { nb.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4413'); }
     });
     nb.addEventListener('pointermove', function(e) {
       if (!sd || e.pointerId !== sd.id) return;
@@ -4791,7 +4795,7 @@
       // Export also works if the browser can no longer persist the catalog.
       try {await persistNow();} catch(e) {console.warn('Export de secours depuis la mémoire',e);}
       var data={v:1,at:Date.now(),patterns:S.patterns.map(lite),folders:S.folders,projects:S.projects,grids:S.grids,docs:S.docs,ideas:S.ideas,wish:S.wish,boards:S.boards,scratchpad:S.scratchpad,bujo:bjBackup(),ui:{wallpaperId:S.ui.wallpaperId||'',stats:S.ui.stats||null,island:S.ui.island||null}};
-      data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+      data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4798'); }
       var keys=Array.from(new Set((await IDB.keys()).concat(Array.from(blobs.keys())))).filter(function(k){return !String(k).startsWith('meta_');});
       var required=new Set();
       function refs(x,key) {
@@ -4928,7 +4932,7 @@
     for (var key of order) {
       var fs = groups[key].slice().sort(function(a, b) { return a.name.localeCompare(b.name); }), info = null;
       if (/\.zip$/i.test(fs[0].name)) {
-        try { var z = await JSZip.loadAsync(fs[0]), de = z.file('data.json'); if (de) info = JSON.parse(await de.async('string')); } catch (e) {}
+        try { var z = await JSZip.loadAsync(fs[0]), de = z.file('data.json'); if (de) info = JSON.parse(await de.async('string')); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4935'); }
       }
       var size = fs.reduce(function(t, f) { return t + f.size; }, 0), mm = /-sur-(\d+)/i.exec(fs[0].name), exp = mm ? +mm[1] : 1;
       var when = new Date(info && info.at ? info.at : fs[0].lastModified).toLocaleString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -5413,13 +5417,13 @@
   /* ===== Outil : vidéo Instagram -> MP4 (via un service compatible Cobalt) ===== */
   function igReset(keepUrl) {
     var ig = S.ig;
-    if (ig.objUrl) { try { URL.revokeObjectURL(ig.objUrl); } catch (e) {} }
+    if (ig.objUrl) { try { URL.revokeObjectURL(ig.objUrl); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5420'); } }
     S.ig = { url: keepUrl ? ig.url : '', title: '', busy: false, err: '', blob: null, objUrl: '', src: '', picker: null, direct: '', saved: false };
   }
   /* dreamOS 3.7 : la logique réseau de l'outil (client Cobalt) est déléguée au module Downloads quand il est engagé ; sinon code d'origine. */
   function dlHost() { var h = window.DreamOSDownloadsHost; return h && h.enabled ? h : null; }
   /* Adresse Tailscale sans port = serveur de sauvegarde : Cobalt est sur la même machine, port 8443. */
-  function igCobaltPort(u) { try { var x = new URL(u); if (/\.ts\.net$/i.test(x.hostname) && x.protocol === 'https:' && !x.port && x.pathname === '/') { x.port = '8443'; return x.href; } } catch (e) {} return u; }
+  function igCobaltPort(u) { try { var x = new URL(u); if (/\.ts\.net$/i.test(x.hostname) && x.protocol === 'https:' && !x.port && x.pathname === '/') { x.port = '8443'; return x.href; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5426'); } return u; }
   function igEndpoint() { return igCobaltPort(igEndpointRaw()); }
   function igEndpointRaw() {
     var dh = dlHost(); if (dh) return dh.client.endpoint(S.igCfg.endpoint);
@@ -5789,7 +5793,7 @@
           if (it.title) { REP.sec = REP.sec || {}; REP.sec[it.row] = it.title.slice(0, 30); }
           end = Math.max(end, it.row + 1);
         });
-        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (e) {}
+        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5796'); }
         return 'Plan ajouté au compteur ✓';
       },
       send: function(bands) {
@@ -5801,7 +5805,7 @@
           REP.notes[b.row] = String(b.name).slice(0, 24);
           end = Math.max(end, b.row + b.n);
         });
-        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (e) {}
+        REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5808'); }
         return bands.length + ' changements de couleur ajoutés au compteur ✓';
       }
     };
@@ -5825,7 +5829,7 @@
      AtelierBridge donne à l'outil l'accès au stockage de l'appli (photos en IndexedDB, liste en localStorage) sans exposer le reste. */
   window.AtelierBridge = {
     keep: keep, toast: toast, save: saveBlob, load: loadBlob, url: getBlobUrl, idb: IDB,
-    del: function(id) { var u = blobUrls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch (e) {} blobUrls.delete(id); } blobs.delete(id); return IDB.del(id); }
+    del: function(id) { var u = blobUrls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5832'); } blobUrls.delete(id); } blobs.delete(id); return IDB.del(id); }
   };
   function viewToolFeed() {
     if (window.Photos) return window.Photos.view();
@@ -5974,7 +5978,7 @@
     foot.innerHTML = dz(toolSheetFootHtml(pr)); foot.hidden = !pr && !ts.editing;
     el.dataset.tool = ts.id;
     body.scrollTop = same ? st : 0;
-    if (fresh) { try { panel.focus({ preventScroll: true }); } catch (e) {} }
+    if (fresh) { try { panel.focus({ preventScroll: true }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5981'); } }
   }
   document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape' && S.toolSheet && !DLG && !($('#dlg') && !$('#dlg').hidden)) { e.preventDefault(); toolSheetClose(); }
@@ -6663,7 +6667,7 @@
     }
     el.addEventListener('pointerdown', function(e) {
       if (e.target.closest('button')) return;
-      try { el.setPointerCapture(e.pointerId); } catch (x) {}
+      try { el.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:6670'); }
       LB.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
       var p = pts();
       if (p.length === 1) LB.g = { sx: p[0].x, sy: p[0].y, bx: LB.x, by: LB.y, moved: false, mode: '' };
@@ -6798,7 +6802,7 @@
       '<div class="dos-seg" role="group" aria-label="Taille du texte">' + [['s', 'S'], ['m', 'M'], ['l', 'L']].map(function(x) { return '<button type="button" data-act="a11ySize" data-v="' + x[0] + '" aria-pressed="' + (u.size === x[0]) + '" aria-label="Taille du texte ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
-  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + lyDevPanel())) + dz(viewSettingsRaw()); }
+  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + lyDevPanel())) + dz(viewSettingsRaw()) + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button type="button" class="btn" data-kerr="copy">Copier le journal des erreurs</button><button type="button" class="btn" data-kerr="clear">Vider</button></div>'; }
   function viewSettingsRaw() {
     var u = S.ui;
     var configuredText = PROVIDER_IDS.filter(provReady);
@@ -7282,9 +7286,9 @@
   }
   /* ---- Accueil de la bibliothèque : récents + 4 gros boutons ; collections (plusieurs par patron, contrairement aux dossiers) ---- */
   var RECENT = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.recentOpen') || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; } })();
-  function recentPush(id) { RECENT = [id].concat(RECENT.filter(function(x) { return x !== id; })).slice(0, 16); try { localStorage.setItem('knitos.recentOpen', JSON.stringify(RECENT)); } catch (e) {} }
+  function recentPush(id) { RECENT = [id].concat(RECENT.filter(function(x) { return x !== id; })).slice(0, 16); try { localStorage.setItem('knitos.recentOpen', JSON.stringify(RECENT)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:7289'); } }
   var COLL = (function() { try { var c = JSON.parse(localStorage.getItem('knitos.collections') || '[]'); return Array.isArray(c) ? c : []; } catch (e) { return []; } })();
-  function collSave() { try { localStorage.setItem('knitos.collections', JSON.stringify(COLL)); } catch (e) {} }
+  function collSave() { try { localStorage.setItem('knitos.collections', JSON.stringify(COLL)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:7291'); } }
   function collPats(c) { return c.ids.map(function(id) { return S.patterns.find(function(p) { return p.id === id; }); }).filter(Boolean); }
   function hubActive() { return S.libHub && !S.libColl && !S.q.trim() && !S.fFav && !S.fNoFolder && !S.fProj && !S.fGar && S.fStatus === 'all'; }
   function patTile(p, extra) {
@@ -8020,7 +8024,7 @@
   }
   function dbxCollect() {
     var data = { v: 1, at: Date.now(), patterns: S.patterns.map(lite), folders: S.folders, projects: S.projects, grids: S.grids, docs: S.docs, ideas: S.ideas, wish: S.wish, boards: S.boards, scratchpad: S.scratchpad, bujo: bjBackup(), ui: { wallpaperId: S.ui.wallpaperId || '', stats: S.ui.stats || null, island: S.ui.island || null } };
-    data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (e) {}
+    data.reps = repAll(); data.viewer = {}; try { for (var ki = 0; ki < localStorage.length; ki++) { var kk = localStorage.key(ki); if (/^carnet\.(vhl|vmark|vsm|vpos|vrot|archiveBureau)\./.test(kk)) data.viewer[kk] = load(kk, null); } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:8027'); }
     data.photosIg = load('carnet.photosIg', []);
     return data;
   }
@@ -8035,7 +8039,7 @@
     if (!navigator.onLine) { if (manual) toast('Pas de connexion : la sauvegarde se fera plus tard.'); dbxSoon(120000); return; }
     DBXR.running = true; DBXR.msg = 'Sauvegarde en cours…'; if (S.tab === 'set') render();
     try {
-      try { await persistNow(); } catch (e) {}
+      try { await persistNow(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:8042'); }
       var d = dbxGet(); d.up = d.up || {}; d.types = d.types || {};
       /* 1) les données d'abord (légères, le plus important) */
       DBXR.msg = 'Envoi des données…'; if (S.tab === 'set') render();
@@ -8090,7 +8094,7 @@
     S.busy = 'Lecture de la sauvegarde…'; render();
     try {
       var data = JSON.parse(await (await dbxDown(dataPath)).text()), types = {};
-      try { types = JSON.parse(await (await dbxDown('/types.json')).text()); } catch (e) {}
+      try { types = JSON.parse(await (await dbxDown('/types.json')).text()); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:8097'); }
       var names = await dbxList('/blobs'), have = new Set(Array.from(await IDB.keys()).concat(Array.from(blobs.keys()))), miss = names.filter(function(n) { return !have.has(n); });
       for (var i = 0; i < miss.length; i++) {
         S.busy = 'Fichiers : ' + (i + 1) + ' / ' + miss.length; render();
@@ -9810,7 +9814,7 @@
       sel.forEach(function(i) { var x = S.projects.find(function(y) { return y.id === i; }); if (x) x.wipSet = old || name; });
       saveProjects(); KX.setMode = false; KX.setSel = []; KX.setName = ''; toast('Set « ' + (old || name) + ' » enregistré.');
     } else if (a === 'kxSetOut') { if (pj) { delete pj.wipSet; saveProjects(); toast('WIP sorti du set.'); } }
-    else if (a === 'kxSetFold') { var fk = gkey(v); if (SETCOL[fk]) delete SETCOL[fk]; else SETCOL[fk] = 1; try { localStorage.setItem('knitos.setcol', JSON.stringify(SETCOL)); } catch (e) {} }
+    else if (a === 'kxSetFold') { var fk = gkey(v); if (SETCOL[fk]) delete SETCOL[fk]; else SETCOL[fk] = 1; try { localStorage.setItem('knitos.setcol', JSON.stringify(SETCOL)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:9817'); } }
     else if (a === 'kxSetDissolve') {
       S.projects.forEach(function(x) { if (x.wipSet && gkey(x.wipSet) === gkey(v)) delete x.wipSet; });
       saveProjects(); toast('Set délié : les WIP sont conservés.');
@@ -10092,13 +10096,13 @@
     return n;
   }
   function wrLoadAll() {
-    var l = []; try { l = JSON.parse(localStorage.getItem('knit.wrDrafts') || '[]') || []; } catch (e) {}
+    var l = []; try { l = JSON.parse(localStorage.getItem('knit.wrDrafts') || '[]') || []; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10099'); }
     l = (Array.isArray(l) ? l : []).map(wrNorm);
-    try { var old = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); if (old && typeof old === 'object' && (old.text || old.title)) l.push(wrNorm(old)); localStorage.removeItem('knit.wrDraft'); } catch (e2) {}
+    try { var old = JSON.parse(localStorage.getItem('knit.wrDraft') || 'null'); if (old && typeof old === 'object' && (old.text || old.title)) l.push(wrNorm(old)); localStorage.removeItem('knit.wrDraft'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10101'); }
     return l;
   }
-  function wrFavs() { var f = []; try { f = JSON.parse(localStorage.getItem('knit.wrFavCols') || '[]') || []; } catch (e) {} return f.filter(function(c) { return WR_HEX.test(c) && WR_COLS.indexOf(c) < 0; }).slice(0, 12); }
-  function wrAddFav(c) { if (!WR_HEX.test(c) || WR_COLS.indexOf(c) >= 0) return; var f = wrFavs().filter(function(x) { return x !== c; }); f.unshift(c); try { localStorage.setItem('knit.wrFavCols', JSON.stringify(f.slice(0, 12))); } catch (e) {} }
+  function wrFavs() { var f = []; try { f = JSON.parse(localStorage.getItem('knit.wrFavCols') || '[]') || []; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10104'); } return f.filter(function(c) { return WR_HEX.test(c) && WR_COLS.indexOf(c) < 0; }).slice(0, 12); }
+  function wrAddFav(c) { if (!WR_HEX.test(c) || WR_COLS.indexOf(c) >= 0) return; var f = wrFavs().filter(function(x) { return x !== c; }); f.unshift(c); try { localStorage.setItem('knit.wrFavCols', JSON.stringify(f.slice(0, 12))); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10105'); } }
   function wrSaveAll() {
     var w = KX.wr, l = KX.wrL || [];
     if (w) { w.updated = Date.now(); if (l.indexOf(w) < 0) l.unshift(w); }
@@ -10234,7 +10238,7 @@
     var c = e.target, w = KX.wr; if (!c || c.id !== 'wrInk' || !w || w.mode !== 'ink' || w.tool === 'hand') return;
     if (e.pointerType === 'pen' && w.finger) { w.finger = false; wrApplyStyle(); }
     if (e.pointerType === 'touch' && !w.finger) return;
-    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10241'); }
     var pt = wrPt(e);
     if (w.tool === 'eraser') { WR_ST = { id: e.pointerId, erase: true, batches: [] }; wrErase(pt, WR_ST); return; }
     WR_ST = { id: e.pointerId, s: { t: w.tool === 'hl' ? 'h' : 'p', c: wrPenColor(w), s: w.psize, p: [pt] } };
@@ -10308,7 +10312,7 @@
     var ex = (KX.wrL || []).find(function(d) { return d.edit === pid; });
     if (!ex) {
       var d = null, raw = String(pt.raw || ''), plain = /^\(Patron écrit au stylet/.test(raw) ? '' : raw;
-      try { var bl = await loadBlob('wrsrc_' + pid); if (bl) d = wrNorm(JSON.parse(await bl.text())); } catch (e) {}
+      try { var bl = await loadBlob('wrsrc_' + pid); if (bl) d = wrNorm(JSON.parse(await bl.text())); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10315'); }
       if (!d) d = wrNorm({});
       d.id = 'wd' + uid(); d.edit = pid; d.updated = Date.now();
       d.title = pt.title || ''; d.designer = pt.f.designer || ''; d.garment = pt.f.garment || ''; d.text = plain;
@@ -10377,7 +10381,7 @@
         patternsPrepend(np);
       }
       var fname = (w.folder || '').trim();
-      try { if (fname) patSetFolder(np, folderFor(fname).id); else if (isEdit) patSetFolderField(np, ''); } catch (e) {}
+      try { if (fname) patSetFolder(np, folderFor(fname).id); else if (isEdit) patSetFolderField(np, ''); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10384'); }
       var finish = function(imgId) {
         w.img = imgId || '';
         var src = Object.assign({}, w); delete src.edit;
@@ -10563,9 +10567,9 @@
   }
   /* Patch 203 : un seul compagnon gratuit (celui de départ, modifiable dans Réglages) ; les autres s'adoptent contre des pelotes 🧶. Manger et Jouer coûtent des 🧶, Câlin est gratuit. */
   var PALS_KEY = 'knitos.pals', PAL_PRICE = 20, PAL_COST = { manger: 1, jouer: 1 };
-  function palsSave(o) { try { localStorage.setItem(PALS_KEY, JSON.stringify(o)); } catch (e) {} }
+  function palsSave(o) { try { localStorage.setItem(PALS_KEY, JSON.stringify(o)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10570'); } }
   function palsGet() {
-    var o = null; try { o = JSON.parse(localStorage.getItem(PALS_KEY) || 'null'); } catch (e) {}
+    var o = null; try { o = JSON.parse(localStorage.getItem(PALS_KEY) || 'null'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10572'); }
     if (!o || !HM_NAMES[o.free]) { o = { free: hmPalRaw(), bought: [] }; palsSave(o); }
     o.bought = (Array.isArray(o.bought) ? o.bought : []).filter(function(k, i, a) { return HM_NAMES[k] && k !== o.free && a.indexOf(k) === i; });
     return o;
@@ -10753,7 +10757,7 @@
   /* Patch 143 : accueil allégé — « Reprendre » juste sous l'en-tête, « Mon compagnon » replié (un appui l'ouvre ; l'état est gardé) */
   /* Patch 162 : « Le Fil manquant » en carte visible sur l'accueil (avant, le bouton était caché dans « Mon compagnon » replié). */
   function storyCardHtml() {
-    var id = hmPal(), st = {}; try { st = JSON.parse(localStorage.getItem('knitos.story2') || '{}') || {}; } catch (e) {}
+    var id = hmPal(), st = {}; try { st = JSON.parse(localStorage.getItem('knitos.story2') || '{}') || {}; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10760'); }
     var sub = st.at && st.at !== 'pa' ? 'Reprendre l’enquête · ' + Object.keys(st.cl || {}).length + ' preuves au dossier' : 'Une enquête à choix, payée en 🧶';
     return '<section class="dos-home__sec"><button type="button" class="dos-palfold__btn" data-act="kxStory" style="width:100%"><img src="assets/companion/' + id + '-happy.png" alt=""><span class="dos-col"><b>📖 Le Fil manquant</b><small class="dos-muted">' + esc(sub) + '</small></span></button></section>';
   }
@@ -10872,14 +10876,14 @@
     sprPaint(document.querySelector('[data-hmpal]'), hmState());
     var pp = document.getElementById('sprpop'); if (pp && pp.dataset.mode !== 'pick') sprPaint(pp.querySelector('img'), sprPopState());
     var fx = document.querySelector('.gamefx img'); if (fx) sprPaint(fx, fx.dataset.cst);
-    if (document.querySelector('#sprpop [data-pal]')) { try { palPaint(); } catch (e) {} }
+    if (document.querySelector('#sprpop [data-pal]')) { try { palPaint(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10879'); } }
     sprPaint(document.querySelector('[data-hmspr]'), Date.now() < sprHappyUntil ? 'happy' : 'action');
   }, 250);
   /* Patch 129 : jeu — XP, niveaux, pelotes 🧶. Gagnés en tricotant (rangs comptés, sprints terminés). */
-  var GAME = (function() { var g = null; try { g = JSON.parse(localStorage.getItem('knitos.game') || 'null'); } catch (e) {} return g && typeof g.xp === 'number' ? g : { xp: 0, pel: 0, acc: 0 }; })();
+  var GAME = (function() { var g = null; try { g = JSON.parse(localStorage.getItem('knitos.game') || 'null'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10883'); } return g && typeof g.xp === 'number' ? g : { xp: 0, pel: 0, acc: 0 }; })();
   function gameNeed(l) { return 40 + 10 * l; }
   function gameLvl(xp) { var l = 1, r = xp; while (r >= gameNeed(l)) { r -= gameNeed(l); l++; } return [l, r, gameNeed(l)]; }
-  function gameSave() { try { localStorage.setItem('knitos.game', JSON.stringify(GAME)); } catch (e) {} }
+  function gameSave() { try { localStorage.setItem('knitos.game', JSON.stringify(GAME)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10886'); } }
   function gameBarHtml() {
     var L = gameLvl(GAME.xp);
     return '<div class="dos-game" role="group" aria-label="Niveau ' + L[0] + ', ' + L[1] + ' sur ' + L[2] + ' XP, ' + GAME.pel + ' pelotes"><b>Niv. ' + L[0] + '</b><progress max="' + L[2] + '" value="' + L[1] + '"></progress><span>🧶 ' + GAME.pel + '</span></div>';
@@ -10893,7 +10897,7 @@
   }
   function gameChime() {
     if (sprMus === 'none') return;
-    try { var C = window.AudioContext || window.webkitAudioContext, c = new C(); [523, 659, 784].forEach(function(f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.12 + 0.11); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.12); }); setTimeout(function() { c.close(); }, 800); } catch (e) {}
+    try { var C = window.AudioContext || window.webkitAudioContext, c = new C(); [523, 659, 784].forEach(function(f, i) { var o = c.createOscillator(), g = c.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(0.06, c.currentTime + i * 0.12); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + i * 0.12 + 0.11); o.connect(g); g.connect(c.destination); o.start(c.currentTime + i * 0.12); o.stop(c.currentTime + i * 0.12 + 0.12); }); setTimeout(function() { c.close(); }, 800); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10900'); }
   }
   function gameGain(xp, pel) {
     var before = gameLvl(GAME.xp)[0]; GAME.xp += xp; GAME.pel += pel || 0;
@@ -10911,9 +10915,9 @@
   var PAL_FX = { id: '', until: 0, st: '' }, PAL_SAY = { id: '', until: 0, text: '' }, PAL_TYPING = '', PAL_DRAFT = '', PAL_PERSO = null, PAL_READY = false, PAL_CACHE = null, PAL_LAST = {};
   var PAL_CHIPS = ['Comment ça va ?', 'Parle-moi de ton village', 'Raconte-moi une histoire', 'On tricote ?'];
   function palReady() {
-    PAL_READY = true; try { palWake(hmPal()); } catch (e) {}
+    PAL_READY = true; try { palWake(hmPal()); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10918'); }
     var r = document.querySelector('[data-pal]'); /* les personnalités viennent d'arriver : on redessine la section (couleur, village, titre) sauf si on est en train d'écrire */
-    if (r && !(document.activeElement && r.contains(document.activeElement))) { try { r.outerHTML = palHtml(); } catch (e) {} }
+    if (r && !(document.activeElement && r.contains(document.activeElement))) { try { r.outerHTML = palHtml(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:10920'); } }
     palPaint();
   }
   try {
@@ -11073,7 +11077,7 @@
         pats: function() { return S.patterns; },
         load: loadBlob,
         evict: function(id) { blobs.delete(id); if (blobUrls.has(id)) { URL.revokeObjectURL(blobUrls.get(id)); blobUrls.delete(id); } },
-        persist: function() { try { persist(); } catch (e) {} },
+        persist: function() { try { persist(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11080'); } },
         projCount: function(p) { return S.projects.filter(function(x) { return x.patternId === p.id; }).length; },
         snapshot: function() { return safetySnapshot(); },
         toast: toast,
@@ -11145,11 +11149,11 @@
   function sprIdb() { return new Promise(function(res, rej) { var r = indexedDB.open('knitos-sprmus', 1); r.onupgradeneeded = function() { r.result.createObjectStore('f'); }; r.onsuccess = function() { res(r.result); }; r.onerror = function() { rej(r.error); }; }); }
   function sprIdbPut(b) { return sprIdb().then(function(db) { return new Promise(function(res, rej) { var t = db.transaction('f', 'readwrite'); t.objectStore('f').put(b, 'custom'); t.oncomplete = res; t.onerror = function() { rej(t.error); }; }); }); }
   function sprIdbGet() { return sprIdb().then(function(db) { return new Promise(function(res) { var q = db.transaction('f').objectStore('f').get('custom'); q.onsuccess = function() { res(q.result || null); }; q.onerror = function() { res(null); }; }); }); }
-  function sprUseBlob(b, name) { if (sprCustomUrl) URL.revokeObjectURL(sprCustomUrl); sprCustomUrl = URL.createObjectURL(b); sprCustomName = name || ''; sprAud = null; try { localStorage.setItem('knitos.sprMusicName', sprCustomName); } catch (e) {} }
-  function sprMusSet(v) { sprAudStop(); sprMus = v; sprAud = null; try { localStorage.setItem('knitos.sprMusic', v); } catch (e) {} }
+  function sprUseBlob(b, name) { if (sprCustomUrl) URL.revokeObjectURL(sprCustomUrl); sprCustomUrl = URL.createObjectURL(b); sprCustomName = name || ''; sprAud = null; try { localStorage.setItem('knitos.sprMusicName', sprCustomName); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11152'); } }
+  function sprMusSet(v) { sprAudStop(); sprMus = v; sprAud = null; try { localStorage.setItem('knitos.sprMusic', v); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11153'); } }
   function sprAudUrl() { return sprMus === 'none' ? '' : sprMus === 'custom' ? sprCustomUrl : (SPR_MUS[sprMus] || SPR_MUS.dreams)[1]; }
   /* Patch 239 : ne plus couper la musique des autres applis (Spotify). ambient = se mélange, transient = la baisse puis la rend. */
-  function sprSess(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
+  function sprSess(t) { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11156'); } }
   function sprAudMake() { var u = sprAudUrl(); if (!u) { sprAud = null; return null; } if (!sprAud || sprAud._u !== u) { sprAud = new Audio(u); sprAud._u = u; sprAud.preload = 'auto'; } return sprAud; }
   sprIdbGet().then(function(b) { if (b) sprUseBlob(b, sprCustomName); else if (sprMus === 'custom') sprMusSet('dreams'); }).catch(function() {});
   /* Patch 203 : Réglages > Mon compagnon (départ gratuit, compagnons adoptés, boutique en 🧶) */
@@ -11202,10 +11206,10 @@
     if (f.size > 15e6) { toast('Fichier trop gros (15 Mo max).'); return; }
     sprIdbPut(f).then(function() { sprUseBlob(f, f.name); sprMusSet('custom'); render(); toast('Musique importée.'); }).catch(function() { toast('Impossible d\'enregistrer ce fichier.'); });
   });
-  function sprAudStop() { sprSess(SPR ? 'ambient' : 'auto'); try { if (sprAud) { sprAud.pause(); sprAud.currentTime = 0; } } catch (e) {} }
-  function sprAudUnlock() { sprSess('ambient'); try { var a = sprAudMake(); if (!a) return; a.muted = true; var p = a.play(); if (p && p.then) p.then(function() { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function() { a.muted = false; }); } catch (e) {} }
-  function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; sprSess('transient'); a.onended = function() { sprSess('auto'); }; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (e) {} }
-  function sprSet(v) { if (v) sprAudUnlock(); else sprSess('auto'); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (e) {} }
+  function sprAudStop() { sprSess(SPR ? 'ambient' : 'auto'); try { if (sprAud) { sprAud.pause(); sprAud.currentTime = 0; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11209'); } }
+  function sprAudUnlock() { sprSess('ambient'); try { var a = sprAudMake(); if (!a) return; a.muted = true; var p = a.play(); if (p && p.then) p.then(function() { a.pause(); a.currentTime = 0; a.muted = false; }).catch(function() { a.muted = false; }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11210'); } }
+  function sprAudPlay() { try { var a = sprAudMake(); if (!a) return; sprSess('transient'); a.onended = function() { sprSess('auto'); }; a.muted = false; a.currentTime = 0; var p = a.play(); if (p && p.catch) p.catch(function() {}); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11211'); } }
+  function sprSet(v) { if (v) sprAudUnlock(); else sprSess('auto'); SPR = v; sprSeenRows = null; try { if (v) localStorage.setItem('knitos.sprint', JSON.stringify(v)); else localStorage.removeItem('knitos.sprint'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11212'); } }
   function sprFmt(ms) { var s = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(s / 60); s = s % 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s; }
   function sprLeft() { return SPR.pauseAt ? SPR.end - SPR.pauseAt : SPR.end - Date.now(); }
   function sprEl() { return SPR.dur - sprLeft(); }
@@ -11217,9 +11221,9 @@
     var d = m * 60000;
     if (m < 0 && sprLeft() <= 61000) { toast('Il reste moins d’une minute.'); return; }
     if (m > 0 && SPR.dur + d > 600 * 60000) { toast('10 heures au maximum.'); return; }
-    SPR.dur += d; SPR.end += d; sprPersist(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {}
+    SPR.dur += d; SPR.end += d; sprPersist(); try { navigator.vibrate && navigator.vibrate(10); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11224'); }
   }
-  function sprPersist() { try { localStorage.setItem('knitos.sprint', JSON.stringify(SPR)); } catch (e) {} }
+  function sprPersist() { try { localStorage.setItem('knitos.sprint', JSON.stringify(SPR)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11226'); } }
   function sprHms(ms) { var t = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60); t %= 60; return h + ':' + (m < 10 ? '0' : '') + m + ':' + (t < 10 ? '0' : '') + t; }
   function sprClock(ts) { var d = new Date(ts), p = function(x) { return (x < 10 ? '0' : '') + x; }; return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
   function sprPauseToggle() { if (!SPR) return; var n = Date.now(); if (SPR.pauseAt) { var g = n - SPR.pauseAt; SPR.start += g; SPR.end += g; SPR.pauseAt = 0; } else SPR.pauseAt = n; sprPersist(); }
@@ -11265,7 +11269,7 @@
     if (SPR) { toast('Un sprint est déjà en cours.'); sprWin = 'full'; sprPopSync(); return; }
     if (!REP) return;
     var pr = repPj(); if (!pr) { toast('Lie d’abord un projet à ce compteur (⋯ Plus → ⚙ Réglages).'); return; }
-    var last = {}; try { last = JSON.parse(localStorage.getItem('knitos.sprlast') || '{}') || {}; } catch (e) {}
+    var last = {}; try { last = JSON.parse(localStorage.getItem('knitos.sprlast') || '{}') || {}; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11272'); }
     var rm = sprRemain();
     SPL = { pid: pr.id, mode: last.mode === 'rows' || last.mode === 'special' ? last.mode : 'time', min: last.min > 0 ? last.min : 30, rows: last.rows === 'end' && rm.n > 0 ? 'end' : (last.rows > 0 ? last.rows : (rm.n > 0 ? 'end' : 20)) };
     sprLaunchRender();
@@ -11346,7 +11350,7 @@
   function sprLaunchGo() {
     var L = SPL, pr = L && S.projects.find(function(x) { return x.id === L.pid; }); if (!L || !pr || !REP) { SPL = null; sprLaunchRender(); return; }
     var rate = sprRate(pr), rm = sprRemain(), ok = false;
-    try { localStorage.setItem('knitos.sprlast', JSON.stringify({ mode: L.mode, min: L.min, rows: L.rows })); } catch (e) {}
+    try { localStorage.setItem('knitos.sprlast', JSON.stringify({ mode: L.mode, min: L.min, rows: L.rows })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11353'); }
     if (L.mode === 'time') ok = sprStart(pr, L.min, { mode: 'time', est: rate ? Math.max(1, Math.round(rate * L.min)) : 0 });
     else if (L.mode === 'rows' && L.by === 'cm') {
       if (!(L.cm > 0)) { toast('Écris la longueur que tu veux atteindre.'); return; }
@@ -11439,7 +11443,7 @@
   }
   /* Patch 195 : récap de fin de sprint (arrêté ou terminé) : corriger les rangs, nommer le sprint, le ranger dans le compteur de rangs (nouvelle étape, étape en cours, fusion) ou non. En attente jusqu'à validation (knitos.sprend). */
   var SPE = null;
-  function sprEndSave() { try { if (SPE) localStorage.setItem('knitos.sprend', JSON.stringify(SPE)); else localStorage.removeItem('knitos.sprend'); } catch (e) {} }
+  function sprEndSave() { try { if (SPE) localStorage.setItem('knitos.sprend', JSON.stringify(SPE)); else localStorage.removeItem('knitos.sprend'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11446'); } }
   /* Compteur de rangs (Répétitions) qui correspond au projet : sa clé = id du projet, sinon celui qui y est lié. */
   function sprRepFind(pr) {
     var all = repAll(), cur = REP ? repKey() : null;
@@ -11534,7 +11538,7 @@
     var back = f ? (R.row - st) - E.n : 0; if (back > 0 && R.row >= st) R.row = Math.max(0, R.row - back);
     sprRepAdvance(R, add);
     if (live) { repSave(); repSync(); }
-    else { var all = repAll(); all[key] = R; try { localStorage.setItem('knitos.reps', JSON.stringify(all)); } catch (e) {} }
+    else { var all = repAll(); all[key] = R; try { localStorage.setItem('knitos.reps', JSON.stringify(all)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11541'); } }
   }
   function sprEndConfirm() {
     var E = SPE, pr = E && S.projects.find(function(x) { return x.id === E.pid; }); if (!E || !pr) { SPE = null; sprEndSave(); sprEndRender(); return; }
@@ -11550,7 +11554,7 @@
     } else { saveProjects(); render(); }
     sprPopSync();
   }
-  setTimeout(function() { try { var r = JSON.parse(localStorage.getItem('knitos.sprend') || 'null'); if (r && !SPR) sprEndOpen(r); } catch (e) {} }, 1800);
+  setTimeout(function() { try { var r = JSON.parse(localStorage.getItem('knitos.sprend') || 'null'); if (r && !SPR) sprEndOpen(r); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11557'); } }, 1800);
   /* Patch 121 : fenêtre flottante du Sprint (compagnon + chrono), réductible en bulle pour lire le PDF. */
   var sprWin = SPR ? 'mini' : '', sprXY = null, sprDragged = false;
   /* Patch 198 : dans le plein écran du Sprint, choix entre le compagnon (minuteur + historique) et l'histoire « Le Fil manquant ». Choix gardé dans knitos.sprview. */
@@ -11560,7 +11564,7 @@
     var v = SPR_VIEWS.indexOf(sprView) >= 0 ? sprView : 'pal', z = el.querySelector('[data-story]');
     if (el.dataset.view !== v) {
       el.dataset.view = v;
-      el.querySelectorAll('[data-sp="view"]').forEach(function(b) { var on = b.dataset.v === v; b.setAttribute('aria-pressed', String(on)); if (on) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (e) {} } });
+      el.querySelectorAll('[data-sp="view"]').forEach(function(b) { var on = b.dataset.v === v; b.setAttribute('aria-pressed', String(on)); if (on) { try { b.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11567'); } } });
       if (v === 'pal') el.removeAttribute('data-compact'); else el.setAttribute('data-compact', '1');
       if (v === 'care') sprCareRefresh();
       
@@ -11589,7 +11593,7 @@
       (shop ? '<details class="sprcare__det"><summary>🛍️ Adopter un autre compagnon · ' + PAL_PRICE + ' 🧶</summary><div class="sprcare__shopg">' + shop + '</div></details>' : '') +
       '</div></section>';
   }
-  function sprCareRefresh() { var z = document.querySelector('#sprpop [data-pane="care"]'); if (z) { z.innerHTML = palCareHtml(); try { palPaint(); } catch (e) {} } }
+  function sprCareRefresh() { var z = document.querySelector('#sprpop [data-pane="care"]'); if (z) { z.innerHTML = palCareHtml(); try { palPaint(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11596'); } } }
   /* Patch 234 : petite pelote toujours visible sur le Sprint (plus d'onglet). Toucher la pelote = +1, « − » corrige. */
   function sprYarnHtml() {
     var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }); if (!pr) return '';
@@ -11608,7 +11612,7 @@
     y.used = Math.max(0, (y.used || 0) + d);
     document.querySelectorAll('[data-yused="' + y.id + '"]').forEach(function(el) { el.textContent = yarnCountTxt(y); });
     var sk = document.querySelector('[data-skeins]'); if (sk) sk.textContent = pjSkeinsTxt(pr);
-    saveSoonPj(); try { navigator.vibrate && navigator.vibrate(8); } catch (e) {} sprYarnRefresh();
+    saveSoonPj(); try { navigator.vibrate && navigator.vibrate(8); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11615'); } sprYarnRefresh();
   }
   function sprYarnAdd() {
     var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }); if (!pr) return;
@@ -11629,7 +11633,7 @@
     if (rp && rp.id === pr.id) { var w0 = pr.rows || 0; repUndo(); repSync(); if ((pr.rows || 0) === w0) { rowsApplyF(pr, -1); saveSoonPj(); } }
     else if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(-1); else { rowsApplyF(pr, -1); saveSoonPj(); if (!V.pdf) render(); }
     var l = SPR.log || []; if (l.length) { if (l[l.length - 1].n > 1) l[l.length - 1].n--; else l.pop(); sprPersist(); }
-    gameUndoRow(); try { navigator.vibrate && navigator.vibrate(10); } catch (e) {} toast('Dernier rang retiré ↩');
+    gameUndoRow(); try { navigator.vibrate && navigator.vibrate(10); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11636'); } toast('Dernier rang retiré ↩');
   }
   function sprPopSync() {
     var el = document.getElementById('sprpop'), pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; });
@@ -11721,7 +11725,7 @@
     else if (a === 'palbuy') { palBuy(b.dataset.v); return; }
     else if (a === 'yinc') { sprYarnInc(b.dataset.id, parseInt(b.dataset.d, 10) || 0); return; }
     else if (a === 'yadd') { sprYarnAdd(); return; }
-    else if (a === 'view') { sprView = SPR_VIEWS.indexOf(b.dataset.v) >= 0 ? b.dataset.v : 'pal'; try { localStorage.setItem('knitos.sprview', sprView); } catch (e) {} var sz = document.querySelector('#sprpop [data-story]'); if (sz && sz.dataset.sl === 'err') { delete sz.dataset.sl; sz.textContent = ''; } }
+    else if (a === 'view') { sprView = SPR_VIEWS.indexOf(b.dataset.v) >= 0 ? b.dataset.v : 'pal'; try { localStorage.setItem('knitos.sprview', sprView); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11728'); } var sz = document.querySelector('#sprpop [data-story]'); if (sz && sz.dataset.sl === 'err') { delete sz.dataset.sl; sz.textContent = ''; } }
     else if (a === 'close') { sprWin = ''; sprDone = null; sprAudStop(); }
     else if (a === 'again') { sprAudStop(); sprWin = 'pick'; }
     else if (a === 'go') { sprStart(sprPickPj(), parseInt(b.dataset.m, 10)); return; }
@@ -11731,8 +11735,8 @@
       if (SPR.rep && sprRepTap(pr)) { /* le compteur de rangs avance (et le projet avec) */ }
       else if (VRC.pr && VRC.pr.id === pr.id) vrcAdd(1);
       else { rowsApplyF(pr, 1); saveSoonPj(); if (!V.pdf) render(); }
-      sprHappyUntil = Date.now() + 2000; try { navigator.vibrate && navigator.vibrate(15); } catch (e) {}
-      try { sprCheck(); } catch (e) {}
+      sprHappyUntil = Date.now() + 2000; try { navigator.vibrate && navigator.vibrate(15); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11738'); }
+      try { sprCheck(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11739'); }
     }
     sprPopSync();
   }
@@ -11755,7 +11759,7 @@
   function repAll() { try { var o = JSON.parse(localStorage.getItem('knitos.reps') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   /* Un compteur par projet : REP.key = id du projet ('' = compteur libre). knitos.rep = le compteur affiché, knitos.reps = tous. */
   function repKey() { if (REP && REP.key === undefined) { var pr = repPj(); REP.key = pr ? pr.id : ''; REP.pj = REP.key; } return REP ? REP.key : ''; }
-  function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
+  function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); IDB.put('meta_reps', JSON.stringify(all)).catch(storageFailure); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
   function repNew(k) { return { free: true, n: 14, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
   function repSwitch(ev) {
     if (!ev.target.dataset || ev.target.dataset.f !== 'sw' || !REP) return;
@@ -11782,7 +11786,7 @@
     }).join('') + '</div>';
     return h;
   }
-  function repVib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+  function repVib(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:11789'); } }
   /* Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP.pj : absent = automatique (projet ouvert, sinon le seul WIP), '' = aucun, sinon l'id du projet choisi dans ⚙ */
   /* Patch 238 : compteur rangé. Sur l'écran : ce qui sert en tricotant. Le reste dans ⋯ Plus, un outil à la fois. */
   function repHeadIco() {
@@ -12384,7 +12388,7 @@
         }
         if (k === 'm') (pr.stitchMarkers = pr.stitchMarkers || []).push({ id: 'sm' + uid(), row: Math.max(1, pr.rows || 1), label: (REP.label ? REP.label + ' · ' : '') + (txt || 'Marqueur posé'), created: Date.now() });
         saveProjectsQuiet(); if (S.tab === 'pjd') render();
-      } catch (e) {}
+      } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12391'); }
     }
     repSave(); repSync(); toast(T[1] + ' ajouté au rang ' + (row + 1) + (pr && REP.jr !== 'off' ? ' et au journal' : ''));
   }
@@ -12647,7 +12651,7 @@
     else if (a === 'zero') { if (!confirm('Remettre à 0 le compteur et le total du projet ?')) return; var pz = repPj(); if (pz) { rowsApply(pz, -(pz.rows || 0)); saveSoonPj(); } REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
     else if (a === 'del') {
       if (!confirm('Supprimer ce compteur, ses notes et ses repères ?')) return;
-      var rest = repAll(); delete rest[repKey()]; try { localStorage.setItem('knitos.reps', JSON.stringify(rest)); } catch (e) {}
+      var rest = repAll(); delete rest[repKey()]; try { localStorage.setItem('knitos.reps', JSON.stringify(rest)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12654'); }
       var nx0 = Object.keys(rest)[0]; REP = nx0 === undefined ? null : rest[nx0]; repSave(); repWin = REP ? 'open' : '';
     }
     else if (a === 'ok') {
@@ -12659,7 +12663,7 @@
       Object.keys(dr.notes).forEach(function(k) { var t = (dr.notes[k] || '').trim(); if (t && +k < dr.n) nts[k] = t; });
       if (REP) { if (REP.n !== dr.n) REP.row = 0; REP.n = dr.n; REP.marks = dr.marks; REP.notes = nts; REP.label = dr.label.trim(); REP.goal = dr.goal; delete REP.cable; if (dr.jr === 'off') REP.jr = 'off'; else delete REP.jr; var nk = dr.pj || '', ok0 = repKey(), all = repAll();
         if (nk !== ok0 && all[nk]) toast('Ce projet a déjà son compteur : choisis-le dans la liste.');
-        else { if (nk !== ok0) { delete all[ok0]; try { localStorage.setItem('knitos.reps', JSON.stringify(all)); } catch (e) {} } REP.pj = REP.key = nk; } }
+        else { if (nk !== ok0) { delete all[ok0]; try { localStorage.setItem('knitos.reps', JSON.stringify(all)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12666'); } } REP.pj = REP.key = nk; } }
       else REP = { n: dr.n, marks: dr.marks, notes: nts, label: dr.label.trim(), goal: dr.goal, pj: dr.pj, row: 0, reps: 0 };
       repSave(); repWin = 'open';
     }
@@ -12672,7 +12676,7 @@
     function hide() { clearTimeout(t); if (on) { on.classList.remove('tip-on'); on = null; } }
     document.addEventListener('pointerdown', function(e) {
       var b = e.target.closest && e.target.closest('[data-tip]'); if (!b || e.pointerType === 'mouse') return;
-      hide(); t = setTimeout(function() { on = b; b.classList.add('tip-on'); swallow = Date.now() + 1500; try { navigator.vibrate && navigator.vibrate(10); } catch (x) {} setTimeout(hide, 2600); }, 450);
+      hide(); t = setTimeout(function() { on = b; b.classList.add('tip-on'); swallow = Date.now() + 1500; try { navigator.vibrate && navigator.vibrate(10); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12679'); } setTimeout(hide, 2600); }, 450);
     }, true);
     ['pointerup', 'pointercancel', 'pointermove'].forEach(function(n) { document.addEventListener(n, function() { clearTimeout(t); }, true); });
     document.addEventListener('click', function(e) { if (Date.now() < swallow && e.target.closest && e.target.closest('[data-tip]')) { e.stopPropagation(); e.preventDefault(); swallow = 0; } }, true);
@@ -12685,7 +12689,7 @@
     var left = sprLeft();
     if (left <= 0 && !SPR.pauseAt) { sprEnd(false); return; }
     var a = document.querySelectorAll('[data-sprleft]'); a.forEach(function(x) { x.textContent = sprFmt(sprShown()); });
-    try { sprCheck(); } catch (e) {}
+    try { sprCheck(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12692'); }
     if (!SPR) return;
     var pr = S.projects.find(function(x) { return x.id === SPR.id; }), b = document.querySelector('[data-sprrows]');
     if (pr && b) b.textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) comptés';
@@ -12792,7 +12796,7 @@
     if (t.dataset.pj && t.tagName !== 'SELECT') { var pj0 = curPj(); if (pj0) { pjSetField(pj0, t.dataset.pj, t.value); saveSoonPj(); } return; }
     if (t.id === 'dupOld') { if (D) D.oldName = t.value; return; }
     if (t.id === 'dupNew') { if (D) D.newName = t.value; return; }
-    if (t.id === 'q') { var wasHub = hubActive(); S.q = t.value; if (wasHub !== hubActive()) { render(); var qi = $('#q'); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (er) {} } return; } $('#list').innerHTML = listHtml(); libCountUpd(); resolveLazyMedia(); return; }
+    if (t.id === 'q') { var wasHub = hubActive(); S.q = t.value; if (wasHub !== hubActive()) { render(); var qi = $('#q'); if (qi) { qi.focus(); try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12799'); } } return; } $('#list').innerHTML = listHtml(); libCountUpd(); resolveLazyMedia(); return; }
     if (t.id === 'scratchpad') { S.scratchpad = t.value; toolsSave('carnet.scratchpad', S.scratchpad); return; }
     if (t.id === 'igUrl') { S.ig.url = t.value; return; }
     if (t.id === 'igTitle') { S.ig.title = t.value; return; }
@@ -12978,7 +12982,7 @@
         pjEnsureInspo(inspoP);
         var inspoN = 0;
         for (var inspoK = 0; inspoK < inspoF.length; inspoK++) {
-          try { var inspoB = await shrink(inspoF[inspoK], 1400), inspoI = pjmNewId('pji_'); await pjmSave(inspoI, inspoB); pjAddInspoPhoto(inspoP, inspoI); inspoN++; } catch (eI) {}
+          try { var inspoB = await shrink(inspoF[inspoK], 1400), inspoI = pjmNewId('pji_'); await pjmSave(inspoI, inspoB); pjAddInspoPhoto(inspoP, inspoI); inspoN++; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12985'); }
         }
         if (inspoN) { saveProjects(); toast(inspoN + ' photo(s) ajoutée(s) à l’inspiration.'); } else toast('Photo impossible à enregistrer.');
         S.busy = ''; render();
@@ -12992,7 +12996,7 @@
         var nid = 0;
         pjEnsurePhotos(pj4);
         for (var q4 = 0; q4 < pf4.length; q4++) {
-          try { var b4 = await shrink(pf4[q4], 1400), i4 = pjmNewId('pjc_'); await pjmSave(i4, b4); pjAddPhoto(pj4, i4); nid++; } catch (e4) {}
+          try { var b4 = await shrink(pf4[q4], 1400), i4 = pjmNewId('pjc_'); await pjmSave(i4, b4); pjAddPhoto(pj4, i4); nid++; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:12999'); }
         }
         if (nid) { saveProjects(); toast(nid + ' photo(s) ajoutée(s).'); } else toast('Photo impossible à enregistrer.');
         S.busy = ''; render();
@@ -13014,7 +13018,7 @@
         S.busy = 'Enregistrement des photos…'; render();
         var ids = [];
         for (var pi = 0; pi < pfs.length; pi++) {
-          try { var pb = await shrink(pfs[pi], 1600), pid = pjmNewId('pjp_'); await pjmSave(pid, pb); ids.push(pid); } catch (er2) {}
+          try { var pb = await shrink(pfs[pi], 1600), pid = pjmNewId('pjp_'); await pjmSave(pid, pb); ids.push(pid); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:13021'); }
         }
         if (ids.length) {
           var hadAud = !!(pjAud && pjAud.st === 'ready' && !pjAud.forEdit), audOk = await pjAudAttach(pjAddEntry(pj3, S.pjDraft.trim(), ids));
@@ -13345,7 +13349,7 @@
       if (gc && gc.length) drawGrid(gc, S.chart.mode, 32).toBlob(function(bl) { shareOrDownload(((S.gridName || 'grille').replace(/[^\w\- ]+/g, '_')) + '.png', bl, 'image/png'); }, 'image/png');
     }
     else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
-    else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); Object.keys(SETCOL).forEach(function(k) { delete SETCOL[k]; }); try { localStorage.setItem('knitos.setcol', '{}'); } catch (e) {} render(); }
+    else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); Object.keys(SETCOL).forEach(function(k) { delete SETCOL[k]; }); try { localStorage.setItem('knitos.setcol', '{}'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:13352'); } render(); }
     else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); render(); }
     else if (a === 'tbarMenu') { S.tbarOpen = !S.tbarOpen; S.tbarQ = ''; render(); }
     else if (a === 'tbarPick') { var tbp = S.projects.find(function(x) { return x.id === b.dataset.id; }); S.tbarOpen = false; S.tbarQ = ''; if (tbp) tmToggle(tbp); }
@@ -14043,6 +14047,8 @@
   });
 
   async function restoreAuxiliary() {
+    /* Patch 267 : compteurs de rangs doublés dans IndexedDB */
+    try { var rl=localStorage.getItem('knitos.reps'); if(rl) await IDB.put('meta_reps',rl); else { var rm=await IDB.get('meta_reps'); if(rm) localStorage.setItem('knitos.reps',rm); } } catch(e) {console.warn(e);}
     for(var k of ['projects','folders','docs','ideas','boards','grids','scratchpad','ui']) {
       try { var raw=await IDB.get('meta_kv_carnet.'+k); if(raw) { if(k==='docs') docsReplace(JSON.parse(raw)); else if(k==='ideas') ideasReplace(JSON.parse(raw)); else if(k==='boards') boardsReplace(JSON.parse(raw)); else if(k==='grids') gridsReplace(JSON.parse(raw)); else if(k==='projects') projectsReplace(JSON.parse(raw)); else S[k]=JSON.parse(raw); } } catch(e) {console.warn(e);}
     }

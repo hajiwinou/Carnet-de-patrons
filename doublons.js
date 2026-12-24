@@ -3,7 +3,7 @@
   'use strict';
   var IGN = 'knitos.dupIgnore';
   function ign() { try { return JSON.parse(localStorage.getItem(IGN) || '{}'); } catch (e) { return {}; } }
-  function ignSave(o) { try { localStorage.setItem(IGN, JSON.stringify(o)); } catch (e) {} }
+  function ignSave(o) { try { localStorage.setItem(IGN, JSON.stringify(o)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'doublons.js:6'); } }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function hex(buf, n) { var u = new Uint8Array(buf), s = ''; for (var i = 0; i < Math.min(n, u.length); i++) s += (u[i] < 16 ? '0' : '') + u[i].toString(16); return s; }
   async function hashBlob(b) { return hex(await crypto.subtle.digest('SHA-256', await b.arrayBuffer()), 12); }
@@ -78,7 +78,7 @@
       ui();
       for (i = 0; i < todo.length && !stop; i++) {
         var p = todo[i];
-        try { var b = await B.load(p.source.pdf); if (b) { p.source.hash = await hashBlob(b); p.source.size = b.size; } } catch (e) {}
+        try { var b = await B.load(p.source.pdf); if (b) { p.source.hash = await hashBlob(b); p.source.size = b.size; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'doublons.js:81'); }
         B.evict(p.source.pdf); done++;
         if (done % 10 === 0) { ui(); await new Promise(function (r) { setTimeout(r, 0); }); }
         if (done % 40 === 0) B.persist();
@@ -100,7 +100,7 @@
       for (var k = 0; k < ids.length; k++) {
         var p = B.pats().find(function (x) { return x.id === ids[k]; }); if (!p) continue;
         var img = '';
-        try { var tb = p.thumb && await B.load(p.thumb); if (tb) { var u = URL.createObjectURL(tb); urls.push(u); img = '<img src="' + u + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#eee">'; } } catch (e) {}
+        try { var tb = p.thumb && await B.load(p.thumb); if (tb) { var u = URL.createObjectURL(tb); urls.push(u); img = '<img src="' + u + '" style="width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;background:#eee">'; } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'doublons.js:103'); }
         if (!img) img = '<div style="width:100%;aspect-ratio:3/4;background:#eee;border-radius:8px"></div>';
         var meta = [p.source && p.source.pages ? p.source.pages + ' p.' : '', p.source && p.source.size ? Math.round(p.source.size / 1024) + ' Ko' : '', p.fav ? '★' : '', B.projCount(p) ? B.projCount(p) + ' projet(s)' : '', p.folder ? '📁' : ''].filter(Boolean).join(' · ');
         out += '<div style="flex:1;min-width:0">' + img + '<div style="font-size:13px;font-weight:600;margin-top:4px;word-break:break-word">' + esc(p.title) + '</div><div style="font-size:12px;color:#666">' + esc(meta) + '</div>' +
@@ -127,7 +127,7 @@
       if (k.indexOf('view:') === 0) { var id = k.slice(5); close(); return B.view(id); }
       if (k.indexOf('keep:') === 0) {
         var kid = k.slice(5), g = G[gi];
-        if (!snapped) { try { await B.snapshot(); } catch (er) {} snapped = true; }
+        if (!snapped) { try { await B.snapshot(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'doublons.js:130'); } snapped = true; }
         await B.merge(kid, g.ids.filter(function (x) { return x !== kid; }));
         B.toast('Fusionné ✓'); G.splice(gi, 1); return show();
       }

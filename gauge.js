@@ -49,8 +49,8 @@
 
   /* ---------- écran ---------- */
   function pat() { return H && H.S.patterns.find(function(p) { return p.id === ST.pid; }); }
-  function load() { try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.sts) ST.me = { sts: String(j.sts), rows: String(j.rows || '') }; } catch (e) {} }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST.me)); } catch (e) {} }
+  function load() { try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); if (j && j.sts) ST.me = { sts: String(j.sts), rows: String(j.rows || '') }; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'gauge.js:52'); } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(ST.me)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'gauge.js:53'); } }
   function ratios() {
     var ps = num(ST.pat.sts), pr = num(ST.pat.rows), ms = num(ST.me.sts), mr = num(ST.me.rows);
     return { rs: ps && ms ? ms / ps : 0, rr: pr && mr ? mr / pr : 0 };
@@ -92,7 +92,7 @@
       var el = e.target, k = el && el.dataset && el.dataset.gau; if (!k || k === 'copy' || !H) return;
       var a = k.split('.'); ST[a[0]][a[1]] = el.value; if (a[0] === 'me') save();
       compute(); var pos = el.selectionStart, id = k; H.render();
-      var again = document.querySelector('[data-gau="' + id + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (x) {} }
+      var again = document.querySelector('[data-gau="' + id + '"]'); if (again) { again.focus(); try { again.setSelectionRange(pos, pos); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'gauge.js:95'); } }
     });
     document.addEventListener('click', async function(e) {
       var b = e.target.closest && e.target.closest('[data-gau="copy"]'); if (!b || !H) return;

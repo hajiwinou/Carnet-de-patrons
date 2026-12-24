@@ -17,8 +17,8 @@
   var S = { kind: 'pull', size: 2, fit: 'reg', length: 'reg', neck: 'crew', sleeves: 'reg', sts: 22, rows: 30, color: COLORS[0], tab: 'size', ptab: 'size',
     pn: { size: 0, hips: 83.5, len: 72, knee: 40, hemA: 84, hemB: 64, kneeC: 36, leg: 'B', rise: 0, sts: 20, rows: 28, slen: 22, sflare: 1 },
     sk: { size: 0, waist: 68, len: 41, flare: 'a', back: 4, sts: 14, rows: 22 } };
-  try { var _sv = JSON.parse(localStorage.getItem(KEY)) || {}; var _pn = Object.assign({}, S.pn, _sv.pn || {}), _sk = Object.assign({}, S.sk, _sv.sk || {}); Object.assign(S, _sv); S.pn = _pn; S.sk = _sk; if (['pull', 'pants', 'shorts', 'skirt'].indexOf(S.kind) < 0) S.kind = 'pull'; } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  try { var _sv = JSON.parse(localStorage.getItem(KEY)) || {}; var _pn = Object.assign({}, S.pn, _sv.pn || {}), _sk = Object.assign({}, S.sk, _sv.sk || {}); Object.assign(S, _sv); S.pn = _pn; S.sk = _sk; if (['pull', 'pants', 'shorts', 'skirt'].indexOf(S.kind) < 0) S.kind = 'pull'; } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-ebauche.js:20'); }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-ebauche.js:21'); } }
   function pick(k) { return OPT[k][1].filter(function (o) { return o[0] === S[k]; })[0] || OPT[k][1][0]; }
   function even(n) { return Math.max(2, Math.round(n / 2) * 2); }
 

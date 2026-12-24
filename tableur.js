@@ -111,7 +111,7 @@
     });
     var names = {}; ((wb.Workbook && wb.Workbook.Names) || []).forEach(function(n) { if (n.Name && n.Ref && !n.Sheet) names[n.Name] = n.Ref; });
     var hf = g.HyperFormula.buildFromSheets(sheets, { licenseKey: 'gpl-v3', useColumnIndex: false, smartRounding: true });
-    Object.keys(names).forEach(function(k) { try { hf.addNamedExpression(k, '=' + names[k]); } catch (e) {} });
+    Object.keys(names).forEach(function(k) { try { hf.addNamedExpression(k, '=' + names[k]); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tableur.js:114'); } });
     var E = { hf: hf };
     E.set = function(item, val) {
       var sid = hf.getSheetId(item.sheet), a = g.XLSX.utils.decode_cell(item.ref);
@@ -256,7 +256,7 @@
       var b = e.target.closest && e.target.closest('[data-xls]'); if (!b || b.tagName === 'INPUT') return; var k = b.dataset.xls, p = pat();
       if (k === 'copy' && ST.E) { var txt = ST.outItems.map(function(x) { var v = T.fmt(ST.E.get(x)); return (/^[A-Za-z]{1,3}$/.test(x.label) ? '[' + x.label + ']' : x.label) + ' = ' + v; }).join('\n'); try { await navigator.clipboard.writeText(txt); H.toast('Chiffres copiés ✓'); } catch (er) { H.toast('Copie impossible ici.'); } }
       else if (k === 'reset' && ST.E) { if (await H.askConfirm('Tout effacer ?', 'Les chiffres saisis seront vidés.', 'Effacer')) { ST.inItems.forEach(function(x) { ST.vals[x.id] = ''; ST.E.set(x, ''); }); persist(); H.render(); setTimeout(refreshOut, 0); } }
-      else if (k === 'drop' && p) { if (await H.askConfirm('Retirer le tableur ?', 'Le fichier est supprimé de la fiche (tes chiffres déjà enregistrés restent affichés).', 'Retirer')) { try { await H.delBlob('xls_' + p.id); } catch (er) {} delete p.sheet; H.savePattern(p); ST.E = null; H.render(); } }
+      else if (k === 'drop' && p) { if (await H.askConfirm('Retirer le tableur ?', 'Le fichier est supprimé de la fiche (tes chiffres déjà enregistrés restent affichés).', 'Retirer')) { try { await H.delBlob('xls_' + p.id); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tableur.js:259'); } delete p.sheet; H.savePattern(p); ST.E = null; H.render(); } }
     });
   }
   init();
