@@ -11742,7 +11742,7 @@
      Patch 138 : rangs spéciaux placés où l'on veut (✕ câble / ↘ dim. / ↗ aug.), objectif de répétitions + barre de progression, alerte « prochain rang spécial », total de rangs. Anciennes données (n + cable) migrées automatiquement.
      Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et porter une note libre. */
   var REP = (function() { try { var r = JSON.parse(localStorage.getItem('knitos.rep') || 'null'); if (r && !r.marks) { r.marks = {}; if (r.cable) r.marks[r.n - 1] = 'c'; } if (r) { Object.keys(r.marks).forEach(function(k) { if (!Array.isArray(r.marks[k])) r.marks[k] = r.marks[k] ? [r.marks[k]] : []; }); if (!r.notes) r.notes = {}; if (!r.goal) r.goal = 0; } return r; } catch (e) { return null; } })();
-  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1, repDet = false;
+  var repWin = REP ? 'mini' : '', repXY = null, repDragged = false, repAnim = -1, repPopI = -1, repMsg = 0, repMsgTxt = '', repDraft = null, repSel = -1, repEdView = false, repQ = -1, repRp = false, repPlus = false, repEd = -1, repDet = false, repMotif = false;
   /* Patch 139 : un rang peut cumuler plusieurs choses (câble + aug., dim. + dentelle…) et avoir une note libre. marks[i] = tableau de codes, notes[i] = texte. */
   var REP_MK = { c: ['câble', '✕'], d: ['dim.', '↘'], a: ['aug.', '↗'], l: ['dentelle', '❀'], k: ['changer d’aiguilles', '🪡'], o: ['couleur', '🎨'], r: ['rangs raccourcis', '↻'], m: ['mesurer', '📏'], n: ['montage (cast on)', '🧵'], f: ['rabattage (cast off)', '🏁'], w: ['double knit', '⧉'] }, REP_ORD = ['c', 'd', 'a', 'l', 'k', 'o', 'r', 'm', 'n', 'f', 'w'], REP_COL = { c: '#222', d: '#2a7fd4', a: '#2fa66a', l: '#8e44ad', k: '#d4a017', o: '#e0607e', r: '#00838f', m: '#795548', n: '#3949ab', f: '#c62828', w: '#607d8b' };
   function repArr(o, i) { var v = o && o[i]; return !v ? [] : Array.isArray(v) ? v : [v]; }
@@ -11799,17 +11799,29 @@
     var keep = repYar; repYar = true; var body = repLinkBtns(true); repYar = keep;
     return '<dialog class="rep__edpop" aria-label="Pelotes"><div class="rep__edh"><span>🧶 Pelotes</span><button type="button" data-rp="yarp" aria-label="Fermer">✕</button></div>' + body + '</dialog>';
   }
+  /* Patch 263 : « Plus » remplacé par « Ajouter » et « Options », avec une explication par choix. */
+  function repRow(act, title, help, key, cls) { return '<button type="button" data-rp="' + act + '"' + (key ? ' data-k="' + key + '"' : '') + (cls ? ' class="' + cls + '"' : '') + '><b>' + title + '</b><small>' + help + '</small></button>'; }
+  function repAddMenu() {
+    return '<div class="rep__menu rep__menu--help">' + repRow('rpt', '🏷 Une étape', 'Donne un nom à une partie, comme « Ribbing ».') +
+      repRow('pan', '± Augmentations / diminutions', 'Marque les rangs où le nombre de mailles change.', 'shp') +
+      (REP.free ? repRow('motif', '🔁 Un motif qui se répète', 'Par exemple une torsade tous les 8 rangs.')
+        : repRow('motif', '🔁 Régler le motif répété', 'Nombre de rangs et ce qui se passe à chacun.') + repRow('free', '➡️ Arrêter la répétition', 'Les rangs se comptent à la suite.')) +
+      (repFeat('grille') ? repRow('pan', '▦ Une grille', 'Affiche le schéma du motif.', 'grid') : '') + '</div>';
+  }
+  function repOptMenu() {
+    return '<div class="rep__menu rep__menu--help">' + repRow('set', '✏️ Nom, projet et journal', 'Le titre du compteur et où les rangs sont comptés.') +
+      (repPj() ? repRow('feat', '🧶 Ce que je tricote', 'Choisit les outils affichés (jersey, dentelle…).') : '') + '</div>' +
+      (REP.log && REP.log.length ? '<div class="rep__menu rep__menu--help">' + repRow('clrlog', 'Effacer les notes de session', REP.log.length + ' note' + (REP.log.length > 1 ? 's' : '') + '.') + '</div>' : '') +
+      '<div class="rep__menu rep__menu--help rep__danger">' + repRow('zero', '↺ Remettre à 0', 'Efface aussi le total de rangs du projet.') + repRow('del', '🗑 Supprimer ce compteur', 'Avec ses notes et ses repères.') + '</div>';
+  }
   function repPanel() {
-    var t = { shp: '± Diminutions / augmentations', grid: '▦ Grille', size: '🔢 Nombre de rangs', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : '', body = '';
-    var row = function(act, lab, key) { return '<button type="button" data-rp="' + act + '"' + (key ? ' data-k="' + key + '"' : '') + '><span>' + lab + '</span><i aria-hidden="true">›</i></button>'; };
+    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : 'add', body = '';
     if (k === 'shp') body = repShapeHtml();
     else if (k === 'grid') body = (repGridHtml() || repGridEmpty()) + repLegend();
-    else if (k === 'size') body = repSize();
     else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
-    else body = '<div class="rep__menu">' + row('pan', t.shp, 'shp') + (repFeat('grille') ? row('pan', t.grid, 'grid') : '') + row('pan', t.size, 'size') +
-      (repPj() ? row('feat', '🧭 Outils du projet') : '') + row('free', REP.free ? '🔁 Répéter un motif' : '➡️ Arrêter la répétition') + row('set', '⚙ Régler le compteur') + '</div>' +
-      '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' · ' + (REP.reps * REP.n + REP.row) + ' rangs tricotés</small>';
-    return '<div class="rep__phead">' + (k ? '<button type="button" data-rp="pan" data-k="menu" aria-label="Retour">‹</button>' : '') + '<b>' + (t[k] || 'Plus') + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
+    else if (k === 'opt') body = repOptMenu() + '<small class="rep__lk">' + repLinkTxt() + '</small>';
+    else body = repAddMenu();
+    return '<div class="rep__phead">' + (k === 'shp' || k === 'grid' ? '<button type="button" data-rp="pan" data-k="add" aria-label="Retour">‹</button>' : '') + '<b>' + t[k] + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
   }
   function repPj() {
     if (!REP || REP.pj === '') return null;
@@ -11913,7 +11925,7 @@
   }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
-    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '</dialog>';
+    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '<small>Ou à la fin :</small>' + repSize() + '</dialog>';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div><input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
@@ -12037,9 +12049,8 @@
       if (cur === 'grille') body = (repGridHtml() || (REP.shp ? repShapeChart() : repGridEmpty())) + repLegend();
       else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
-      else body = repLinkBtns() + '<div class="rep__fold"><button type="button" data-rp="shp" aria-expanded="' + repShape + '">± Dim./Aug.</button></div>' + (repShape ? repShapeHtml() : '') + repSize() +
-        '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button></div>' +
-        (repPj() ? '<div class="rep__acts"><button type="button" data-rp="feat">🧭 Outils du projet</button></div>' : '') + '<div class="rep__acts"><button type="button" data-rp="free">' + (REP.free ? '🔁 Répéter un motif' : '➡️ Arrêter la répétition') + '</button><button type="button" data-rp="set">⚙ Régler le compteur</button></div>' +
+      else body = repLinkBtns() + (repShape ? '<div class="rep__fold"><button type="button" data-rp="shp">‹ Retour</button></div>' + repShapeHtml()
+        : '<b class="rep__h">➕ Ajouter</b>' + repAddMenu() + '<div class="rep__acts"><button type="button" data-rp="edr">✎ Ajouter ou retirer des rangs</button></div><b class="rep__h">⚙ Options</b>' + repOptMenu()) +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
     return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div><div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
@@ -12408,13 +12419,12 @@
     return '<div class="sprpop__head"><span>Régler le compteur</span><button type="button" data-rp="' + (REP ? 'open' : 'x') + '" aria-label="Fermer">✕</button></div>' +
       '<label>Nom (facultatif)<input data-f="label" type="text" maxlength="30" value="' + esc(d.label) + '" placeholder="ex. Câble 6/6"></label>' +
       /* sans répétition (jersey, côtes) : rien à régler sur le motif */
-      '<div' + (REP && REP.free ? ' hidden' : '') + '><label>Le motif se répète tous les combien de rangs ?<input data-f="n" type="number" inputmode="numeric" min="1" max="999" value="' + d.n + '" placeholder="ex. 8"></label>' +
+      '<div' + (REP && REP.free && !repMotif ? ' hidden' : '') + '><label>Le motif se répète tous les combien de rangs ?<input data-f="n" type="number" inputmode="numeric" min="1" max="999" value="' + d.n + '" placeholder="ex. 8"></label>' +
       '<button type="button" class="rep__sbtn" data-rp="det" aria-expanded="' + repDet + '">' + (repDet ? '⌃ Cacher le détail des rangs' : '⌄ Détailler les rangs (facultatif)') + '</button>' +
       '<div' + (repDet ? '' : ' hidden') + '><div class="rep__pick" data-chips>' + repPickBlock() + '</div>' +
       '<small>Touche un rang, puis coche ce qui s’y passe : tu peux tout cumuler (câble + aug., dim. + dentelle…) et ajouter une note. Un rang sans rien = rang normal.</small></div>' +
       '<label>Objectif de répétitions (facultatif)<input data-f="goal" type="number" inputmode="numeric" min="0" max="999" value="' + (d.goal || '') + '" placeholder="ex. 12"></label></div>' + '<label>Notes de session dans le journal<select data-f="jr" aria-label="Journal"><option value="grp"' + (d.jr !== 'off' ? ' selected' : '') + '>Une seule entrée regroupée</option><option value="off"' + (d.jr === 'off' ? ' selected' : '') + '>Ne pas copier dans le journal</option></select></label>' + repPjSel(d) +
-      '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>' + (REP && REP.log && REP.log.length ? '<div class="sprpop__btns"><button type="button" data-rp="clrlog">Effacer les ' + REP.log.length + ' notes de session</button></div>' : '') +
-      (REP ? '<div class="sprpop__btns"><button type="button" data-rp="zero">Remettre à 0</button><button type="button" data-rp="del">Supprimer</button></div>' : '');
+      '<div class="sprpop__btns"><button type="button" data-rp="ok">Valider</button></div>';
   }
   function repReadDraft(el) {
     var d = repDraft; if (!d) return;
@@ -12497,7 +12507,7 @@
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__acts"><button type="button" data-rp="edr">➕➖ Rangs</button><button type="button" data-rp="rpt">➕ Étape</button><button type="button" data-rp="plus" aria-expanded="' + repPlus + '">⋯ Plus</button></div>' +
+        '<div class="rep__acts"><button type="button" data-rp="pan" data-k="add">➕ Ajouter</button><button type="button" data-rp="edr">✎ Rangs</button><button type="button" data-rp="pan" data-k="opt">⚙ Options</button></div>' +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
@@ -12546,15 +12556,15 @@
       return; }
     else if (a === 'undo') repUndo();
     else if (a === 'yarp') repYarP = !repYarP;
-    else if (a === 'edr') { repEdR = true; repQ = REP.row; repCnt = 1; }
+    else if (a === 'edr') { repPlus = false; repEdR = true; repQ = REP.row; repCnt = 1; }
     else if (a === 'edx') { repEdR = false; repQ = -1; }
     else if (a === 'cell') repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i;
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
     else if (a === 'fold') { REP.fold = REP.fold || {}; if (REP.fold[b.dataset.k]) delete REP.fold[b.dataset.k]; else REP.fold[b.dataset.k] = 1; repSave(); }
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
-    else if (a === 'rpt') { repEd = -1; repRp = true; repQ = -1; }
+    else if (a === 'rpt') { repPlus = false; repEd = -1; repRp = true; repQ = -1; }
     else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
-    else if (a === 'pan') { repPlus = b.dataset.k === 'menu' ? true : b.dataset.k; repShape = repPlus === 'shp'; }
+    else if (a === 'pan') { repPlus = b.dataset.k; repShape = repPlus === 'shp'; }
     else if (a === 'tk') {
       if (repTkMoved) { repTkMoved = false; return; }
       var th = repTkHit(); if (th) {
@@ -12631,7 +12641,7 @@
     else if (a === 'clr') { if (repSel >= 0) { delete repDraft.marks[repSel]; delete repDraft.notes[repSel]; } }
     else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a;
     else if (a === 'undot') repWin = 'mini';
-    else if (a === 'set') { repWin = 'pick'; repDet = false; }
+    else if (a === 'set' || a === 'motif') { repWin = 'pick'; repDet = false; repMotif = a === 'motif'; repPlus = false; }
     else if (a === 'det') repDet = !repDet;
     else if (a === 'x') repWin = '';
     else if (a === 'zero') { if (!confirm('Remettre à 0 le compteur et le total du projet ?')) return; var pz = repPj(); if (pz) { rowsApply(pz, -(pz.rows || 0)); saveSoonPj(); } REP.row = 0; REP.reps = 0; repMsg = 0; repSave(); repWin = 'open'; }
@@ -12641,6 +12651,8 @@
       var nx0 = Object.keys(rest)[0]; REP = nx0 === undefined ? null : rest[nx0]; repSave(); repWin = REP ? 'open' : '';
     }
     else if (a === 'ok') {
+      if (repMotif && REP) REP.free = false;
+      repMotif = false;
       var nb = parseInt(el.querySelector('[data-f="n"]').value, 10);
       if (!(nb >= 1 && nb <= 999)) { toast('Entre un nombre de rangs entre 1 et 999.'); return; }
       var dr = repDraft, nts = {};
