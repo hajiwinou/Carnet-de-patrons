@@ -3281,3 +3281,12 @@ body #reppop[data-mode=dot] .rep__mring b{font-size:13px}
 /* Patch 283 : signet à gauche */
 body #reppop[data-mode=dot]{touch-action:none}
 body #reppop[data-mode=dot][data-side=l]{left:0!important;right:auto!important;padding:4px 7px 4px 4px;border-radius:0 14px 14px 0;border-left:0;border-right:2px solid var(--accent)}
+
+/* Patch 292 : panneau des rangs lisible sur petit écran */
+body #reppop .rep__edpop .rep__qr:not(:first-of-type){grid-template-columns:1fr}
+body #reppop .rep__edpop button{min-width:0;height:auto;padding:8px 10px;line-height:1.25;white-space:normal}
+body #reppop .rep__edpop .rep__end{display:grid;gap:8px;margin-top:12px;text-align:center}
+body #reppop .rep__edpop .rep__sz{display:grid;grid-template-columns:repeat(3,1fr)}
+body #reppop .rep__edpop .rep__sz i{display:none}
+body #reppop .rep__edpop .rep__sz button{width:100%}
+body #reppop .rep__edpop button.rep__ok{position:sticky;bottom:0;margin-top:14px;background:var(--accent);color:var(--on-accent,#fff)}
