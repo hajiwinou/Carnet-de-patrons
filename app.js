@@ -12127,6 +12127,16 @@
     var n = Object.keys(repSel).length;
     return '<div class="rzs"><button type="button" data-rp="qmall">✓ Tous les rangs faits</button><button type="button" data-rp="qmclr">Aucun</button></div><div class="rzs__g">' + h + '</div><small>' + (n ? n + ' rang(s) : touche une couleur' : 'Touche des rangs, puis une couleur') + '</small>';
   }
+  /* Patch 298 : prévenir avant un changement de fil. */
+  function repYarnAlert() {
+    if (!REP || !REP.marks) return '';
+    var c = repRzColors() || [], i = REP.row, now = c[i], next = c[i + 1], z = REP.rz;
+    if (i + 1 >= REP.n && z && z.loop && z.len > 0) { var p = (i + 1 - z.from) % z.len, bd = z.pat.filter(function(x) { return x.at === p; })[0], hx = bd && repRzHex()[bd.name]; next = hx ? { hex: hx, name: bd.name } : now; }
+    var box = function(col, txt) { return '<div class="rzal" role="status"><i style="/*k*/background:' + col.hex + '"></i><b>' + txt + ' ' + esc(col.name) + '</b></div>'; };
+    if (next && (!now || next.name !== now.name)) return box(next, 'Au prochain rang, passe au');
+    if (now && i > 0 && (!c[i - 1] || c[i - 1].name !== now.name)) return box(now, 'Ce rang : change pour');
+    return '';
+  }
   function repEdBox(i, noTint) {
     /* Patch 294 : une bande de rangs à toucher ; « ＋ » entre deux rangs = insérer là. */
     var b = function(act, k, txt, lab, cls) { return '<button type="button" data-rp="' + act + '" data-k="' + k + '" aria-label="' + lab + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</button>'; };
@@ -12751,6 +12761,7 @@
         repSwitcher() + '</div><div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
+        repYarnAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
