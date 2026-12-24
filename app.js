@@ -12401,7 +12401,7 @@
   var repCnt = 1;
   function repSize() {
     var b = function(act, k, t, lab) { return '<button type="button" data-rp="' + act + '" data-k="' + k + '" aria-label="' + lab + '">' + t + '</button>'; };
-    return '<div class="rep__sz" role="group" aria-label="Nombre de rangs">' + b('less', 1, '−', 'Retirer un rang à la fin') + '<span><b>' + REP.n + '</b> rangs</span>' + b('more', 1, '+', 'Ajouter un rang à la fin') + '<i></i>' + b('more', 5, '+5', 'Ajouter 5 rangs à la fin') + b('more', 10, '+10', 'Ajouter 10 rangs à la fin') + b('more', 20, '+20', 'Ajouter 20 rangs à la fin') + '</div>';
+    return '<div class="rep__sz" role="group" aria-label="Nombre de rangs">' + b('szless', 1, '−', 'Retirer un rang à la fin') + '<span><b>' + REP.n + '</b> rangs</span>' + b('szmore', 1, '+', 'Ajouter un rang à la fin') + '<i></i>' + b('szmore', 5, '+5', 'Ajouter 5 rangs à la fin') + b('szmore', 10, '+10', 'Ajouter 10 rangs à la fin') + b('szmore', 20, '+20', 'Ajouter 20 rangs à la fin') + '</div>';
   }
   function repHasData(a, n) { for (var x = a; x < a + n; x++) if (repArr(REP.marks, x).length || REP.notes[x] || (REP.st && REP.st[x]) || (REP.sec && REP.sec[x])) return true; return false; }
   function repAddRows(at, c) { var ok = 0; for (var x = 0; x < c; x++) { if (!repShift(at, 1)) break; ok++; } return ok; }
@@ -12430,8 +12430,8 @@
     var cn = Math.max(1, +k || 1);
     var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm)$/.test(a);
     if (sync) setTimeout(function() { if (REP && REP.row !== r0) { repPjAdd(REP.row - r0); repSave(); repSync(); } }, 0);
-    if (a === 'more') { var ad = repAddRows(REP.n, cn); if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
-    else if (a === 'less') {
+    if (a === 'szmore') { var ad = repAddRows(REP.n, cn); if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
+    else if (a === 'szless') {
       if (REP.n - cn <= REP.row) { toast('Tu es déjà au rang ' + (REP.row + 1) + ' : je ne peux pas retirer plus.'); return; }
       if (repDelRows(REP.n - cn, cn)) { if (repQ >= REP.n) repQ = -1; }
     }
@@ -12792,7 +12792,7 @@
     else if (a === 'stripes' || a === 'qstripes') { repStripes(b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
     else if (a === 'abbr') { var tg = document.querySelector('#reppop [data-f^="t"]:focus') || repLastT; if (tg) { tg.value = (tg.value ? tg.value.replace(/[ ,]+$/, '') + ', ' : '') + b.dataset.k; tg.focus(); } return; }
     else if (a === 'free') { REP.free = !REP.free; repSave(); }
-    else if (a === 'more' || a === 'less' || a.charAt(0) === 'q') repQuickAct(a, b.dataset.k);
+    else if (a === 'szmore' || a === 'szless' || a.charAt(0) === 'q') repQuickAct(a, b.dataset.k);
     else if (a === 'chip') { var ci = +b.dataset.i; repSel = repSel === ci ? -1 : ci; repEdView = repSel >= 0; repVib(8); }
     else if (a === 'tg') {
       if (repSel >= 0) {
