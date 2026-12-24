@@ -6860,7 +6860,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 283; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 284; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11269,7 +11269,7 @@
   function sprLaunchFor(pr) {
     if (!pr) return; var f = sprRepFind(pr); if (REP) repSave();
     REP = f && f.rep ? f.rep : repNew(pr.id);
-    if (!f) { REP.row = pr.rows || 0; REP.n = Math.max(REP.n, REP.row + 14); }
+    if (!f) { REP.row = pr.rows || 0; REP.n = Math.max(REP.n, REP.row + 1); }
     if (!REP.pj) REP.pj = pr.id; repSave(); sprLaunchOpen();
   }
   /* Patch 220 : rangs restants jusqu'à X cm, d'après la mesure du jour (sinon la gauge) */
@@ -11752,7 +11752,7 @@
   /* Un compteur par projet : REP.key = id du projet ('' = compteur libre). knitos.rep = le compteur affiché, knitos.reps = tous. */
   function repKey() { if (REP && REP.key === undefined) { var pr = repPj(); REP.key = pr ? pr.id : ''; REP.pj = REP.key; } return REP ? REP.key : ''; }
   function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); IDB.put('meta_reps', JSON.stringify(all)).catch(storageFailure); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
-  function repNew(k) { return { free: true, n: 14, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
+  function repNew(k) { return { nf: 1, free: true, n: 1, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
   function repSwitch(ev) {
     if (!ev.target.dataset || ev.target.dataset.f !== 'sw' || !REP) return;
     var k = ev.target.value; if (k === repKey()) return;
@@ -11802,7 +11802,8 @@
       repRow('pan', '± Augmentations / diminutions', 'Marque les rangs où le nombre de mailles change.', 'shp') +
       (REP.free ? repRow('motif', '🔁 Un motif qui se répète', 'Par exemple une torsade tous les 8 rangs.')
         : repRow('motif', '🔁 Régler le motif répété', 'Nombre de rangs et ce qui se passe à chacun.') + repRow('free', '➡️ Arrêter la répétition', 'Les rangs se comptent à la suite.')) +
-      (repFeat('grille') ? repRow('pan', '▦ Une grille', 'Affiche le schéma du motif.', 'grid') : '') + '</div>';
+      (repFeat('grille') ? repRow('pan', '▦ Une grille', 'Affiche le schéma du motif.', 'grid') : '') +
+      (repFeat('rayures') ? repRow('stripes', '🎨 Des rayures', 'Choisis une de tes options et mets-la dans ce compteur.') : '') + '</div>';
   }
   function repOptMenu() {
     return '<div class="rep__menu rep__menu--help">' + repRow('set', '✏️ Nom, projet et journal', 'Le titre du compteur et où les rangs sont comptés.') +
@@ -12478,6 +12479,8 @@
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
+    /* Patch 284 : les anciens compteurs jamais utilisés perdent leurs 14 cases vides (une seule fois). */
+    if (REP && !REP.nf) { if (REP.free && REP.n === 14 && !REP.row && !REP.reps && ![REP.marks, REP.notes, REP.sec, REP.st].some(function(o) { return Object.keys(o || {}).length; })) REP.n = 1; REP.nf = 1; repSave(); }
     if (REP && !REP.free && Object.keys(REP.steps || {}).concat(Object.keys(REP.sec || {})).length) { REP.free = true; repSave(); }
     el.dataset.mode = repWin; try { el.dataset.side = localStorage.getItem('carnet.repSide') || 'r'; } catch (_s) { el.dataset.side = el.dataset.side || 'r'; } el.dataset.free = REP && REP.free ? '1' : '';
     var a1 = REP && repWin !== 'pick' ? repArr(REP.marks, REP.row) : [];

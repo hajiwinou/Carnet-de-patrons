@@ -165,6 +165,11 @@
         '<input type="text" data-st="name" data-i="' + c.id + '" value="' + esc(c.name) + '" maxlength="24" aria-label="Nom de la couleur"><button type="button" class="rz-x" data-st="delcol" data-i="' + c.id + '" aria-label="Retirer la couleur ' + esc(c.name) + '">✕</button></div>';
     }).join('') + '<div class="rz-row">' + (host() && host().yarns && host().yarns.length ? '<button type="button" class="rz-btn" data-st="yarns">🧶 Prendre les fils du projet</button>' : '') + '</div>';
   }
+  /* Patch 284 : bouton visible sous le swatch ; la nouvelle bande s'ouvre pour choisir couleur et rangs. */
+  function addBtn() {
+    var last = S.seq[S.seq.length - 1], k = last ? S.colors.findIndex(function(c) { return c.id === last.c; }) + 1 : 0;
+    return '<button type="button" class="rz-btn rz-btn--main" data-st="add" data-i="' + S.colors[k % S.colors.length].id + '">＋ Ajouter une bande</button>';
+  }
   R.view = function() {
     init(); css();
     if (S.sel >= S.seq.length) S.sel = -1;
@@ -192,8 +197,8 @@
         return '<div class="rz-bw' + (sel ? ' is-sel' : '') + '" data-bi="' + i + '"><button type="button" class="rz-band ' + tone(c.hex) + '" data-st="sel" data-i="' + i + '" aria-expanded="' + sel + '" aria-label="Modifier la bande ' + (i + 1) + ' : ' + esc(c.name) + ', ' + b.n + ' rangs" style="/*k*/height:' + hgt + 'px;background-color:' + esc(c.hex) + ';background-size:' + Math.round(ROW_H * .8) + 'px ' + ROW_H + 'px">' +
           '<span class="rz-band__rows">' + (b.n > 1 ? a + '–' + z : a) + '</span><span class="rz-band__name">' + esc(c.name) + '</span><span class="rz-band__n">' + b.n + ' rang' + (b.n > 1 ? 's' : '') + '</span></button>' +
           '<span class="rz-grip" role="button" aria-label="Déplacer la bande ' + (i + 1) + ' : garde le doigt appuyé et glisse" data-grip="' + i + '" style="/*k*/height:' + hgt + 'px">⠿</span>' + (sel ? bandTool(b, i) : '') + '</div>';
-      }).join('') + '</div></div>' + (S.seq.length > 1 ? '<p class="rz-hint">☝️ Glisse ⠿ avec ton doigt pour changer l’ordre des bandes.</p>' : '<p class="rz-hint">☝️ Touche une bande pour changer sa couleur ou son nombre de rangs.</p>');
-    } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br>Touche une couleur tout en haut pour poser ta première bande 👆</div>';
+      }).join('') + '</div></div>' + addBtn() + (S.seq.length > 1 ? '<p class="rz-hint">☝️ Glisse ⠿ avec ton doigt pour changer l’ordre des bandes.</p>' : '<p class="rz-hint">☝️ Touche une bande pour changer sa couleur ou son nombre de rangs.</p>');
+    } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br></div>' + addBtn();
     h += '</section>';
     /* ③ Répéter */
     var toMode = S.target > 0;
