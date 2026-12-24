@@ -3256,4 +3256,4 @@ body #reppop .rep__edpop .rep__yr b { font-size:34px; }
 #reppop[data-mode=full] .rep__btns{flex:none;width:calc(100% + 32px);max-width:492px;box-sizing:border-box;padding:6px 16px calc(10px + env(safe-area-inset-bottom,0px))}
 /* Pastilles rondes zoomées sur la laine (photos LindeHobby) */
 .ly-sw:has(img[src*="lindehobby"]) { overflow: hidden; border-radius: 50%; }
-.ly-sw img[src*="lindehobby"] { border-radius: 50%; transform: scale(4.5); transform-origin: 79.6% 52.6%; }
+.ly-sw img[src*="lindehobby"] { border-radius: 50%; transform: scale(4.5); transform-origin: 65.4% 50%; }
