@@ -295,3 +295,12 @@ body #reppop .rep__rz button{flex:none;width:128px;display:flex;flex-direction:c
 #reppop .rep__rz i{display:block;min-height:2px}
 #reppop .rep__rz em{font-style:normal;font-weight:700;width:100%;padding:8px 0;border-radius:10px;background:var(--accent,#b83a72);color:#fff}
 #reppop[data-mode=full] .rep__tpanel{padding-bottom:8px}
+
+/* Patch 288 : loupe du lecteur PDF */
+#vfind{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid var(--line);flex:none}
+#vfind[hidden]{display:none}
+#vfindQ{flex:1;min-width:0;height:44px;padding:0 12px;border-radius:12px;border:2px solid var(--accent,#b83a72);background:#fff;color:#222;font:inherit;font-size:16px}
+#vfindN{font-size:13px;white-space:nowrap}
+#vfind .icon-btn{flex:none;min-width:40px;min-height:40px}
+#viewer .vov .vfh{position:absolute;display:block;background:#ffe14d;mix-blend-mode:multiply;opacity:.75;border-radius:2px}
+#viewer .vov .vfh.on{background:#ff8a00;outline:3px solid #d6336c}
