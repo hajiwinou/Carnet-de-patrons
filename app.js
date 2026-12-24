@@ -2536,7 +2536,7 @@
   function tmBar() {
     var r = S.projects.filter(function(x) { return x.timer && x.timer.start; })[0];
     if (!r || (S.tab === 'pjd' && S.curProj === r.id)) return '';
-    return '<div class="tbar"><button class="btn small nm" data-act="openPj" data-id="' + esc(r.id) + '">⏱ ' + esc(r.name) + '</button><span class="num" data-timer="' + esc(r.id) + '">' + tmFmt(tmMs(r)) + '</span><button class="btn small primary" data-act="tmToggle" data-id="' + esc(r.id) + '">Pause</button></div>';
+    return '<div class="tbar"><button type="button" class="tbar__name" data-act="openPj" data-id="' + esc(r.id) + '">⏱ ' + esc(r.name) + '</button><span class="num tbar__time" data-timer="' + esc(r.id) + '">' + tmFmt(tmMs(r)) + '</span><button type="button" class="tbar__pause" data-act="tmToggle" data-id="' + esc(r.id) + '">Pause</button></div>';
   }
   setInterval(function() {
     document.querySelectorAll('[data-timer]').forEach(function(el) {
@@ -9994,12 +9994,12 @@
       var glance = gl.length ? '<div class="dos-glance">' + gl.map(function(x) { return '<div><small>' + esc(x[0]) + '</small><b>' + esc(x[1]) + '</b></div>'; }).join('') + '</div>' : '';
       var nProj = projectsOf(p.id).length;
       var hero = '<div class="dos-pagehead dos-row"><button type="button" class="dos-btn dos-btn--icon" data-act="back" aria-label="Retour">' + ico('back') + '</button>' + (S.editMode ? '<input class="dos-input" id="title" value="' + esc(p.title) + '">' : '<span class="dos-related-kicker grow">TA BIBLIOTHÈQUE</span>') + '</div>' +
-        '<section class="dos-hero"><div class="dos-hero__cover">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</div><div class="dos-hero__info">' +
+        '<section class="dos-hero"><div class="dos-hero__side">' + (hasPdf ? '<button type="button" class="dos-hero__cover" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</button><button type="button" class="dos-btn dos-hero__pdf" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '<div class="dos-hero__cover">' + coverImgHtml(p, p.title || 'Couverture du patron') + '</div>') + '</div><div class="dos-hero__info">' +
         (S.editMode ? '' : '<h1 class="dos-h1">' + esc(p.title) + '</h1>') + (p.f.designer ? '<p class="dos-muted">par ' + esc(p.f.designer) + '</p>' : '') +
         '<div class="dos-row dos-wrap">' + metaChips.filter(function(c, ix) { return !(p.f.designer && ix === 0); }).join('') + '</div>' +
         '<button type="button" class="dos-hero__fav" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="' + !!p.fav + '">' + (p.fav ? '★ Dans tes favoris' : '☆ Ajouter aux favoris') + '</button></div></section>' +
         '<button type="button" class="dos-cta" data-act="newProjFor" data-id="' + esc(p.id) + '"><span><b>Commencer ce projet</b><small>Créer un projet à partir du patron' + (nProj ? ' · ' + nProj + ' déjà fait' + (nProj > 1 ? 's' : '') : '') + '</small></span><span aria-hidden="true">›</span></button>' +
-        '<div class="dos-row dos-wrap dos-detacts">' + gauBtnHtml(p) + (hasPdf ? '<button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">Ouvrir le PDF</button>' : '') +
+        '<div class="dos-row dos-wrap dos-detacts">' + gauBtnHtml(p) +
         '<button type="button" class="dos-btn' + (S.editMode ? ' dos-btn--primary' : '') + '" data-act="toggleEdit">' + (S.editMode ? 'Terminer l\'édition' : 'Modifier') + '</button>' +
         (p.source && p.source.written ? '<button type="button" class="dos-btn" data-act="kxWrEdit" data-id="' + esc(p.id) + '">✏️ Rouvrir dans l’éditeur</button>' : '') +
         (arFlaggable(p) ? '<button type="button" class="dos-btn" data-act="kxAiRgFlagPat" data-v="' + esc(p.id) + '">🚩 Mal rangé par le robot</button>' : '') + '</div>' +
@@ -10423,12 +10423,12 @@
     }
     h = blissWindow(h);
     document.body.setAttribute('data-tab', S.tab);
-    $('#view').innerHTML = h + tmBar();
+    $('#view').innerHTML = h;
     var pdfSheetBody = document.getElementById('pdfToolSheetBody');
     if (pdfSheetBody && S.pdfToolReturn && SHEET.mode !== 'note') { pdfSheetBody.innerHTML = viewTools() + toolNoteHtml(); var phd = document.getElementById('pdfToolHead'); if (phd) phd.innerHTML = sheetHeadHtml(); }
     document.body.classList.toggle('has-sel', !!(S.tab === 'idea' && S.pinSel));
     document.body.classList.toggle('inspo-pick', !!(S.tab === 'idea' && S.inspoTarget));
-    { var tpb = $('#topbar'), tpHtml = blissTopbar(); if (tpb.innerHTML !== tpHtml) tpb.innerHTML = tpHtml; tpb.hidden = false; }
+    { var tpb = $('#topbar'), tmHtml = tmBar(), tpHtml = blissTopbar() + tmHtml; if (tpb.innerHTML !== tpHtml) tpb.innerHTML = tpHtml; tpb.hidden = false; tpb.classList.toggle('has-tbar', !!tmHtml); document.body.classList.toggle('has-tbar', !!tmHtml); }
     var tbHtml = tabbar();
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
