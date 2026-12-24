@@ -5912,7 +5912,7 @@
         });
         /* Patch 286 : couleurs gardées pour teinter les cases ; en boucle, le motif suit les nouveaux rangs. */
         opt = opt || {}; REP.rzh = Object.assign(REP.rzh || {}, opt.hex || {});
-        REP.rz = { loop: !!opt.loop, end: end, len: end - from, done: end, pat: bands.map(function(b) { return { at: b.row - from, name: String(b.name).slice(0, 24) }; }), from: from };
+        delete REP.off; REP.rz = { loop: !!opt.loop, end: end, len: end - from, done: end, pat: bands.map(function(b) { return { at: b.row - from, name: String(b.name).slice(0, 24) }; }), from: from };
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5808'); }
         return opt.loop ? 'Rayures ajoutées, jusqu’à la fin ✓' : bands.length + ' changements de couleur ajoutés au compteur ✓';
       }
@@ -11884,7 +11884,7 @@
   /* Patch 291 : compteur dont le motif a été posé une seule fois (la suite restait d'une seule couleur) :
      on retrouve l'option de rayures qui correspond aux couleurs posées et on reprend la répétition. */
   function repRzHeal() {
-    if (!REP || !REP.marks) return;
+    if (!REP || !REP.marks || REP.off != null) return; /* patch 297 : rayures arrêtées */
     var z = REP.rz, i;
     if (z) {
       if (!z.loop || !(z.len > 0) || REP.n < z.from + 2 * z.len) return;
@@ -11937,7 +11937,7 @@
         if (hit && /^#[0-9a-f]{6}$/i.test(hex[hit])) cur = { hex: hex[hit], name: hit };
       }
       var t = tint[i];
-      out.push(t && /^#[0-9a-f]{6}$/i.test(hex[t]) ? { hex: hex[t], name: t, one: true } : z && !z.loop && i >= z.end ? null : cur);
+      out.push(t && /^#[0-9a-f]{6}$/i.test(hex[t]) ? { hex: hex[t], name: t, one: true } : (REP.off != null && i >= REP.off) || (z && !z.loop && i >= z.end) ? null : cur);
     }
     return out;
   }
@@ -12111,7 +12111,7 @@
   /* Numéro affiché : repart à 1 après une étape « rs » ; REP.row reste le compte global. */
   function repNo(i) { var from = 0; Object.keys(REP.rs || {}).forEach(function(k) { if (+k <= i && +k > from) from = +k; }); return i - from + ((REP.rs || {})[from] === 'z' ? 0 : from === 0 && REP.first != null ? REP.first : 1); }
   /* Patch 240 : « Rangs » ouvre une fenêtre rien que pour ajouter / supprimer. */
-  var repEdR = false, repTab = 'info';
+  var repEdR = false, repTab = 'info', repSel = {};
   /* Patch 290 : colorier un seul rang avec les couleurs des rayures (les autres ne bougent pas). */
   function repTintBox(i) {
     var hex = repRzHex(), names = Object.keys(hex).filter(function(n) { return /^#[0-9a-f]{6}$/i.test(hex[n]); }), on = (REP.tint || {})[i];
@@ -12119,6 +12119,13 @@
     return '<div class="rep__tint"><span>🎨 Couleur du rang ' + repNo(i) + '</span><div>' + names.map(function(n) {
       return '<button type="button" data-rp="qtint" data-k="' + esc(n) + '" aria-pressed="' + (on === n) + '" aria-label="' + esc(n) + '"><i style="/*k*/background:' + hex[n] + '"></i><small>' + esc(n) + '</small></button>';
     }).join('') + '<button type="button" data-rp="qtint" data-k="" aria-pressed="' + !on + '"><i class="rep__tint0"></i><small>Comme la rayure</small></button></div></div>';
+  }
+  /* Patch 297 : sélectionner plusieurs rangs pour les colorier d'un coup. */
+  function repPick(i) {
+    var cols = repRzColors() || [], h = '';
+    for (var x = 0; x < REP.n; x++) h += '<button type="button" data-rp="qms" data-k="' + x + '" aria-pressed="' + !!repSel[x] + '"' + (cols[x] ? ' style="/*k*/border-bottom:10px solid ' + cols[x].hex + '"' : '') + '>' + repNo(x) + '</button>';
+    var n = Object.keys(repSel).length;
+    return '<div class="rzs"><button type="button" data-rp="qmall">✓ Tous les rangs faits</button><button type="button" data-rp="qmclr">Aucun</button></div><div class="rzs__g">' + h + '</div><small>' + (n ? n + ' rang(s) : touche une couleur' : 'Touche des rangs, puis une couleur') + '</small>';
   }
   function repEdBox(i, noTint) {
     /* Patch 294 : une bande de rangs à toucher ; « ＋ » entre deux rangs = insérer là. */
@@ -12143,7 +12150,7 @@
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     /* Patch 296 : pop-up centré à onglets, sans long défilement. */
     var body = repTab === 'act' ? '<div class="rep__qg">' + REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' + '</div>'
-      : repTab === 'col' ? (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
+      : repTab === 'col' ? repPick(i) + (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + '<button type="button" data-rp="qoff">🧶 Jersey uni à partir du rang ' + repNo(i) + '</button>' + '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
       : repTab === 'rg' ? repEdBox(i, true)
       : repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '">' + '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
       '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Nom de la partie (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' + (i === 0 ? '<label class="rep__shf"><span>Numéro de ce 1er rang (0 = montage)</span><input data-f="first" type="number" inputmode="numeric" min="0" value="' + (REP.first != null ? REP.first : 1) + '"></label>' : '') + '<div class="rep__lgb">' + [['e', '⚠ Faute'], ['k', '🪡 Aiguilles']].map(function(x) { return '<button type="button" data-rp="lg" data-k="' + x[0] + '" data-i="' + i + '">' + x[1] + '</button>'; }).join('') + (repFeat('rayures') ? '<button type="button" data-rp="stripes" data-i="' + i + '">🎨 Rayures</button>' : '') + '</div>';
@@ -12492,6 +12499,7 @@
     /* Patch 221 : les notes 📝 ⚠ 🔖 suivent aussi leur rang */
     if (REP.log) REP.log = REP.log.filter(function(e) { return !(d < 0 && e.row === at); }).map(function(e) { if (e.row >= at) e.row += d; return e; });
     var z = REP.rz; if (z) { if (at < z.done) { z.done += d; z.from += d; } if (at < z.end) z.end += d; }
+    if (REP.off != null && at < REP.off) REP.off += d;
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
@@ -12500,11 +12508,20 @@
     var cn = Math.max(1, +k || 1);
     var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm|qat)$/.test(a);
     if (sync) setTimeout(function() { if (REP && REP.row !== r0) { repPjAdd(REP.row - r0); repSave(); repSync(); } }, 0);
-    if (a === 'qtab') { repTab = k; }
+    if (a === 'qtab') { repTab = k; repSel = {}; }
+    else if (a === 'qms') { if (repSel[+k]) delete repSel[+k]; else repSel[+k] = 1; }
+    else if (a === 'qmall') { repSel = {}; for (var y = 0; y < REP.row; y++) repSel[y] = 1; }
+    else if (a === 'qmclr') { repSel = {}; }
+    else if (a === 'qoff') {
+      if (!confirm('Arrêter les rayures à partir du rang ' + repNo(i) + ' ?')) return;
+      var names = Object.keys(repRzHex());
+      for (var x = i; x < REP.n; x++) { var m = repArr(REP.marks, x).filter(function(v) { return v !== 'o'; }); if (m.length) REP.marks[x] = m; else delete REP.marks[x]; if (names.indexOf(REP.notes[x]) >= 0) delete REP.notes[x]; if (REP.tint) delete REP.tint[x]; }
+      delete REP.rz; REP.off = i; toast('Jersey uni ✓');
+    }
     else if (a === 'qsel') { repQ = +k; }
     else if (a === 'qcs') { repCnt = +k; }
     else if (a === 'qat') { if (repAddRows(+k, repCnt)) repQ = +k; }
-    else if (a === 'qtint') { REP.tint = REP.tint || {}; if (k) REP.tint[i] = k; else delete REP.tint[i]; }
+    else if (a === 'qtint') { REP.tint = REP.tint || {}; var sel = Object.keys(repSel); (sel.length && repTab === 'col' ? sel : [i]).forEach(function(x) { if (k) REP.tint[x] = k; else delete REP.tint[x]; }); repSel = {}; }
     else if (a === 'szmore') { var n0 = REP.n, ad = repAddRows(REP.n, cn); if (ad && repEdR) repQ = n0; if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
     else if (a === 'szless') {
       if (REP.n - cn <= REP.row) { toast('Tu es déjà au rang ' + (REP.row + 1) + ' : je ne peux pas retirer plus.'); return; }
