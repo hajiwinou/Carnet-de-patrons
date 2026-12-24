@@ -6836,7 +6836,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 275; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 276; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -9472,6 +9472,9 @@
     var links = (document.getElementById('botUrls').value.match(/https:\/\/(www\.)?lindehobby\.be\/[^\s,]+/g) || []).join(' ');
     if (!links) { botSay('Colle au moins un lien lindehobby.be.'); return; }
     if (!botToken()) { botSay('Colle d’abord ton jeton GitHub.'); return; }
+    var redo = links.split(' ').map(function(u) { return u.split('#')[0].split('?')[0]; });
+    keep('carnet.lyDel', load('carnet.lyDel', []).filter(function(x) { return redo.indexOf(x.url) < 0; }));
+    keep('carnet.lyRepo', 0);
     BOT.live = true;
     var head = { Authorization: 'Bearer ' + botToken(), Accept: 'application/vnd.github+json' };
     try {
@@ -9483,12 +9486,14 @@
       var r = await fetch(BOT.api + '/actions/workflows/laines.yml/dispatches', { method: 'POST', headers: head, body: JSON.stringify({ ref: (await repo.json()).default_branch, inputs: { liens: links } }) });
       if (!r.ok) throw new Error(r.status === 403 || r.status === 404 ? 'Le jeton n’a pas le droit « Actions : Read and write » sur ce dépôt.' : 'GitHub répond ' + r.status);
       botSay('Le robot travaille… (quelques minutes, garde l’appli ouverte)');
+      var done = 0;
       while (Date.now() - t0 < 300000) {
         await new Promise(function(ok) { setTimeout(ok, 10000); });
         var now = await botStamp();
         if (now && now !== before) { LG.repo = false; await lgRepo(); botSay('Terminé, tes laines sont là 🧶'); return; }
         var runs = await fetch(BOT.api + '/actions/workflows/laines.yml/runs?per_page=1&event=workflow_dispatch', { headers: head, cache: 'no-store' });
         var run = runs.ok && (await runs.json()).workflow_runs[0];
+        if (run && run.conclusion === 'success' && Date.parse(run.created_at) > t0 - 60000 && ++done > 9) { LG.repo = false; await lgRepo(); botSay('Terminé : rien de nouveau, ou regarde le bilan sur GitHub.'); return; }
         if (run && run.conclusion === 'failure' && Date.parse(run.created_at) > t0 - 60000) { botSay('Le robot a rencontré un problème : ouvre son bilan sur GitHub.'); return; }
       }
       botSay('C’est long. Rouvre l’appli dans quelques minutes, ou regarde le bilan sur GitHub.');
@@ -9504,6 +9509,13 @@
       (botToken() ? '<button type="button" class="dos-btn" data-lg="botforget">Oublier le jeton</button>' : '') + '</div></section>';
   }
   /* Au premier affichage : reprend le laines.json publié avec le site. */
+  /* Laines supprimées : laines.json ne les rajoute plus (sauf si on redonne leur lien au robot). */
+  function lyDelKey(brand, y) { return lgNorm(brand) + '|' + lgNorm(y.name); }
+  function lyForget(brand, ys) {
+    var del = load('carnet.lyDel', []);
+    ys.forEach(function(y) { del.push({ k: lyDelKey(brand, y), url: y.url || '' }); });
+    keep('carnet.lyDel', del);
+  }
   async function lgRepo() {
     if (LG.repo) return; LG.repo = true;
     if (lyFix(S.wish.cat)) { wishSave(); render(); }
@@ -9515,6 +9527,11 @@
         var key = 'yarn_' + uid(); await saveBlob(key, await (await fetch(src)).blob()); return key;
       }
       lyFix(d);
+      var del = load('carnet.lyDel', []);
+      d.yarns = d.yarns.filter(function(y) {
+        var br = d.brands.find(function(x) { return x.id === y.brand; }) || {};
+        return !del.some(function(x) { return x.k === lyDelKey(br.name, y) || (x.url && x.url === y.url); });
+      });
       for (var b of d.brands) b.img = await local(b.img);
       for (var y of d.yarns) { y.img = await local(y.img); for (var c of y.colors) { c.sw = await local(c.sw); c.img = await local(c.img); } }
       if (!S.wish.cat) S.wish.cat = { brands: d.brands, yarns: d.yarns };
@@ -9620,10 +9637,10 @@
       var br = c.brands.find(function(x) { return x.id === v; });
       if (a === 'kxShopBAdd') { var n = $('#lyNewB').value.trim(); if (!n) { toast('Donne un nom à la marque.'); return; } var nb = { id: 'lb' + uid(), name: n, img: '' }; c.brands.push(nb); KX.shopBrand = nb.id; }
       else if (a === 'kxShopBLeft' || a === 'kxShopBRight') lyMove(c.brands, br, a === 'kxShopBLeft' ? -1 : 1);
-      else if (a === 'kxShopBDel') { if (!confirm('Supprimer la marque « ' + br.name + ' » et toutes ses laines ?')) return; c.brands = c.brands.filter(function(x) { return x !== br; }); c.yarns = c.yarns.filter(function(x) { return x.brand !== v; }); }
+      else if (a === 'kxShopBDel') { if (!confirm('Supprimer la marque « ' + br.name + ' » et toutes ses laines ?')) return; lyForget(br.name, c.yarns.filter(function(x) { return x.brand === v; })); c.brands = c.brands.filter(function(x) { return x !== br; }); c.yarns = c.yarns.filter(function(x) { return x.brand !== v; }); }
       else if (a === 'kxShopYAdd') { var ny = { id: 'ly' + uid(), brand: v, name: 'Nouvelle laine', colors: [] }; c.yarns.push(ny); KX.lyEdit = ny.id; }
       else if (a === 'kxShopUp' || a === 'kxShopDown') lyMove(c.yarns, y, a === 'kxShopUp' ? -1 : 1, function(x) { return x.brand === y.brand; });
-      else if (a === 'kxShopDrop') { if (!confirm('Supprimer « ' + y.name + ' » ?')) return; c.yarns = c.yarns.filter(function(x) { return x !== y; }); }
+      else if (a === 'kxShopDrop') { if (!confirm('Supprimer « ' + y.name + ' » ?')) return; lyForget(lyBrand(y.brand).name, [y]); c.yarns = c.yarns.filter(function(x) { return x !== y; }); }
       else { var ye = lyYarn(id), ce = lyCol(ye, v); if (a === 'kxShopCUp') lyMove(ye.colors, ce, -1); else { if (!confirm('Supprimer cette couleur ?')) return; ye.colors = ye.colors.filter(function(x) { return x !== ce; }); } }
       wishSave();
     }

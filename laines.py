@@ -104,7 +104,7 @@ def analyser(h, url):
     return marque, {'id': 'lylh' + pid, 'name': nom, 'wl': poids(info('poids')),
         'price': f'{float(prix):.2f} €'.replace('.', ',') if prix else '', 'desc': '',
         'comp': info('composition', 'contenu', 'contenance', 'matière', 'matériau'), 'needles': info('aiguilles'),
-        'gauge': info('échantillon', 'jauge'), 'care': info('entretien', 'lav'), 'url': url.split('?')[0],
+        'gauge': info('échantillon', 'jauge'), 'care': info('entretien', 'lav'), 'url': url.split('#')[0].split('?')[0],
         'img': un(r'property="og:image" content="([^"]+)"').replace('fb_image_thumb', 'product_info_main_thumb'),
         'colors': couleurs}
 
@@ -131,7 +131,7 @@ def liens_marque(url, connus):
                 fiches.append(v)
     return fiches
 
-def developper(liens, connus, bilan):
+def developper(liens, connus, bilan, auto):
     for url in liens:
         if re.search(r'-p\d+', url):
             yield url
@@ -143,6 +143,7 @@ def developper(liens, connus, bilan):
             continue
         bilan.append(f'OK marque : {len(fiches)} nouvelles laines trouvées'
                      + (f', {MAX_MARQUE} ajoutées, relance pour la suite' if len(fiches) > MAX_MARQUE else ''))
+        auto.update(fiches)
         yield from fiches[:MAX_MARQUE]
 
 def ajouter(d, marque, y):
@@ -163,8 +164,9 @@ if __name__ == '__main__':
     repare = reparer(d)
     if repare:
         bilan.append('OK anciennes fiches réparées')
-    connus = {y.get('url') for y in d['yarns']}
-    for url in developper(re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])), connus, bilan):
+    connus = {y.get('url') for y in d['yarns']} | set(d.get('ignores', []))
+    auto, pas_laines = set(), []
+    for url in developper(re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])), connus, bilan, auto):
         try:
             page = lire(url)
             marque, y = analyser(page, url)
@@ -178,9 +180,19 @@ if __name__ == '__main__':
             vides = [k for k in ('wl', 'price', 'comp', 'needles', 'gauge', 'care', 'img') if not y[k]]
             if vides:
                 bilan.append('ATTENTION : infos manquantes : ' + ', '.join(vides))
+        except ValueError as e:
+            if url in auto:
+                pas_laines.append(url)
+                bilan.append(f'IGNORÉ (pas une laine) {url}')
+            else:
+                rate += 1
+                bilan.append(f'ÉCHEC {url} : {e}')
         except Exception as e:
             rate += 1
             bilan.append(f'ÉCHEC {url} : {e}')
+    # on ne retient les pages ignorées que si la lecture marche (sinon le site a peut-être changé)
+    if ok and pas_laines:
+        d['ignores'] = sorted(set(d.get('ignores', [])) | set(pas_laines))
     if ok or repare:
         d['stamp'] = int(time.time() * 1000)
         json.dump(d, open('laines.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
@@ -190,4 +202,5 @@ if __name__ == '__main__':
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as s:
             s.write(''.join(f'- {l}\n' for l in bilan))
-    sys.exit(1 if rate or not ok else 0)
+    # échec seulement si rien n'a pu être lu (ou aucun lien)
+    sys.exit(1 if not ok and (rate or pas_laines or bilan[0].startswith('ÉCHEC')) else 0)
