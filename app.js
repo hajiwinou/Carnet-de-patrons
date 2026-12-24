@@ -442,10 +442,34 @@
     }
   }
   function keep(k, v) {
+    if(k === 'carnet.wish') { wishKeep(v); return; }
     if(k !== 'carnet.patterns' && k !== 'carnet.ts') IDB.put('meta_kv_'+k,JSON.stringify(v)).catch(storageFailure);
     try {
       localStorage.setItem(k, JSON.stringify(v));
     } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:448'); }
+  }
+
+  /* Patch 277 : la wishlist et le Centre de laine vivent dans IndexedDB (localStorage est limité à environ 5 Mo).
+     Rien n’est écrit avant leur relecture, pour ne jamais écraser le catalogue par la liste de départ. */
+  var wishReady = false;
+  function wishKeep(w) {
+    if (!wishReady) return;
+    var json = JSON.stringify(w);
+    IDB.put('meta_kv_carnet.wish', json).then(function() { localStorage.removeItem('carnet.wish'); localStorage.removeItem('carnet.wishLocal'); }, function(e) {
+      try { localStorage.setItem('carnet.wish', json); localStorage.setItem('carnet.wishLocal', 'true'); } catch (_x) { storageFailure(e); }
+    });
+  }
+  function wishNorm(w) { w = w && typeof w === 'object' ? w : {}; if (!Array.isArray(w.yarns)) w.yarns = []; if (!Array.isArray(w.patterns)) w.patterns = []; if (!w.seeded) { w.seeded = 1; w.yarns = wishSeed().concat(w.yarns); } return w; }
+  async function wishRestore() {
+    /* une copie restée dans localStorage n’existe que si IndexedDB a refusé la dernière écriture, ou avant ce patch
+       (les deux copies étaient alors écrites, IndexedDB en premier) */
+    var old = load('carnet.wish', null), saved = null;
+    try { var raw = await IDB.get('meta_kv_carnet.wish'); if (raw) saved = JSON.parse(raw); } catch (e) { if (!old) { storageFailure(e); return; } console.warn(e); }
+    var pick = saved || old;
+    if (old && saved && load('carnet.wishLocal', false)) pick = old;
+    if (pick) S.wish = wishNorm(pick);
+    wishReady = true;
+    if (old) wishKeep(S.wish);
   }
 
   var savedOpts = load('carnet.opts', {});
@@ -547,7 +571,7 @@
     docEditorOpen: false,
     docDraft: { title: '', category: 'Technique', content: '', media: [] },
     ideas: load('carnet.ideas', []),
-    wish: (function(w) { w = w && typeof w === 'object' ? w : {}; if (!Array.isArray(w.yarns)) w.yarns = []; if (!Array.isArray(w.patterns)) w.patterns = []; if (!w.seeded) { w.seeded = 1; w.yarns = wishSeed().concat(w.yarns); } return w; })(load('carnet.wish', null)),
+    wish: wishNorm(load('carnet.wish', null)),
     boards: load('carnet.boards', []),
     ideaBoard: 'all',
     ideaTag: 'all',
@@ -2932,7 +2956,7 @@
   var SZ_ALIAS = { XXL: '2XL', XXXL: '3XL', XXXXL: '4XL', XXXXXL: '5XL' };
   function szNorm(z) { var u = String(z == null ? '' : z).trim().toUpperCase(); return SZ_ALIAS[u] || u; }
   function pjSizeChips(pr, p) {
-    var cur = pr.size || '', cn = szNorm(cur), ps = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes.slice() : null;
+    if (!S.pjHeadEdit) return '<div class="dos-pjsz"><div class="dos-pjsz__head"><span class="dos-label">Taille tricotée</span>' + (pr.size ? '<b class="dos-pjsz__cur">' + esc(pr.size) + '</b>' : '<span class="dos-muted">non renseignée</span>') + '</div></div>'; var cur = pr.size || '', cn = szNorm(cur), ps = (p && p.f && p.f.sizes && p.f.sizes.length) ? p.f.sizes.slice() : null;
     var grps = (ps ? [['pat', 'Patron', ps]] : []).concat(PJ_SZ), gi = -1, has = function(x) { return x[2].some(function(z) { return szNorm(z) === cn; }); };
     S.pjSzGrp = S.pjSzGrp || {};
     grps.forEach(function(x, i) { if (x[0] === S.pjSzGrp[pr.id]) gi = i; });
@@ -9517,7 +9541,7 @@
     keep('carnet.lyDel', del);
   }
   async function lgRepo() {
-    if (LG.repo) return; LG.repo = true;
+    if (LG.repo || !wishReady) return; LG.repo = true;
     if (lyFix(S.wish.cat)) { wishSave(); render(); }
     try {
       var r = await fetch('laines.json', { cache: 'no-store' }); if (!r.ok) return;
@@ -13981,6 +14005,7 @@
   });
 
   async function restoreAuxiliary() {
+    await wishRestore();
     /* Patch 267 : compteurs de rangs doublés dans IndexedDB */
     try { var rl=localStorage.getItem('knitos.reps'); if(rl) await IDB.put('meta_reps',rl); else { var rm=await IDB.get('meta_reps'); if(rm) localStorage.setItem('knitos.reps',rm); } } catch(e) {console.warn(e);}
     for(var k of ['projects','folders','docs','ideas','boards','grids','scratchpad','ui']) {

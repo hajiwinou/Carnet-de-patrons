@@ -1,4 +1,4 @@
-# Carte de app.js (patch 278)
+# Carte de app.js (patch 279)
 Ligne : sujet. Lire seulement la zone utile.
 Plein écran du Sprint : JS vers « sprPopSync » ; style dans theme/components.css (.sprfull__*).
 
