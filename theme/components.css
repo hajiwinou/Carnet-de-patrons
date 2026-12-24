@@ -3339,3 +3339,17 @@ body #reppop dialog.rep__tabs .rep__qh{flex-direction:row}
 body #reppop dialog.rep__tabs .rep__tb button{width:100%;min-width:0;height:auto;overflow:hidden}
 body #reppop dialog.rep__tabs .rep__lgb button{min-width:0;overflow:hidden}
 body #reppop dialog.rep__tabs .rep__qh button{padding:4px 8px;white-space:nowrap}
+
+/* Patch 301 : panneau des rangs compact */
+body #reppop .rzl{display:grid;gap:8px}
+body #reppop .rzl__tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+body #reppop .rep__edpop .rzl__tiles button{display:grid;gap:4px;justify-items:center;padding:6px 4px;min-width:0}
+body #reppop .rzl__tiles i{display:block;width:100%;height:24px;border-radius:6px;border:1px solid var(--line)}
+body #reppop .rep__edpop .rzl__tiles button.is-on{border:3px solid var(--accent)}
+body #reppop .rep__edpop .rzl__do{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+body #reppop .rep__edpop .rzl__end button{min-width:0;flex:1}
+body #reppop .rep__edpop .rep__tint>div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+body #reppop .rep__edpop .rep__tint button{min-width:0;min-height:0;padding:2px;border:0;background:none;font-size:11px}
+body #reppop .rep__edpop .rep__tint i{display:block;width:30px;height:30px;margin:auto;border-radius:50%}
+body #reppop .rep__edpop .rep__tint button[aria-pressed=true]{outline:2px solid var(--accent)}
+body #reppop .rep__edpop button.rep__ok{background:var(--accent,#b83a72);color:#fff;opacity:1}
