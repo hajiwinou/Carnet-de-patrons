@@ -5779,7 +5779,7 @@
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5796'); }
         return 'Plan ajouté au compteur ✓';
       },
-      send: function(bands, names) {
+      send: function(bands, names, opt) {
         if (!bands.length) return 'Rien à envoyer.';
         if (pj && (!REP || !repPj() || repPj().id !== pj.id)) repOpenPj(pj);
         if (!REP) { REP = repNew(''); }
@@ -5799,8 +5799,11 @@
           if ((REP.rzn = REP.rzn || []).indexOf(name) < 0) REP.rzn.push(name);
           end = Math.max(end, b.row + b.n);
         });
+        /* Patch 286 : couleurs gardées pour teinter les cases ; en boucle, le motif suit les nouveaux rangs. */
+        opt = opt || {}; REP.rzh = Object.assign(REP.rzh || {}, opt.hex || {});
+        REP.rz = { loop: !!opt.loop, end: end, len: end - from, done: end, pat: bands.map(function(b) { return { at: b.row - from, name: String(b.name).slice(0, 24) }; }), from: from };
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5808'); }
-        return bands.length + ' changements de couleur ajoutés au compteur ✓';
+        return opt.loop ? 'Rayures ajoutées, jusqu’à la fin ✓' : bands.length + ' changements de couleur ajoutés au compteur ✓';
       }
     };
   };
@@ -11764,7 +11767,34 @@
   function repAll() { try { var o = JSON.parse(localStorage.getItem('knitos.reps') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   /* Un compteur par projet : REP.key = id du projet ('' = compteur libre). knitos.rep = le compteur affiché, knitos.reps = tous. */
   function repKey() { if (REP && REP.key === undefined) { var pr = repPj(); REP.key = pr ? pr.id : ''; REP.pj = REP.key; } return REP ? REP.key : ''; }
-  function repSave() { try { if (REP) { var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); IDB.put('meta_reps', JSON.stringify(all)).catch(storageFailure); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
+  /* Patch 286 : rayures « jusqu'à la fin » : chaque nouveau rang reçoit sa couleur. */
+  function repRzGrow() {
+    var z = REP && REP.rz; if (!z || !z.loop || !(z.len > 0)) return;
+    for (var i = Math.min(z.done, REP.n); i < REP.n; i++) {
+      var p = (i - z.from) % z.len, b = z.pat.filter(function(x) { return x.at === p; })[0];
+      if (!b) continue;
+      var a = REP.marks[i] = REP.marks[i] || [], old = REP.notes[i];
+      if (a.indexOf('o') < 0) a.push('o');
+      if (!old) REP.notes[i] = b.name; else if (old !== b.name && old.slice(-(b.name.length + 3)) !== ' · ' + b.name) REP.notes[i] = old + ' · ' + b.name;
+    }
+    z.done = REP.n;
+  }
+  /* Couleur de fil de chaque rang (null = pas de rayure). */
+  function repRzColors() {
+    var hex = {}, out = [], cur = null, z = REP.rz;
+    try { var j = JSON.parse(localStorage.getItem('knitos.stripes' + (repKey() ? '.' + repKey() : '')) || 'null'); ((j && j.colors) || []).forEach(function(c) { hex[String(c.name).slice(0, 24)] = c.hex; }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repRzColors'); }
+    Object.assign(hex, REP.rzh || {});
+    var names = Object.keys(hex);
+    for (var i = 0; i < REP.n; i++) {
+      if (repArr(REP.marks, i).indexOf('o') >= 0) {
+        var nt = String((REP.notes || {})[i] || ''), hit = names.filter(function(n) { return nt === n || nt.slice(-(n.length + 3)) === ' · ' + n; })[0];
+        if (hit && /^#[0-9a-f]{6}$/i.test(hex[hit])) cur = { hex: hex[hit], name: hit };
+      }
+      out.push(z && !z.loop && i >= z.end ? null : cur);
+    }
+    return out;
+  }
+  function repSave() { try { if (REP) { repRzGrow(); var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); IDB.put('meta_reps', JSON.stringify(all)).catch(storageFailure); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
   function repNew(k) { return { nf: 1, free: true, n: 1, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
   function repSwitch(ev) {
     if (!ev.target.dataset || ev.target.dataset.f !== 'sw' || !REP) return;
@@ -11902,7 +11932,7 @@
   }
   function repCells() {
     /* Patch 241 : étapes repliables. Mémorisé par nom (+ rang d'apparition) : les ajouts de rangs ne le décalent pas. */
-    var h = '', shut = false, seen = {};
+    var h = '', shut = false, seen = {}, cols = repRzColors();
     for (var i = 0; i < REP.n; i++) {
       var st = i < REP.row ? 'done' : i === REP.row ? 'cur' : 'next', a = repArr(REP.marks, i), nt = REP.notes[i] || '';
       if (REP.sec && REP.sec[i]) {
@@ -11911,7 +11941,14 @@
         h += '<div class="rep__sec"><button type="button" data-rp="fold" data-k="' + esc(fk) + '" aria-expanded="' + !shut + '">' + (shut ? '▸' : '▾') + ' ' + esc(nm) + '</button><button type="button" data-rp="step" data-i="' + i + '" aria-label="Modifier l’étape">✎</button></div>';
       }
       if (shut && i !== REP.row) continue;
-      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '">' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
+      var yc = cols[i], tint = '';
+      if (yc) {
+        var v = parseInt(yc.hex.slice(1), 16), dark = (0.299 * (v >> 16) + 0.587 * ((v >> 8) & 255) + 0.114 * (v & 255)) < 140;
+        tint = ' style="/*k*/background:' + yc.hex + ' !important;color:' + (dark ? '#fff' : '#222') + ' !important' + (i === REP.row ? ';outline:4px solid var(--accent,#b83a72);outline-offset:1px' : '') + '"';
+        /* la couleur se voit : plus besoin de l'icône 🎨 ni du point */
+        a = a.filter(function(k) { return k !== 'o'; }); if (nt === yc.name) nt = '';
+      }
+      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (yc ? ', ' + esc(yc.name) : '') + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '"' + tint + '>' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
         (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] ? '<i class="rep__ring-mk" aria-hidden="true" style="border-color:' + REP.dots[i] + '"></i>' : nt || repLogOf(i).length ? '<i class="rep__pin" style="background:#e0a100"></i>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
@@ -12055,12 +12092,25 @@
   }
   /* Patch 206 : cocher les mailles du rang sur la grille liée, avec répétitions dans le rang et mailles en jersey. */
   /* Patch 209 : en plein écran, le compteur est organisé en onglets Grille / Rayures / Notes / Outils */
+  function repRzTab() {
+    var btn = '<button type="button" class="rep__sbtn" data-rp="stripes">🎨 Créer ou modifier mes rayures</button>';
+    if (!(window.Rayures && window.Rayures.options)) { repRzLoad(function() { repSync(); }); return btn; }
+    return '<small class="rep__lk">Touche un motif pour l’ajouter à partir du rang ' + repNo(REP.row) + '.</small><div class="rep__rz">' + window.Rayures.options().map(function(o, k) {
+      return '<button type="button" data-rp="rzadd" data-k="' + k + '"' + (o.rows ? '' : ' disabled') + '><span>' + o.bands.map(function(b) { return '<i style="/*k*/flex:' + b.n + ' 1 0;background:' + esc(b.hex) + '"></i>'; }).join('') + '</span><b>' + esc(o.name) + '</b><small>' + o.rows + ' rang' + (o.rows > 1 ? 's' : '') + (o.loop ? ' ∞' : '') + '</small><em>＋ Ajouter</em></button>';
+    }).join('') + '</div>' + btn;
+  }
+  var repRzBusy = false;
+  function repRzLoad(then) {
+    if (window.Rayures && window.Rayures.options) return then();
+    if (repRzBusy) return; repRzBusy = true;
+    var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = function() { repRzBusy = false; then(); }; sc.onerror = function() { repRzBusy = false; }; document.head.appendChild(sc);
+  }
   function repTabbedBody(tot) {
     var tabs = []; if (repGridHtml()) tabs.push(['grille', 'Grille']); else if (REP.shp) tabs.push(['grille', 'Aug./dim.']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
       if (cur === 'grille') body = (repGridHtml() || repShapeChart()) + repLegend();
-      else if (cur === 'rayures') body = '<small class="rep__lk">Des rayures de couleurs pour cette partie : tes rangs se colorent dans la liste.</small><button type="button" class="rep__sbtn" data-rp="stripes">🎨 Faire des rayures (couleurs)</button>';
+      else if (cur === 'rayures') body = repRzTab();
       else if (cur === 'notes') body = '<button type="button" class="rep__sbtn" data-rp="cell" data-i="' + REP.row + '">✏️ Note, faute, repère… sur le rang ' + repNo(REP.row) + '</button>' + repHist();
       else if (repGAdd) body = repGridEmpty(); else body = repLinkBtns() + (repShape ? '<div class="rep__fold"><button type="button" data-rp="shp">‹ Retour</button></div>' + repShapeHtml()
         : '<b class="rep__h">➕ Ajouter</b>' + repAddMenu() + '<div class="rep__acts"><button type="button" data-rp="edr">✎ Ajouter ou retirer des rangs</button></div><b class="rep__h">⚙ Options</b>' + repOptMenu()) +
@@ -12646,6 +12696,7 @@
       if (pt) { if (repWin === 'full' || repWin === 'open') repWin = 'dot'; repSync(); openViewer(pt, pp.id); return; }
     }
     else if (a === 'gz') repGZ = !repGZ;
+    else if (a === 'rzadd') { repRzLoad(function() { window.Rayures.addOption(+b.dataset.k, REP.row + 1); }); return; }
     else if (a === 'stripes' || a === 'qstripes') { repStripes(b.dataset.i !== undefined ? +b.dataset.i : undefined); return; }
     else if (a === 'abbr') { var tg = document.querySelector('#reppop [data-f^="t"]:focus') || repLastT; if (tg) { tg.value = (tg.value ? tg.value.replace(/[ ,]+$/, '') + ', ' : '') + b.dataset.k; tg.focus(); } return; }
     else if (a === 'free') { REP.free = !REP.free; repSave(); }

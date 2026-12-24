@@ -1,4 +1,5 @@
 # Carte de app.js (patch 280)
+Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
 Ligne : sujet. Lire seulement la zone utile.
 Plein écran du Sprint : JS vers « sprPopSync » ; style dans theme/components.css (.sprfull__*).
 

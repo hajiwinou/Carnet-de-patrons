@@ -16,8 +16,8 @@
   /* Patch 203 : plusieurs options (designs). S.seq / times / target / start = l'option affichée (S.cur) ; cap() les range dans S.designs. */
   function cap() { var d = S.designs && S.designs[S.cur]; if (d) { d.seq = S.seq; d.times = S.times; d.target = S.target; d.start = S.start; } }
   function load(d) { S.seq = d.seq; S.times = d.times; S.target = d.target; S.start = d.start; }
-  function save() { cap(); try { localStorage.setItem(keyOf(S.pid), JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:19'); } }
-  function newDesign(name, seq) { return { id: uid(), name: name, seq: seq, times: 2, target: 0, start: 1 }; }
+  function save() { cap(); try { localStorage.setItem(keyOf(S.pid), JSON.stringify({ v: 2, colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:19'); } }
+  function newDesign(name, seq) { return { id: uid(), name: name, seq: seq, times: 0, target: 0, start: 1 }; }
   function keyOf(pid) { return pid ? KEY + '.' + pid : KEY; }
   function general() { try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && j.colors && j.designs ? j : null; } catch (e) { return null; } }
   /* Copie les options de l'outil général (créées avant, ou hors projet) dans le projet ouvert. */
@@ -29,13 +29,16 @@
     j.designs.forEach(function(d) {
       if (S.designs.some(function(x) { return x.id === d.id; })) return;
       if (first < 0) first = S.designs.length;
-      S.designs.push({ id: d.id, name: d.name, seq: d.seq.filter(function(b) { return map[b.c]; }).map(function(b) { return { c: map[b.c], n: b.n }; }), times: d.times || 1, target: d.target || 0, start: d.start || 1 });
+      S.designs.push({ id: d.id, name: d.name, seq: d.seq.filter(function(b) { return map[b.c]; }).map(function(b) { return { c: map[b.c], n: b.n }; }), times: d.times >= 0 ? d.times : 0, target: d.target || 0, start: d.start || 1 });
     });
     if (first >= 0) { S.cur = first; load(S.designs[first]); S.sel = -1; }
   }
   function q(sel) { return (ovEl || document).querySelector(sel); }
-  function init() {
-    var h0 = host(), pid = (h0 && h0.pid) || '';
+  /* Patch 286 : times = 0 et target = 0 → on répète jusqu'à la fin (réglage par défaut). L'ancien défaut « 2 fois » est converti une fois. */
+  function timesOf(t, v) { t = parseInt(t, 10) || 0; return v !== 2 && t === 2 ? 0 : t; }
+  function loops(d) { return !(d.target > 0) && !(d.times > 0); }
+  function init(hh) {
+    var h0 = hh || host(), pid = (h0 && h0.pid) || '';
     if (S.ready && S.pid === pid) return;
     S.ready = true; S.pid = pid; S.colors = []; S.designs = []; S.cur = 0; S.sel = -1; S.colEdit = false;
     try {
@@ -43,13 +46,13 @@
       if (j && Array.isArray(j.colors) && j.colors.length) {
         S.colors = j.colors;
         var ok = function(sq) { return (sq || []).filter(function(b) { return j.colors.some(function(c) { return c.id === b.c; }); }).map(function(b) { return { c: b.c, n: Math.max(1, Math.min(99, parseInt(b.n, 10) || 1)) }; }); };
-        if (Array.isArray(j.designs) && j.designs.length) S.designs = j.designs.map(function(d, k) { return { id: d.id || uid(), name: String(d.name || 'Option ' + (k + 1)).slice(0, 24), seq: ok(d.seq), times: d.times || 1, target: d.target || 0, start: d.start || 1 }; });
-        else S.designs = [{ id: uid(), name: 'Option 1', seq: ok(j.seq), times: j.times || 1, target: j.target || 0, start: 1 }];
+        if (Array.isArray(j.designs) && j.designs.length) S.designs = j.designs.map(function(d, k) { return { id: d.id || uid(), name: String(d.name || 'Option ' + (k + 1)).slice(0, 24), seq: ok(d.seq), times: timesOf(d.times, j.v), target: d.target || 0, start: d.start || 1 }; });
+        else S.designs = [{ id: uid(), name: 'Option 1', seq: ok(j.seq), times: timesOf(j.times, j.v), target: j.target || 0, start: 1 }];
         S.cur = Math.max(0, Math.min(S.designs.length - 1, parseInt(j.cur, 10) || 0));
       }
     } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:32'); }
     if (!S.colors.length) {
-      var h = host(), y = h && h.yarns && h.yarns.length ? h.yarns : null;
+      var h = h0, y = h && h.yarns && h.yarns.length ? h.yarns : null;
       S.colors = y ? y.slice(0, 6).map(function(c) { return { id: uid(), name: c.name, hex: c.hex }; }) : [{ id: uid(), name: 'Bleu marine', hex: '#1f2a5a' }, { id: uid(), name: 'Écru', hex: '#efe6d2' }, { id: uid(), name: 'Rouille', hex: '#b5532f' }];
       S.designs = [newDesign('Option 1', [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }])]; S.cur = 0;
     }
@@ -61,7 +64,7 @@
     if (!one.length) return [];
     var out = [];
     if (d.target > 0) { while (out.length < d.target && out.length < 2000) out = out.concat(one); return out.slice(0, d.target); }
-    for (var t = 0; t < Math.max(1, d.times) && out.length < 2000; t++) out = out.concat(one);
+    for (var t = 0; t < Math.max(1, d.times || 1) && out.length < 2000; t++) out = out.concat(one);
     return out;
   }
   function rows() { return rowsOf(S); }
@@ -72,7 +75,7 @@
   }
   R.bands = function() { var s = Math.max(1, S.start) - 1; return bands(rows()).map(function(b) { return { row: s + b.from, n: b.n, name: col(b.c).name, hex: col(b.c).hex }; }); };
   function line(b) { return 'Rangs ' + (b.row + 1) + (b.n > 1 ? '–' + (b.row + b.n) : '') + ' : ' + b.name + ' (' + b.n + ')'; }
-  R.text = function() { init(); var b = R.bands(); return b.length ? b.map(line).join('\n') + '\nTotal : ' + b.reduce(function(a, x) { return a + x.n; }, 0) + ' rangs' : ''; };
+  R.text = function() { init(); var b = R.bands(); return b.length ? b.map(line).join('\n') + (loops(S) ? '\nPuis on répète jusqu’à la fin.' : '\nTotal : ' + b.reduce(function(a, x) { return a + x.n; }, 0) + ' rangs') : ''; };
   function lum(hex) { var m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || ''); if (!m) return 1; return (0.299 * parseInt(m[1], 16) + 0.587 * parseInt(m[2], 16) + 0.114 * parseInt(m[3], 16)) / 255; }
 
   /* ---------- Styles (intégrés : aucun autre fichier à changer) ---------- */
@@ -116,7 +119,7 @@
       '.rz-btn--main{background:var(--accent,#b5305f);border-color:var(--accent,#b5305f);color:var(--on-accent,#fff);font-weight:700}' +
       '.rz-btn--danger{color:var(--danger,#b3261e)}' +
       '.rz-empty{padding:18px;text-align:center;border:2px dashed rgba(0,0,0,.25);border-radius:14px;opacity:.85}' +
-      '.rz-seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:16px;background:var(--surface-alt,#f1ece4)}' +
+      '.rz-seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:4px;border-radius:16px;background:var(--surface-alt,#f1ece4)}' +
       '.rz-seg button{min-height:48px;border-radius:12px;border:0;background:transparent;color:inherit;font:inherit;font-size:15px;cursor:pointer}' +
       '.rz-seg button[aria-pressed=true]{background:var(--accent,#b5305f);color:var(--on-accent,#fff);font-weight:700}' +
       '.rz-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.rz-line>span{font-size:16px}' +
@@ -198,7 +201,7 @@
     h += '<section class="rz-card"><h3>🧵 Mes options <small>· fais défiler et touche pour choisir</small></h3><div class="rz-car" id="rzCar">' + S.designs.map(function(d, k) {
       var rl = rowsOf(d), bl = bands(rl);
       return '<button type="button" class="rz-opt" data-st="design" data-i="' + k + '" aria-pressed="' + (k === S.cur) + '" aria-label="Option ' + esc(d.name) + ', ' + rl.length + ' rangs"><span class="rz-opt__sw">' +
-        (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + '</small></button>';
+        (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + (loops(d) && rl.length ? ' ∞' : '') + '</small></button>';
     }).join('') + '<button type="button" class="rz-opt rz-opt--new" data-st="newdesign" aria-label="Nouvelle option"><span>＋</span><b>Nouvelle option</b></button></div>' +
       '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="/*k*/opacity:.35"') + '>🗑</button></div>' + (S.pid && general() ? '<button type="button" class="rz-link" data-st="import">📥 Reprendre mes options hors projet</button>' : '') + '</section>';
     setTimeout(centerCar, 60);
@@ -219,9 +222,10 @@
     } else h += '<div class="rz-empty">Aucune bande pour l’instant.<br></div>' + addBtn();
     h += '</section>';
     /* ③ Répéter */
-    var toMode = S.target > 0;
-    h += '<section class="rz-card"><h3>🔁 Répéter le motif</h3><div class="rz-seg" role="group" aria-label="Façon de répéter"><button type="button" data-st="mode" data-v="times" aria-pressed="' + !toMode + '">Un nombre de fois</button><button type="button" data-st="mode" data-v="to" aria-pressed="' + toMode + '">Jusqu’à un rang</button></div>';
-    if (toMode) h += '<div class="rz-line"><span>Tricoter jusqu’au rang</span></div>' + stepper('tgt', 0, S.target, 'Dernier rang');
+    var toMode = S.target > 0, endMode = loops(S);
+    h += '<section class="rz-card"><h3>🔁 Répéter le motif</h3><div class="rz-seg" role="group" aria-label="Façon de répéter"><button type="button" data-st="mode" data-v="end" aria-pressed="' + endMode + '">Jusqu’à la fin</button><button type="button" data-st="mode" data-v="times" aria-pressed="' + (!toMode && !endMode) + '">Un nombre de fois</button><button type="button" data-st="mode" data-v="to" aria-pressed="' + toMode + '">Jusqu’à un rang</button></div>';
+    if (endMode) h += '<div class="rz-total">∞ Le motif se répète tant que tu tricotes.</div>';
+    else if (toMode) h += '<div class="rz-line"><span>Tricoter jusqu’au rang</span></div>' + stepper('tgt', 0, S.target, 'Dernier rang');
     else h += '<div class="rz-line"><span>Le motif est tricoté</span></div>' + stepper('times', 0, S.times, 'Nombre de répétitions') + '<div class="rz-total">× fois → ' + list.length + ' rang' + (list.length > 1 ? 's' : '') + ' au total</div>';
     h += '<div class="rz-line"><span>Je commence au rang</span></div>' + stepper('st0', 0, S.start, 'Rang de départ', true) + '</section>';
     /* Résumé simple (plus de grande boite d'aperçu) : légende + liste rang par rang, dans la carte « Répéter » */
@@ -364,7 +368,7 @@
       if (k === 'deldesign') { if (S.designs.length < 2) return; if (!window.confirm('Supprimer l’option « ' + S.designs[S.cur].name + ' » ?')) return; S.designs.splice(S.cur, 1); S.cur = Math.max(0, S.cur - 1); load(S.designs[S.cur]); S.sel = -1; save(); redraw(); return; }
       if (k === 'coledit') { S.colEdit = !S.colEdit; redraw(); return; }
       if (k === 'sel') { S.sel = +i < 0 || S.sel === +i ? -1 : +i; redraw(); return; }
-      if (k === 'mode') { if (b.dataset.v === 'to') { if (!(S.target > 0)) S.target = Math.max(1, rows().length); } else S.target = 0; }
+      if (k === 'mode') { if (b.dataset.v === 'to') { if (!(S.target > 0)) S.target = Math.max(1, rows().length); } else { S.target = 0; S.times = b.dataset.v === 'end' ? 0 : S.times || 2; } }
       else if (k === 'setc') { if (S.seq[+i]) S.seq[+i].c = b.dataset.c; }
       else if (k === 'setn') { if (S.seq[+i]) S.seq[+i].n = d; }
       else if (k === 'newc' || k === 'addnew' || k === 'addcol') {
@@ -386,9 +390,9 @@
       else if (k === 'down' && +i < S.seq.length - 1) { var a2 = S.seq.splice(+i, 1)[0]; S.seq.splice(+i + 1, 0, a2); S.sel = +i + 1; }
       else if (k === 'delcol') { S.colors = S.colors.filter(function(c) { return c.id !== i; }); cap(); S.designs.forEach(function(d) { d.seq = d.seq.filter(function(x) { return x.c !== i; }); }); load(S.designs[S.cur]); S.sel = -1; }
       else if (k === 'yarns') { var y = host().yarns; y.slice(0, 8).forEach(function(c) { if (!S.colors.some(function(x) { return x.name === c.name && x.hex === c.hex; })) S.colors.push({ id: uid(), name: c.name, hex: c.hex }); }); S.colors = S.colors.slice(0, 8); }
-      else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; S.sel = -1; }
+      else if (k === 'reset') { S.seq = []; S.times = 0; S.target = 0; S.sel = -1; }
       else if (k === 'copy') { try { await navigator.clipboard.writeText(R.text()); toast('Liste copiée ✓'); } catch (er) { toast('Copie impossible.'); } return; }
-      else if (k === 'send') { var n = host().send(R.bands(), S.colors.map(function(c) { return c.name; })); toast(n || 'Envoyé dans le compteur ✓'); closeOv(); return; }
+      else if (k === 'send') { var full = R.bands().length, n = sendTo(host()); toast(n || 'Envoyé dans le compteur ✓'); if (full) closeOv(); return; }
       else if (k === 'ovx') { closeOv(); return; }
       else return;
       save(); redraw();
@@ -410,14 +414,26 @@
     });
   }
   var ovEl = null;
+  function sendTo(h) { return h.send(R.bands(), S.colors.map(function(c) { return c.name; }), { loop: loops(S), hex: S.colors.reduce(function(o, c) { o[c.name.slice(0, 24)] = c.hex; return o; }, {}) }); }
+  /* Patch 286 : les options du projet en aperçu dans le compteur, ajoutées en un toucher. */
+  function counterHost() { try { return g.knStripeHost ? g.knStripeHost(true) : null; } catch (e) { return null; } }
+  R.options = function() {
+    init(counterHost()); cap();
+    return S.designs.map(function(d) { var l = rowsOf(d); return { name: d.name, rows: l.length, loop: loops(d), bands: bands(l).map(function(b) { return { n: b.n, hex: col(b.c).hex }; }) }; });
+  };
+  R.addOption = function(k, startRow) {
+    var h = counterHost(); init(h); if (!h || !S.designs[k]) return;
+    cap(); S.cur = k; load(S.designs[k]); S.start = Math.max(1, startRow || 1); S.sel = -1; save();
+    toast(sendTo(h));
+  };
   function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
   /* Plein écran depuis le compteur : « Mettre dans mon compteur » commence au rang demandé. */
   R.openOverlay = function(startRow) {
     closeOv();
-    ovEl = document.createElement('div'); init(); S.start = Math.max(1, startRow || 1);
+    ovEl = document.createElement('div'); init(); S.start = Math.max(1, startRow || 1); cap(); S.designs.forEach(function(d) { d.start = S.start; }); css();
     ovEl.id = 'stOv'; ovEl.setAttribute('role', 'dialog'); ovEl.setAttribute('aria-modal', 'true'); ovEl.setAttribute('aria-label', 'Rayures');
     ovEl.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg,Canvas);color:var(--fg,CanvasText);padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px)';
-    ovEl.innerHTML = '<div class="row" style="/*k*/align-items:center;justify-content:space-between;margin-bottom:8px"><b style="/*k*/font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="/*k*/min-height:44px">✕ Fermer</button></div>' + R.view();
+    ovEl.innerHTML = '<div class="row" style="/*k*/position:sticky;top:0;z-index:6;background:var(--bg,Canvas);align-items:center;justify-content:space-between;gap:8px;padding:6px 0;margin-bottom:8px"><b style="/*k*/font-size:1.2rem;flex:1">🎨 Rayures</b><button type="button" class="rz-btn rz-btn--main" data-st="send">＋ Ajouter</button><button type="button" class="btn" data-st="ovx" style="/*k*/min-height:44px">✕ Fermer</button></div>' + R.view();
     document.body.appendChild(ovEl);
   };
   function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:396'); } }
