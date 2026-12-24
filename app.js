@@ -4538,12 +4538,12 @@
   function vcToggle() {
     if (document.getElementById('vcalc')) return vcClose();
     var el = document.createElement('div'); el.id = 'vcalc'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Calculette');
-    el.innerHTML = '<div class="vcalc__h"><span>⠿ 🧮 Calculette</span><button type="button" data-act="vcalcX" aria-label="Fermer la calculette">✕</button></div>' + viewToolCalc().replace(/<p class="sub">[\s\S]*?<\/p>/, '');
+    el.innerHTML = '<div class="vcalc__h"><span>⠿ <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="vertical-align:middle"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M8.5 7.5h7M8.6 12h.01M12 12h.01M15.4 12h.01M8.6 16.5h.01M12 16.5h.01M15.4 16.5h.01"/></svg> Calculette</span><button type="button" data-act="vcalcX" aria-label="Fermer la calculette">✕</button></div>' + viewToolCalc().replace(/<p class="sub">[\s\S]*?<\/p>/, '');
     $('#viewer').appendChild(el); $('#vcalcBtn').setAttribute('aria-expanded', 'true');
     var pos = null; try { pos = JSON.parse(localStorage.getItem('carnet.vcalcPos')); } catch (_x) { pos = null; }
     var v = $('#viewer').getBoundingClientRect();
     vcPlace(el, pos ? pos[0] : v.width - el.offsetWidth - 8, pos ? pos[1] : v.height - el.offsetHeight - 90);
-    var h = el.querySelector('.vcalc__h'), d = null;
+    var h = el, d = null; /* patch 292 : on attrape la calculette partout, sauf sur ses touches */
     h.addEventListener('pointerdown', function(e) { if (e.target.closest('button')) return; e.preventDefault(); d = { x: e.clientX - el.offsetLeft, y: e.clientY - el.offsetTop }; try { h.setPointerCapture(e.pointerId); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:vcalc'); } });
     h.addEventListener('pointermove', function(e) { if (d) vcPlace(el, e.clientX - d.x, e.clientY - d.y); });
     var end = function() { if (d) { d = null; try { localStorage.setItem('carnet.vcalcPos', JSON.stringify([el.offsetLeft, el.offsetTop])); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:vcalcPos'); } } };
@@ -12122,8 +12122,8 @@
   }
   function repEdBox(i) {
     var b = function(act, txt) { return '<button type="button" data-rp="' + act + '">' + txt + '</button>'; };
-    return repTintBox(i) + '<div class="rep__ed"><b>Ajouter / supprimer des rangs</b><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
-        '<div class="rep__qr">' + b('qaddb', '⬆ Ajouter avant') + b('qadda', '⬇ Ajouter après') + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div>';
+    return repTintBox(i) + '<div class="rep__ed"><b>Au rang ' + repNo(i) + '</b><small>1. Choisis combien de rangs.</small><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
+        '<small>2. Choisis où les mettre. Les rangs suivants se décalent.</small><div class="rep__qr">' + b('qaddb', 'Ajouter ' + repCnt + ' avant le rang ' + repNo(i)) + b('qadda', 'Ajouter ' + repCnt + ' après le rang ' + repNo(i)) + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div>';
   }
   function repSaved(i) {
     var l = repLogOf(i); if (!l.length) return '';
@@ -12131,7 +12131,7 @@
   }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
-    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Depuis le rang ' + repNo(i) + '</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '<small>Ou à la fin :</small>' + repSize() + '</dialog>';
+    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Modifier les rangs</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '<div class="rep__end"><b>À la fin du tricot</b><small>Ajoute ou retire des rangs après le dernier. Le nombre affiché est le total.</small>' + repSize() + '</div><button type="button" class="rep__ok" data-rp="edx">✓ C’est bon</button></dialog>';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div>' + repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
