@@ -1,0 +1,13 @@
+name: Vérifier la lecture de LindeHobby
+on:
+  schedule:
+    - cron: '30 6 * * 1'   # le lundi matin ; GitHub envoie un e-mail si ça échoue
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 laines.py --test

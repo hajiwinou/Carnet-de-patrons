@@ -1,0 +1,42 @@
+name: Ajouter des laines
+on:
+  workflow_dispatch:
+    inputs:
+      liens:
+        description: Liens lindehobby.be (séparés par des espaces)
+        required: true
+permissions:
+  contents: write
+  pages: write
+concurrency: laines
+jobs:
+  ajouter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire, enregistrer et republier
+        env:
+          LIENS: ${{ inputs.liens }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name robot-laines
+          git config user.email actions@users.noreply.github.com
+          branche="$GITHUB_REF_NAME"
+          for essai in 1 2 3 4 5; do
+            # repartir de la dernière version publiée (le dépôt a pu changer pendant la lecture)
+            git fetch origin "$branche"
+            git reset --hard "origin/$branche"
+            code=0
+            python3 laines.py "$LIENS" || code=$?
+            git add laines.json 2>/dev/null || exit $code
+            git diff --cached --quiet && exit $code
+            git commit -m "Ajout de laines"
+            if git push origin "HEAD:$branche"; then
+              gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
+              exit $code
+            fi
+            echo "Le dépôt a changé pendant le travail : essai $essai, je recommence."
+            sleep $((essai * 10))
+          done
+          echo "Impossible d'enregistrer après 5 essais." >&2
+          exit 1
