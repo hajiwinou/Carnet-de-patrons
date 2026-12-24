@@ -3265,3 +3265,7 @@ body #reppop .rep__edpop .rep__yr b { font-size:34px; }
 #lightbox .lb-next { right:10px; }
 #lightbox .lb-count { position:absolute; left:0; right:0; bottom:calc(env(safe-area-inset-bottom,0px) + 18px); text-align:center; color:#fff; font-weight:700; pointer-events:none; }
 #lightbox[data-single="1"] .lb-nav, #lightbox[data-single="1"] .lb-count { display:none; }
+/* Patch 266 : barre « Rang fait » collée au bas de l'écran, sans contenu visible dessous ni sur les côtés */
+#reppop[data-mode=full]{padding-bottom:0}
+#reppop[data-mode=full]::after{content:"";flex:none;height:14px}
+#reppop[data-mode=full] .rep__btns{flex:none;width:calc(100% + 32px);max-width:492px;box-sizing:border-box;padding:6px 16px calc(10px + env(safe-area-inset-bottom,0px))}
