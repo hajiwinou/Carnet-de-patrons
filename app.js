@@ -11881,7 +11881,37 @@
   /* Un compteur par projet : REP.key = id du projet ('' = compteur libre). knitos.rep = le compteur affiché, knitos.reps = tous. */
   function repKey() { if (REP && REP.key === undefined) { var pr = repPj(); REP.key = pr ? pr.id : ''; REP.pj = REP.key; } return REP ? REP.key : ''; }
   /* Patch 286 : rayures « jusqu'à la fin » : chaque nouveau rang reçoit sa couleur. */
+  /* Patch 291 : compteur dont le motif a été posé une seule fois (la suite restait d'une seule couleur) :
+     on retrouve l'option de rayures qui correspond aux couleurs posées et on reprend la répétition. */
+  function repRzHeal() {
+    if (!REP || !REP.marks) return;
+    var z = REP.rz, i;
+    if (z) {
+      if (!z.loop || !(z.len > 0) || REP.n < z.from + 2 * z.len) return;
+      for (i = Math.max(0, z.from + z.len); i < REP.n; i++) if (repArr(REP.marks, i).indexOf('o') >= 0) return;
+      z.done = Math.max(0, z.from + z.len); return;
+    }
+    var os = Object.keys(REP.marks).map(Number).filter(function(k) { return repArr(REP.marks, k).indexOf('o') >= 0; }).sort(function(a, b) { return a - b; });
+    if (!os.length) return;
+    var j = null; try { j = JSON.parse(localStorage.getItem('knitos.stripes' + (repKey() ? '.' + repKey() : '')) || 'null'); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repRzHeal'); }
+    if (!j || !j.designs || !j.colors) return;
+    var list = [j.designs[j.cur || 0]].concat(j.designs).filter(Boolean), from = os[0];
+    for (var d = 0; d < list.length; d++) {
+      var g = list[d], times = parseInt(g.times, 10) || 0;
+      if (g.target > 0 || (times > 0 && !(j.v !== 2 && times === 2))) continue;
+      var pat = [], len = 0, prev = null;
+      (g.seq || []).forEach(function(b) {
+        var c = j.colors.filter(function(x) { return x.id === b.c; })[0]; if (!c) return;
+        var name = String(c.name).slice(0, 24); if (name !== prev) pat.push({ at: len, name: name }); prev = name; len += Math.max(1, parseInt(b.n, 10) || 1);
+      });
+      if (!pat.length || os[os.length - 1] < from + pat[pat.length - 1].at) continue;
+      var fits = function(k) { var b = pat.filter(function(x) { return x.at === (k - from) % len; })[0], nt = String((REP.notes || {})[k] || ''); return b && (nt === b.name || nt.slice(-(b.name.length + 3)) === ' · ' + b.name); };
+      var first = pat.every(function(x) { return os.indexOf(from + x.at) >= 0; });
+      if (first && os.every(fits)) { REP.rz = { loop: true, from: from, len: len, end: from + len, done: from + len, pat: pat }; return; }
+    }
+  }
   function repRzGrow() {
+    repRzHeal();
     var z = REP && REP.rz; if (!z || !z.loop || !(z.len > 0)) return;
     for (var i = Math.min(z.done, REP.n); i < REP.n; i++) {
       var p = (i - z.from) % z.len, b = z.pat.filter(function(x) { return x.at === p; })[0];
@@ -12455,6 +12485,7 @@
     ['rs', 'steps', 'spr'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
     /* Patch 221 : les notes 📝 ⚠ 🔖 suivent aussi leur rang */
     if (REP.log) REP.log = REP.log.filter(function(e) { return !(d < 0 && e.row === at); }).map(function(e) { if (e.row >= at) e.row += d; return e; });
+    var z = REP.rz; if (z) { if (at < z.done) { z.done += d; z.from += d; } if (at < z.end) z.end += d; }
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
@@ -12668,6 +12699,7 @@
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
+    if (REP && !REP.rz) { repRzGrow(); if (REP.rz) repSave(); }
     /* Patch 284 : les anciens compteurs jamais utilisés perdent leurs 14 cases vides (une seule fois). */
     if (REP && !REP.nf) { if (REP.free && REP.n === 14 && !REP.row && !REP.reps && ![REP.marks, REP.notes, REP.sec, REP.st].some(function(o) { return Object.keys(o || {}).length; })) REP.n = 1; REP.nf = 1; repSave(); }
     if (REP && !REP.free && Object.keys(REP.steps || {}).concat(Object.keys(REP.sec || {})).length) { REP.free = true; repSave(); }
