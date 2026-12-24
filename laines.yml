@@ -1,0 +1,32 @@
+name: Ajouter des laines
+on:
+  workflow_dispatch:
+    inputs:
+      liens:
+        description: Liens lindehobby.be (séparés par des espaces)
+        required: true
+permissions:
+  contents: write
+  pages: write
+concurrency: laines
+jobs:
+  ajouter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lire les pages
+        env:
+          LIENS: ${{ inputs.liens }}
+        run: python3 laines.py "$LIENS"
+      - name: Enregistrer et republier
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add laines.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name robot-laines
+          git config user.email actions@users.noreply.github.com
+          git commit -m "Ajout de laines"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true

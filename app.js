@@ -9073,7 +9073,7 @@
       (y.desc ? '<p class="dos-muted">' + esc(y.desc) + '</p>' : '') +
       (specs.length ? '<dl class="dos-yarn__specs">' + specs.map(function(s) { return '<div><dt>' + s[1] + '</dt><dd>' + esc(y[s[0]]) + '</dd></div>'; }).join('') + '</dl>' : '') +
       '<h3 class="dos-yarn__h">Couleur <small class="ly-cname">' + esc(sel ? sel.name : '') + '</small></h3>' +
-      (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw' + (c.z ? ' ly-z' : '') + '" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + lyImg(c.sw) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
+      (y.colors.length ? '<div class="dos-yarn__colors">' + y.colors.map(function(c) { return '<button type="button" class="ly-sw' + (c.z ? ' ly-z' : '') + '" data-act="kxShopColor" data-id="' + y.id + '" data-v="' + c.id + '" aria-pressed="' + (c === sel) + '" aria-label="' + esc(c.name) + '">' + (c.p ? lyImg(c.sw).replace('<img ', '<img style="transform-origin:' + esc(c.p) + '" ') : lyImg(c.sw)) + '</button>'; }).join('') + '</div>' : '<input class="dos-input" id="lc_' + y.id + '" placeholder="N° ou nom de la couleur">') +
       '<div class="dos-row dos-wrap"><label>Pelotes <input class="dos-input kx-qty" id="lq_' + y.id + '" type="number" min="1" value="1"></label>' + lyBtn('kxShopCart', y.id, 'Ajouter au panier', '', 'dos-btn--primary') + '</div>' +
       '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" id="lp_' + y.id + '" aria-label="Projet">' + opts + '</select>' + lyBtn('kxShopAdd', y.id, 'Ajouter au projet', '', ' ') + '</div>' +
       (lyDev() ? lyBtn('kxShopEditY', y.id, KX.lyEdit === y.id ? 'Terminer' : '✎ Modifier') + (KX.lyEdit === y.id ? lyEditor(y) : '') : '') + '</div></article>';
@@ -9321,7 +9321,7 @@
       if (!col || !col.name) return;
       var o = y.colors.find(function(x) { return lgNorm(x.name) === lgNorm(col.name); });
       var img = col.sw || col.img || '';
-      if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.img || '', z: col.z || (!col.sw && img ? 1 : 0) });
+      if (!o) y.colors.push({ id: 'lc' + uid(), name: String(col.name), sw: img, img: col.img || '', z: col.z || (!col.sw && img ? 1 : 0), p: col.p || '' });
       else { o.sw = o.sw || img; o.img = o.img || col.img || ''; }
     });
     return b;
@@ -9429,7 +9429,7 @@
         (LG.msg ? '<p aria-live="polite">' + esc(LG.msg) + '</p>' : '')) +
       (log.length ? '<ul class="lg-log">' + log.map(function(l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ul>' : '') +
       '<details><summary>Plus d’options</summary><div class="dos-col"><input class="dos-input" id="lgNote" aria-label="Consigne" placeholder="Consigne" value="' + esc(j.note) + '">' +
-      big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
+      '<a class="dos-btn" target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">🤖 Robot LindeHobby</a>' + big('export', 'Exporter pour GitHub') + (n && !LG.live ? big('clear', 'Vider l’attente') : '') + '</div></details></div></section>';
   }
   async function lgExport() {
     var c = JSON.parse(JSON.stringify(lyCat())), lost = 0;
