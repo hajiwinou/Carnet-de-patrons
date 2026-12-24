@@ -149,7 +149,7 @@
       '.rz-grip{position:absolute;right:0;top:0;width:58px;display:flex;align-items:center;justify-content:center;border-radius:0 14px 14px 0;background:rgba(0,0,0,.32);color:#fff;font-size:28px;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
       '.rz-grip:active{background:rgba(0,0,0,.5)}' +
       '.rz-hint{margin:-4px 0 0;font-size:13px;opacity:.75;text-align:center}' +
-      '.rz-car{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:6px calc(50% - 70px) 10px;margin:0 -14px;scrollbar-width:none;overscroll-behavior-x:contain}' +
+      '.rz-car{position:relative;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;padding:10px calc(50% - 70px);margin:0;scrollbar-width:none;overscroll-behavior-x:contain}' +
       '.rz-car::-webkit-scrollbar{display:none}' +
       '.rz-opt{flex:none;width:140px;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 8px 10px;border-radius:16px;border:2px solid rgba(0,0,0,.18);background:var(--surface,#fff);color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;transition:transform .15s}' +
       '.rz-opt[aria-pressed=true]{border-color:var(--accent,#b5305f);box-shadow:0 0 0 3px var(--accent,#b5305f);transform:scale(1.04)}' +
@@ -428,7 +428,7 @@
     cap(); S.cur = k; load(S.designs[k]); S.start = Math.max(1, startRow || 1); S.sel = -1; save();
     toast(sendTo(h));
   };
-  function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
+  function closeOv() { document.querySelectorAll('#stOv').forEach(function(x) { x.remove(); }); ovEl = null; } /* patch 293 : ferme aussi les doublons */
   /* Plein écran depuis le compteur : « Mettre dans mon compteur » commence au rang demandé. */
   R.openOverlay = function(startRow) {
     closeOv();
@@ -439,6 +439,6 @@
     document.body.appendChild(ovEl);
   };
   function toast(m) { try { var h = host(); if (h && h.toast) h.toast(m); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:396'); } }
-  bind();
+  if (!g.__rzBound) { g.__rzBound = true; bind(); } /* patch 293 : un seul jeu d'écouteurs si le script est chargé deux fois */
   if (typeof module !== 'undefined' && module.exports) module.exports = R;
 })(typeof window !== 'undefined' ? window : globalThis);

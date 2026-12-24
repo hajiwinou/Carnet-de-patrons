@@ -1,5 +1,6 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 299 : manche jumelle = repSlvBox, repTwin, repSlvAlert, REP.slv.
 Patch 298 : alerte changement de fil = repYarnAlert (app.js).
 Patch 297 : repPick / repSel (colorier plusieurs rangs), REP.off = rayures arrêtées.
 Patch 296 : fiche d’un rang = pop-up à onglets repQuick / repTab (.rep__tabs).
