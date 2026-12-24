@@ -5760,9 +5760,11 @@
     var sc = document.createElement('script'); sc.src = 'tool-dessin.js'; sc.onload = function() { render(); if (S.toolSheet) toolSheetSync(); }; document.head.appendChild(sc);
     return '<p class="sub">Chargement de l’outil de dessin…</p>';
   }
-  window.knStripeHost = function() {
-    var pj = curPj();
+  window.knStripeHost = function(fromCounter) {
+    /* Patch 285 : les rayures appartiennent au projet d'où on les ouvre ('' = outil général). */
+    var pj = fromCounter ? repPj() : toolSheetProject() || (S.tab === 'pjd' ? curPj() : null);
     return {
+      pid: pj ? pj.id : '',
       yarns: pj && Array.isArray(pj.yarns) ? pj.yarns.filter(function(y) { return y && /^#[0-9a-f]{6}$/i.test(y.hex || ''); }).map(function(y) { return { name: String(y.color || y.name || 'Fil').slice(0, 24), hex: y.hex }; }) : [],
       toast: function(m) { toast(m); },
       put: function(build) {
@@ -5777,13 +5779,24 @@
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5796'); }
         return 'Plan ajouté au compteur ✓';
       },
-      send: function(bands) {
+      send: function(bands, names) {
         if (!bands.length) return 'Rien à envoyer.';
+        if (pj && (!REP || !repPj() || repPj().id !== pj.id)) repOpenPj(pj);
         if (!REP) { REP = repNew(''); }
-        var end = 0;
+        /* Patch 285 : on retire d'abord les anciennes rayures à partir du rang de départ (les rangs déjà tricotés restent). */
+        var known = (REP.rzn || []).concat(names || []), from = bands[0].row, end = 0;
+        Object.keys(REP.marks).forEach(function(k) {
+          var note = String(REP.notes[k] || ''), hit = known.filter(function(n) { return note === n || note.slice(-(n.length + 3)) === ' · ' + n; })[0];
+          if (+k < from || !hit || (REP.marks[k] || []).indexOf('o') < 0) return;
+          if (note === hit) delete REP.notes[k]; else REP.notes[k] = note.slice(0, -(hit.length + 3));
+          REP.marks[k] = REP.marks[k].filter(function(c) { return c !== 'o'; });
+          if (!REP.marks[k].length) delete REP.marks[k];
+        });
         bands.forEach(function(b) {
           var a = REP.marks[b.row] = (REP.marks[b.row] || []).filter(function(k) { return k !== 'o'; }); a.push('o');
-          REP.notes[b.row] = String(b.name).slice(0, 24);
+          var name = String(b.name).slice(0, 24), old = REP.notes[b.row];
+          REP.notes[b.row] = old && old !== name ? old + ' · ' + name : name;
+          if ((REP.rzn = REP.rzn || []).indexOf(name) < 0) REP.rzn.push(name);
           end = Math.max(end, b.row + b.n);
         });
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5808'); }
@@ -6860,7 +6873,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 284; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 285; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +

@@ -12,16 +12,34 @@
     '#1f2a5a', '#2d5da8', '#6fa8dc', '#3f8f87', '#6f9a5a', '#2f5d3a', '#f2b8c6', '#d9a7d6', '#8c6bb1', '#caa98a', '#7b5a46', '#e8cfc2'];
   function uid() { return 'c' + Math.random().toString(36).slice(2, 7); }
   function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function host() { try { return g.knStripeHost ? g.knStripeHost() : null; } catch (e) { return null; } }
+  function host() { try { return g.knStripeHost ? g.knStripeHost(!!ovEl) : null; } catch (e) { return null; } }
   /* Patch 203 : plusieurs options (designs). S.seq / times / target / start = l'option affichée (S.cur) ; cap() les range dans S.designs. */
   function cap() { var d = S.designs && S.designs[S.cur]; if (d) { d.seq = S.seq; d.times = S.times; d.target = S.target; d.start = S.start; } }
   function load(d) { S.seq = d.seq; S.times = d.times; S.target = d.target; S.start = d.start; }
-  function save() { cap(); try { localStorage.setItem(KEY, JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:19'); } }
+  function save() { cap(); try { localStorage.setItem(keyOf(S.pid), JSON.stringify({ colors: S.colors, designs: S.designs, cur: S.cur, seq: S.seq, times: S.times, target: S.target })); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'tool-rayures.js:19'); } }
   function newDesign(name, seq) { return { id: uid(), name: name, seq: seq, times: 2, target: 0, start: 1 }; }
+  function keyOf(pid) { return pid ? KEY + '.' + pid : KEY; }
+  function general() { try { var j = JSON.parse(localStorage.getItem(KEY) || 'null'); return j && j.colors && j.designs ? j : null; } catch (e) { return null; } }
+  /* Copie les options de l'outil général (créées avant, ou hors projet) dans le projet ouvert. */
+  function importGeneral() {
+    var j = general(); if (!j) return;
+    var map = {}, first = -1;
+    j.colors.forEach(function(c) { var same = S.colors.find(function(x) { return x.name === c.name && x.hex === c.hex; }); if (!same) { same = { id: c.id, name: c.name, hex: c.hex }; S.colors.push(same); } map[c.id] = same.id; });
+    cap();
+    j.designs.forEach(function(d) {
+      if (S.designs.some(function(x) { return x.id === d.id; })) return;
+      if (first < 0) first = S.designs.length;
+      S.designs.push({ id: d.id, name: d.name, seq: d.seq.filter(function(b) { return map[b.c]; }).map(function(b) { return { c: map[b.c], n: b.n }; }), times: d.times || 1, target: d.target || 0, start: d.start || 1 });
+    });
+    if (first >= 0) { S.cur = first; load(S.designs[first]); S.sel = -1; }
+  }
+  function q(sel) { return (ovEl || document).querySelector(sel); }
   function init() {
-    if (S.ready) return; S.ready = true;
+    var h0 = host(), pid = (h0 && h0.pid) || '';
+    if (S.ready && S.pid === pid) return;
+    S.ready = true; S.pid = pid; S.colors = []; S.designs = []; S.cur = 0; S.sel = -1; S.colEdit = false;
     try {
-      var j = JSON.parse(localStorage.getItem(KEY) || 'null');
+      var j = JSON.parse(localStorage.getItem(keyOf(pid)) || 'null');
       if (j && Array.isArray(j.colors) && j.colors.length) {
         S.colors = j.colors;
         var ok = function(sq) { return (sq || []).filter(function(b) { return j.colors.some(function(c) { return c.id === b.c; }); }).map(function(b) { return { c: b.c, n: Math.max(1, Math.min(99, parseInt(b.n, 10) || 1)) }; }); };
@@ -182,7 +200,7 @@
       return '<button type="button" class="rz-opt" data-st="design" data-i="' + k + '" aria-pressed="' + (k === S.cur) + '" aria-label="Option ' + esc(d.name) + ', ' + rl.length + ' rangs"><span class="rz-opt__sw">' +
         (bl.length ? bl.map(function(x) { return '<i style="/*k*/flex:' + x.n + ' 1 0;background-color:' + esc(col(x.c).hex) + '"></i>'; }).join('') : '<span style="/*k*/margin:auto;font-size:12px;opacity:.6">vide</span>') + '</span><b>' + esc(d.name) + '</b><small>' + rl.length + ' rang' + (rl.length > 1 ? 's' : '') + '</small></button>';
     }).join('') + '<button type="button" class="rz-opt rz-opt--new" data-st="newdesign" aria-label="Nouvelle option"><span>＋</span><b>Nouvelle option</b></button></div>' +
-      '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="/*k*/opacity:.35"') + '>🗑</button></div></section>';
+      '<div class="rz-dname"><input type="text" data-st="dname" value="' + esc(S.designs[S.cur].name) + '" maxlength="24" aria-label="Nom de l’option"><button type="button" data-st="dupdesign" aria-label="Dupliquer cette option" title="Dupliquer">⧉</button><button type="button" data-st="deldesign" aria-label="Supprimer cette option" title="Supprimer"' + (S.designs.length > 1 ? '' : ' disabled style="/*k*/opacity:.35"') + '>🗑</button></div>' + (S.pid && general() ? '<button type="button" class="rz-link" data-st="import">📥 Reprendre mes options hors projet</button>' : '') + '</section>';
     setTimeout(centerCar, 60);
     /* ① Choix des couleurs, tout en haut */
     h += '<section class="rz-card rz-top"><h3>🎨 Mes couleurs</h3><p class="rz-help">Touche une couleur pour ajouter une bande à ton swatch.</p><div class="rz-pal">' +
@@ -217,7 +235,7 @@
   };
   function scroller(el) { for (var n = el.parentElement; n; n = n.parentElement) { var o = getComputedStyle(n).overflowY; if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight) return n; } return null; }
   function redraw() {
-    var el = document.getElementById('stRoot'); if (!el) return;
+    var el = q('#stRoot'); if (!el) return;
     var y = window.scrollY, sc = scroller(el), sy = sc ? sc.scrollTop : 0;
     el.outerHTML = R.view(); window.scrollTo(0, y); if (sc) sc.scrollTop = sy;
   }
@@ -284,7 +302,7 @@
 
   /* ---------- Déplacer une bande avec le doigt (poignée ⠿) ---------- */
   function dragStart(ev, idx) {
-    var root = document.getElementById('rzBands'); if (!root) return;
+    var root = q('#rzBands'); if (!root) return;
     ev.preventDefault();
     root.querySelectorAll('.rz-tool').forEach(function(t) { t.remove(); });
     var ws = [].slice.call(root.querySelectorAll('.rz-bw')); ws.forEach(function(w) { w.classList.remove('is-sel'); });
@@ -317,7 +335,7 @@
 
   var carT = null;
   function centerCar() {
-    var car = document.getElementById('rzCar'); if (!car) return;
+    var car = q('#rzCar'); if (!car) return;
     var c = car.querySelector('.rz-opt[aria-pressed=true]'); if (!c) return;
     R._lock = Date.now() + 500; car.style.scrollSnapType = 'none';
     car.scrollLeft = c.offsetLeft - (car.clientWidth - c.offsetWidth) / 2;
@@ -336,7 +354,9 @@
     document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('.rz-grip')) e.preventDefault(); });
     document.addEventListener('click', async function(e) {
       var b = e.target.closest && e.target.closest('button[data-st]'); if (!b || !document.getElementById('stRoot')) return;
+      init();
       var k = b.dataset.st, i = b.dataset.i, d = +b.dataset.d || 0;
+      if (k === 'import') { importGeneral(); save(); redraw(); return; }
       if (k === 'pick') { pickOpen(i); return; }
       if (k === 'design') { cap(); S.cur = +i; load(S.designs[S.cur]); S.sel = -1; save(); redraw(); return; }
       if (k === 'newdesign') { cap(); var nd = newDesign('Option ' + (S.designs.length + 1), [{ c: S.colors[0].id, n: 2 }, { c: (S.colors[1] || S.colors[0]).id, n: 2 }]); S.designs.push(nd); S.cur = S.designs.length - 1; load(nd); S.sel = -1; save(); redraw(); return; }
@@ -368,13 +388,14 @@
       else if (k === 'yarns') { var y = host().yarns; y.slice(0, 8).forEach(function(c) { if (!S.colors.some(function(x) { return x.name === c.name && x.hex === c.hex; })) S.colors.push({ id: uid(), name: c.name, hex: c.hex }); }); S.colors = S.colors.slice(0, 8); }
       else if (k === 'reset') { S.seq = []; S.times = 2; S.target = 0; S.sel = -1; }
       else if (k === 'copy') { try { await navigator.clipboard.writeText(R.text()); toast('Liste copiée ✓'); } catch (er) { toast('Copie impossible.'); } return; }
-      else if (k === 'send') { var n = host().send(R.bands()); toast(n || 'Envoyé dans le compteur ✓'); closeOv(); return; }
+      else if (k === 'send') { var n = host().send(R.bands(), S.colors.map(function(c) { return c.name; })); toast(n || 'Envoyé dans le compteur ✓'); closeOv(); return; }
       else if (k === 'ovx') { closeOv(); return; }
       else return;
       save(); redraw();
     });
     document.addEventListener('change', function(e) {
       var el = e.target, k = el && el.dataset && el.dataset.st; if (!k || !document.getElementById('stRoot')) return;
+      init();
       if (k === 'dname') S.designs[S.cur].name = el.value.trim().slice(0, 24) || 'Option ' + (S.cur + 1);
       else if (k === 'name') col(el.dataset.i).name = el.value.trim().slice(0, 24) || 'Couleur';
       else if (k === 'bc') { if (S.seq[+el.dataset.i]) S.seq[+el.dataset.i].c = el.value; }
@@ -392,8 +413,9 @@
   function closeOv() { if (ovEl) { ovEl.remove(); ovEl = null; } }
   /* Plein écran depuis le compteur : « Mettre dans mon compteur » commence au rang demandé. */
   R.openOverlay = function(startRow) {
-    init(); closeOv(); S.start = Math.max(1, startRow || 1);
-    ovEl = document.createElement('div'); ovEl.id = 'stOv'; ovEl.setAttribute('role', 'dialog'); ovEl.setAttribute('aria-modal', 'true'); ovEl.setAttribute('aria-label', 'Rayures');
+    closeOv();
+    ovEl = document.createElement('div'); init(); S.start = Math.max(1, startRow || 1);
+    ovEl.id = 'stOv'; ovEl.setAttribute('role', 'dialog'); ovEl.setAttribute('aria-modal', 'true'); ovEl.setAttribute('aria-label', 'Rayures');
     ovEl.style.cssText = 'position:fixed;inset:0;z-index:100000;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--bg,Canvas);color:var(--fg,CanvasText);padding:calc(env(safe-area-inset-top) + 8px) 14px calc(env(safe-area-inset-bottom) + 24px)';
     ovEl.innerHTML = '<div class="row" style="/*k*/align-items:center;justify-content:space-between;margin-bottom:8px"><b style="/*k*/font-size:1.2rem">🎨 Rayures</b><button type="button" class="btn" data-st="ovx" style="/*k*/min-height:44px">✕ Fermer</button></div>' + R.view();
     document.body.appendChild(ovEl);
