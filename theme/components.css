@@ -3317,3 +3317,9 @@ body #reppop dialog.rep__tabs .rep__qg{display:grid;grid-template-columns:repeat
 body #reppop dialog.rep__tabs .rep__lgb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 body #reppop dialog.rep__tabs .rep__dots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px}
 body #reppop dialog.rep__tabs .rep__dots button{width:40px;min-height:40px;height:40px;padding:0;border-radius:50%}
+
+/* Patch 297 : sélection de rangs */
+body #reppop .rzs{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+body #reppop .rzs__g{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-height:148px;overflow-y:auto}
+body #reppop .rep__edpop .rzs__g button{min-width:0;min-height:44px;padding:2px}
+body #reppop .rep__edpop .rzs__g button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:-3px;background:rgba(192,57,122,.2)}
