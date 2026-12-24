@@ -2512,6 +2512,7 @@
     return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
   }
   function tmToggle(pr) {
+    keep('carnet.tbarPj', pr.id);
     var th = toolsHost();
     if (th) th.stopwatch.toggle(pr, toolsCtx());
     else {
@@ -2534,10 +2535,41 @@
     return d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + hm;
   }
   function tmBar() {
-    var r = S.projects.filter(function(x) { return x.timer && x.timer.start; })[0];
-    if (!r || (S.tab === 'pjd' && S.curProj === r.id)) return '';
-    return '<div class="tbar"><button type="button" class="tbar__name" data-act="openPj" data-id="' + esc(r.id) + '">⏱ ' + esc(r.name) + '</button><span class="num tbar__time" data-timer="' + esc(r.id) + '">' + tmFmt(tmMs(r)) + '</span><button type="button" class="tbar__pause" data-act="tmToggle" data-id="' + esc(r.id) + '">Pause</button></div>';
+    var run = S.projects.filter(function(x) { return x.timer && x.timer.start; })[0];
+    var wips = S.projects.filter(function(x) { return pjStageOf(x) === 'wip'; }).sort(function(a, b) { return (b.workAt || 0) - (a.workAt || 0); }); /* le dernier tricoté en premier */
+    /* en pause : on garde le dernier projet chronométré pour le relancer d'un appui */
+    var lastId = load('carnet.tbarPj', '');
+    if (run && lastId !== run.id) keep('carnet.tbarPj', run.id);
+    var r = run || wips.filter(function(x) { return x.id === lastId; })[0];
+    if (!r && !wips.length) return '';
+    if (r && S.tab === 'pjd' && S.curProj === r.id) return '';
+    var more = '<button type="button" class="tbar__more" data-act="tbarMenu" aria-expanded="' + !!S.tbarOpen + '" aria-label="Choisir le WIP à chronométrer">' + (S.tbarOpen ? '▴' : '▾') + '</button>';
+    var main = r ? '<button type="button" class="tbar__name" data-act="openPj" data-id="' + esc(r.id) + '">⏱ ' + esc(r.name) + '</button><span class="num tbar__time" data-timer="' + esc(r.id) + '">' + tmFmt(tmMs(r)) + '</span><button type="button" class="tbar__pause" data-act="tmToggle" data-id="' + esc(r.id) + '">' + (run ? 'Pause' : (tmMs(r) > 0 ? 'Reprendre' : 'Démarrer')) + '</button>'
+      : '<button type="button" class="tbar__name" data-act="tbarMenu">⏱ Choisir un WIP</button>';
+    var menu = '';
+    if (S.tbarOpen) {
+      var list = run && wips.indexOf(run) < 0 ? [run].concat(wips) : wips;
+      menu = '<div class="tbar__menu"><input type="search" id="tbarQ" class="tbar__q" placeholder="Rechercher un WIP" aria-label="Rechercher un WIP" autocomplete="off"><ul>' + list.map(function(x) {
+        var on = x === run;
+        return '<li data-n="' + esc(tbarNorm(x.name)) + '"><button type="button" class="tbar__item' + (on ? ' is-on' : '') + '" data-act="tbarPick" data-id="' + esc(x.id) + '"><span class="tbar__itemname">' + esc(x.name) + '</span><span class="num" data-timer="' + esc(x.id) + '">' + tmFmt(tmMs(x)) + '</span><span class="tbar__itemgo">' + (on ? '⏸ Pause' : '▶ Lancer') + '</span></button></li>';
+      }).join('') + '</ul><p class="tbar__none" hidden>Aucun WIP trouvé.</p></div>';
+    }
+    return '<div class="tbar">' + main + more + menu + '</div>';
   }
+  function tbarNorm(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+  function tbarFilter() {
+    var q = tbarNorm(S.tbarQ).trim(), n = 0;
+    document.querySelectorAll('.tbar__menu li').forEach(function(li) { var ok = !q || li.dataset.n.indexOf(q) >= 0; li.hidden = !ok; if (ok) n++; });
+    var none = document.querySelector('.tbar__none'); if (none) none.hidden = n > 0;
+  }
+  /* appui en dehors de la barre : le menu se ferme */
+  document.addEventListener('click', function(e) {
+    if (!S.tbarOpen || (e.target.closest && e.target.closest('.tbar'))) return;
+    S.tbarOpen = false; S.tbarQ = '';
+    var m = document.querySelector('.tbar__menu'); if (m) m.remove();
+    var b = document.querySelector('.tbar__more'); if (b) { b.textContent = '▾'; b.setAttribute('aria-expanded', 'false'); }
+    var t = document.getElementById('topbar'); if (t) t._key = '';
+  });
   setInterval(function() {
     document.querySelectorAll('[data-timer]').forEach(function(el) {
       var pr = S.projects.find(function(x) { return x.id === el.dataset.timer; });
@@ -10428,7 +10460,7 @@
     if (pdfSheetBody && S.pdfToolReturn && SHEET.mode !== 'note') { pdfSheetBody.innerHTML = viewTools() + toolNoteHtml(); var phd = document.getElementById('pdfToolHead'); if (phd) phd.innerHTML = sheetHeadHtml(); }
     document.body.classList.toggle('has-sel', !!(S.tab === 'idea' && S.pinSel));
     document.body.classList.toggle('inspo-pick', !!(S.tab === 'idea' && S.inspoTarget));
-    { var tpb = $('#topbar'), tmHtml = tmBar(), tpHtml = blissTopbar() + tmHtml; if (tpb.innerHTML !== tpHtml) tpb.innerHTML = tpHtml; tpb.hidden = false; tpb.classList.toggle('has-tbar', !!tmHtml); document.body.classList.toggle('has-tbar', !!tmHtml); }
+    { var tpb = $('#topbar'), tmHtml = tmBar(), tpHtml = blissTopbar() + tmHtml, tpKey; tpKey = tpHtml.replace(/(data-timer="[^"]*">)[^<]*/g, '$1'); if (tpb._key !== tpKey || !tpb.firstChild) { tpb.innerHTML = tpHtml; tpb._key = tpKey; var tq = document.getElementById('tbarQ'); if (tq) { tq.value = S.tbarQ || ''; tbarFilter(); } } tpb.hidden = false; tpb.classList.toggle('has-tbar', !!tmHtml); document.body.classList.toggle('has-tbar', !!tmHtml); }
     var tbHtml = tabbar();
     if (tbHtml !== lastTabs) { $('#tabs').innerHTML = tbHtml; lastTabs = tbHtml; }
     lastView = vk;
@@ -12682,6 +12714,7 @@
   document.addEventListener('input', function(e) {
     var t = e.target, p = cur();
     if (t.dataset.cc !== undefined) return;
+    if (t.id === 'tbarQ') { S.tbarQ = t.value; tbarFilter(); return; }
     if (t.id === 'pjSearch') { S.pjQ = t.value; pjFilter(); return; }
     if (t.id === 'gq') { S.fq = t.value; patchFrom(viewFind(), 'gRes'); return; }
     if (t.id === 'gridName') { S.gridName = t.value; return; }
@@ -13298,6 +13331,8 @@
     else if (a === 'goPj') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); S.tab = 'pj'; render(); window.scrollTo(0, 0); }
     else if (a === 'pjView') { S.pjView = v; pjSettingSave('carnet.pjView', v); Object.keys(SETCOL).forEach(function(k) { delete SETCOL[k]; }); try { localStorage.setItem('knitos.setcol', '{}'); } catch (e) {} render(); }
     else if (a === 'pjStage') { S.pjIsland = false; S.pjStage = v; pjSettingSave('carnet.pjStage', v); render(); }
+    else if (a === 'tbarMenu') { S.tbarOpen = !S.tbarOpen; S.tbarQ = ''; render(); }
+    else if (a === 'tbarPick') { var tbp = S.projects.find(function(x) { return x.id === b.dataset.id; }); S.tbarOpen = false; S.tbarQ = ''; if (tbp) tmToggle(tbp); }
     else if (a === 'tmToggle') { var tmp = S.projects.find(function(x) { return x.id === (b.dataset.id || S.curProj); }); if (tmp) tmToggle(tmp); }
     else if (a === 'tmReset') { var tmr = curPj(); if (tmr) { pjResetTimer(tmr); saveProjects(); render(); } }
     else if (a === 'tmLog') {
