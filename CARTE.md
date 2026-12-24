@@ -1,5 +1,6 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 296 : fiche d’un rang = pop-up à onglets repQuick / repTab (.rep__tabs).
 Patch 294 : panneau des rangs = bande à toucher repEdBox (.rzl), actions qsel/qcs/qat.
 Patch 293 : Rayures plein écran = R.openOverlay / closeOv, carrousel .rz-car (tool-rayures.js).
 Patch 292 : calculette déplaçable partout (vcToggle) ; panneau des rangs = repEdBox, repQuick, fin de theme/components.css.
