@@ -3222,3 +3222,8 @@ body.bliss-preview.has-tbar { overflow-x:clip; }
 .tbar__itemname { flex:1; min-width:0; overflow-wrap:anywhere; }
 .tbar__itemgo { flex:none; min-width:76px; text-align:right; color:var(--accent); font-weight:700; }
 .tbar__none { margin:var(--sp-2); }
+
+/* Patch 261 : menu « Plus » du compteur en deux colonnes */
+body #reppop .rep__menu { grid-template-columns:1fr 1fr; }
+body #reppop .rep__menu button { justify-content:center; text-align:center; padding:6px 8px; font-size:14px; line-height:1.25; }
+body #reppop .rep__menu i { display:none; }
