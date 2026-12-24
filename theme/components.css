@@ -91,6 +91,7 @@ label { display: block; font-weight: 600; font-size: 14px; margin-bottom: var(--
   padding: 0 var(--sp-6); background: var(--surface); border-bottom: var(--border); }
 .dos-topbar .dos-logo { font-family: var(--font-title); font-size: 24px; margin-right: auto; }
 .dos-topbar__home { min-height: var(--tap); padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.dos-logo__ver { display: block; font-size: 10px; line-height: 1; text-align: left; opacity: .7; }
 .dos-topbar [aria-current="page"] { background: var(--pink); }
 .dos-topbar__tabs { padding: var(--sp-4) var(--sp-6) 0; }
 .dos-topbar__tabs .dos-tabs > button { min-height: var(--tap); }
