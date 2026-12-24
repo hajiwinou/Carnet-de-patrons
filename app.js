@@ -12179,13 +12179,9 @@
     /* Patch 294 : une bande de rangs à toucher ; « ＋ » entre deux rangs = insérer là. */
     var b = function(act, k, txt, lab, cls) { return '<button type="button" data-rp="' + act + '" data-k="' + k + '" aria-label="' + lab + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</button>'; };
     var cols = repRzColors() || [], h = '', from = Math.max(0, Math.min(i - 2, REP.n - 5)), to = Math.min(REP.n, from + 5);
-    var plus = function(p) { return b('qat', p, '＋', 'Insérer ' + repCnt + ' rang(s) ' + (p < REP.n ? 'avant le rang ' + repNo(p) : 'à la fin'), 'rzl__in'); };
-    for (var x = from; x < to; x++) {
-      var c = cols[x] && cols[x].hex;
-      h += plus(x) + '<div class="rzl__row' + (x === i ? ' is-on' : '') + '">' + b('qsel', x, '<i style="/*k*/background:' + (c || 'transparent') + '"></i><b>' + repNo(x) + '</b>', 'Choisir le rang ' + repNo(x), 'rzl__pick') +
-        (x === i ? b('qclr', 0, '🧽', 'Vider ce rang') + b('qrm', 0, '🗑' + (repCnt > 1 ? Math.min(repCnt, REP.n - x) : ''), 'Supprimer à partir de ce rang') : '') + '</div>';
-    }
-    return '<div class="rzl"><div class="rzl__qty">' + [1, 2, 5, 10].map(function(n) { return b('qcs', n, '×' + n, n + ' rang(s) à la fois', repCnt === n ? 'is-on' : ''); }).join('') + '</div>' + h + plus(to) + '</div>' + (noTint ? '' : repTintBox(i));
+    for (var x = from; x < to; x++) h += b('qsel', x, '<i style="/*k*/background:' + (cols[x] ? cols[x].hex : 'transparent') + '"></i><b>' + repNo(x) + '</b>', 'Choisir le rang ' + repNo(x), x === i ? 'is-on' : '');
+    return '<div class="rzl"><div class="rzl__tiles">' + h + '</div><div class="rzl__qty">' + [1, 2, 5, 10].map(function(n) { return b('qcs', n, '×' + n, n + ' rang(s) à la fois', repCnt === n ? 'is-on' : ''); }).join('') + '</div><div class="rzl__do">' +
+      b('qat', i, '⬆ Ajouter avant', 'Ajouter avant le rang ' + repNo(i)) + b('qat', i + 1, '⬇ Ajouter après', 'Ajouter après le rang ' + repNo(i)) + b('qclr', 0, '🧽 Vider', 'Vider ce rang') + b('qrm', 0, '🗑 Supprimer', 'Supprimer à partir de ce rang') + '</div></div>' + (noTint ? '' : repTintBox(i));
   }
   function repSaved(i) {
     var l = repLogOf(i); if (!l.length) return '';
