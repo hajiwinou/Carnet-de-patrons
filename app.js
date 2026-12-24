@@ -12121,9 +12121,16 @@
     }).join('') + '<button type="button" data-rp="qtint" data-k="" aria-pressed="' + !on + '"><i class="rep__tint0"></i><small>Comme la rayure</small></button></div></div>';
   }
   function repEdBox(i) {
-    var b = function(act, txt) { return '<button type="button" data-rp="' + act + '">' + txt + '</button>'; };
-    return repTintBox(i) + '<div class="rep__ed"><b>Au rang ' + repNo(i) + '</b><small>1. Choisis combien de rangs.</small><div class="rep__qr"><button type="button" data-rp="qcn" data-k="-1" aria-label="Moins">−</button><span><b>' + repCnt + '</b> rang' + (repCnt > 1 ? 's' : '') + '</span><button type="button" data-rp="qcn" data-k="1" aria-label="Plus">+</button></div>' +
-        '<small>2. Choisis où les mettre. Les rangs suivants se décalent.</small><div class="rep__qr">' + b('qaddb', 'Ajouter ' + repCnt + ' avant le rang ' + repNo(i)) + b('qadda', 'Ajouter ' + repCnt + ' après le rang ' + repNo(i)) + '</div><div class="rep__qr">' + b('qrm', '🗑 Supprimer ' + (repCnt > 1 ? 'du ' + (i + 1) + ' au ' + Math.min(REP.n, i + repCnt) : 'ce rang')) + b('qclr', 'Vider ce rang') + '</div></div>';
+    /* Patch 294 : une bande de rangs à toucher ; « ＋ » entre deux rangs = insérer là. */
+    var b = function(act, k, txt, lab, cls) { return '<button type="button" data-rp="' + act + '" data-k="' + k + '" aria-label="' + lab + '"' + (cls ? ' class="' + cls + '"' : '') + '>' + txt + '</button>'; };
+    var cols = repRzColors() || [], h = '', from = Math.max(0, Math.min(i - 2, REP.n - 5)), to = Math.min(REP.n, from + 5);
+    var plus = function(p) { return b('qat', p, '＋', 'Insérer ' + repCnt + ' rang(s) ' + (p < REP.n ? 'avant le rang ' + repNo(p) : 'à la fin'), 'rzl__in'); };
+    for (var x = from; x < to; x++) {
+      var c = cols[x] && cols[x].hex;
+      h += plus(x) + '<div class="rzl__row' + (x === i ? ' is-on' : '') + '">' + b('qsel', x, '<i style="/*k*/background:' + (c || 'transparent') + '"></i><b>' + repNo(x) + '</b>', 'Choisir le rang ' + repNo(x), 'rzl__pick') +
+        (x === i ? b('qclr', 0, '🧽', 'Vider ce rang') + b('qrm', 0, '🗑' + (repCnt > 1 ? Math.min(repCnt, REP.n - x) : ''), 'Supprimer à partir de ce rang') : '') + '</div>';
+    }
+    return '<div class="rzl"><div class="rzl__qty">' + [1, 2, 5, 10].map(function(n) { return b('qcs', n, '×' + n, n + ' rang(s) à la fois', repCnt === n ? 'is-on' : ''); }).join('') + '</div>' + h + plus(to) + '</div>' + repTintBox(i);
   }
   function repSaved(i) {
     var l = repLogOf(i); if (!l.length) return '';
@@ -12131,7 +12138,7 @@
   }
   function repQuick() {
     var i = repQ; if (repRp) return repRpHtml(); if (i < 0 || i >= REP.n) return '';
-    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Modifier les rangs</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '<div class="rep__end"><b>À la fin du tricot</b><small>Ajoute ou retire des rangs après le dernier. Le nombre affiché est le total.</small>' + repSize() + '</div><button type="button" class="rep__ok" data-rp="edx">✓ C’est bon</button></dialog>';
+    if (repEdR) return '<dialog class="rep__edpop" aria-label="Ajouter ou supprimer des rangs"><div class="rep__edh"><span>Modifier les rangs</span><button type="button" data-rp="edx" aria-label="Fermer">✕</button></div>' + repEdBox(i) + '<div class="rzl__end"><span>🏁 ' + REP.n + '</span>' + [[-1, '−1'], [1, '+1'], [5, '+5'], [10, '+10']].map(function(v) { return '<button type="button" data-rp="' + (v[0] < 0 ? 'szless' : 'szmore') + '" data-k="' + Math.abs(v[0]) + '" aria-label="' + v[1] + ' à la fin">' + v[1] + '</button>'; }).join('') + '</div><button type="button" class="rep__ok" data-rp="edx">✓ C’est bon</button></dialog>';
     var a = repArr(REP.marks, i);
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     return '<div class="rep__veil" data-rp="qx"></div><div class="rep__q" role="dialog" aria-label="Modifier le rang"><div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div>' + repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '"><div class="rep__qg">' +
@@ -12492,9 +12499,12 @@
   function repQuickAct(a, k) {
     var i = repQ;
     var cn = Math.max(1, +k || 1);
-    var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm)$/.test(a);
+    var r0 = REP.row, sync = /^(qins|qdel|qaddb|qadda|qrm|qat)$/.test(a);
     if (sync) setTimeout(function() { if (REP && REP.row !== r0) { repPjAdd(REP.row - r0); repSave(); repSync(); } }, 0);
-    if (a === 'qtint') { REP.tint = REP.tint || {}; if (k) REP.tint[i] = k; else delete REP.tint[i]; }
+    if (a === 'qsel') { repQ = +k; }
+    else if (a === 'qcs') { repCnt = +k; }
+    else if (a === 'qat') { if (repAddRows(+k, repCnt)) repQ = +k; }
+    else if (a === 'qtint') { REP.tint = REP.tint || {}; if (k) REP.tint[i] = k; else delete REP.tint[i]; }
     else if (a === 'szmore') { var n0 = REP.n, ad = repAddRows(REP.n, cn); if (ad && repEdR) repQ = n0; if (ad) toast('+' + ad + ' rang' + (ad > 1 ? 's' : '') + ' à la fin'); }
     else if (a === 'szless') {
       if (REP.n - cn <= REP.row) { toast('Tu es déjà au rang ' + (REP.row + 1) + ' : je ne peux pas retirer plus.'); return; }
