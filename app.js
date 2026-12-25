@@ -6987,7 +6987,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 302; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 303; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11949,7 +11949,7 @@
     return out;
   }
   function repSave() { try { if (REP) { repRzGrow(); var all = repAll(); all[repKey()] = REP; localStorage.setItem('knitos.reps', JSON.stringify(all)); localStorage.setItem('knitos.rep', JSON.stringify(REP)); IDB.put('meta_reps', JSON.stringify(all)).catch(storageFailure); } else localStorage.removeItem('knitos.rep'); dbxSoon(); } catch (e) { toast('⚠ Compteur non enregistré : stockage plein.'); } }
-  function repNew(k) { return { nf: 1, free: true, n: 1, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0 }; }
+  function repNew(k) { return { nf: 1, free: true, n: 1, marks: {}, notes: {}, label: '', goal: 0, pj: k, key: k, row: 0, reps: 0, mt: 1, sec: { 0: 'Montage' } }; }
   function repSwitch(ev) {
     if (!ev.target.dataset || ev.target.dataset.f !== 'sw' || !REP) return;
     var k = ev.target.value; if (k === repKey()) return;
@@ -12295,7 +12295,7 @@
       Object.keys(REP.steps || {}).forEach(function(k) { if (+k > from && +k < end) end = +k; });
       var times = Math.max(1, Math.floor((end - from) / g.h));
       REP.steps = REP.steps || {}; REP.steps[from] = { len: g.h, times: times, st0: 0, dlt: 0, m: [], t: [], gid: gid };
-      REP.sec = REP.sec || {}; if (!REP.sec[from]) REP.sec[from] = g.name.slice(0, 30);
+      REP.sec = REP.sec || {}; if (!REP.sec[from] || REP.sec[from] === 'Montage') REP.sec[from] = g.name.slice(0, 30);
       REP.n = Math.min(999, Math.max(REP.n, from + g.h));
     }
     REP.tk = null; repSave();
@@ -12790,6 +12790,7 @@
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
+    if (REP && !REP.mt) { REP.mt = 1; REP.sec = REP.sec || {}; if (!REP.sec[0]) REP.sec[0] = 'Montage'; repSave(); } /* Patch 303 */
     if (REP && !REP.rz) { repRzGrow(); if (REP.rz) repSave(); }
     /* Patch 284 : les anciens compteurs jamais utilisés perdent leurs 14 cases vides (une seule fois). */
     if (REP && !REP.nf) { if (REP.free && REP.n === 14 && !REP.row && !REP.reps && ![REP.marks, REP.notes, REP.sec, REP.st].some(function(o) { return Object.keys(o || {}).length; })) REP.n = 1; REP.nf = 1; repSave(); }
