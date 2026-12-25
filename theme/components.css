@@ -3353,3 +3353,13 @@ body #reppop .rep__edpop .rep__tint button{min-width:0;min-height:0;padding:2px;
 body #reppop .rep__edpop .rep__tint i{display:block;width:30px;height:30px;margin:auto;border-radius:50%}
 body #reppop .rep__edpop .rep__tint button[aria-pressed=true]{outline:2px solid var(--accent)}
 body #reppop .rep__edpop button.rep__ok{background:var(--accent,#b83a72);color:#fff;opacity:1}
+
+/* Patch 304 : steppers aug./dim. et panneau redimensionnable */
+#reppop .rep__stp{display:grid;grid-template-columns:minmax(0,1fr) 44px 56px 44px;align-items:center;gap:6px;font-size:14px}
+body #reppop .rep__stp button{width:44px;min-width:44px;height:44px;padding:0;border:1px solid var(--accent);border-radius:12px;background:none;color:inherit;font-size:22px}
+body #reppop .rep__stp input{width:56px;height:44px;padding:0;font-size:18px;text-align:center}
+#reppop .rep__viz{max-height:180px;overflow:auto;text-align:center}
+#reppop .rep__grip{touch-action:none;cursor:ns-resize}
+body #reppop[data-mode=open][data-small="1"] .rep__bartop > :not(.sprpop__head),
+body #reppop[data-mode=open][data-small="1"] .rep__hero{display:none}
+body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0;background:var(--surface,#fff)}
