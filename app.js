@@ -5912,7 +5912,7 @@
         });
         /* Patch 286 : couleurs gardées pour teinter les cases ; en boucle, le motif suit les nouveaux rangs. */
         opt = opt || {}; REP.rzh = Object.assign(REP.rzh || {}, opt.hex || {});
-        delete REP.off; REP.rz = { loop: !!opt.loop, end: end, len: end - from, done: end, pat: bands.map(function(b) { return { at: b.row - from, name: String(b.name).slice(0, 24) }; }), from: from };
+        delete REP.off; delete REP.offc; REP.rz = { loop: !!opt.loop, end: end, len: end - from, done: end, pat: bands.map(function(b) { return { at: b.row - from, name: String(b.name).slice(0, 24) }; }), from: from };
         REP.n = Math.min(999, Math.max(REP.n || 0, end)); REP.free = true; repSave(); try { repSync(); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5808'); }
         return opt.loop ? 'Rayures ajoutées, jusqu’à la fin ✓' : bands.length + ' changements de couleur ajoutés au compteur ✓';
       }
@@ -6987,7 +6987,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 285; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 302; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11928,6 +11928,13 @@
     try { var j = JSON.parse(localStorage.getItem('knitos.stripes' + (repKey() ? '.' + repKey() : '')) || 'null'); ((j && j.colors) || []).forEach(function(c) { hex[String(c.name).slice(0, 24)] = c.hex; }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repRzColors'); }
     return Object.assign(hex, REP.rzh || {});
   }
+  /* Patch 302 : retire la rayure d'un rang (marque, nom de couleur, teinte). */
+  function repRzDrop(x, names) {
+    var m = repArr(REP.marks, x).filter(function(v) { return v !== 'o'; }); if (m.length) REP.marks[x] = m; else delete REP.marks[x];
+    var nt = (REP.notes || {})[x];
+    if (nt) { names.forEach(function(n) { if (nt === n) nt = ''; else if (nt.slice(-(n.length + 3)) === ' · ' + n) nt = nt.slice(0, -(n.length + 3)); }); if (nt) REP.notes[x] = nt; else delete REP.notes[x]; }
+    if (REP.tint) delete REP.tint[x];
+  }
   function repRzColors() {
     var hex = repRzHex(), out = [], cur = null, z = REP.rz, tint = REP.tint || {};
     var names = Object.keys(hex);
@@ -11937,7 +11944,7 @@
         if (hit && /^#[0-9a-f]{6}$/i.test(hex[hit])) cur = { hex: hex[hit], name: hit };
       }
       var t = tint[i];
-      out.push(t && /^#[0-9a-f]{6}$/i.test(hex[t]) ? { hex: hex[t], name: t, one: true } : (REP.off != null && i >= REP.off) || (z && !z.loop && i >= z.end) ? null : cur);
+      out.push(t && /^#[0-9a-f]{6}$/i.test(hex[t]) ? { hex: hex[t], name: t, one: true } : REP.off != null && i >= REP.off ? (REP.offc && /^#[0-9a-f]{6}$/i.test(hex[REP.offc]) ? { hex: hex[REP.offc], name: REP.offc } : null) : z && !z.loop && i >= z.end ? null : cur);
     }
     return out;
   }
@@ -12120,6 +12127,12 @@
       return '<button type="button" data-rp="qtint" data-k="' + esc(n) + '" aria-pressed="' + (on === n) + '" aria-label="' + esc(n) + '"><i style="/*k*/background:' + hex[n] + '"></i><small>' + esc(n) + '</small></button>';
     }).join('') + '<button type="button" data-rp="qtint" data-k="" aria-pressed="' + !on + '"><i class="rep__tint0"></i><small>Comme la rayure</small></button></div></div>';
   }
+  function repOffBox(i) {
+    var hex = repRzHex();
+    return '<div class="rep__tint"><span>🧶 Jersey uni à partir du rang ' + repNo(i) + ', en :</span><div>' + Object.keys(hex).filter(function(n) { return /^#[0-9a-f]{6}$/i.test(hex[n]); }).map(function(n) {
+      return '<button type="button" data-rp="qoff" data-k="' + esc(n) + '"><i style="/*k*/background:' + hex[n] + '"></i><small>' + esc(n) + '</small></button>';
+    }).join('') + '<button type="button" data-rp="qoff" data-k=""><i class="rep__tint0"></i><small>Sans couleur</small></button></div></div><button type="button" data-rp="qrzdel">🗑 Effacer toutes les rayures</button>';
+  }
   /* Patch 297 : sélectionner plusieurs rangs pour les colorier d'un coup. */
   function repPick(i) {
     var cols = repRzColors() || [], h = '';
@@ -12194,7 +12207,7 @@
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     /* Patch 296 : pop-up centré à onglets, sans long défilement. */
     var body = repTab === 'act' ? '<div class="rep__qg">' + REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' + '</div>'
-      : repTab === 'col' ? repPick(i) + (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + '<button type="button" data-rp="qoff">🧶 Jersey uni à partir du rang ' + repNo(i) + '</button>' + '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
+      : repTab === 'col' ? repPick(i) + (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + repOffBox(i) + '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
       : repTab === 'rg' ? repEdBox(i, true)
       : repTab === 'slv' ? repSlvBox()
       : repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '">' + '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
@@ -12558,11 +12571,16 @@
     else if (a === 'qmall') { repSel = {}; for (var y = 0; y < REP.row; y++) repSel[y] = 1; }
     else if (a === 'qmclr') { repSel = {}; }
     else if (a === 'qtwin') { repTwin(); }
-    else if (a === 'qoff') {
-      if (!confirm('Arrêter les rayures à partir du rang ' + repNo(i) + ' ?')) return;
+    else if (a === 'qoff') { /* Patch 302 : jersey uni dans la couleur choisie */
       var names = Object.keys(repRzHex());
-      for (var x = i; x < REP.n; x++) { var m = repArr(REP.marks, x).filter(function(v) { return v !== 'o'; }); if (m.length) REP.marks[x] = m; else delete REP.marks[x]; if (names.indexOf(REP.notes[x]) >= 0) delete REP.notes[x]; if (REP.tint) delete REP.tint[x]; }
-      delete REP.rz; REP.off = i; toast('Jersey uni ✓');
+      for (var x = i; x < REP.n; x++) repRzDrop(x, names);
+      delete REP.rz; REP.off = i; if (k) REP.offc = k; else delete REP.offc; toast('Jersey uni ' + (k ? 'en ' + k + ' ' : '') + '✓');
+    }
+    else if (a === 'qrzdel') {
+      if (!confirm('Effacer toutes les rayures de ce compteur ? Tes rangs et tes notes restent.')) return;
+      var all = Object.keys(repRzHex());
+      for (var w = 0; w < REP.n; w++) repRzDrop(w, all);
+      delete REP.rz; delete REP.rzn; delete REP.offc; REP.off = 0; toast('Rayures effacées ✓');
     }
     else if (a === 'qsel') { repQ = +k; }
     else if (a === 'qcs') { repCnt = +k; }
