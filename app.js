@@ -6987,7 +6987,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 303; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 305; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12207,10 +12207,10 @@
     var b = function(act, txt, v) { return '<button type="button" data-rp="' + act + '"' + (v ? ' data-k="' + v + '"' : '') + '>' + txt + '</button>'; };
     /* Patch 296 : pop-up centré à onglets, sans long défilement. */
     var body = repTab === 'act' ? '<div class="rep__qg">' + REP_ORD.map(function(k) { var on = a.indexOf(k) >= 0; return '<button type="button" data-rp="qtg" data-k="' + k + '" aria-pressed="' + on + '"' + (on ? ' style="background:' + REP_COL[k] + ';color:#fff"' : '') + '>' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</button>'; }).join('') + '</div>' + '</div>'
-      : repTab === 'col' ? repPick(i) + (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + repOffBox(i) + '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>'
+      : repTab === 'col' ? repPick(i) + (repTintBox(i) || '<small>Ajoute des rayures pour choisir une couleur.</small>') + repOffBox(i) + ''
       : repTab === 'rg' ? repEdBox(i, true)
       : repTab === 'slv' ? repSlvBox()
-      : repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '">' + '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
+      : '<div class="rep__dots"><span>Marqueur</span>' + ['#e0a100', '#d6336c', '#3949ab', '#2f9e44', '#222222'].map(function(c, n) { return '<button type="button" data-rp="qdot" data-k="' + c + '" aria-label="Marqueur ' + ['jaune', 'rose', 'bleu', 'vert', 'noir'][n] + '" aria-pressed="' + ((REP.dots || {})[i] === c) + '" style="background:' + c + '"></button>'; }).join('') + '</div>' + repSaved(i) + '<input data-f="st" type="number" inputmode="numeric" min="0" max="9999" aria-label="Nombre de mailles à la fin de ce rang" placeholder="Nombre de mailles à la fin du rang" value="' + ((REP.st || {})[i] || '') + '">' + '<input data-f="qn" type="text" maxlength="120" aria-label="Note du rang" placeholder="Note du rang ou du marqueur (facultatif)" value="' + esc(REP.notes[i] || '') + '">' +
       '<input data-f="sec" type="text" maxlength="30" aria-label="Titre de section au-dessus de ce rang" placeholder="Nom de la partie (ex. Corps, Manches)" value="' + esc((REP.sec || {})[i] || '') + '">' + (i === 0 ? '<label class="rep__shf"><span>Numéro de ce 1er rang (0 = montage)</span><input data-f="first" type="number" inputmode="numeric" min="0" value="' + (REP.first != null ? REP.first : 1) + '"></label>' : '') + '<div class="rep__lgb">' + [['e', '⚠ Faute'], ['k', '🪡 Aiguilles']].map(function(x) { return '<button type="button" data-rp="lg" data-k="' + x[0] + '" data-i="' + i + '">' + x[1] + '</button>'; }).join('') + (repFeat('rayures') ? '<button type="button" data-rp="stripes" data-i="' + i + '">🎨 Rayures</button>' : '') + '</div>';
     return '<dialog class="rep__edpop rep__tabs" aria-label="Modifier le rang">' + '<div class="rep__qh"><button type="button" class="rep__nv" data-rp="qprev" aria-label="Rang précédent"' + (i < 1 ? ' disabled' : '') + '>◀</button><b>Rang ' + repNo(i) + (repNo(i) !== i + 1 ? ' <small>(total ' + (i + 1) + ')</small>' : '') + '</b>' + '<button type="button" class="rep__nv" data-rp="qnext" aria-label="Rang suivant"' + (i >= REP.n - 1 ? ' disabled' : '') + '>▶</button>' + (i !== REP.row ? b('qcur', 'Rang actuel') : '') + b('qx', '✓ Fermer') + '</div>' + '<div class="rep__tb" role="tablist">' + [['info', '📝 Infos'], ['act', '🧶 Actions'], ['col', '🎨 Couleur'], ['rg', '↕ Rangs'], ['slv', '🪞 Manche']].map(function(t) { return '<button type="button" role="tab" data-rp="qtab" data-k="' + t[0] + '" aria-selected="' + (repTab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div class="rep__tc">' + body + '</div></dialog>';
   }
@@ -12352,11 +12352,11 @@
   function repShCfg() { var c = REP.shp || {}; return { k: c.k === 'a' || c.k === 'r' ? c.k : 'd', every: c.every || 6, times: c.times || 4, start: c.start || Math.min(REP.n, REP.row + 1), sts: c.tot ? c.tot / 2 : c.sts || 1, tot: c.tot || 2 * (c.sts || 1), wait: c.wait || 0, base: c.base || 0 }; }
   function repShRows(c) { var o = []; for (var k = 0; k < c.times; k++) o.push(c.start - 1 + c.every * k); return o; }
   /* Patch 212 : grille qui se dessine toute seule à partir du formulaire (forme du tricot), adaptée en taille */
-  function repShapeChart() {
-    var c = repShCfg(), ev = repShRows(c).map(function(i) { return i + 1; }), sg = c.k === 'a' ? 1 : c.k === 'd' ? -1 : 0, base = c.base || 30, last = ev[ev.length - 1], R = Math.min(60, last + 3), cur = REP.row + 1;
+  function repShapeChart(cfg) {
+    var c = cfg || repShCfg(), ev = repShRows(c).map(function(i) { return i + 1; }), sg = c.k === 'a' ? 1 : c.k === 'd' ? -1 : 0, base = c.base || 30, last = ev[ev.length - 1], R = Math.min(60, last + 3), cur = REP.row + 1;
     var wd = function(y) { var n = 0; ev.forEach(function(e) { if (e < y) n++; }); return Math.max(2, base + sg * 2 * c.sts * n); };
     var maxW = 0, y, x; for (y = 1; y <= R; y++) maxW = Math.max(maxW, wd(y));
-    var cs = Math.max(8, Math.min(24, Math.floor(300 / maxW))), h = '<div class="rep__shc" style="grid-template-columns:repeat(' + maxW + ',' + cs + 'px)" role="img" aria-label="Forme du tricot : ' + base + ' mailles, rangs ' + ev.join(', ') + '">';
+    var cs = Math.max(4, Math.min(20, Math.floor(232 / maxW))), h = '<div class="rep__shc" style="grid-template-columns:repeat(' + maxW + ',' + cs + 'px)" role="img" aria-label="Forme du tricot : ' + base + ' mailles, rangs ' + ev.join(', ') + '">';
     for (y = R; y >= 1; y--) {
       var w = wd(y), off = Math.floor((maxW - w) / 2), k = ev.indexOf(y), isCur = y === cur;
       for (x = 0; x < maxW; x++) {
@@ -12388,11 +12388,12 @@
   }
   function repShapeHtml() {
     var c = repShCfg(); c.start = REP.row + 1 + c.wait;
-    var f = function(l, k, v) { return '<label class="rep__shf"><span>' + l + '</span><input type="number" inputmode="numeric" min="0" data-shin="' + k + '" value="' + v + '"></label>'; };
+    var f = function(l, k, v) { var bt = function(d, t) { return '<button type="button" data-rp="shs" data-k="' + k + '" data-d="' + d + '" aria-label="' + l + (d < 0 ? ' : moins' : ' : plus') + '">' + t + '</button>'; };
+      return '<div class="rep__stp"><span>' + l + '</span>' + bt(-1, '−') + '<input type="number" inputmode="numeric" min="0" data-shin="' + k + '" aria-label="' + l + '" value="' + v + '">' + bt(1, '+') + '</div>'; };
     var extra = repShEnd(), sts = Object.keys(REP.st || {}).some(function(k) { return +k > REP.row; });
-    return '<div class="rep__tks"><div class="rep__tkr">' + [['a', 'Augmenter'], ['d', 'Diminuer'], ['r', 'Rangs raccourcis']].map(function(x) { return '<button type="button" data-rp="shk" data-k="' + x[0] + '" aria-pressed="' + (c.k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
-      (c.k === 'r' ? '' : f('Mailles à chaque fois (en tout)', 'tot', c.tot)) + f('Tous les … rangs', 'every', c.every) + f('Nombre de fois', 'times', c.times) + f('1re fois dans … rangs (0 = ce rang)', 'wait', c.wait) + f('Mailles actuelles (facultatif)', 'base', c.base || '') +
-      '<p class="rep__shp" data-shprev>' + esc(repShPrev(c)) + '</p><button type="button" class="rep__go" data-rp="shok">Ajouter au compteur</button>' +
+    return '<div class="rep__tks"><div class="rep__tkr">' + [['a', '＋ Augmenter'], ['d', '− Diminuer'], ['r', '↺ Raccourcis']].map(function(x) { return '<button type="button" data-rp="shk" data-k="' + x[0] + '" aria-pressed="' + (c.k === x[0]) + '">' + x[1] + '</button>'; }).join('') + '</div>' +
+      (c.k === 'r' ? '' : f('Mailles à chaque fois', 'tot', c.tot)) + f('Tous les … rangs', 'every', c.every) + f('Nombre de fois', 'times', c.times) + f('Commencer dans … rangs', 'wait', c.wait) + f('Mailles actuelles', 'base', c.base || '') +
+      '<p class="rep__shp" data-shprev>' + esc(repShPrev(c)) + '</p><div class="rep__viz" data-shviz>' + repShapeChart(c) + '</div><button type="button" class="rep__go" data-rp="shok">Ajouter au compteur</button>' +
       (repShUndo && repShUndo.key === repKey() ? '<button type="button" data-rp="shundo">↩ Annuler cet ajout</button>' : '') +
       (extra > 0 ? '<button type="button" data-rp="shcut">✂ Enlever les ' + extra + ' rangs vides à la fin</button>' : '') +
       (sts ? '<button type="button" data-rp="shst">Effacer les nombres de mailles à venir</button>' : '') + '</div>';
@@ -12402,6 +12403,7 @@
     var c = repShCfg(), v = parseInt(ev.target.value, 10) || 0, lim = { every: [1, 60], times: [1, 60], wait: [0, 500], tot: [1, 20], base: [0, 999] };
     c[k] = Math.max(lim[k][0], Math.min(lim[k][1], v)); c.sts = c.tot / 2; REP.shp = c; repSave();
     c.start = REP.row + 1 + c.wait; var out = document.querySelector('#reppop [data-shprev]'); if (out) out.textContent = repShPrev(c);
+    var vz = document.querySelector('#reppop [data-shviz]'); if (vz) vz.innerHTML = repShapeChart(c);
   });
   function repTkCfg(st) { var c = st.tkc || {}; return { n: Math.max(1, c.n || 1), j: Math.max(0, c.j || 0), pos: c.pos === 'before' ? 'before' : 'after', auto: !!c.auto }; }
   function repTkUnits(cfg) {
@@ -12812,7 +12814,7 @@
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
-      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '</div><div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
@@ -12830,7 +12832,28 @@
     }
     sprWake(repWin === 'full' || sprWin === 'full'); repPlace(el);
   }
+  /* Patch 304 : hauteur réglable du panneau (poignée ↕), mémorisée. */
+  var repH = 0; try { repH = +localStorage.getItem('carnet.repH') || 0; } catch (_h) { globalThis.kErr && globalThis.kErr(_h, 'app.js:repH'); }
+  function repSize(el) {
+    var on = el.dataset.mode === 'open' && repH, h = on ? Math.max(200, Math.min(repH, innerHeight - 90)) : 0;
+    ['height', 'max-height'].forEach(function(p) { if (h) el.style.setProperty(p, h + 'px', 'important'); else el.style.removeProperty(p); });
+    el.dataset.small = h && h < 460 ? '1' : '';
+  }
+  function repResize(el, ev) {
+    var r = el.getBoundingClientRect(), y0 = ev.clientY;
+    function move(e) {
+      if (!repDragged && Math.abs(e.clientY - y0) < 6) return; repDragged = true;
+      repH = Math.max(200, Math.min(r.bottom - r.top - (e.clientY - y0), innerHeight - 90));
+      if (repXY) repXY = [r.left, r.bottom - repH]; repPlace(el);
+    }
+    function up() {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      try { localStorage.setItem('carnet.repH', Math.round(repH)); } catch (_h) { globalThis.kErr && globalThis.kErr(_h, 'app.js:repH'); }
+    }
+    addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
   function repPlace(el) {
+    repSize(el);
     if (el.dataset.mode === 'full') { el.style.left = el.style.top = el.style.right = el.style.bottom = ''; return; }
     if (el.dataset.mode === 'dot') { el.style.left = el.style.right = ''; el.style.top = repXY ? Math.max(4, Math.min(repXY[1], innerHeight - el.offsetHeight - 4)) + 'px' : ''; el.style.bottom = repXY ? 'auto' : ''; return; } /* Patch 280 : signet collé au bord */
     if (!repXY) return;
@@ -12840,6 +12863,7 @@
   }
   function repDrag(ev) {
     var el = ev.currentTarget; repDragged = false;
+    if (ev.target.closest('.rep__grip')) return repResize(el, ev);
     if (repWin !== 'mini' && repWin !== 'dot' && (!ev.target.closest('.sprpop__head, [data-rp="open"]') || ev.target.closest('[data-rp="mini"], [data-rp="full"]'))) return;
     var r = el.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
     function move(e) { if (!repDragged && Math.abs(e.clientX - x0) + Math.abs(e.clientY - y0) < 8) return; repDragged = true; repXY = [r.left + e.clientX - x0, r.top + e.clientY - y0]; repPlace(el); if (el.dataset.mode === 'dot') { el.style.setProperty('left', Math.max(0, Math.min(repXY[0], innerWidth - el.offsetWidth)) + 'px', 'important'); el.style.setProperty('right', 'auto', 'important'); } }
@@ -12865,6 +12889,10 @@
       return;
     }
     if (a === 'tap') repTap();
+    else if (a === 'grip') { /* un toucher : petit <-> grand */
+      repH = repH && repH < 460 ? 0 : Math.round(innerHeight * 0.36); repXY = null; el.style.left = el.style.top = el.style.right = el.style.bottom = '';
+      try { localStorage.setItem('carnet.repH', repH); } catch (_h) { globalThis.kErr && globalThis.kErr(_h, 'app.js:repH'); }
+    }
     else if (a === 'gset') { repGridSet(b.dataset.k); repGAdd = false; REP.tab = 'grille'; repSave(); }
     else if (a === 'gpick') repGPick = !repGPick;
     else if (a === 'grnd') { REP.rnd = !REP.rnd; repSave(); }
@@ -12902,8 +12930,8 @@
     else if (a === 'feat') { var fp = repPj(); if (fp) pjAskFeat(fp).then(function(ok) { if (ok) { toast('Outils du projet mis à jour.'); repSync(); } }); return; }
     else if (a === 'shk') { REP.shp = REP.shp || {}; REP.shp.k = b.dataset.k; repSave(); }
     else if (a === 'shs') {
-      var sc = repShCfg(), sk = b.dataset.k, sd = parseInt(b.dataset.d, 10) || 0, lim = { every: [1, 30], times: [1, 30], start: [1, 999], sts: [1, 5], base: [0, 999] };
-      sc[sk] = Math.max(lim[sk][0], Math.min(lim[sk][1], sc[sk] + sd)); REP.shp = sc; repSave();
+      var sc = repShCfg(), sk = b.dataset.k, sd = parseInt(b.dataset.d, 10) || 0, lim = { every: [1, 60], times: [1, 60], wait: [0, 500], tot: [1, 20], base: [0, 999] };
+      sc[sk] = Math.max(lim[sk][0], Math.min(lim[sk][1], sc[sk] + sd)); sc.sts = sc.tot / 2; REP.shp = sc; repSave();
     }
     else if (a === 'shok' || a === 'shrm') {
       var hc = repShCfg(); hc.start = REP.row + 1 + hc.wait; var hr = repShRows(hc), last = hr[hr.length - 1] + 1;

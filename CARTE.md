@@ -1,5 +1,6 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 304 : taille du panneau = repSize, repResize (.rep__grip) ; formulaire aug./dim. = repShapeHtml (.rep__stp, data-shviz).
 Patch 303 : partie « Montage » automatique = repNew, REP.mt.
 Patch 302 : jersey uni en couleur = repOffBox, REP.offc ; effacer les rayures = qrzdel, repRzDrop.
 Patch 299 : manche jumelle = repSlvBox, repTwin, repSlvAlert, REP.slv.
