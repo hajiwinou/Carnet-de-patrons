@@ -12002,17 +12002,45 @@
       (repFeat('grille') ? repRow('pan', '▦ Une grille', 'Affiche le schéma du motif.', 'grid') : '') +
       (repFeat('rayures') ? repRow('stripes', '🎨 Des rayures', 'Choisis une de tes options et mets-la dans ce compteur.') : '') + '</div>';
   }
+  /* Patch 306 : copies du compteur gardées par les instantanés de sécurité. */
+  var repWzKind = 'free', repBackList = null;
+  /* Les instantanés tournent (10 au plus) : on met de côté une fois ceux qui existent. */
+  async function repSnapReps() {
+    var out = [], keys = (await IDB.keys()).filter(function(k) { return String(k).startsWith('meta_snapshot_'); });
+    for (var k of keys) { try { var s = JSON.parse(await IDB.get(k)); if (s && s.reps) out.push({ at: s.at, reps: s.reps }); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repSnapReps'); } }
+    return out;
+  }
+  var repKept = (async function() { try { if (await IDB.get('meta_reps_sauvetage')) return; var o = await repSnapReps(); if (o.length) await IDB.put('meta_reps_sauvetage', JSON.stringify(o)); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:repKept'); } })();
+  async function repBackLoad() {
+    try {
+      await repKept;
+      var key = repKey(), seen = {}, list = [], kept = JSON.parse((await IDB.get('meta_reps_sauvetage')) || '[]');
+      kept.concat(await repSnapReps()).sort(function(a, b) { return b.at - a.at; }).forEach(function(c) {
+        var r = c.reps[key]; if (!r || !r.marks || !r.notes) return;
+        var json = JSON.stringify(r); if (!seen[json]) { seen[json] = 1; list.push({ at: c.at, r: r, json: json }); }
+      });
+      repBackList = list; repPlus = 'back'; repSync();
+    } catch (e) { toast('Copies illisibles : ' + e.message); }
+  }
+  function repBackHtml() {
+    if (!repBackList || !repBackList.length) return '<small class="rep__lk">Aucune copie de ce compteur sur cet appareil.</small>';
+    return '<div class="rep__menu rep__menu--help">' + repBackList.map(function(c, n) {
+      var parts = Object.keys(c.r.sec || {}).map(function(k) { return c.r.sec[k]; }).join(', ');
+      return repRow('bk', new Date(c.at).toLocaleString('fr-BE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + ' · ' + c.r.n + ' rangs', 'Tu étais au rang ' + (c.r.row + 1) + (parts ? ' · ' + esc(parts) : ''), String(n));
+    }).join('') + '</div>';
+  }
   function repOptMenu() {
-    return '<div class="rep__menu rep__menu--help">' + repRow('set', '✏️ Nom, projet et journal', 'Le titre du compteur et où les rangs sont comptés.') +
+    return '<div class="rep__menu rep__menu--help">' + repRow('back', '⏪ Retrouver une ancienne version', 'Les copies automatiques de ce compteur.') + repRow('set', '✏️ Nom, projet et journal', 'Le titre du compteur et où les rangs sont comptés.') +
       (repPj() ? repRow('feat', '🧶 Ce que je tricote', 'Choisit les outils affichés (jersey, dentelle…).') : '') + '</div>' +
       (REP.log && REP.log.length ? '<div class="rep__menu rep__menu--help">' + repRow('clrlog', 'Effacer les notes de session', REP.log.length + ' note' + (REP.log.length > 1 ? 's' : '') + '.') + '</div>' : '') +
       '<div class="rep__menu rep__menu--help rep__danger">' + repRow('zero', '↺ Remettre à 0', 'Efface aussi le total de rangs du projet.') + repRow('del', '🗑 Supprimer ce compteur', 'Avec ses notes et ses repères.') + '</div>';
   }
   function repPanel() {
-    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes' }, k = t[repPlus] ? repPlus : 'add', body = '';
+    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes', back: '⏪ Anciennes versions' }, k = t[repPlus] ? repPlus : 'add', body = '';
     if (k === 'shp') body = repShapeHtml();
     else if (k === 'grid') body = (repGridHtml() || repGridEmpty()) + repLegend();
     else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
+    else if (k === 'back') body = repBackHtml();
     else if (k === 'opt') body = repOptMenu() + '<small class="rep__lk">' + repLinkTxt() + '</small>';
     else body = repAddMenu();
     return '<div class="rep__phead">' + (k === 'shp' || k === 'grid' ? '<button type="button" data-rp="pan" data-k="add" aria-label="Retour">‹</button>' : '') + '<b>' + t[k] + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
@@ -12475,7 +12503,7 @@
   /* Patch 236 : « + Étape » au style de la maquette (4 parties, résumé, feuille en bas). Les champs data-f restent ceux de qblk / qfree. */
   function repRpHtml() {
     var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null;
-    var kind = p ? 'motif' : 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
+    var kind = p ? 'motif' : (!ed && repWzKind) || 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
     var title = ed ? (REP.sec || {})[repEd] || '' : '', gid = (p && p.gid) || '', gr = gid && repGridOf(gid);
     var btn = function(w, k, t, on) { return '<button type="button" data-wz="' + w + '" data-k="' + k + '" aria-pressed="' + !!on + '">' + t + '</button>'; };
     var step = 0, q = function(t, body) { return '<div class="rep__wq"><b>' + (++step) + '. ' + t + '</b>' + body + '</div>'; };
@@ -12487,7 +12515,7 @@
       return h + name() + '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<button type="button" class="rep__wl" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button>' : '') +
         '<button type="button" class="rep__okb" data-rp="qblk">Enregistrer</button><button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div>';
     }
-    if (!ed) h += q('Comment tricotes-tu cette étape ?', '<div class="rep__wk">' + btn('kind', 'free', '<b>👣 Rang par rang</b><small>Je les ajoute au fur et à mesure</small>', true) + btn('kind', 'motif', '<b>🔁 Motif répété</b><small>Ex. 2 rangs, 2 fois</small>') + '</div>');
+    if (!ed) h += q('Comment tricotes-tu cette étape ?', '<div class="rep__wk">' + btn('kind', 'free', '<b>👣 Rang par rang</b><small>Je les ajoute au fur et à mesure</small>', kind === 'free') + btn('kind', 'motif', '<b>🔁 Motif répété</b><small>Ex. 2 rangs, 2 fois</small>', kind === 'motif') + '</div>');
     h += '<div data-motif><div class="rep__wr">' + inp('pl', 'Rangs du motif', p ? p.len : 2) + inp('pf', 'Combien de fois', p ? p.times : 2) + '</div>' +
       '<details class="rep__dt"' + (p && p.t && p.t.some(Boolean) ? ' open' : '') + '><summary>Détail rang par rang (facultatif)</summary><div id="repLns">' + repLns(p ? p.len : 2, p ? p.m : [], null, p && p.t) + '</div></details></div>';
     h += name();
@@ -12781,6 +12809,13 @@
     repSeen = pr.id; if (repKey() === pr.id) return;
     repSave(); REP = repAll()[pr.id] || repNew(pr.id); repQ = -1; repRp = false; repEd = -1; repMsg = 0; repSave();
   }
+  /* Patch 306 : des parties ou des mailles notées après le dernier rang = compteur raccourci par erreur. */
+  function repUncut() {
+    var last = -1;
+    [REP.sec, REP.st].forEach(function(o) { Object.keys(o || {}).forEach(function(k) { last = Math.max(last, +k); }); });
+    Object.keys(REP.steps || {}).forEach(function(k) { last = Math.max(last, +k + REP.steps[k].len * REP.steps[k].times - 1); });
+    if (last >= REP.n && last < 999) { REP.n = last + 1; REP.fold = {}; repSave(); toast('Rangs cachés réaffichés ✓'); }
+  }
   function repSync() {
     repAutoSwitch();
     var el = document.getElementById('reppop');
@@ -12792,6 +12827,7 @@
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
+    if (REP) repUncut();
     if (REP && !REP.mt) { REP.mt = 1; REP.sec = REP.sec || {}; if (!REP.sec[0]) REP.sec[0] = 'Montage'; repSave(); } /* Patch 303 */
     if (REP && !REP.rz) { repRzGrow(); if (REP.rz) repSave(); }
     /* Patch 284 : les anciens compteurs jamais utilisés perdent leurs 14 cases vides (une seule fois). */
@@ -12911,7 +12947,9 @@
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
     else if (a === 'fold') { REP.fold = REP.fold || {}; if (REP.fold[b.dataset.k]) delete REP.fold[b.dataset.k]; else REP.fold[b.dataset.k] = 1; repSave(); }
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
-    else if (a === 'rpt') { repPlus = false; repEd = -1; repRp = true; repQ = -1; }
+    else if (a === 'rpt' || (a === 'motif' && REP.free)) { repWzKind = a === 'motif' ? 'motif' : 'free'; repPlus = false; repEd = -1; repRp = true; repQ = -1; } /* Patch 306 */
+    else if (a === 'back') { repBackLoad(); return; }
+    else if (a === 'bk') { var bk = repBackList && repBackList[+b.dataset.k]; if (!bk || !confirm('Remettre le compteur comme dans cette copie ?')) return; REP = JSON.parse(bk.json); REP.fold = {}; repPlus = false; repQ = -1; repSave(); toast('Compteur retrouvé ✓'); }
     else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
     else if (a === 'more') { REP.more = !REP.more; repGAdd = false; repSave(); }
     else if (a === 'pan' && repWin === 'full' && b.dataset.k === 'grid') repGAdd = true;
