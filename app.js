@@ -12531,10 +12531,9 @@
   }
   function repPartHtml() {
     var p = repPart(REP.row), over = p.plan && p.k > p.plan;
-    return '<div class="rep__part"><b>' + esc(p.name) + '</b><span>Rang <em>' + p.k + '</em>' + (p.plan ? ' sur ' + p.plan : '') + '</span>' +
-      (p.plan ? '<div class="rep__pbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + p.plan + '" aria-valuenow="' + Math.min(p.k - 1, p.plan) + '"><i style="width:' + Math.min(100, Math.round((p.k - 1) / p.plan * 100)) + '%"></i></div>' : '') +
-      (over && p.k === p.plan + 1 ? '<div class="rep__done">Partie terminée 🎉<small>Continue avec « Rang fait », ou :</small><button type="button" data-rp="rpt">Passer à la suivante</button></div>' : '') +
-      (p.prevDone ? '<div class="rep__done">« ' + esc(p.prevDone) + ' » terminée 🎉</div>' : '') + '</div>';
+    /* Patch 311 : l'ancien haut du compteur revient ; on ne garde que l'annonce de fin de partie. */
+    return (over && p.k === p.plan + 1 ? '<div class="rep__done">Partie terminée 🎉<small>Continue avec « Rang fait », ou :</small><button type="button" data-rp="rpt">Passer à la suivante</button></div>' : '') +
+      (p.prevDone ? '<div class="rep__done">« ' + esc(p.prevDone) + ' » terminée 🎉</div>' : '');
   }
   function repMenuHtml() {
     var sb = repSprBtn();
