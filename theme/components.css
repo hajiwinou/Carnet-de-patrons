@@ -3384,10 +3384,11 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 .rep__pbar i { display: block; height: 100%; background: var(--accent); }
 .rep__done { border: var(--border); border-radius: var(--radius); padding: 8px; font-weight: 700; display: grid; gap: 4px; }
 .rep__done button { min-height: 44px; }
-#reppop[data-mode="open"] :is(.rep__ring, .rep__where, .rep__glob, .rep__todo:not(.is-special):not(:has(.rep__tag--o))) { display: none; }
-#reppop[data-mode="open"] .rep__fold button { border: 0; background: none; min-height: 28px; padding: 0; font-size: .75rem; opacity: .7; }
-#reppop[data-mode="open"] .rep__cells:not(.rep__cells--one) { min-height: 160px; }
 
 /* Patch 310 : actions qui effacent, à part. */
 .rep__zone { margin-top: 32px; border-top: 2px dashed var(--line); padding-top: 8px; }
 .rep__zone > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: .7; }
+
+/* Patch 312 : nom du projet = lien vers sa fiche. */
+.rep__fiche { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border: var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
+.rep__fiche span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
