@@ -3376,3 +3376,18 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 /* Patch 308 : rangs en plus du prévu. */
 .rep__c--extra { border: 2px dashed currentColor !important; position: relative; }
 .rep__c--extra::after { content: "+"; position: absolute; top: 0; right: 3px; font-weight: 700; }
+
+/* Patch 309 : compteur plus aéré. */
+.rep__part { display: grid; gap: 4px; text-align: center; padding: 4px 0; flex: none; }
+.rep__part em { font-style: normal; font-size: 2.4rem; font-weight: 800; }
+.rep__pbar { height: 10px; border: var(--border); border-radius: 9px; overflow: hidden; }
+.rep__pbar i { display: block; height: 100%; background: var(--accent); }
+.rep__done { border: var(--border); border-radius: var(--radius); padding: 8px; font-weight: 700; display: grid; gap: 4px; }
+.rep__done button { min-height: 44px; }
+#reppop[data-mode="open"] :is(.rep__ring, .rep__where, .rep__glob, .rep__todo:not(.is-special):not(:has(.rep__tag--o))) { display: none; }
+#reppop[data-mode="open"] .rep__fold button { border: 0; background: none; min-height: 28px; padding: 0; font-size: .75rem; opacity: .7; }
+#reppop[data-mode="open"] .rep__cells:not(.rep__cells--one) { min-height: 160px; }
+
+/* Patch 310 : actions qui effacent, à part. */
+.rep__zone { margin-top: 32px; border-top: 2px dashed var(--line); padding-top: 8px; }
+.rep__zone > summary { min-height: 44px; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: .7; }
