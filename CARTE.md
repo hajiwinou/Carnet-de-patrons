@@ -1,5 +1,6 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 309 : en-tête du compteur = repPartHtml, menu ⋯ = repMenuHtml (app.js).
 Patch 308 : photo vers grille = chart-photo.js ; rangs prévus = REP.plan (app.js).
 Patch 306 : copies du compteur = repBackLoad ; rangs cachés = repUncut (app.js).
 Patch 304 : taille du panneau = repSize, repResize (.rep__grip) ; formulaire aug./dim. = repShapeHtml (.rep__stp, data-shviz).

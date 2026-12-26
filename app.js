@@ -12048,14 +12048,15 @@
     return '<div class="rep__menu rep__menu--help">' + repRow('back', '⏪ Retrouver une ancienne version', 'Les copies automatiques de ce compteur.') + repRow('set', '✏️ Nom, projet et journal', 'Le titre du compteur et où les rangs sont comptés.') +
       (repPj() ? repRow('feat', '🧶 Ce que je tricote', 'Choisit les outils affichés (jersey, dentelle…).') : '') + '</div>' +
       (REP.log && REP.log.length ? '<div class="rep__menu rep__menu--help">' + repRow('clrlog', 'Effacer les notes de session', REP.log.length + ' note' + (REP.log.length > 1 ? 's' : '') + '.') + '</div>' : '') +
-      '<div class="rep__menu rep__menu--help rep__danger">' + repRow('zero', '↺ Remettre à 0', 'Efface aussi le total de rangs du projet.') + repRow('del', '🗑 Supprimer ce compteur', 'Avec ses notes et ses repères.') + '</div>';
+      '<details class="rep__zone"><summary>Effacer ou supprimer…</summary><div class="rep__menu rep__menu--help rep__danger">' + repRow('zero', '↺ Remettre à 0', 'Efface aussi le total de rangs du projet.') + repRow('del', '🗑 Supprimer ce compteur', 'Avec ses notes et ses repères.') + '</div></details>';
   }
   function repPanel() {
-    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes', back: '⏪ Anciennes versions' }, k = t[repPlus] ? repPlus : 'add', body = '';
+    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes', back: '⏪ Anciennes versions', menu: '⋯ Plus' }, k = t[repPlus] ? repPlus : 'add', body = '';
     if (k === 'shp') body = repShapeHtml();
     else if (k === 'grid') body = (repGridHtml() || repGridEmpty()) + repLegend();
     else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
     else if (k === 'back') body = repBackHtml();
+    else if (k === 'menu') body = repMenuHtml();
     else if (k === 'opt') body = repOptMenu() + '<small class="rep__lk">' + repLinkTxt() + '</small>';
     else body = repAddMenu();
     return '<div class="rep__phead">' + (k === 'shp' || k === 'grid' ? '<button type="button" data-rp="pan" data-k="add" aria-label="Retour">‹</button>' : '') + '<b>' + t[k] + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
@@ -12521,6 +12522,24 @@
     var a = -1; Object.keys(REP.sec || {}).forEach(function(k) { if (+k <= i && +k > a) a = +k; });
     var p = (REP.plan || {})[a]; return p && i >= a + p ? ' rep__c--extra' : '';
   }
+  /* Patch 309 : partie en cours, progression, fin du prévu. */
+  function repPart(i) {
+    var keys = Object.keys(REP.sec || {}).map(Number).sort(function(x, y) { return x - y; }), a = 0, prev = null;
+    keys.forEach(function(k) { if (k <= i) { prev = k === a ? prev : a; a = k; } });
+    var plan = function(k) { var st = (REP.steps || {})[k]; return (REP.plan || {})[k] || (st ? st.len * st.times : 0); };
+    return { a: a, name: (REP.sec || {})[a] || 'Mon tricot', k: i - a + 1, plan: plan(a), prevDone: i === a && a > 0 && prev !== null && plan(prev) === a - prev ? REP.sec[prev] : '' };
+  }
+  function repPartHtml() {
+    var p = repPart(REP.row), over = p.plan && p.k > p.plan;
+    return '<div class="rep__part"><b>' + esc(p.name) + '</b><span>Rang <em>' + p.k + '</em>' + (p.plan ? ' sur ' + p.plan : '') + '</span>' +
+      (p.plan ? '<div class="rep__pbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + p.plan + '" aria-valuenow="' + Math.min(p.k - 1, p.plan) + '"><i style="width:' + Math.min(100, Math.round((p.k - 1) / p.plan * 100)) + '%"></i></div>' : '') +
+      (over && p.k === p.plan + 1 ? '<div class="rep__done">Partie terminée 🎉<small>Continue avec « Rang fait », ou :</small><button type="button" data-rp="rpt">Passer à la suivante</button></div>' : '') +
+      (p.prevDone ? '<div class="rep__done">« ' + esc(p.prevDone) + ' » terminée 🎉</div>' : '') + '</div>';
+  }
+  function repMenuHtml() {
+    var sb = repSprBtn();
+    return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>' + sb;
+  }
   function repRpHtml() {
     var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null;
     var kind = p ? 'motif' : (!ed && repWzKind) || 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
@@ -12874,15 +12893,14 @@
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
-        repSwitcher() + '</div><div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
+        repSwitcher() + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
         repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__acts"><button type="button" data-rp="pan" data-k="add">➕ Ajouter</button><button type="button" data-rp="edr">✎ Rangs</button><button type="button" data-rp="pan" data-k="opt">⚙ Options</button></div>' +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn() + repHist() + repYarPop());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
       var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
@@ -12972,6 +12990,7 @@
     else if (a === 'step') { repEd = +b.dataset.i; repRp = true; repQ = -1; }
     else if (a === 'rpt' || (a === 'motif' && REP.free)) { repWzKind = a === 'motif' ? 'motif' : 'free'; repPlus = false; repEd = -1; repRp = true; repQ = -1; } /* Patch 306 */
     else if (a === 'back') { repBackLoad(); return; }
+    else if (a === 'medr') { repPlus = false; repSync(); var eb = document.createElement('button'); eb.dataset.rp = 'edr'; document.querySelector('#reppop').appendChild(eb); eb.click(); return; }
     else if (a === 'bk') { var bk = repBackList && repBackList[+b.dataset.k]; if (!bk || !confirm('Remettre le compteur comme dans cette copie ?')) return; REP = JSON.parse(bk.json); REP.fold = {}; repPlus = false; repQ = -1; repSave(); toast('Compteur retrouvé ✓'); }
     else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
     else if (a === 'more') { REP.more = !REP.more; repGAdd = false; repSave(); }
