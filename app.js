@@ -5380,12 +5380,13 @@
     lace: [['Endroit', '|'], ['Envers', '-'], ['Jeté', '○'], ['2 m. ens.', '/'], ['Surjet', '\\']],
     cables: [['Endroit', '|'], ['Envers', '-'], ['Torsade G', '⋔'], ['Torsade D', '⋍']]
   };
+  function colNames(a) { return ['Couleur A', 'Couleur B', 'Couleur C', 'Couleur D'].map(function(d, i) { return a && a[i] || d; }); }
   function chartTools(mode) {
-    if (mode === 'color') { var pl = S.chart.palette, nm = ['Fond', 'Principal', 'Contraste', 'Accent']; return nm.map(function(n, i) { return [n, pl[i]]; }); }
+    if (mode === 'color') { var pl = S.chart.palette; return colNames(S.chart.names).map(function(n, i) { return [n, pl[i]]; }).concat([['Pas de maille', 'none']]); }
     return CHART_TOOLS[mode];
   }
   function chartGrid() {
-    var c = S.chart, w = Math.max(5, Math.min(40, parseInt(c.w, 10) || 15)), h = Math.max(5, Math.min(40, parseInt(c.h, 10) || 15));
+    var c = S.chart, w = Math.max(5, Math.min(100, parseInt(c.w, 10) || 15)), h = Math.max(5, Math.min(100, parseInt(c.h, 10) || 15));
     var blank = c.mode === 'color' ? c.palette[0] : '';
     var old = c.cells[c.mode] || [], g = [];
     for (var r = 0; r < h; r++) {
@@ -5397,7 +5398,7 @@
   }
   function chartCell(r, x, v) {
     var color = S.chart.mode === 'color';
-    return '<button type="button" class="ccell" data-act="cell" data-r="' + r + '" data-c="' + x + '" aria-label="Rang ' + (S.chart.cells[S.chart.mode].length - r) + ', maille ' + (x + 1) + '"' + (color ? ' style="background:' + esc(v) + '"' : '') + '>' + (color ? '' : esc(v)) + '</button>';
+    return '<button type="button" class="ccell" data-act="cell" data-r="' + r + '" data-c="' + x + '" aria-label="Rang ' + (S.chart.cells[S.chart.mode].length - r) + ', maille ' + (x + 1) + '"' + (color ? ' style="background:' + esc(v === 'none' ? '#ffffff' : v) + '"' : '') + '>' + (color ? (v === 'none' ? '×' : '') : esc(v)) + '</button>';
   }
   function drawGrid(cells, mode, cs) {
     var h = cells.length, w = cells[0].length, c = document.createElement('canvas');
@@ -5406,7 +5407,7 @@
     x.fillStyle = '#ffffff'; x.fillRect(0, 0, c.width, c.height);
     for (var r = 0; r < h; r++) for (var q = 0; q < w; q++) {
       var v = cells[r][q];
-      if (mode === 'color') { x.fillStyle = v || '#ffffff'; x.fillRect(q * cs, r * cs, cs, cs); }
+      if (mode === 'color') { x.fillStyle = v === 'none' ? '#e5e5e5' : v || '#ffffff'; x.fillRect(q * cs, r * cs, cs, cs); }
       else if (v) { x.fillStyle = '#1c1917'; x.font = 'bold ' + Math.round(cs * 0.6) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(v, q * cs + cs / 2, r * cs + cs / 2 + 1); }
     }
     x.strokeStyle = '#c9ccd3'; x.lineWidth = 1;
@@ -5439,7 +5440,7 @@
     var c = S.chart, cells = c.cells[c.mode], name = (S.gridName || '').trim();
     if (!cells || !cells.length) { toast('La grille est vide.'); return; }
     if (!name) { toast('Donnez un nom à la grille.'); return; }
-    var data = { name: name, mode: c.mode, w: cells[0].length, h: cells.length, cells: JSON.parse(JSON.stringify(cells)), ts: Date.now(), thumb: gridThumb(cells, c.mode) };
+    var data = { name: name, mode: c.mode, w: cells[0].length, h: cells.length, cells: JSON.parse(JSON.stringify(cells)), palette: c.palette.slice(), names: colNames(c.names), ts: Date.now(), thumb: gridThumb(cells, c.mode) };
     var ex = !asNew && S.grids.find(function(g) { return g.id === S.curGrid; });
     if (ex) gridsPatch(ex, data);
     else { data.id = 'g' + uid(); gridsAdd(data); S.curGrid = data.id; }
@@ -5454,11 +5455,11 @@
     if (c.cells[c.mode][r][x] === val) return;
     if (!chartStroke) { chartSnap(); chartStroke = true; var u = document.querySelector('[data-act="cundo"]'); if (u) u.disabled = false; }
     c.cells[c.mode][r][x] = val;
-    if (c.mode === 'color') b.style.background = val; else b.textContent = val;
+    if (c.mode === 'color') { b.style.background = val === 'none' ? '#ffffff' : val; b.textContent = val === 'none' ? '×' : ''; } else b.textContent = val;
   }
   function chartResize(k, d) {
     var c = S.chart, g = chartGrid(), v = (k === 'w' ? g[0].length : g.length) + d;
-    if (v < 5 || v > 40) return;
+    if (v < 5 || v > 100) return;
     chartSnap();
     var blank = c.mode === 'color' ? c.palette[0] : '';
     /* les rangs s'ajoutent / s'enlèvent en haut : le rang 1 ne bouge pas */
@@ -5466,6 +5467,18 @@
     c.w = k === 'w' ? v : g[0].length; c.h = k === 'h' ? v : g.length;
     c.cells[c.mode] = g;
   }
+  document.addEventListener('change', function(e) {
+    var t = e.target, ds = t.dataset || {};
+    var save = function() { toolsSave('carnet.chart', S.chart); render(); };
+    if (ds.cname) { S.chart.names = colNames(S.chart.names); S.chart.names[+ds.cname] = t.value.trim(); save(); }
+    else if (ds.cdim) { var v = Math.max(5, Math.min(100, parseInt(t.value, 10) || 15)), g = chartGrid(); chartResize(ds.cdim, v - (ds.cdim === 'w' ? g[0].length : g.length)); save(); }
+    else if (ds.cphoto !== undefined && t.files[0]) {
+      var f = t.files[0]; t.value = '';
+      var go = function() { window.ChartPhoto(f, function(cells, pal) { S.chart.mode = 'color'; chartSnap(); pal.forEach(function(h, i) { S.chart.palette[i] = h; }); S.chart.cells.color = cells; S.chart.w = cells[0].length; S.chart.h = cells.length; S.curGrid = null; save(); }); };
+      if (window.ChartPhoto) return go();
+      var sc = document.createElement('script'); sc.src = 'chart-photo.js'; sc.onload = go; document.head.appendChild(sc);
+    }
+  });
   document.addEventListener('pointerdown', function(e) {
     var b = e.target.closest && e.target.closest('#cgrid [data-act="cell"]'); chartStroke = false;
     if (!b || S.chart.scroll || e.button > 0) return;
@@ -5483,8 +5496,9 @@
     return '<div class="stack"><div class="card stack"><h2>Grilles de points</h2>' +
       '<div class="chips">' + [['color', 'Couleurs'], ['lace', 'Dentelle'], ['cables', 'Torsades']].map(function(m) { return chip('cmode', m[0], c.mode === m[0], m[1]); }).join('') + '</div>' +
       step('w', 'mailles', w) + step('h', 'rangs', h) +
+      '<div class="row">' + ['w', 'h'].map(function(k) { return '<label>' + (k === 'w' ? 'Mailles ' : 'Rangs ') + '<input class="in" type="number" min="5" max="100" data-cdim="' + k + '" value="' + (k === 'w' ? w : h) + '"></label>'; }).join('') + '<label class="btn small">📷 Photo → grille<input type="file" accept="image/*" data-cphoto hidden></label></div>' +
       '<div class="chips">' + tools.map(function(t, i) { return chip('ctool', i, c.tool === i, (c.mode === 'color' ? sw(t[1]) : '<b class="u-margin-right-6px">' + esc(t[1]) + '</b>') + esc(t[0])); }).join('') + chip('ctool', tools.length, c.tool === tools.length, '🧽 Gomme') + '</div>' +
-      (c.mode === 'color' ? '<details><summary>Changer les couleurs</summary><div class="row u-gap-14px">' + tools.map(function(t, i) { return '<label class="fl u-align-items-center"><span class="n">' + esc(t[0]) + '</span><input type="color" class="pcol" data-cc="' + i + '" value="' + esc(t[1]) + '"></label>'; }).join('') + '</div></details>' : '') +
+      (c.mode === 'color' ? '<details><summary>Changer les couleurs</summary><div class="row u-gap-14px">' + tools.slice(0, 4).map(function(t, i) { return '<label class="fl u-align-items-center"><input data-cname="' + i + '" maxlength="20" value="' + esc(t[0]) + '" aria-label="Nom de la couleur"><span class="n">' + esc(t[0]) + '</span><input type="color" class="pcol" data-cc="' + i + '" value="' + esc(t[1]) + '"></label>'; }).join('') + '</div></details>' : '') +
       '<div class="scroll-x u-border-1px-solid-var-line-border-radius-12px-padding-8px-max-height-60vh-overflow-auto"><div id="cgrid" style="grid-template-columns:24px repeat(' + w + ',30px);display:grid;gap:1px;width:max-content;background:var(--line);' + (c.scroll ? '' : 'touch-action:none') + '">' +
       g.map(function(row, r) { return '<span style="display:flex;align-items:center;justify-content:center;font-size:11px;background:var(--surface)">' + (h - r) + '</span>' + row.map(function(v, x) { return chartCell(r, x, v); }).join(''); }).join('') + '</div></div>' +
       '<div class="chips">' + chip('cscroll', 0, !c.scroll, '🖌 Glisser = dessiner') + chip('cscroll', 1, !!c.scroll, '✋ Glisser = faire défiler') + '</div>' +
@@ -12131,7 +12145,7 @@
         /* la couleur se voit : plus besoin de l'icône 🎨 ni du point */
         a = a.filter(function(k) { return k !== 'o'; }); if (nt === yc.name) nt = '';
       }
-      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (yc ? ', ' + esc(yc.name) : '') + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '"' + tint + '>' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
+      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + repExtra(i) + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (yc ? ', ' + esc(yc.name) : '') + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '"' + tint + '>' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
         (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] ? '<i class="rep__ring-mk" aria-hidden="true" style="border-color:' + REP.dots[i] + '"></i>' : nt || repLogOf(i).length ? '<i class="rep__pin" style="background:#e0a100"></i>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
@@ -12297,7 +12311,7 @@
         var t = (CHART_TOOLS[g.mode] || []).find(function(x) { return x[1] === v; }); n = t ? t[0] : v || 'Endroit';
         if (back) n = n === 'Endroit' ? 'Envers' : n === 'Envers' ? 'Endroit' : n;
       } else {
-        var i = S.chart.palette.indexOf(v); n = ['Fond', 'Principal', 'Contraste', 'Accent'][i] || 'Couleur';
+        if (v === 'none') return; var i = (g.palette || S.chart.palette).indexOf(v); n = colNames(g.names || S.chart.names)[i] || 'Couleur';
         sw = '<i style="display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid var(--line);background:' + esc(v || '#ffffff') + ';margin-right:4px"></i>';
       }
       var l = runs[runs.length - 1];
@@ -12454,7 +12468,7 @@
     if (done) strip += '<button type="button" class="rep__tkj is-done" disabled>✓</button>';
     else if (cur === 'j') strip += '<button type="button" class="rep__tkj" data-rp="tkj">Jersey × ' + cfg.j + ' · ✓ fait</button>';
     else for (var x = 0; x < w; x++) {
-      var v = row[x], on = !!tk.c[x], sty = g.mode === 'color' ? ' style="background:' + esc(v || '#ffffff') + '"' : '';
+      var v = row[x]; if (v === 'none') { tk.c[x] = 1; continue; } var on = !!tk.c[x], sty = g.mode === 'color' ? ' style="background:' + esc(v || '#ffffff') + '"' : '';
       strip += '<button type="button" class="rep__tkc' + (on ? ' is-on' : '') + '" data-rp="tk" data-c="' + x + '" aria-pressed="' + on + '" aria-label="Maille ' + (x + 1) + '"' + sty + '>' + (g.mode === 'color' ? '' : esc(v || '')) + '<i>' + (on ? '✓' : '') + '</i></button>';
     }
     strip += '</div>';
@@ -12502,6 +12516,11 @@
     repSave();
   }
   /* Patch 236 : « + Étape » au style de la maquette (4 parties, résumé, feuille en bas). Les champs data-f restent ceux de qblk / qfree. */
+  /* Rang ajouté au-delà du nombre prévu pour son étape. */
+  function repExtra(i) {
+    var a = -1; Object.keys(REP.sec || {}).forEach(function(k) { if (+k <= i && +k > a) a = +k; });
+    var p = (REP.plan || {})[a]; return p && i >= a + p ? ' rep__c--extra' : '';
+  }
   function repRpHtml() {
     var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null;
     var kind = p ? 'motif' : (!ed && repWzKind) || 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
@@ -12517,6 +12536,7 @@
         '<button type="button" class="rep__okb" data-rp="qblk">Enregistrer</button><button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div>';
     }
     if (!ed) h += q('Comment tricotes-tu cette étape ?', '<div class="rep__wk">' + btn('kind', 'free', '<b>👣 Rang par rang</b><small>Je les ajoute au fur et à mesure</small>', kind === 'free') + btn('kind', 'motif', '<b>🔁 Motif répété</b><small>Ex. 2 rangs, 2 fois</small>', kind === 'motif') + '</div>');
+    if (!ed) h += '<div data-free class="rep__wr"><label>Nombre de rangs prévus (facultatif)<input data-f="fn" type="number" inputmode="numeric" min="1" max="500"></label></div>';
     h += '<div data-motif><div class="rep__wr">' + inp('pl', 'Rangs du motif', p ? p.len : 2) + inp('pf', 'Combien de fois', p ? p.times : 2) + '</div>' +
       '<details class="rep__dt"' + (p && p.t && p.t.some(Boolean) ? ' open' : '') + '><summary>Détail rang par rang (facultatif)</summary><div id="repLns">' + repLns(p ? p.len : 2, p ? p.m : [], null, p && p.t) + '</div></details></div>';
     h += name();
@@ -12539,7 +12559,7 @@
   function repWzSync() {
     var z = document.querySelector('#reppop .rep__wz'), out = z && z.querySelector('.rep__wsum'); if (!out) return;
     var kind = z.dataset.kind, v = function(f) { return parseInt(z.querySelector('[data-f="' + f + '"]').value, 10); };
-    z.querySelector('[data-motif]').hidden = kind !== 'motif';
+    z.querySelector('[data-motif]').hidden = kind !== 'motif'; var fr = z.querySelector('[data-free]'); if (fr) fr.hidden = kind !== 'free';
     var ok = z.querySelector('[data-wzok]'); if (repEd < 0) ok.dataset.rp = kind === 'motif' ? 'qblk' : 'qfree';
     var nom = z.querySelector('[data-f="pt"]').value.trim() || (repEd < 0 ? 'Nouvelle étape' : 'Étape');
     var deb = z.dataset.num === '1' ? ', au rang 1' : z.dataset.num === '0' ? ', au rang 0 (montage)' : ', la numérotation continue';
@@ -12584,7 +12604,7 @@
     });
     var sc = {}; Object.keys(REP.sec || {}).forEach(function(k) { var i = +k; sc[i > at || (d > 0 && i === at) ? i + d : i] = REP.sec[k]; }); REP.sec = sc;
     var mc = {}; Object.keys(REP.st || {}).forEach(function(k) { var i = +k; if (d < 0 && i === at) return; mc[i >= at ? i + d : i] = REP.st[k]; }); REP.st = mc;
-    ['rs', 'steps', 'spr'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
+    ['rs', 'steps', 'spr', 'plan'].forEach(function(f) { var o = {}; Object.keys(REP[f] || {}).forEach(function(k) { var i = +k; o[i > at || (d > 0 && i === at) ? i + d : i] = REP[f][k]; }); REP[f] = o; });
     /* Patch 221 : les notes 📝 ⚠ 🔖 suivent aussi leur rang */
     if (REP.log) REP.log = REP.log.filter(function(e) { return !(d < 0 && e.row === at); }).map(function(e) { if (e.row >= at) e.row += d; return e; });
     var z = REP.rz; if (z) { if (at < z.done) { z.done += d; z.from += d; } if (at < z.end) z.end += d; }
@@ -12628,6 +12648,8 @@
       var fa = document.querySelector('#reppop [data-f="pa"]'), ft = document.querySelector('#reppop [data-f="pt"]'), at = (parseInt(fa && fa.value, 10) || repFree1()) - 1;
       if (!(at >= 0 && at <= REP.n + 500)) { toast('Vérifie le rang de départ.'); return; }
       REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; if (!REP.sec[at]) repFoldPrev(at); REP.sec[at] = (ft && ft.value.trim()) || REP.sec[at] || 'Nouvelle étape'; repWzNum(at);
+      var fn = parseInt((document.querySelector('#reppop [data-f="fn"]') || {}).value, 10);
+      if (fn > 0 && at + fn <= 999) { REP.plan = REP.plan || {}; REP.plan[at] = fn; REP.n = Math.max(REP.n, at + fn); }
       REP.free = true; REP.n = Math.max(REP.n, at + 1); repEd = -1; repRp = false; repQ = -1; repSave();
       toast('Étape ajoutée ✨');
     }
@@ -13728,7 +13750,7 @@
     else if (a === 'gridNew') { S.chart.cells[S.chart.mode] = []; S.curGrid = null; S.gridName = ''; toolsSave('carnet.chart', S.chart); render(); }
     else if (a === 'gridOpen') {
       var og = S.grids.find(function(x) { return x.id === b.dataset.id; });
-      if (og) { S.chart.mode = og.mode; S.chart.w = og.w; S.chart.h = og.h; S.chart.tool = 0; S.chart.cells[og.mode] = JSON.parse(JSON.stringify(og.cells)); S.curGrid = og.id; S.gridName = og.name; toolsSave('carnet.chart', S.chart); render(); window.scrollTo(0, 0); }
+      if (og) { S.chart.mode = og.mode; S.chart.w = og.w; S.chart.h = og.h; S.chart.tool = 0; S.chart.cells[og.mode] = JSON.parse(JSON.stringify(og.cells)); if (og.palette) S.chart.palette = og.palette.slice(); S.chart.names = og.names; S.curGrid = og.id; S.gridName = og.name; toolsSave('carnet.chart', S.chart); render(); window.scrollTo(0, 0); }
     }
     else if (a === 'gridDel') { removeGridSoft(b.dataset.id); }
     else if (a === 'gridPng') {
@@ -14556,3 +14578,5 @@
     window.addEventListener('load', function() { navigator.serviceWorker.register('sw.js').catch(function() {}); });
   }
 })();
+
+/* Patch 308 : taille, noms de couleurs, photo. */
