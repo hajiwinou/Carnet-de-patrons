@@ -6766,7 +6766,7 @@
     });
   })();
 
-  function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button></header>')) + dz(viewIdeasRaw()); }
+  function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button><label class="dos-btn ideas-add" for="ideaMultiIn">📷 Ajouter des photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple hidden></header>')) + dz(viewIdeasRaw()); }
   function viewIdeasRaw() {
     var d = S.ideaDraft, bd = S.ideaBoard, tg = S.ideaTag;
     if (bd !== 'all' && bd !== 'none' && !S.boards.some(function(b) { return b.id === bd; })) bd = S.ideaBoard = 'all';
@@ -6792,10 +6792,11 @@
       var sideB = '<nav class="dos-boards" aria-label="Tableaux">' + bchips.map(function(c) { return '<button type="button" class="dos-boards__item' + (bd === c[0] ? ' dos-on' : '') + '" data-act="ideaBoard" data-v="' + esc(c[0]) + '"' + (bd === c[0] ? ' aria-current="true"' : '') + '><span>' + esc(c[1]) + '</span><b>' + cntB(c[0]) + '</b></button>'; }).join('') + '<button type="button" class="dos-boards__new" data-act="boardNew">+ Nouveau tableau</button></nav>';
       var filtB = '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" data-ideafilter="1" aria-label="Filtrer par catégorie"><option value="all">Toutes les catégories</option>' + ideaTags().map(function(t) { return '<option' + (tg === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
         (bd !== 'all' && bd !== 'none' ? '<button type="button" class="dos-btn" data-act="boardRen">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="boardDel">Supprimer le tableau</button>' : '') +
-        '<button type="button" class="dos-btn' + (S.pinSel ? ' dos-btn--primary' : '') + '" data-act="pinSelMode">' + (S.pinSel ? 'Terminer' : 'Sélectionner') + '</button></div>';
+        '<button type="button" class="dos-btn' + (S.pinSel ? ' dos-btn--primary' : '') + '" data-act="pinSelMode">' + (S.pinSel ? 'Terminer' : 'Sélectionner') + '</button><button type="button" class="dos-btn" data-act="pinBig">' + (S.pinBig ? '▦ Petites images' : '☰ Voir les détails') + '</button></div>';
+      if (!S.pinBig) board = board.replace('class="masonry"', 'class="masonry pins-mini"');
       var formOpen = (d.title || d.note || d.mediaId) ? ' open' : '';
       var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
-        '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><label class="btn small" for="ideaMultiIn">+ Plusieurs photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
+        '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
       var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
       return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
     }
@@ -14154,6 +14155,7 @@
       render();
       if (remDoc) deferDelete('Article supprimé.', function() { docsInsertAt(dcx ? dcx.engine.reinsertIndex(rdd, S.docs.length) : Math.min(rdd, S.docs.length), remDoc); }, function() { docmDiscard(remDoc.media); });
     }
+    else if (a === 'pinBig') { S.pinBig = !S.pinBig; render(); }
     else if (a === 'ideaAdd') {
       var idr = S.ideaDraft;
       if (!idr.title.trim() && !idr.note.trim() && !idr.mediaId) { toast('Ajoutez une photo, un titre ou une note.'); return; }
