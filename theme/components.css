@@ -3372,3 +3372,7 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 .pins-mini .dos-pin { margin-bottom: 6px; }
 .pins-mini .dos-pin:has(img, video) > :not([data-act="lightbox"]):not(.dos-pin__pick):not(img):not(video) { display: none !important; }
 .pins-mini .dos-pin img, .pins-mini .dos-pin video { aspect-ratio: 3 / 4; object-fit: cover; }
+
+/* Patch 308 : rangs en plus du prévu. */
+.rep__c--extra { border: 2px dashed currentColor !important; position: relative; }
+.rep__c--extra::after { content: "+"; position: absolute; top: 0; right: 3px; font-weight: 700; }
