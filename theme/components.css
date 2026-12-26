@@ -3363,3 +3363,12 @@ body #reppop .rep__stp input{width:56px;height:44px;padding:0;font-size:18px;tex
 body #reppop[data-mode=open][data-small="1"] .rep__bartop > :not(.sprpop__head),
 body #reppop[data-mode=open][data-small="1"] .rep__hero{display:none}
 body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0;background:var(--surface,#fff)}
+
+/* Patch 307 : page Idées à la largeur du téléphone, épingles en vignettes. */
+@media (max-width: 900px) { .dos-ideas { grid-template-columns: minmax(0, 1fr) !important; } }
+.dos-ideas, .dos-ideas > *, .dos-ideas .dos-col, .dos-ideas .dos-input { min-width: 0; max-width: 100%; }
+.dos-ideas .dos-masonry.pins-mini { columns: 3; column-gap: 6px; }
+@media (min-width: 901px) { .dos-ideas .dos-masonry.pins-mini { columns: 5; } }
+.pins-mini .dos-pin { margin-bottom: 6px; }
+.pins-mini .dos-pin:has(img, video) > :not([data-act="lightbox"]):not(.dos-pin__pick):not(img):not(video) { display: none !important; }
+.pins-mini .dos-pin img, .pins-mini .dos-pin video { aspect-ratio: 3 / 4; object-fit: cover; }
