@@ -11975,8 +11975,8 @@
     var all = repAll(), cur = repKey(), list = (S.projects || []).filter(function(x) { return pjStageOf(x) !== 'termine' || all[x.id]; });
     var o = function(v, t) { return '<option value="' + esc(v) + '"' + (cur === v ? ' selected' : '') + '>' + esc(t) + (all[v] && cur !== v ? ' · rang ' + (all[v].row + 1) : '') + '</option>'; };
     var lost = Object.keys(all).filter(function(k) { return k && !list.some(function(x) { return x.id === k; }); });
-    var unl = !!(REP && REP.unl);
-    return '<div class="rep__swr"><button type="button" class="rep__lock' + (unl ? '' : ' is-on') + '" data-rp="lock" aria-pressed="' + (!unl) + '" aria-label="' + (unl ? 'Verrouiller le choix du projet' : 'Déverrouiller pour changer de projet') + '">' + (unl ? '🔓' : '🔒') + '</button><select class="rep__sw" data-f="sw"' + (unl ? '' : ' disabled') + ' aria-label="Compteur du projet">' + o('', 'Compteur libre') + list.map(function(x) { return o(x.id, x.name || 'Projet'); }).join('') + lost.map(function(k) { return o(k, all[k].label || 'Ancien projet'); }).join('') + '</select></div>';
+    var unl = !!(REP && REP.unl), pj = (S.projects || []).find(function(x) { return x.id === cur; }); /* Patch 312 */
+    return '<div class="rep__swr"><button type="button" class="rep__lock' + (unl ? '' : ' is-on') + '" data-rp="lock" aria-pressed="' + (!unl) + '" aria-label="' + (unl ? 'Verrouiller le choix du projet' : 'Déverrouiller pour changer de projet') + '">' + (unl ? '🔓' : '🔒') + '</button>' + (pj && !unl ? '<button type="button" class="rep__fiche" data-rp="fiche" data-id="' + esc(cur) + '" aria-label="Ouvrir la fiche de ' + esc(pj.name || 'ce projet') + '"><span>' + esc(pj.name || 'Projet') + '</span><b aria-hidden="true">›</b></button></div>' : '<select class="rep__sw" data-f="sw"' + (unl ? '' : ' disabled') + ' aria-label="Compteur du projet">' + o('', 'Compteur libre') + list.map(function(x) { return o(x.id, x.name || 'Projet'); }).join('') + lost.map(function(k) { return o(k, all[k].label || 'Ancien projet'); }).join('') + '</select></div>');
   }
   /* Patch 205 : boutons Pelotes / PDF du WIP dans le compteur */
   var repYar = false;
@@ -13070,6 +13070,8 @@
       }
     }
     else if (a === 'clr') { if (repSel >= 0) { delete repDraft.marks[repSel]; delete repDraft.notes[repSel]; } }
+    else if (a === 'fiche') { /* Patch 312 : le compteur se range en bulle, la fiche s'ouvre */
+      repWin = 'dot'; repPlus = false; var go = document.createElement('button'); go.dataset.act = 'openPj'; go.dataset.id = b.dataset.id; go.hidden = true; document.body.appendChild(go); setTimeout(function() { go.click(); go.remove(); }, 0); }
     else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a === 'mini' ? 'dot' : a;
     else if (a === 'undot') repWin = 'mini';
     else if (a === 'set' || a === 'motif') { repWin = 'pick'; repDet = false; repMotif = a === 'motif'; repPlus = false; }
