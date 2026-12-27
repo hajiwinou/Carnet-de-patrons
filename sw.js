@@ -1,5 +1,5 @@
 /* Service worker : permet d'ouvrir l'atelier sans connexion */
-var CACHE = 'atelier-tricot-v405';
+var CACHE = 'atelier-tricot-v406';
 var CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
@@ -287,7 +287,7 @@ self.addEventListener('fetch', function(e) {
     e.respondWith(caches.match(r.url).then(function(m) { return m || fetch(r); }));
     return;
   }
-  e.respondWith(fetch(r).then(function(res) {
+  e.respondWith(fetch(r, { cache: 'no-cache' }).then(function(res) {
     if (res && res.ok) { var cp = res.clone(); caches.open(CACHE).then(function(c) { c.put(r, cp); }); }
     return res;
   }).catch(function() { return caches.match(r, { ignoreSearch: true }); }));
