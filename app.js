@@ -5517,6 +5517,7 @@
     ['stripes', 'Rayures (stripes)', 'Agence tes couleurs en bandes, répète le motif et envoie-le dans ton compteur de rangs.'],
     ['chart', 'Grilles de points', 'Dessinez des diagrammes : jacquard, dentelle, torsades.'],
     ['feed', 'Photos Instagram', 'Range tes photos, glisse-les pour trouver l’ordre de ta grille, fais des carrousels et légende-les.'],
+    ['vid', 'Montage vidéo', 'Coupe, assemble, ajoute texte et musique, puis exporte ta vidéo.'],
     ['ig', 'Télécharger une vidéo (Cobalt)', 'Liens des plateformes prises en charge par votre serveur ; enregistrement sur l’appareil ou dans le Journal.'],
     ['calc', 'Calculatrice', 'Additions, pourcentages et calculs rapides, aux couleurs de votre thème.']
   ];
@@ -5869,7 +5870,7 @@
     if (/^[0-9.+%=]$|^[×÷−]$|^(DEL|AC)$/.test(k)) { e.preventDefault(); kcKey(k); }
   });
 
-  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', stripes: 'grid', mesures: 'ruler', ig: 'video', calc: 'calc', feed: 'image', draw: 'pencil' };
+  var TOOL_ICO = { eb: 'image', sr: 'triangle', gauge: 'ruler', rag: 'image', r3: 'divide', chart: 'grid', stripes: 'grid', mesures: 'ruler', ig: 'video', calc: 'calc', feed: 'image', vid: 'video', draw: 'pencil' };
   /* Boutons − / + autour des champs numériques (maquette, règles communes des outils).
      Structure seulement : le clic ne fait que changer la valeur du champ puis déclenche son événement « input » habituel. */
   /* Outil « À partir d'une ébauche » (tool-ebauche.js), chargé à la première ouverture. */
@@ -5958,6 +5959,11 @@
     var sc = document.createElement('script'); sc.src = 'tool-photos.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
     return '<p class="sub">Chargement…</p>';
   }
+  function viewToolVideo() {
+    if (window.Montage) return window.Montage.view();
+    var sc = document.createElement('script'); sc.src = 'tool-video.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
+    return '<p class="sub">Chargement…</p>';
+  }
   function toolSteppers(h) {
     return String(h).replace(/<input class="in"([^>]*?)(type="(?:number|text)")([^>]*?inputmode="(?:numeric|decimal)"[^>]*)>/g, function(m) {
       if (m.indexOf('type="color"') >= 0 || m.indexOf('type="file"') >= 0) return m;
@@ -5971,13 +5977,13 @@
      Depuis la fiche d'un projet, la feuille est liée au projet : échantillon prérempli et bouton « Ajouter aux notes du projet » (journal du projet). */
   var TOOL_GROUPS = [
     ['calc', 'Calculer', 'Rangs raccourcis, échantillon, proportions et calculs rapides.', 'calc', ['mesures', 'sr', 'gauge', 'calc']],
-    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed']],
+    ['make', 'Créer', 'Partir d’une ébauche, d’une photo ou d’un diagramme, ou préparer ta grille Instagram.', 'pencil', ['eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'vid']],
     ['get', 'Récupérer', 'Garder une vidéo pour la revoir plus tard.', 'video', ['ig']],
     ['tidy', 'Ranger', 'Trouver et fusionner les patrons en double.', 'filter', ['dup']]
   ];
   var TOOL_BIG = ['sr', 'gauge', 'draw', 'stripes'];
   /* Page entière : outils de création (ébauche, photo, grilles, Instagram, vidéo). Feuille : calculs rapides (calcul, rangs raccourcis, échantillon). */
-  var TOOL_PAGE = ['mesures', 'eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig'];
+  var TOOL_PAGE = ['mesures', 'eb', 'draw', 'rag', 'chart', 'stripes', 'feed', 'ig', 'vid'];
   var TOOL_SHORT = ['calc', 'sr', 'gauge', 'draw', 'stripes'];
   var TOOL_SHORT_LBL = { calc: 'Calcul', r3: 'Règle de 3', sr: 'Rangs raccourcis', gauge: 'Échantillon', draw: 'Dessin', stripes: 'Rayures' };
   function toolById(id) { if (id === 'r3') id = 'gauge'; return TOOLS.find(function(t) { return t[0] === id; }); }
@@ -5995,7 +6001,7 @@
   }
   function toolRecentPush(id) { S.toolRecent = (S.toolRecent || []).map(function(x) { return x === 'r3' ? 'gauge' : x; }); S.toolRecent = [id].concat(S.toolRecent.filter(function(x) { return x !== id; })).slice(0, 3); setKeep('carnet.toolRecent', S.toolRecent); }
   function toolBodyFor(id) {
-    return toolSteppers(id === 'mesures' ? viewToolMesures() : id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'calc' ? viewToolCalc() : viewToolShortRowsPage());
+    return toolSteppers(id === 'mesures' ? viewToolMesures() : id === 'stripes' ? viewToolRayures() : id === 'eb' ? viewToolEbauche() : id === 'draw' ? viewToolDessin() : id === 'gauge' ? viewToolGauge() : id === 'rag' ? viewToolRag() : id === 'chart' ? viewToolChart() : id === 'ig' ? viewToolIg() : id === 'feed' ? viewToolFeed() : id === 'vid' ? viewToolVideo() : id === 'calc' ? viewToolCalc() : viewToolShortRowsPage());
   }
 
   /* --- Échantillon du projet → outils --- */
@@ -6067,7 +6073,7 @@
       (ts.filled && ts.filled.length ? '<div class="dos-tsheet__filled">✓ Rempli avec ton projet : ' + esc(ts.filled.join(' · ')) + '</div>' : '') + '</div>';
   }
   function toolSheetBodyHtml(ts, t, pr) {
-    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr || t[0] === 'feed' || t[0] === 'draw' ? '' : toolNoteHtml());
+    return (pr ? toolSheetCtxHtml(ts, pr) : '') + toolBodyFor(t[0]) + (pr || t[0] === 'feed' || t[0] === 'draw' || t[0] === 'vid' ? '' : toolNoteHtml());
   }
   function toolSheetFootHtml(pr) {
     var ted = S.toolSheet && S.toolSheet.id === 'draw' && S.toolSheet.editing;
@@ -6138,7 +6144,7 @@
     var cur = toolById(S.toolSub) || TOOLS[0];
     /* Patch 146 : en-tête collant, le retour reste visible quand on fait défiler l'outil */
     return '<div class="top dos-toolbar"><button class="icon-btn" data-act="toolSub" data-v="" aria-label="Retour aux outils">' + ico('back') + '</button><h1 class="grow">' + blissIco(TOOL_ICO[cur[0]] || 'flask') + esc(cur[1]) + '</h1>' + lock + '</div>' +
-      toolBodyFor(S.toolSub) + (cur[0] === 'feed' ? '' : toolNoteHtml());
+      toolBodyFor(S.toolSub) + (cur[0] === 'feed' || cur[0] === 'vid' ? '' : toolNoteHtml());
   }
 
   /* ============ Onglet Documentation (Blog Multimédia) ============ */
@@ -12897,8 +12903,8 @@
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        (full ? repTabbedBody(tot) : repPlus ? repPanel() : '<div class="rep__fold"><button type="button" data-rp="rows" aria-expanded="' + !REP.cr + '">' + (REP.cr ? '⌄ Voir tous les rangs' : '⌃ Voir une seule ligne') + '</button></div>' +
-        repGridHtml() + '<div class="rep__cells' + (REP.cr ? ' rep__cells--one' : '') + '">' + repCells() + '</div>' + repQuick() +
+        (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
+        repGridHtml() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */

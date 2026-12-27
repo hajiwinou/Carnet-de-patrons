@@ -1,5 +1,7 @@
 # Carte de app.js (patch 280)
 Patch 286 : rayures du compteur = repRzGrow, repRzColors, repRzTab (app.js) ; R.options, R.addOption (tool-rayures.js).
+Patch 315 : options du montage (onglets, vitesse, filtres, fondu, brouillon kos_montage) = tool-video.js.
+Patch 314 : montage vidéo = tool-video.js (viewToolVideo dans app.js).
 Patch 309 : en-tête du compteur = repPartHtml, menu ⋯ = repMenuHtml (app.js).
 Patch 308 : photo vers grille = chart-photo.js ; rangs prévus = REP.plan (app.js).
 Patch 306 : copies du compteur = repBackLoad ; rangs cachés = repUncut (app.js).
