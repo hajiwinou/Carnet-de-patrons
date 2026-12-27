@@ -5951,6 +5951,14 @@
   /* Outil « Photos Instagram » (tool-photos.js), chargé à la première ouverture.
      AtelierBridge donne à l'outil l'accès au stockage de l'appli (photos en IndexedDB, liste en localStorage) sans exposer le reste. */
   window.AtelierBridge = {
+    projects: function() {
+      return S.projects.map(function(p) {
+        var ids = [];
+        (p.log || []).slice().sort(function(a, b) { return (a.ts || 0) - (b.ts || 0); }).forEach(function(en) { ids = ids.concat(en.photos || []); });
+        ids = ids.concat(p.photos || []).filter(function(x, i, a) { return x && a.indexOf(x) === i; });
+        return { id: p.id, name: p.title || p.name || 'Projet', ids: ids };
+      }).filter(function(p) { return p.ids.length; });
+    },
     keep: keep, toast: toast, save: saveBlob, load: loadBlob, url: getBlobUrl, idb: IDB,
     del: function(id) { var u = blobUrls.get(id); if (u) { try { URL.revokeObjectURL(u); } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:5832'); } blobUrls.delete(id); } blobs.delete(id); return IDB.del(id); }
   };

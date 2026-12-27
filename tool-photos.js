@@ -83,6 +83,7 @@
     var on = S.pick.indexOf(p.id) >= 0, d = when(p), idea = !p.ph.length;
     return '<div class="ph-tile' + (idea ? ' ph-idea' : '') + (p.done ? ' ph-done' : '') + (on ? ' ph-sel' : '') + (S.fresh[p.id] ? ' ph-new' : '') + '" data-id="' + p.id + '" role="button" tabindex="0" aria-label="Post ' + (i + 1) + (idea ? ', idée sans photo' : '') + (p.title ? ' : ' + esc(p.title) : '') + (p.ph.length > 1 ? ', carrousel de ' + p.ph.length + ' photos' : '') + (p.done ? ', publié' : '') + (d && !p.done ? ', prévu le ' + fdate(d, true) : '') + '">' +
       (idea ? '<div class="ph-ideab">' + ICO.bulb + '<span>' + esc(p.title || p.cap || 'Idée') + '</span></div>' : img(p.ph[0], p, true)) +
+      (p.vid ? '<span class="ph-chip ph-car">▶</span>' : '') +
       (p.ph.length > 1 ? '<span class="ph-chip ph-car">' + ICO.stack + p.ph.length + '</span>' : '') +
       (p.done ? '<span class="ph-chip ph-ok">' + ICO.ok + '</span>' : d ? '<span class="ph-chip ph-dc' + (late(p) ? ' ph-late' : '') + '">' + ICO.cal + esc(fdate(d)) + '</span>' : '') +
       (S.multi ? '<span class="ph-tick">' + (on ? ICO.ok : '') + '</span>' : '') + '</div>';
@@ -141,6 +142,7 @@
       '<div class="ph-lab"><span>Prévu le</span><span>date et heure de publication</span></div><div class="ph-dt"><input type="datetime-local" class="ph-inp" data-ph-at value="' + esc(p.at) + '"><button type="button" class="ph-btn" data-ph="atClr"' + (p.at ? '' : ' disabled') + '>Effacer</button></div>' +
       '<div class="ph-chips"><button type="button" class="ph-chipb" data-ph="dp" data-v="today">Aujourd’hui</button><button type="button" class="ph-chipb" data-ph="dp" data-v="tom">Demain</button><button type="button" class="ph-chipb" data-ph="dp" data-v="sat">Samedi</button><button type="button" class="ph-chipb" data-ph="dp" data-v="mon">Lundi</button></div><div class="ph-chips"><button type="button" class="ph-chipb" data-ph="tm" data-v="9">9 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="12">12 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="18">18 h</button><button type="button" class="ph-chipb" data-ph="tm" data-v="20">20 h</button></div>' +
       '<button type="button" class="ph-btn ph-wide" data-ph="ics" id="phIcs"' + (p.at ? '' : ' hidden') + '>' + ICO.cal + ' Ajouter au calendrier (avec rappel)</button>' +
+      (p.vid ? '<button type="button" class="ph-btn ph-primary ph-wide" data-ph="vid">▶ Voir / partager la vidéo</button>' : '') +
       '<div class="ph-act">' + (np ? '<button type="button" class="ph-btn" data-ph="prev">Aperçu</button>' : '') + '<button type="button" class="ph-btn ph-primary" data-ph="share">' + (np ? 'Partager' : 'Copier la légende') + '</button></div>' +
       (np > 1 ? '<button type="button" class="ph-btn ph-wide" data-ph="split">Séparer en ' + np + ' posts</button>' : '') +
       '<button type="button" class="ph-btn ph-danger ph-wide" data-ph="del">Supprimer ce post</button></div>';
@@ -319,6 +321,38 @@
   function loadFiles(p) {
     return Promise.all(p.ph.map(function (id, k) { return B.load(id).then(function (b) { return b ? new File([b], 'photo-' + (k + 1) + '.jpg', { type: 'image/jpeg' }) : null; }); })).then(function (fs) { return fs.filter(Boolean); });
   }
+  /* Vidéos de l'outil Montage (base « kos_montage »). */
+  function videoFile(vid) {
+    return new Promise(function (ok) {
+      var r = indexedDB.open('kos_montage', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('f'); r.result.createObjectStore('s'); };
+      r.onerror = function () { ok(null); };
+      r.onsuccess = function () { var d = r.result, q = d.transaction('f').objectStore('f').get('x_' + vid); q.onsuccess = function () { d.close(); ok(q.result || null); }; q.onerror = function () { d.close(); ok(null); }; };
+    });
+  }
+  async function showVideo(p) {
+    var file = await videoFile(p.vid);
+    if (!file) return B.toast('Vidéo supprimée de « Mes vidéos ».');
+    var o = document.createElement('div'), v = document.createElement('video'), sh = document.createElement('button'), x = document.createElement('button'), u = URL.createObjectURL(file);
+    o.className = 'ph-vid'; v.src = u; v.controls = v.playsInline = true; sh.type = x.type = 'button'; sh.textContent = 'Partager / enregistrer'; x.textContent = 'Fermer';
+    function close() { o.remove(); URL.revokeObjectURL(u); }
+    x.onclick = close;
+    sh.onclick = function () {
+      if (p.cap && navigator.clipboard) navigator.clipboard.writeText(p.cap).catch(function () {});
+      function dl() { var a = document.createElement('a'); a.href = u; a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); }
+      if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file] }).catch(function (e) { if (e.name !== 'AbortError') dl(); }); else dl();
+    };
+    var st = document.createElement('style'); st.textContent = '.ph-vid{position:fixed;inset:0;z-index:10000;background:#000e;display:flex;flex-direction:column;gap:10px;justify-content:center;padding:16px}.ph-vid video{max-height:68vh;width:100%}.ph-vid button{min-height:48px;border-radius:12px;border:0;font:inherit;background:#fff;color:#222}';
+    o.append(st, v, sh, x); document.body.appendChild(o);
+  }
+  async function addVideo(cover, vid, title) {
+    var old = S.posts.filter(function (q) { return q.vid === vid; })[0];
+    if (old) { if (old.cov) { var n = await prep(cover); await B.save(old.cov, n.full); await B.save(old.cov + '_t', n.th); paint(); } return false; }
+    var id = uid(), r = await prep(cover);
+    await B.save(id, r.full); await B.save(id + '_t', r.th);
+    S.posts = [{ id: id, ph: [id], vid: vid, cov: id, cap: '', title: title, at: '', st: 'ready', done: false, fx: 50, fy: 50 }].concat(S.posts); save(); paint();
+    return true;
+  }
   function prepShare(p) {
     var key = fkey(p); if (S.sf && S.sf.key === key) return;
     var sf = S.sf = { key: key, files: null }; loadFiles(p).then(function (fs) { sf.files = fs; });
@@ -371,6 +405,7 @@
       else if (p && a === 'share') share(p);
       else if (p && a === 'del') removePosts([p.id]);
       else if (p && a === 'split') split(p);
+      else if (p && a === 'vid') showVideo(p);
       else if (p && a === 'prev') { S.prev = true; paint(); sheetTop(0); }
       else if (p && a === 'sl') { S.sl = +b.getAttribute('data-k') || 0; paint(); }
       else if (p && a === 'slL') moveSlide(p, S.sl | 0, -1);
@@ -529,6 +564,7 @@
   }
 
   window.Photos = {
+    addVideo: addVideo,
     view: function () {
       css(); if (!$('phRoot')) { S.open = ''; S.multi = false; S.pick = []; S.prev = false; S.sl = 0; }
       setTimeout(hydrate, 0);
