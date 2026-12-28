@@ -2229,6 +2229,10 @@
   }
   var pjListLen = 0;
   function pjCardHtml(pr, ix) {
+    var out = pjCardRaw(pr, ix), t = pjStageOf(pr) === 'termine' ? pjTodo(pr) : [];
+    return t.length ? out.replace(/^(\s*<[^>]+>)/, '$1<span class="kos-todo">⚠️ ' + t.map(function(x) { return x[3]; }).join(' ') + ' à finir</span>') : out;
+  }
+  function pjCardRaw(pr, ix) {
     var rank = typeof ix === 'number' ? ix + 1 : 0;
     var cid = pjCoverId(pr), p = patternOf(pr), n = (pr.log || []).length, st = pjStageOf(pr);
     var cover = cid ? blobImg(cid, pr.name) : '<span class="ph">Ajouter une photo</span>';
@@ -2871,10 +2875,24 @@
   /* Matériel & finitions (champs optionnels : pr.extras {zip,btn} ; pr.fin {bloque,fils,bz}) */
   function pjExtras(pr) { return pr.extras || {}; }
   function pjBzLabel(pr) { var e = pjExtras(pr); return e.zip && e.btn ? 'Zip et boutons' : e.zip ? 'Zip' : 'Boutons'; }
+  var FIN_ACC = [['zip', '🤐', 'Zip'], ['btn', '🔘', 'Boutons'], ['snap', '⚫', 'Pressions'], ['elast', '➰', 'Élastique'], ['cord', '🎀', 'Ruban / lacet'], ['pom', '🧶', 'Pompon'], ['brod', '🌸', 'Broderie'], ['label', '🏷️', 'Étiquette'], ['lining', '🧵', 'Doublure']];
   function pjFinItems(pr) {
-    var f = pr.fin || {}, e = pjExtras(pr), it = [['Bloqué', !!f.bloque, 'bloque'], ['Fils rentrés', !!f.fils, 'fils']];
-    if (e.zip || e.btn) it.push([pjBzLabel(pr), !!f.bz, 'bz']);
+    var f = pr.fin || {}, e = pjExtras(pr), it = [['Fils rentrés', !!f.fils, 'fils', '🪡'], ['Bloqué', !!f.bloque, 'bloque', '💧']];
+    FIN_ACC.forEach(function(x) { var k = x[0]; if (e[k]) it.push([x[2], f[k] !== undefined ? !!f[k] : (k === 'zip' || k === 'btn') && !!f.bz, k, x[1]]); });
     return it;
+  }
+  /* Ce qui empêche de dire « vraiment fini » : tout sauf le blocage. */
+  function pjTodo(pr) { return pjFinItems(pr).filter(function(x) { return !x[1] && x[2] !== 'bloque'; }); }
+  function finChips(pr) {
+    return '<div class="kos-fin__chips">' + pjFinItems(pr).map(function(x) { return '<button type="button" class="kos-chip" data-act="finTog" data-v="' + x[2] + '" data-id="' + esc(pr.id) + '" aria-pressed="' + x[1] + '"><span aria-hidden="true">' + x[3] + '</span>' + x[0] + '<i aria-hidden="true">' + (x[1] ? '✓' : '') + '</i></button>'; }).join('') + '</div>';
+  }
+  function pjFinishHtml(pr) {
+    var st = pjStageOf(pr); if (st === 'attente') return '';
+    var todo = pjTodo(pr), c = pjFinCount(pr), alert = st === 'termine' && todo.length, e = pjExtras(pr);
+    return '<section class="kos-fin' + (alert ? ' kos-fin--alert' : '') + '" aria-label="Finitions"><div class="kos-fin__head"><b>' + (alert ? '⚠️ Terminé… mais pas fini !' : c[0] === c[1] ? '✨ Prêt à porter' : '🪡 Finitions') + '</b><span>' + c[0] + ' / ' + c[1] + '</span></div>' +
+      (alert ? '<p>Il reste : ' + todo.map(function(x) { return x[0].toLowerCase(); }).join(', ') + '.</p>' : '') + finChips(pr) +
+      '<button type="button" class="kos-chip kos-chip--add" data-act="finMore" aria-expanded="' + !!S.finMore + '">＋ Accessoire</button>' +
+      (S.finMore ? '<div class="kos-fin__chips">' + FIN_ACC.map(function(x) { return '<button type="button" class="kos-chip kos-chip--add" data-act="finAcc" data-v="' + x[0] + '" data-id="' + esc(pr.id) + '" aria-pressed="' + !!e[x[0]] + '">' + x[1] + ' ' + x[2] + '</button>'; }).join('') + '</div>' : '') + '</section>';
   }
   function pjFinCount(pr) { var it = pjFinItems(pr); return [it.filter(function(x) { return x[1]; }).length, it.length]; }
   function pjSkeinSum(pr) { var t = 0, u = 0; pjYarns(pr).forEach(function(y) { t += y.planned > 0 ? y.planned : 0; u += y.used || 0; }); return t || u ? u + ' / ' + t + ' pelotes' : 'aucun fil'; }
@@ -3152,6 +3170,7 @@
     var pjHead = ('<section class="dos-panel dos-pjhead"><div class="dos-pjhead__bar"><button type="button" class="dos-btn dos-btn--sm dos-pjhead__del" data-act="pjDel" aria-label="Supprimer ce projet" title="Supprimer ce projet">✕</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxHeadEdit" aria-pressed="' + !!S.pjHeadEdit + '">' + (S.pjHeadEdit ? 'Terminé' : 'Modifier') + '</button></div>' + (S.pjDel ? '<div class="dos-pjhead__confirm" role="alertdialog" aria-label="Confirmer la suppression"><span>Supprimer définitivement « ' + esc(pr.name) + ' » et ses photos ?</span><div class="dos-pjhead__confbtns"><button type="button" class="dos-btn dos-btn--sm dos-btn--danger" data-act="pjDelYes">Oui, supprimer</button><button type="button" class="dos-btn dos-btn--sm" data-act="pjDelNo">Annuler</button></div></div>' : '') + '<div class="dos-pjhead__side"><div class="dos-pjhead__cover">' + (cv ? '<button type="button" class="dos-pjhead__zoom" data-act="lightbox" data-id="' + esc(cv) + '" aria-label="Voir l’image en grand">' + blobImg(cv, 'Miniature') + '</button>' : '<span class="dos-muted">Pas de photo</span>') + '</div><button type="button" class="dos-btn dos-btn--sm" data-act="pjCoverTog" aria-expanded="' + !!S.pjCoverOpen + '">Changer</button>' + (S.pjHeadEdit ? '' : dz(pjNeedleSel(pr))) + '</div><div class="dos-pjhead__info">' + (S.pjHeadEdit ? patPickHtml(pr, pats) : '<span class="dos-label">Patron lié</span><b>' + esc(p ? p.title : 'Aucun patron lié') + '</b>') +
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + kxXpatHtml(pr) + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
+    h += pjFinishHtml(pr);
     h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + (p ? '<section class="dos-panel dos-xls-card"><div class="dos-panel__body"><div class="dos-row dos-wrap">' + gauBtnHtml(p) + (p.sheet || xlsAuthorOf(p) ? xlsBtnHtml(p, pr.id) : '') + '</div>' + xlsSummaryHtml(p) + '</div></section>' : '') + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
@@ -3238,6 +3257,7 @@
   function stageOf(p) { return p.stage === 'wip' || p.stage === 'termine' ? p.stage : 'attente'; }
   function hasResultPhoto(p) { return (p.photos || []).some(function(x) { return x.kind === 'fini'; }); }
   function setStage(p, st, quiet) {
+    if (st === 'termine' && !quiet) setTimeout(function() { var t = pjTodo(p); if (t.length) toast('⚠️ Pas tout à fait fini : ' + t.map(function(x) { return x[0].toLowerCase(); }).join(', ')); }, 700);
     var from = stageOf(p);
     if (from === st) return;
     patSetStage(p, from, st);
@@ -7063,7 +7083,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 329; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 333; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -7432,10 +7452,11 @@
     var el = $('[data-addq]'); if (el) { el.value = q; el.dispatchEvent(new Event('input', { bubbles: true })); }
   }
   function basketsHtml(pid) {
+    var b = function(attrs, inner, name) { return '<button type="button" class="kos-basket" ' + attrs + ' data-id="' + esc(pid) + '">' + inner + '<span class="kos-basket__name">' + name + '</span></button>'; };
     return '<div class="kos-baskets" role="group" aria-label="Paniers (collections)">' + COLL.map(function(c) {
-      var on = c.ids.indexOf(pid) >= 0;
-      return '<button type="button" class="kos-basket" data-act="collBasket" data-v="' + esc(c.id) + '" data-id="' + esc(pid) + '" aria-pressed="' + on + '"><span aria-hidden="true">🧺</span>' + esc(c.name) + '<small>' + collPats(c).length + '</small></button>';
-    }).join('') + '<button type="button" class="kos-basket kos-basket--new" data-act="collBasketNew" data-id="' + esc(pid) + '">＋ Panier</button></div>';
+      var on = c.ids.indexOf(pid) >= 0, cp = collPats(c), peek = cp.slice(-3).map(function(p) { return '<i>' + coverImgHtml(p, '') + '</i>'; }).join('');
+      return b('data-act="collBasket" data-v="' + esc(c.id) + '" aria-pressed="' + on + '"', '<span class="kos-basket__peek" aria-hidden="true">' + peek + '</span><span class="kos-basket__body">' + (on ? '✓ ' : '') + cp.length + '</span>', esc(c.name));
+    }).join('') + b('data-act="collBasketNew"', '<span class="kos-basket__peek"></span><span class="kos-basket__body kos-basket__body--new">＋</span>', 'Nouveau') + '</div>';
   }
   function hubActive() { return S.libHub && !S.libColl && !S.q.trim() && !S.fFav && !S.fNoFolder && !S.fProj && !S.fGar && S.fStatus === 'all'; }
   function patTile(p, extra) {
@@ -7595,7 +7616,7 @@
   }
   function kxSortStart() {
     var s = KX.sort || {};
-    s.day = (s.day || 0) + 1; s.total = s.total || 0; s.mode = s.mode || 'author';
+    s.day = (s.day || 0) + 1; s.total = s.total || 0; s.mode = 'author';
     s.queue = kxSortQueue(s.mode).slice(0, SORT_DAY); s.i = 0; s.ok = 0; s.aside = 0; s.last = null; s.undo = []; kxSortReset(s);
     s.phase = s.queue.length ? 'card' : 'end'; KX.sort = s;
   }
@@ -8424,8 +8445,7 @@
     var last = s.last && s.last.name ? '<p class="dos-sort__last" role="status"><span class="dos-stamp dos-stamp--ok dos-stamp--sm">CLASSÉ</span> dans « ' + esc(s.last.name) + ' »</p>' : '';
     if (ph === 'intro') {
       body = '<div class="dos-sort__bulletin"><h2>Bureau de rangement</h2><p>Chaque patron sans dossier arrive au guichet avec <b>deux tampons</b> : <b>AUTEUR</b> et <b>PIÈCE</b>. Tamponnez les deux, ou <b>glissez l’image vers la droite</b> pour poser les deux d’un coup. <b>Vers la gauche</b> : à plus tard.</p><p>🧺 <b>Les paniers</b> = vos collections. Avant de tamponner, touchez un panier pour y glisser le patron. Plusieurs paniers possibles, aucun tampon.</p>' +
-        '<div class="dos-seg" role="group" aria-label="Dossier au nom de"><button type="button" data-act="kxSortMode" data-v="author"' + (s.mode !== 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par auteur</button><button type="button" data-act="kxSortMode" data-v="garment"' + (s.mode === 'garment' ? ' aria-pressed="true"' : ' aria-pressed="false"') + '>Par pièce</button></div>' +
-        '<p class="dos-muted">Le dossier porte le nom de l’' + (s.mode === 'garment' ? 'pièce' : 'auteur') + '. L’autre information est enregistrée sur le patron.</p>' +
+        '<p class="dos-muted">Le dossier porte le nom de l’auteur. Le type de vêtement est noté sur le patron : vous le retrouvez dans « Pièces ».</p>' +
         '<p class="dos-muted">' + (unf ? unf + ' patron' + (unf > 1 ? 's' : '') + ' à classer.' : 'Rien à classer : tout est rangé !') + '</p>' +
         '<button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Ouvrir le guichet</button> <button type="button" class="dos-btn" data-act="kxAiRgOpen">🤖 Laisser Gemini ranger pour moi</button></div>';
     } else if (ph === 'end') {
@@ -8434,7 +8454,7 @@
         '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortStart" data-focus="1"' + (unf ? '' : ' disabled') + '>Journée suivante' + (unf ? ' (' + unf + ' restants)' : '') + '</button><button type="button" class="dos-btn" data-act="kxSortQuit">Fermer le guichet</button>' + undo + '</div></div>';
     } else if (p && ph === 'pick') {
       var pk = s.pk === 'g' ? 'g' : 'a', opts = kxSortOptions(pk);
-      body = '<div class="dos-sort__bulletin"><h2>' + (pk === 'a' ? 'Quel auteur ?' : 'Quelle pièce ?') + '</h2><p class="dos-muted">« ' + esc(p.title) + ' »</p>' +
+      body = '<div class="dos-sort__bulletin"><h2>' + (pk === 'a' ? 'Quel auteur ?' : 'Quelle pièce ?') + '</h2><p class="dos-muted">« ' + esc(p.title) + ' »</p><button type="button" class="dos-btn" data-act="viewPdf" data-id="' + esc(p.id) + '">📄 Vérifier dans le PDF</button>' +
         '<input class="dos-input" id="sortQ" type="search" autocomplete="off" aria-label="Chercher" placeholder="Chercher…" data-focus="1">' +
         '<div class="dos-sort__folders" id="sortFolders">' + (opts.length ? opts.map(function(o) {
           return '<button type="button" class="dos-btn dos-sort__folder" data-act="kxSortFolder" data-v="' + esc(o) + '" data-name="' + esc(gkey(o)) + '"><span>' + esc(o) + '</span></button>';
@@ -8442,17 +8462,17 @@
         '<div class="dos-row"><input class="dos-input dos-grow" id="sortNew" type="text" autocomplete="off" aria-label="' + (pk === 'a' ? 'Nom de l’auteur' : 'Nom de la pièce') + '" placeholder="' + (pk === 'a' ? 'Ou un autre auteur…' : 'Ou une autre pièce…') + '"><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortNew">Valider</button></div>' +
         '<button type="button" class="dos-btn" data-act="kxSortBack">← Retour au patron</button></div>';
     } else if (p) {
-      var v = kxSortVals(p), dest = s.mode === 'garment' ? (v.g || v.a) : (v.a || v.g);
+      s.mode = 'author'; var v = kxSortVals(p), dest = v.a || v.g;
       var slot = function(k, label) {
         var val = v[k], on = !!s['s' + k];
         return '<div class="dos-sort__slot' + (on ? ' is-on' : '') + '"><small class="dos-muted">' + label + '</small><b>' + (val ? esc(val) : 'inconnu') + '</b>' +
           '<span class="dos-sort__slotbtns"><button type="button" class="dos-btn dos-sort__stamp" data-act="kxSortStamp" data-v="' + k + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Retirer le tampon ' : 'Tamponner ') + label + '">' + (on ? '<span class="dos-stamp dos-stamp--ok dos-stamp--sm">' + label + ' ✓</span>' : (val ? 'Tamponner' : 'Choisir…')) + '</button>' +
           '<button type="button" class="dos-btn dos-btn--sm dos-sort__chg" data-act="kxSortOther" data-v="' + k + '" aria-label="Changer ' + label + '" title="Changer">✎</button></span></div>';
       };
-      body = '<div class="dos-desk"><div class="dos-swipe">' + last + '<div class="dos-swipe__card" data-swipe="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : ranger. Flèche gauche : plus tard. Touches 1 et 2 : tampons auteur et pièce.">' +
+      body = '<div class="dos-desk"><div class="dos-swipe">' + last + '<button type="button" class="dos-btn kos-pdf" data-act="viewPdf" data-id="' + esc(p.id) + '">📄 PDF</button>' + '<div class="dos-swipe__card" data-swipe="1" tabindex="0" role="group" aria-label="' + esc(p.title) + '. Flèche droite : ranger. Flèche gauche : plus tard. Touches 1 et 2 : tampons auteur et pièce.">' +
         '<span class="dos-swipe__img">' + coverImgHtml(p, p.title) + '</span><span class="dos-swipe__tag dos-swipe__tag--yes" aria-hidden="true">RANGER</span><span class="dos-swipe__tag dos-swipe__tag--no" aria-hidden="true">PLUS TARD</span>' +
         '<span class="dos-swipe__cap"><b>' + esc(p.title) + '</b></span></div></div>' +
-        '<div class="dos-desk__dest"><span>Dossier : <b>' + (dest ? esc(dest) : 'à choisir') + '</b></span><span class="dos-seg dos-seg--mini" role="group" aria-label="Dossier au nom de"><button type="button" data-act="kxSortMode" data-v="author" aria-pressed="' + (s.mode !== 'garment') + '">Auteur</button><button type="button" data-act="kxSortMode" data-v="garment" aria-pressed="' + (s.mode === 'garment') + '">Pièce</button></span></div>' +
+        '<div class="dos-desk__dest"><span>Ira dans le dossier <b>' + (dest ? esc(dest) : 'à choisir') + '</b></span></div>' +
         '<div class="dos-sort__stamps">' + slot('a', 'AUTEUR') + slot('g', 'PIÈCE') + '</div>' + basketsHtml(p.id) +
         '<div class="dos-sort__actions"><button type="button" class="dos-btn" data-act="kxSortNo">← Plus tard</button><button type="button" class="dos-btn dos-btn--primary" data-act="kxSortYes" data-focus="1">Ranger →</button></div></div>';
     }
@@ -9982,16 +10002,46 @@
     var l = load('knitos.defiLog', []), best = 0; l.forEach(function(e) { best = Math.max(best, e.rows); });
     return l.length ? '<span class="sub">🏅 ' + l.length + ' défi' + (l.length > 1 ? 's' : '') + ' réussi' + (l.length > 1 ? 's' : '') + ' · record ' + best + ' rangs</span>' : '';
   }
+  /* Patch 331 : roue du défi, une autre façon de choisir le WIP */
+  var WHEEL = { on: false, a: 0, pick: '', spin: false };
+  function wheelHtml(list) {
+    var n = list.length, step = 360 / n, cols = ['var(--pink)', 'var(--paper)', 'var(--surface-alt)'];
+    var pt = function(d, r) { var t = (d - 90) * Math.PI / 180; return (100 + r * Math.cos(t)).toFixed(2) + ' ' + (100 + r * Math.sin(t)).toFixed(2); };
+    var sl = list.map(function(p, i) {
+      var c = cols[n % 3 === 1 && i === n - 1 ? 1 : i % 3], mid = (i + 0.5) * step, nm = String(p.name || 'Sans nom');
+      var shape = n === 1 ? '<circle cx="100" cy="100" r="96" fill="' + c + '"/>' : '<path d="M100 100L' + pt(i * step, 96) + 'A96 96 0 ' + (step > 180 ? 1 : 0) + ' 1 ' + pt((i + 1) * step, 96) + 'Z" fill="' + c + '" stroke="var(--ink)" stroke-width="1"/>';
+      return shape + '<text x="190" y="103" text-anchor="end" font-size="' + (n > 14 ? 6 : 8) + '" fill="var(--ink)" transform="rotate(' + (mid - 90) + ' 100 100)">' + esc(nm.length > 14 ? nm.slice(0, 13) + '…' : nm) + '</text>';
+    }).join('');
+    var win = !WHEEL.spin && list.find(function(p) { return p.id === WHEEL.pick; });
+    return '<button type="button" class="kos-wheel" data-act="wheelSpin" aria-label="Faire tourner la roue"><span class="kos-wheel__pin" aria-hidden="true">▼</span><svg viewBox="0 0 200 200" aria-hidden="true" style="/*k*/transform:rotate(' + WHEEL.a + 'deg)">' + sl + '<circle cx="100" cy="100" r="18" fill="var(--paper)" stroke="var(--ink)"/><text x="100" y="105" text-anchor="middle" font-size="14">🧶</text></svg></button>' +
+      '<div class="kos-wheel__res" aria-live="polite">' + (win ? '<b>' + esc(win.name || 'Sans nom') + '</b><button type="button" class="btn primary" data-act="kxDefiFinish" data-v="' + esc(win.id) + '">Je relève le défi</button><span>Ou touchez la roue pour relancer.</span>' : '<span>' + (WHEEL.spin ? 'Ça tourne…' : 'Touchez la roue 🎡') + '</span>') + '</div>';
+  }
+  function wheelSpin() {
+    if (WHEEL.spin) return;
+    var all = defiWips(), sleep = all.filter(defiAsleep), list = sleep.length ? sleep : all; if (!list.length) return;
+    var i = Math.floor(Math.random() * list.length), step = 360 / list.length, target = 360 - (i + 0.5 + (Math.random() - 0.5) * 0.7) * step;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, ms = calm ? 0 : 3500;
+    var to = WHEEL.a + (calm ? 0 : 1800) + ((target - WHEEL.a) % 360 + 360) % 360;
+    var svg = $('.kos-wheel svg'), res = $('.kos-wheel__res');
+    WHEEL.spin = true; WHEEL.pick = list[i].id; WHEEL.a = to;
+    if (svg) { svg.style.transition = 'transform ' + ms + 'ms cubic-bezier(.15,.7,.1,1)'; svg.style.transform = 'rotate(' + to + 'deg)'; }
+    if (res) res.textContent = 'Ça tourne…';
+    setTimeout(function() { WHEEL.spin = false; if (S.defiOpen) { pjPopSync(); var r = $('.kos-wheel__res'); if (r) r.scrollIntoView({ block: 'nearest' }); } }, ms + 80);
+  }
   function defiHtml() {
     var h = '<div class="card stack"><h3>🏆 Défi tricot</h3>';
     var btn = function(act, v, t, cls) { return '<button type="button" class="btn ' + (cls || '') + '" data-act="' + act + '" data-v="' + esc(v) + '">' + t + '</button>'; };
     if (!DEFI) {
       var all = defiWips(), sleep = all.filter(defiAsleep), list = sleep.length ? sleep : all;
       if (!all.length) return h + '<p class="sub">Aucun WIP pour l’instant.</p></div>';
-      return h + '<b>Finir un WIP' + (sleep.length ? ' de WIP island' : '') + '</b>' + (sleep.length ? '' : '<span class="sub">Aucun WIP endormi : choisis parmi tous tes WIP.</span>') +
-        list.map(function(p) { return btn('kxDefiFinish', p.id, esc(p.name || 'Sans nom')); }).join('') +
-        '<b>Voir ma progression pendant…</b><input class="in" id="defiGoal" type="number" min="1" inputmode="numeric" placeholder="Objectif de rangs (facultatif)" aria-label="Objectif de rangs"><div class="dos-row dos-wrap">' + DEFI_DUR.map(function(d) { return btn('kxDefiTime', d[1], d[0], 'small'); }).join('') + '</div>' +
+      var tabs = '<div class="kos-wheeltabs">' + btn('defiTab', 'finish', '🏁 Finir un WIP', S.defiTab === 'time' ? '' : 'primary') + btn('defiTab', 'time', '⏱ Me chronométrer', S.defiTab === 'time' ? 'primary' : '') + '</div>';
+      if (S.defiTab === 'time') return h + tabs + '<input class="in" id="defiGoal" type="number" min="1" inputmode="numeric" placeholder="Objectif de rangs (facultatif)" aria-label="Objectif de rangs"><div class="kos-grid2">' + DEFI_DUR.map(function(d) { return btn('kxDefiTime', d[1], d[0], 'kos-dur'); }).join('') + '</div>' +
         '<div class="row"><input class="in grow" id="defiH" type="number" min="1" inputmode="numeric" placeholder="Nombre d’heures" aria-label="Durée en heures">' + btn('kxDefiCustom', '', 'Lancer', 'small') + '</div>' + defiRecord() + '</div>';
+      var cards = '<div class="kos-grid2">' + list.map(function(p) {
+        var cid = pjCoverId(p), t = pjTodo(p);
+        return '<button type="button" class="kos-wip" data-act="kxDefiFinish" data-v="' + esc(p.id) + '"><span class="kos-wip__img">' + (cid ? blobImg(cid, p.name) : '🧶') + '</span><b>' + esc(p.name || 'Sans nom') + '</b><small>rang ' + (p.rows || 0) + (p.rowsTotal > 0 ? ' / ' + p.rowsTotal : '') + (t.length ? ' · ' + t.map(function(x) { return x[3]; }).join('') : '') + '</small></button>';
+      }).join('') + '</div>';
+      return h + tabs + '<div class="kos-wheeltabs">' + btn('wheelView', 'list', '🖼️ Photos', WHEEL.on ? '' : 'primary') + btn('wheelView', 'wheel', '🎡 Roue', WHEEL.on ? 'primary' : '') + '</div>' + (WHEEL.on ? wheelHtml(list) : cards) + '</div>';
     }
     var rows = 0, ms = 0, lines = '', done = false, over = !!DEFI.end && Date.now() >= DEFI.end;
     Object.keys(DEFI.snap).forEach(function(id) {
@@ -10019,7 +10069,7 @@
       '<div class="dos-row dos-wrap">' + [5, 10, 20, 30].map(function(m) { return btn('kxDefiSpr', m, m + ' min', 'small'); }).join('') + '</div>');
     var days = Math.floor((Date.now() - DEFI.start) / 864e5), left = DEFI.end ? Math.max(0, DEFI.end - Date.now()) : 0;
     return h + '<b>' + (DEFI.won || win ? '🎉 Défi réussi ! +50 XP · +5 🧶' : over ? '⏱ Temps écoulé !' : DEFI.type === 'finish' ? 'Jour ' + (days + 1) + ' · finis ce WIP' : 'Encore ' + tmShort(left)) + '</b>' +
-      '<div class="timer-big">' + (rows > 0 ? '+' : '') + rows + ' rangs</div>' + (goal ? '<progress max="100" value="' + pct + '" style="width:100%"></progress><span class="sub">' + pct + ' % de l’objectif (' + goal + ' rangs)</span>' : '') + '<span class="sub">' + tmShort(ms) + ' de chrono</span>' + (lines ? '<ul>' + lines + '</ul>' : '') + spr +
+      '<div class="timer-big">' + (rows > 0 ? '+' : '') + rows + ' rangs</div>' + (goal ? '<progress max="100" value="' + pct + '" style="width:100%"></progress><span class="sub">' + pct + ' % de l’objectif (' + goal + ' rangs)</span>' : '') + '<span class="sub">' + tmShort(ms) + ' de chrono</span>' + (lines ? '<ul>' + lines + '</ul>' : '') + (DEFI.type === 'finish' ? S.projects.filter(function(p) { return DEFI.snap[p.id]; }).map(function(p) { return '<b>Finitions</b>' + finChips(p); }).join('') : '') + spr +
       btn('kxDefiStop', '', done || over || DEFI.won ? 'Nouveau défi' : 'Abandonner le défi') + '</div>';
   }
   function kxGamesHtml() {
@@ -11062,6 +11112,9 @@
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxTmPart' || a === 'kxTmAdd') { var tp = curPj(); if (tp) tmSelect(tp, a === 'kxTmAdd' ? ($('#tmNew') || {}).value : v); }
+    else if (a === 'defiTab') { S.defiTab = v; render(); }
+    else if (a === 'wheelView') { WHEEL.on = v === 'wheel'; render(); }
+    else if (a === 'wheelSpin') wheelSpin();
     else if (a === 'kxDefiOpen') { S.defiOpen = true; render(); }
     else if (a === 'kxDefiClose') { S.defiOpen = false; render(); }
     else if (a === 'kxDefiSpr') { var sid = ($('#defiPj') || {}).value, dp = S.projects.filter(function(x) { return DEFI && DEFI.snap[x.id] && pjStageOf(x) === 'wip' && (!sid || x.id === sid); })[0]; if (dp) { S.defiOpen = false; sprStart(dp, +v); } }
@@ -13997,6 +14050,8 @@
     else if (a === 'pjCDel') { var pd = curPj(); if (pd && pd.counters) { pd.counters = pd.counters.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); render(); } }
     else if (a === 'pjCAdd') { var pa = curPj(), nm = ($('#pjCn') || {}).value || '', ev = parseInt(($('#pjCe') || {}).value, 10); nm = nm.trim(); if (pa && nm) { pa.counters = pa.counters || []; pa.counters.push({ id: 'c' + uid(), n: nm, v: 0, ev: ev > 1 ? ev : 0 }); saveProjects(); render(); } }
     else if (a === 'pjExtra') { var pe = curPj(); if (pe && pjStageOf(pe) !== 'termine') { pe.extras = pe.extras || {}; pe.extras[v] = !pe.extras[v]; saveProjects(); render(); } }
+    else if (a === 'finMore') { S.finMore = !S.finMore; render(); }
+    else if (a === 'finTog' || a === 'finAcc') { var fq = S.projects.find(function(x) { return x.id === b.dataset.id; }); if (fq) { var on = b.getAttribute('aria-pressed') !== 'true', key = a === 'finTog' ? 'fin' : 'extras'; fq[key] = fq[key] || {}; fq[key][v] = on; saveProjects(); render(); } }
     else if (a === 'pjFinTog') { S.pjFinOpen = !S.pjFinOpen; render(); }
     else if (a === 'pjFin') { var pf = curPj(); if (pf) { pf.fin = pf.fin || {}; pf.fin[v] = b.dataset.n === '1'; saveProjects(); render(); } }
     else if (a === 'pjRateTog') { S.pjRateOpen = !S.pjRateOpen; render(); }
@@ -14344,7 +14399,7 @@
     else if (a === 'collFiche') { collFiche(b.dataset.id); }
     else if (a === 'addPick') { addPick(b.dataset.k, b.dataset.key, b.dataset.id); }
     else if (a === 'collFromGroup') { dlgOpen({ title: '🧺 Nouvelle collection', input: true, value: v, ok: 'Créer' }).then(function(n) { n = String(n || '').trim(); if (n) { collMake(n, b.dataset.ids.split(',')); toast('Collection « ' + n + ' » créée 🧺'); } }); }
-    else if (a === 'collBasket') { var bk = collById(v); if (bk) { var bi = bk.ids.indexOf(b.dataset.id); if (bi >= 0) bk.ids.splice(bi, 1); else bk.ids.push(b.dataset.id); collSave(); b.setAttribute('aria-pressed', bi < 0); b.querySelector('small').textContent = collPats(bk).length; } }
+    else if (a === 'collBasket') { var bk = collById(v); if (bk) { var bi = bk.ids.indexOf(b.dataset.id); if (bi >= 0) bk.ids.splice(bi, 1); else bk.ids.push(b.dataset.id); collSave(); var sh = b.closest('.kos-baskets'), sx = sh.scrollLeft; sh.outerHTML = basketsHtml(b.dataset.id); var nw = $('.kos-baskets'); if (nw) nw.scrollLeft = sx; } }
     else if (a === 'collBasketNew') { var bp = b.dataset.id; collAskName().then(function(n) { if (n) { collMake(n, [bp]); render(); } }); }
     else if (a === 'collOpen') { S.collOpen = b.dataset.id; render(); window.scrollTo(0, 0); }
     else if (a === 'collPick') { S.collPick = S.collOpen; S.q = ''; render(); }

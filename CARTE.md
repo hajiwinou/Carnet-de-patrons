@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 332)
+# Carte de knittingOS (patch 333)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 333 : jeu de rangement : PDF (.kos-pdf), paniers = basketsHtml, dossier toujours par auteur.
 - 332 : finitions = FIN_ACC, pjTodo, finChips, pjFinishHtml, .kos-todo ; défi à onglets avec photos (app.js, theme/components.css).
 - 331 : roue du Défi tricot = wheelHtml, wheelSpin (app.js) ; .kos-wheel (theme/components.css).
 - 330 : fenêtre qui ne défilait pas = .dos-pjpop (theme/components.css).
@@ -205,20 +206,20 @@ Lire seulement la zone utile.
 7387: « À classer » = les patrons sans dossier. Toujours la premiè
 7406: Accueil de la bibliothèque : récents + 4 gros boutons ; coll
 7412: Patch 329 : créer / remplir une collection depuis partout, a
-7603: Rangement des patrons en swipant (patch 96) : le jeu « Paper
-7607: Valeurs affichées sur le dossier : celles du patron, ou cell
-7610: Les patrons d'un même auteur (ou d'une même pièce) se suiven
-7623: Deux tampons par dossier : AUTEUR et PIÈCE. Le tampon AUTEUR
-7634: Le dossier est rangé dès que chaque case renseignée est tamp
-7645: Droite = ranger : pose les deux tampons d'un coup (les cases
-7700: Rangement IA avec Gemini (patch 170)
-7719: IA au choix pour le rangement et le centre de laine
-7767: Un appel IA avec petites attentes automatiques (limite par m
-7830: Étape 2 : trouver l'auteur et la pièce (fiche, sinon heurist
-8110: Sauvegarde automatique Dropbox (patch 174)
-8301: Pin Papers : rangement des épingles
-8398: Barre du jeu (patch 107) : une seule ligne compacte (retour,
-8407: Envol de la carte quand on appuie sur un bouton (comme au gl
+7604: Rangement des patrons en swipant (patch 96) : le jeu « Paper
+7608: Valeurs affichées sur le dossier : celles du patron, ou cell
+7611: Les patrons d'un même auteur (ou d'une même pièce) se suiven
+7624: Deux tampons par dossier : AUTEUR et PIÈCE. Le tampon AUTEUR
+7635: Le dossier est rangé dès que chaque case renseignée est tamp
+7646: Droite = ranger : pose les deux tampons d'un coup (les cases
+7701: Rangement IA avec Gemini (patch 170)
+7720: IA au choix pour le rangement et le centre de laine
+7768: Un appel IA avec petites attentes automatiques (limite par m
+7831: Étape 2 : trouver l'auteur et la pièce (fiche, sinon heurist
+8111: Sauvegarde automatique Dropbox (patch 174)
+8302: Pin Papers : rangement des épingles
+8399: Barre du jeu (patch 107) : une seule ligne compacte (retour,
+8408: Envol de la carte quand on appuie sur un bouton (comme au gl
 8481: Glisser l'image : droite = ranger, gauche = plus tard (souri
 8529: Patron Match (patch 169) : jeu « Tinder » de la Bibliothèque
 8541: Fil en stock : pour l'instant un simple repère à toucher sur
