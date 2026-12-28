@@ -6921,7 +6921,44 @@
       '<div class="dos-seg" role="group" aria-label="Taille du texte">' + [['s', 'S'], ['m', 'M'], ['l', 'L']].map(function(x) { return '<button type="button" data-act="a11ySize" data-v="' + x[0] + '" aria-pressed="' + (u.size === x[0]) + '" aria-label="Taille du texte ' + x[1] + '">' + x[1] + '</button>'; }).join('') + '</div>' +
       '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
-  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + lyDevPanel())) + dz(viewSettingsRaw()) + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button type="button" class="btn" data-kerr="copy">Copier le journal des erreurs</button><button type="button" class="btn" data-kerr="clear">Vider</button></div>'; }
+  /* Patch 335 : appliquer un zip de patch sur le zip complet, directement sur le téléphone */
+  var ZP_URL = '';
+  function zipPatchPanel() {
+    var f = function(id, t) { return '<label class="dos-col">' + t + '<input type="file" id="' + id + '" accept=".zip,application/zip"></label>'; };
+    return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Appliquer un patch</h2>' + f('zpBase', '1. Zip complet') + f('zpPatch', '2. Zip du patch') +
+      '<button type="button" class="btn primary" data-act="kxZipPatch">Appliquer</button><div id="zpOut" class="dos-col" aria-live="polite"></div></div></section>';
+  }
+  /* dossier qui contient index.html / app.js / sw.js ; à défaut, l'unique dossier racine */
+  function zpRoot(names) {
+    var hit = names.filter(function(n) { return /(^|\/)(app\.js|index\.html|sw\.js)$/.test(n); }).sort(function(a, b) { return a.length - b.length; })[0];
+    if (hit) return hit.slice(0, hit.lastIndexOf('/') + 1);
+    var top = (names[0] || '').split('/')[0] + '/';
+    return names.every(function(n) { return n.indexOf(top) === 0; }) && top !== 'theme/' ? top : '';
+  }
+  async function zipPatchRun() {
+    var out = $('#zpOut'), a = $('#zpBase').files[0], b = $('#zpPatch').files[0];
+    if (!a || !b) { toast('Choisis les deux zips.'); return; }
+    out.textContent = 'Application du patch…';
+    try {
+      await needZip();
+      var base = await JSZip.loadAsync(a), pat = await JSZip.loadAsync(b);
+      var list = function(z) { return Object.keys(z.files).filter(function(n) { return !z.files[n].dir && !/(^|\/)(__MACOSX|\.DS_Store|\._)/.test(n); }); };
+      var br = zpRoot(list(base)), files = list(pat), pr = zpRoot(files), done = [], added = 0;
+      for (var i = 0; i < files.length; i++) {
+        var rel = files[i].slice(pr.length), to = br + rel;
+        if (!base.file(to)) added++;
+        base.file(to, await pat.files[files[i]].async('uint8array'));
+        done.push(rel);
+      }
+      if (!done.length) throw new Error('patch vide');
+      var blob = await base.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      if (ZP_URL) URL.revokeObjectURL(ZP_URL);
+      ZP_URL = URL.createObjectURL(blob);
+      var name = b.name.replace(/(\.zip)?$/i, '').replace(/-?complet/i, '').replace(/-patch/i, '-complet-patch') + '.zip';
+      out.innerHTML = '<span>' + (done.length - added) + ' fichier(s) remplacé(s), ' + added + ' ajouté(s) : ' + esc(done.join(', ')) + '</span><a class="btn primary" href="' + ZP_URL + '" download="' + esc(name) + '">Télécharger le zip à jour</a>';
+    } catch (e) { out.textContent = 'Échec : ' + (e && e.message || 'zip illisible'); }
+  }
+  function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + zipPatchPanel() + lyDevPanel())) + dz(viewSettingsRaw()) + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button type="button" class="btn" data-kerr="copy">Copier le journal des erreurs</button><button type="button" class="btn" data-kerr="clear">Vider</button></div>'; }
   function viewSettingsRaw() {
     var u = S.ui;
     var configuredText = PROVIDER_IDS.filter(provReady);
@@ -7083,7 +7120,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 334; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 335; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -10013,7 +10050,7 @@
       return shape + '<text x="190" y="103" text-anchor="end" font-size="' + (n > 14 ? 6 : 8) + '" fill="var(--ink)" transform="rotate(' + (mid - 90) + ' 100 100)">' + esc(nm.length > 14 ? nm.slice(0, 13) + '…' : nm) + '</text>';
     }).join('');
     var win = !WHEEL.spin && list.find(function(p) { return p.id === WHEEL.pick; });
-    return '<button type="button" class="kos-wheel" data-act="wheelSpin" aria-label="Faire tourner la roue"><span class="kos-wheel__pin" aria-hidden="true">▼</span><svg viewBox="0 0 200 200" aria-hidden="true" style="/*k*/transform:rotate(' + WHEEL.a + 'deg)">' + sl + '<circle cx="100" cy="100" r="18" fill="var(--paper)" stroke="var(--ink)"/><text x="100" y="105" text-anchor="middle" font-size="14">🧶</text></svg></button>' +
+    return '<button type="button" class="kos-wheel" data-act="kxWheelSpin" aria-label="Faire tourner la roue"><span class="kos-wheel__pin" aria-hidden="true">▼</span><svg viewBox="0 0 200 200" aria-hidden="true" style="/*k*/transform:rotate(' + WHEEL.a + 'deg)">' + sl + '<circle cx="100" cy="100" r="18" fill="var(--paper)" stroke="var(--ink)"/><text x="100" y="105" text-anchor="middle" font-size="14">🧶</text></svg></button>' +
       '<div class="kos-wheel__res" aria-live="polite">' + (win ? '<b>' + esc(win.name || 'Sans nom') + '</b><button type="button" class="btn primary" data-act="kxDefiFinish" data-v="' + esc(win.id) + '">Je relève le défi</button><span>Ou touchez la roue pour relancer.</span>' : '<span>' + (WHEEL.spin ? 'Ça tourne…' : 'Touchez la roue 🎡') + '</span>') + '</div>';
   }
   function wheelSpin() {
@@ -10034,14 +10071,14 @@
     if (!DEFI) {
       var all = defiWips(), sleep = all.filter(defiAsleep), list = sleep.length ? sleep : all;
       if (!all.length) return h + '<p class="sub">Aucun WIP pour l’instant.</p></div>';
-      var tabs = '<div class="kos-wheeltabs">' + btn('defiTab', 'finish', '🏁 Finir un WIP', S.defiTab === 'time' ? '' : 'primary') + btn('defiTab', 'time', '⏱ Me chronométrer', S.defiTab === 'time' ? 'primary' : '') + '</div>';
+      var tabs = '<div class="kos-wheeltabs">' + btn('kxDefiTab', 'finish', '🏁 Finir un WIP', S.defiTab === 'time' ? '' : 'primary') + btn('kxDefiTab', 'time', '⏱ Me chronométrer', S.defiTab === 'time' ? 'primary' : '') + '</div>';
       if (S.defiTab === 'time') return h + tabs + '<input class="in" id="defiGoal" type="number" min="1" inputmode="numeric" placeholder="Objectif de rangs (facultatif)" aria-label="Objectif de rangs"><div class="kos-grid2">' + DEFI_DUR.map(function(d) { return btn('kxDefiTime', d[1], d[0], 'kos-dur'); }).join('') + '</div>' +
         '<div class="row"><input class="in grow" id="defiH" type="number" min="1" inputmode="numeric" placeholder="Nombre d’heures" aria-label="Durée en heures">' + btn('kxDefiCustom', '', 'Lancer', 'small') + '</div>' + defiRecord() + '</div>';
       var cards = '<div class="kos-grid2">' + list.map(function(p) {
         var cid = pjCoverId(p), t = pjTodo(p);
         return '<button type="button" class="kos-wip" data-act="kxDefiFinish" data-v="' + esc(p.id) + '"><span class="kos-wip__img">' + (cid ? blobImg(cid, p.name) : '🧶') + '</span><b>' + esc(p.name || 'Sans nom') + '</b><small>rang ' + (p.rows || 0) + (p.rowsTotal > 0 ? ' / ' + p.rowsTotal : '') + (t.length ? ' · ' + t.map(function(x) { return x[3]; }).join('') : '') + '</small></button>';
       }).join('') + '</div>';
-      return h + tabs + '<div class="kos-wheeltabs">' + btn('wheelView', 'list', '🖼️ Photos', WHEEL.on ? '' : 'primary') + btn('wheelView', 'wheel', '🎡 Roue', WHEEL.on ? 'primary' : '') + '</div>' + (WHEEL.on ? wheelHtml(list) : cards) + '</div>';
+      return h + tabs + '<div class="kos-wheeltabs">' + btn('kxWheelView', 'list', '🖼️ Photos', WHEEL.on ? '' : 'primary') + btn('kxWheelView', 'wheel', '🎡 Roue', WHEEL.on ? 'primary' : '') + '</div>' + (WHEEL.on ? wheelHtml(list) : cards) + '</div>';
     }
     var rows = 0, ms = 0, lines = '', done = false, over = !!DEFI.end && Date.now() >= DEFI.end;
     Object.keys(DEFI.snap).forEach(function(id) {
@@ -11112,9 +11149,10 @@
     else if (a === 'kxFilt') { S.filtOpen = !S.filtOpen; render(); }
     else if (a === 'kxPjPop') { S.pjPop = v === 'timer' || v === 'counter' ? v : 'cover'; render(); }
     else if (a === 'kxTmPart' || a === 'kxTmAdd') { var tp = curPj(); if (tp) tmSelect(tp, a === 'kxTmAdd' ? ($('#tmNew') || {}).value : v); }
-    else if (a === 'defiTab') { S.defiTab = v; render(); }
-    else if (a === 'wheelView') { WHEEL.on = v === 'wheel'; render(); }
-    else if (a === 'wheelSpin') wheelSpin();
+    else if (a === 'kxZipPatch') zipPatchRun();
+    else if (a === 'kxDefiTab') { S.defiTab = v; render(); }
+    else if (a === 'kxWheelView') { WHEEL.on = v === 'wheel'; render(); }
+    else if (a === 'kxWheelSpin') wheelSpin();
     else if (a === 'kxDefiOpen') { S.defiOpen = true; render(); }
     else if (a === 'kxDefiClose') { S.defiOpen = false; render(); }
     else if (a === 'kxDefiSpr') { var sid = ($('#defiPj') || {}).value, dp = S.projects.filter(function(x) { return DEFI && DEFI.snap[x.id] && pjStageOf(x) === 'wip' && (!sid || x.id === sid); })[0]; if (dp) { S.defiOpen = false; sprStart(dp, +v); } }
