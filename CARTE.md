@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 324)
+# Carte de knittingOS (patch 328)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -31,6 +31,10 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 328 : montage : bruitages = SFX, wav, addSound, rangés dans voices (tool-video.js).
+- 327 : filigrane du montage = watermark, clé carnet.filigrane (tool-video.js).
+- 326 : montage « Mon premier reel » = PLANS, firstReel (tool-video.js).
+- 325 : montage : zones Instagram, polices/styles, calage musique (beatStart), reel express (express) = tool-video.js.
 - 324 : Knitting for Olive = KFO_FILS, ajouter_kfo (laines.py) ; lien accepté par botRun.
 - 322 : épingles par date / tableau en grille de 3 = pinGroupsHtml, pinViewBar, S.ui.pinv (app.js) ; .pingroup, .pinrow (theme/components.css).
 - 321 : moteur des hauts (pull, cardigan, robe ; à plat, raglan, empiècement) = tool-ebauche.js ; test : node tools/test-ebauche.js.
