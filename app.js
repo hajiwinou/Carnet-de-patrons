@@ -6698,7 +6698,7 @@
     });
   }
   function lbOpen(btn) {
-    var grp = btn.closest('.masonry, .dos-masonry, .pjph, .pjcar'), ids = [];
+    var grp = btn.closest('.pingroup, .masonry, .dos-masonry, .pjph, .pjcar'), ids = [];
     (grp ? grp.querySelectorAll('[data-act="lightbox"]') : [btn]).forEach(function(n) { var d = n.dataset.id; if (d && ids.indexOf(d) < 0) ids.push(d); });
     var i = ids.indexOf(btn.dataset.id);
     if (i < 0) { ids = [btn.dataset.id]; i = 0; }
@@ -6794,6 +6794,58 @@
     });
   })();
 
+  /* Patch 322 : épingles classées par date ou par tableau, en lignes à faire glisser */
+  var PIN_SCROLL = {};
+  document.addEventListener('scroll', function(e) { var k = e.target && e.target.dataset && e.target.dataset.pinrow; if (k) PIN_SCROLL[k] = e.target.scrollLeft; }, true);
+  function pinView() { return Object.assign({ by: 'date', unit: 'month', title: 'monthYear', per: 6 }, S.ui.pinv || {}); }
+  /* Date d'ajout ; les anciennes épingles sans « created » la gardent dans leur identifiant (uid). */
+  function pinWhen(it) {
+    if (it.created) return +it.created;
+    var m = /^p([0-9a-z]{8})[0-9a-z]{1,4}$/.exec(String(it.id)), t = m ? parseInt(m[1], 36) : 0;
+    return t > 1577836800000 && t <= Date.now() ? t : 0;
+  }
+  function pinPeriod(t, v) {
+    if (!t) return { key: 'none', title: 'Date inconnue' };
+    var d = new Date(t), y = d.getFullYear();
+    if (v.unit === 'year') return { key: 'y' + y, title: String(y) };
+    if (v.unit === 'week') d.setDate(d.getDate() - (d.getDay() + 6) % 7); /* lundi */
+    var num = v.title === 'numbers', opt = v.unit === 'month' ? { month: num ? '2-digit' : 'long' } : { day: num ? '2-digit' : 'numeric', month: num ? '2-digit' : 'long' };
+    if (v.title !== 'month') opt.year = 'numeric';
+    var txt = d.toLocaleDateString('fr-FR', opt);
+    if (v.unit === 'week') txt = 'Semaine du ' + txt;
+    return { key: v.unit + d.getFullYear() + '-' + d.getMonth() + (v.unit === 'month' ? '' : '-' + d.getDate()), title: txt.charAt(0).toUpperCase() + txt.slice(1) };
+  }
+  function pinGroupsHtml(list, v, bd) {
+    var groups = [];
+    list = list.slice().sort(function(a, b) { return pinWhen(b.item) - pinWhen(a.item); });
+    if (v.by === 'board') {
+      S.boards.concat([{ id: 'none', name: 'Sans tableau' }]).forEach(function(b) {
+        if (bd !== 'all' && bd !== b.id) return;
+        var l = list.filter(function(x) { var ids = pinBoardIds(x.item); return b.id === 'none' ? !ids.length : ids.indexOf(b.id) >= 0; });
+        if (l.length) groups.push({ key: 'b' + b.id, title: b.name, list: l });
+      });
+    } else {
+      var seen = {};
+      list.forEach(function(x) {
+        var p = pinPeriod(pinWhen(x.item), v);
+        if (!seen[p.key]) groups.push(seen[p.key] = { key: p.key, title: p.title, list: [] });
+        seen[p.key].list.push(x);
+      });
+    }
+    var per = +v.per || 6;
+    return '<div class="pingroups' + (S.pinBig ? ' pingroups--big' : ' pins-mini') + '">' + groups.map(function(g) {
+      var rows = '';
+      for (var i = 0; i < g.list.length; i += per) rows += '<div class="pinrow" data-pinrow="' + esc(g.key + ':' + (i / per)) + '">' + g.list.slice(i, i + per).map(function(x) { return x.html; }).join('') + '</div>';
+      return '<section class="pingroup"><h2 class="pingroup__t">' + esc(g.title) + ' <small>' + g.list.length + '</small></h2>' + rows + '</section>';
+    }).join('') + '</div>';
+  }
+  function pinViewBar(v) {
+    function sel(k, label, opts) { return '<label><span>' + label + '</span><select class="dos-input" data-pinv="' + k + '">' + opts.map(function(o) { return '<option value="' + o[0] + '"' + (String(v[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
+    return '<div class="pinviewbar">' + sel('by', 'Classer par', [['date', 'Date d’ajout'], ['board', 'Tableau'], ['mosaic', 'Mosaïque (avant)']]) +
+      (v.by === 'date' ? sel('unit', 'Grouper par', [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']]) : '') +
+      (v.by === 'date' && v.unit !== 'year' ? sel('title', 'Titres', [['month', 'Sans l’année'], ['monthYear', 'Avec l’année'], ['numbers', 'En chiffres']]) : '') +
+      (v.by !== 'mosaic' ? sel('per', 'Photos par ligne', [[3, '3'], [6, '6'], [12, '12']]) : '') + '</div>';
+  }
   function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button><label class="dos-btn ideas-add" for="ideaMultiIn">📷 Ajouter des photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple hidden></header>')) + dz(viewIdeasRaw()); }
   function viewIdeasRaw() {
     var d = S.ideaDraft, bd = S.ideaBoard, tg = S.ideaTag;
@@ -6803,9 +6855,9 @@
       var ids = pinBoardIds(item);
       if (bd === 'none' ? ids.length : (bd !== 'all' && ids.indexOf(bd) < 0)) return;
       if (tg !== 'all' && (item.tag || 'Inspiration') !== tg) return;
-      shown.push(pinHtml(item, idx));
+      shown.push({ item: item, html: pinHtml(item, idx) });
     });
-    var board = shown.length ? '<div class="masonry">' + shown.join('') + '</div>' :
+    var pv = pinView(), board = shown.length ? (pv.by === 'mosaic' ? '<div class="masonry">' + shown.map(function(x) { return x.html; }).join('') + '</div>' : pinGroupsHtml(shown, pv, bd)) :
       '<div class="empty"><p>' + (S.ideas.length ? 'Aucune épingle dans ce filtre.' : 'Aucune épingle pour le moment. Ajoutez des photos d\'inspiration, vidéos ou croquis ci-dessus.') + '</p></div>';
     var bchips = [['all', 'Tous'], ['none', 'Sans tableau']].concat(S.boards.map(function(b) { return [b.id, b.name]; }));
     var boardBar = '<div class="chips">' + bchips.map(function(c) { return '<button type="button" class="chip' + (bd === c[0] ? ' on' : '') + '" data-act="ideaBoard" data-v="' + esc(c[0]) + '">' + esc(c[1]) + '</button>'; }).join('') +
@@ -6826,7 +6878,7 @@
       var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
       var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
-      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
+      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + pinViewBar(pv) + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
     }
     
   }
@@ -7016,7 +7068,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 318; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 322; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -10640,6 +10692,7 @@
       if (e) e.focus();
     }
     resolveLazyMedia();
+    document.querySelectorAll('[data-pinrow]').forEach(function(r) { r.scrollLeft = PIN_SCROLL[r.dataset.pinrow] || 0; });
     if (S.tab === 'find' && !S.fq) { var gq0 = $('#gq'); if (gq0) gq0.focus(); }
     if (S.tab === 'lib') queueThumbs();
     if (S.tab === 'write') wrAfterRender();
@@ -13386,6 +13439,7 @@
     if (t.dataset.aigemextra) { S.ai.geminiExtra = t.value; GEM_DEAD = {}; delete S.aiTestStatus.gemini; saveAiCfg(); return; }
     if (t.id === 'bulkTag') { S.bulkTag = t.value; return; }
     if (t.dataset.ideafilter) { S.ideaTag = t.value; render(); return; }
+    if (t.dataset.pinv) { var pvn = pinView(); pvn[t.dataset.pinv] = t.value; S.ui.pinv = pvn; PIN_SCROLL = {}; setKeep('carnet.ui', S.ui); render(); return; }
     if (t.dataset.dbx === 'app') { dbxPrepare(t.value).then(function() { render(); }); return; }
     if (t.dataset.dbxscope) { var ds = dbxGet(); ds.scope = t.value; ds.err = ''; dbxPut(ds); dbxSoon(2000); render(); return; }
     if (t.dataset.dbxauto) { var dd = dbxGet(); dd.auto = !!t.checked; dbxPut(dd); if (t.checked) dbxSoon(3000); return; }
