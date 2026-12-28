@@ -3451,3 +3451,21 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 .kos-dur { min-height: 72px; }
 :has(> .kos-todo) { position: relative; }
 .kos-todo { position: absolute; z-index: 3; top: -6px; left: 8px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--accent); color: var(--paper); font-size: .8rem; font-weight: 700; pointer-events: none; }
+
+/* Patch 333 : paniers en osier, bouton PDF */
+.kos-baskets { gap: 10px; padding: 4px 2px; }
+.kos-basket, .kos-basket[aria-pressed="true"] { display: grid; justify-items: center; gap: 2px; width: 88px; min-height: 0; padding: 0; border: 0; background: none; transform: none; }
+.kos-basket[aria-pressed="true"]::after { content: none; }
+.kos-basket__peek { display: flex; justify-content: center; align-items: flex-end; height: 30px; margin-bottom: -10px; }
+.kos-basket__peek i { width: 28px; height: 34px; margin: 0 -4px; overflow: hidden; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); }
+.kos-basket__peek i:nth-child(odd) { transform: rotate(-9deg); }
+.kos-basket__peek i:nth-child(even) { transform: rotate(7deg); }
+.kos-basket__peek img { width: 100%; height: 100%; object-fit: cover; }
+.kos-basket__body { position: relative; display: grid; place-items: center; width: 80px; height: 42px; border: 2px solid var(--ink); border-radius: 6px 6px 22px 22px; color: #3b2418; font-weight: 700; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(90,50,20,.35) 9px 11px), repeating-linear-gradient(0deg, #e8c08a 0 7px, #d4a368 7px 10px); }
+.kos-basket[aria-pressed="true"] .kos-basket__body { background: var(--pink); color: var(--ink); box-shadow: 0 0 0 3px var(--accent); }
+.kos-basket__body--new { background: var(--paper); color: var(--ink); border-style: dashed; }
+.kos-basket__name { width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .75rem; line-height: 1.15; text-align: center; }
+.dos-desk .dos-swipe .kos-pdf { position: absolute; z-index: 5; right: 0; bottom: 4px; }
+.dos-desk .dos-sort__slot .dos-btn { min-height: 40px; }
+.dos-desk { height: auto; min-height: var(--desk-h); }
+.dos-desk .dos-swipe { flex: none; height: clamp(170px, 30dvh, 340px); }
