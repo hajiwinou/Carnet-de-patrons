@@ -3422,3 +3422,32 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 .kos-basket[aria-pressed="true"]::after { content: '✓'; }
 .kos-basket--new { border-style: dashed; }
 @media (prefers-reduced-motion: reduce) { .kos-basket { transition: none; } }
+
+/* Patch 330 : la carte garde sa hauteur, toute la fenêtre défile (Défi tricot, fenêtres du projet) */
+.dos-pjpop { grid-auto-rows: max-content; align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+
+/* Patch 331 : roue du défi */
+.kos-wheeltabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kos-wheel { position: relative; width: min(100%, 320px); aspect-ratio: 1; justify-self: center; align-self: center; margin-inline: auto; padding: 0; border: 0; background: none; color: var(--ink); }
+.kos-wheel svg { width: 100%; height: 100%; display: block; }
+.kos-wheel__pin { position: absolute; z-index: 1; top: -8px; left: 50%; transform: translateX(-50%); font-size: 26px; line-height: 1; }
+.kos-wheel__res { display: grid; gap: 8px; text-align: center; }
+
+/* Patch 332 : finitions et défi visuel */
+.kos-fin { border: 1px solid var(--ink); border-radius: 14px; background: var(--paper); padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+.kos-fin--alert { border: 4px dashed var(--accent); background: var(--surface-alt); }
+.kos-fin__head { display: flex; justify-content: space-between; font-size: 1.1rem; }
+.kos-fin p { margin: 0; }
+.kos-fin__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.kos-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 22px; background: var(--paper); color: var(--ink); font: inherit; justify-self: start; }
+.kos-chip i { width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-style: normal; line-height: 18px; text-align: center; }
+.kos-chip[aria-pressed="true"] { background: var(--pink); }
+.kos-chip--add { border-style: dashed; }
+.kos-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kos-wip { display: grid; gap: 4px; align-content: start; padding: 6px; border: 1px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
+.kos-wip__img { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--surface-alt); font-size: 2.5rem; }
+.kos-wip__img img { width: 100%; height: 100%; object-fit: cover; }
+.kos-wip b { overflow-wrap: anywhere; line-height: 1.2; }
+.kos-dur { min-height: 72px; }
+:has(> .kos-todo) { position: relative; }
+.kos-todo { position: absolute; z-index: 3; top: -6px; left: 8px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--accent); color: var(--paper); font-size: .8rem; font-weight: 700; pointer-events: none; }
