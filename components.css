@@ -3273,7 +3273,7 @@ body #reppop[data-mode=dot] .rep__mring{width:30px;height:30px}
 body #reppop[data-mode=dot] .rep__mring b{font-size:13px}
 
 /* Patch 282 : actions rapides de la fiche patron */
-.dos-fiche-acts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-bottom:var(--sp-3,12px); }
+.dos-fiche-acts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:var(--sp-3,12px); }
 .dos-fiche-acts .dos-fiche-act { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; padding:8px 4px; text-align:center; line-height:1.2; font-size:.85rem; }
 .dos-fiche-acts .dos-fiche-act > span { font-size:1.3rem; }
 .dos-fiche-acts .dos-fiche-act.is-on { border-color:var(--accent); color:var(--accent); box-shadow:inset 0 0 0 2px var(--accent); }
@@ -3392,3 +3392,80 @@ body #reppop[data-mode=open][data-small="1"] .rep__btns{position:sticky;bottom:0
 /* Patch 312 : nom du projet = lien vers sa fiche. */
 .rep__fiche { flex: 1; min-width: 0; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border: var(--border); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; }
 .rep__fiche span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Patch 322 : titre souligné, puis photos en grille de 3. */
+.pinviewbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.pinviewbar label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; min-width: 0; }
+.pingroups { display: flex; flex-direction: column; gap: 24px; min-width: 0; }
+.pingroup { min-width: 0; }
+.pingroup__t { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 2px solid var(--accent); text-align: center; font-size: 22px; }
+.pingroup__t small { font-size: 13px; font-weight: 400; opacity: .7; }
+.pinrow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 8px; }
+.pinrow > .dos-pin { min-width: 0; margin: 0; }
+.pinrow { isolation: isolate; }
+.pinrow [data-act="lightbox"] { display: block; width: 100%; padding: 0; border: 0; background: none; }
+.pins-mini .pinrow .dos-btn { white-space: normal; padding-inline: 4px; font-size: 12px; min-width: 0; }
+.pins-mini .pinrow [class*="chip"] { max-width: 100%; overflow-wrap: anywhere; font-size: 11px; }
+.pingroups--big .pinrow { grid-template-columns: minmax(0, 1fr); }
+.pins-mini .pinrow .dos-pin img, .pins-mini .pinrow .dos-pin video { aspect-ratio: 1; object-fit: cover; }
+@media (min-width: 901px) { .pinrow, .pingroups--big .pinrow { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* Patch 329 : ajout par recherche et paniers (collections) */
+.kos-add { margin: var(--sp-2) 0; }
+.kos-add .dos-input { width: 100%; }
+.kos-add__res { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.kos-add__it { width: 100%; justify-content: space-between; text-align: left; }
+.kos-add__it small { display: block; opacity: .7; }
+.kos-baskets { display: flex; gap: 6px; overflow-x: auto; flex: none; padding: 8px 2px 2px; }
+.kos-basket { flex: none; display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 6px 6px 18px 18px; background: transparent; color: var(--ink); font: inherit; transition: transform .2s; }
+.kos-basket[aria-pressed="true"] { background: var(--pink); transform: translateY(-5px) rotate(-3deg); }
+.kos-basket[aria-pressed="true"]::after { content: '✓'; }
+.kos-basket--new { border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .kos-basket { transition: none; } }
+
+/* Patch 330 : la carte garde sa hauteur, toute la fenêtre défile (Défi tricot, fenêtres du projet) */
+.dos-pjpop { grid-auto-rows: max-content; align-content: start; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+
+/* Patch 331 : roue du défi */
+.kos-wheeltabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kos-wheel { position: relative; width: min(100%, 320px); aspect-ratio: 1; justify-self: center; align-self: center; margin-inline: auto; padding: 0; border: 0; background: none; color: var(--ink); }
+.kos-wheel svg { width: 100%; height: 100%; display: block; }
+.kos-wheel__pin { position: absolute; z-index: 1; top: -8px; left: 50%; transform: translateX(-50%); font-size: 26px; line-height: 1; }
+.kos-wheel__res { display: grid; gap: 8px; text-align: center; }
+
+/* Patch 332 : finitions et défi visuel */
+.kos-fin { border: 1px solid var(--ink); border-radius: 14px; background: var(--paper); padding: 12px; margin-bottom: 12px; display: grid; gap: 8px; }
+.kos-fin--alert { border: 4px dashed var(--accent); background: var(--surface-alt); }
+.kos-fin__head { display: flex; justify-content: space-between; font-size: 1.1rem; }
+.kos-fin p { margin: 0; }
+.kos-fin__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.kos-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 1px solid var(--ink); border-radius: 22px; background: var(--paper); color: var(--ink); font: inherit; justify-self: start; }
+.kos-chip i { width: 20px; height: 20px; border: 1px solid currentColor; border-radius: 50%; font-style: normal; line-height: 18px; text-align: center; }
+.kos-chip[aria-pressed="true"] { background: var(--pink); }
+.kos-chip--add { border-style: dashed; }
+.kos-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kos-wip { display: grid; gap: 4px; align-content: start; padding: 6px; border: 1px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font: inherit; min-width: 0; }
+.kos-wip__img { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: var(--surface-alt); font-size: 2.5rem; }
+.kos-wip__img img { width: 100%; height: 100%; object-fit: cover; }
+.kos-wip b { overflow-wrap: anywhere; line-height: 1.2; }
+.kos-dur { min-height: 72px; }
+:has(> .kos-todo) { position: relative; }
+.kos-todo { position: absolute; z-index: 3; top: -6px; left: 8px; padding: 4px 10px; border: 2px solid var(--ink); border-radius: 12px; background: var(--accent); color: var(--paper); font-size: .8rem; font-weight: 700; pointer-events: none; }
+
+/* Patch 333 : paniers en osier, bouton PDF */
+.kos-baskets { gap: 10px; padding: 4px 2px; }
+.kos-basket, .kos-basket[aria-pressed="true"] { display: grid; justify-items: center; gap: 2px; width: 88px; min-height: 0; padding: 0; border: 0; background: none; transform: none; }
+.kos-basket[aria-pressed="true"]::after { content: none; }
+.kos-basket__peek { display: flex; justify-content: center; align-items: flex-end; height: 30px; margin-bottom: -10px; }
+.kos-basket__peek i { width: 28px; height: 34px; margin: 0 -4px; overflow: hidden; border: 1px solid var(--ink); border-radius: 4px; background: var(--paper); }
+.kos-basket__peek i:nth-child(odd) { transform: rotate(-9deg); }
+.kos-basket__peek i:nth-child(even) { transform: rotate(7deg); }
+.kos-basket__peek img { width: 100%; height: 100%; object-fit: cover; }
+.kos-basket__body { position: relative; display: grid; place-items: center; width: 80px; height: 42px; border: 2px solid var(--ink); border-radius: 6px 6px 22px 22px; color: #3b2418; font-weight: 700; background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(90,50,20,.35) 9px 11px), repeating-linear-gradient(0deg, #e8c08a 0 7px, #d4a368 7px 10px); }
+.kos-basket[aria-pressed="true"] .kos-basket__body { background: var(--pink); color: var(--ink); box-shadow: 0 0 0 3px var(--accent); }
+.kos-basket__body--new { background: var(--paper); color: var(--ink); border-style: dashed; }
+.kos-basket__name { width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-size: .75rem; line-height: 1.15; text-align: center; }
+.dos-desk .dos-swipe .kos-pdf { position: absolute; z-index: 5; right: 0; bottom: 4px; }
+.dos-desk .dos-sort__slot .dos-btn { min-height: 40px; }
+.dos-desk { height: auto; min-height: var(--desk-h); }
+.dos-desk .dos-swipe { flex: none; height: clamp(170px, 30dvh, 340px); }
