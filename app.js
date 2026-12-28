@@ -6794,10 +6794,8 @@
     });
   })();
 
-  /* Patch 322 : épingles classées par date ou par tableau, en lignes à faire glisser */
-  var PIN_SCROLL = {};
-  document.addEventListener('scroll', function(e) { var k = e.target && e.target.dataset && e.target.dataset.pinrow; if (k) PIN_SCROLL[k] = e.target.scrollLeft; }, true);
-  function pinView() { return Object.assign({ by: 'date', unit: 'month', title: 'monthYear', per: 6 }, S.ui.pinv || {}); }
+  /* Patch 322 : épingles classées par date ou par tableau, en grille de 3 */
+  function pinView() { return Object.assign({ by: 'date', unit: 'month', title: 'monthYear' }, S.ui.pinv || {}); }
   /* Date d'ajout ; les anciennes épingles sans « created » la gardent dans leur identifiant (uid). */
   function pinWhen(it) {
     if (it.created) return +it.created;
@@ -6832,19 +6830,15 @@
         seen[p.key].list.push(x);
       });
     }
-    var per = +v.per || 6;
     return '<div class="pingroups' + (S.pinBig ? ' pingroups--big' : ' pins-mini') + '">' + groups.map(function(g) {
-      var rows = '';
-      for (var i = 0; i < g.list.length; i += per) rows += '<div class="pinrow" data-pinrow="' + esc(g.key + ':' + (i / per)) + '">' + g.list.slice(i, i + per).map(function(x) { return x.html; }).join('') + '</div>';
-      return '<section class="pingroup"><h2 class="pingroup__t">' + esc(g.title) + ' <small>' + g.list.length + '</small></h2>' + rows + '</section>';
+      return '<section class="pingroup"><h2 class="pingroup__t">' + esc(g.title) + ' <small>' + g.list.length + '</small></h2><div class="pinrow">' + g.list.map(function(x) { return x.html; }).join('') + '</div></section>';
     }).join('') + '</div>';
   }
   function pinViewBar(v) {
     function sel(k, label, opts) { return '<label><span>' + label + '</span><select class="dos-input" data-pinv="' + k + '">' + opts.map(function(o) { return '<option value="' + o[0] + '"' + (String(v[k]) === String(o[0]) ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></label>'; }
     return '<div class="pinviewbar">' + sel('by', 'Classer par', [['date', 'Date d’ajout'], ['board', 'Tableau'], ['mosaic', 'Mosaïque (avant)']]) +
       (v.by === 'date' ? sel('unit', 'Grouper par', [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']]) : '') +
-      (v.by === 'date' && v.unit !== 'year' ? sel('title', 'Titres', [['month', 'Sans l’année'], ['monthYear', 'Avec l’année'], ['numbers', 'En chiffres']]) : '') +
-      (v.by !== 'mosaic' ? sel('per', 'Photos par ligne', [[3, '3'], [6, '6'], [12, '12']]) : '') + '</div>';
+      (v.by === 'date' && v.unit !== 'year' ? sel('title', 'Titres', [['month', 'Sans l’année'], ['monthYear', 'Avec l’année'], ['numbers', 'En chiffres']]) : '') + '</div>';
   }
   function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button><label class="dos-btn ideas-add" for="ideaMultiIn">📷 Ajouter des photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple hidden></header>')) + dz(viewIdeasRaw()); }
   function viewIdeasRaw() {
@@ -7068,7 +7062,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 322; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 323; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -10692,7 +10686,6 @@
       if (e) e.focus();
     }
     resolveLazyMedia();
-    document.querySelectorAll('[data-pinrow]').forEach(function(r) { r.scrollLeft = PIN_SCROLL[r.dataset.pinrow] || 0; });
     if (S.tab === 'find' && !S.fq) { var gq0 = $('#gq'); if (gq0) gq0.focus(); }
     if (S.tab === 'lib') queueThumbs();
     if (S.tab === 'write') wrAfterRender();
@@ -13439,7 +13432,7 @@
     if (t.dataset.aigemextra) { S.ai.geminiExtra = t.value; GEM_DEAD = {}; delete S.aiTestStatus.gemini; saveAiCfg(); return; }
     if (t.id === 'bulkTag') { S.bulkTag = t.value; return; }
     if (t.dataset.ideafilter) { S.ideaTag = t.value; render(); return; }
-    if (t.dataset.pinv) { var pvn = pinView(); pvn[t.dataset.pinv] = t.value; S.ui.pinv = pvn; PIN_SCROLL = {}; setKeep('carnet.ui', S.ui); render(); return; }
+    if (t.dataset.pinv) { var pvn = pinView(); pvn[t.dataset.pinv] = t.value; S.ui.pinv = pvn; setKeep('carnet.ui', S.ui); render(); return; }
     if (t.dataset.dbx === 'app') { dbxPrepare(t.value).then(function() { render(); }); return; }
     if (t.dataset.dbxscope) { var ds = dbxGet(); ds.scope = t.value; ds.err = ''; dbxPut(ds); dbxSoon(2000); render(); return; }
     if (t.dataset.dbxauto) { var dd = dbxGet(); dd.auto = !!t.checked; dbxPut(dd); if (t.checked) dbxSoon(3000); return; }
