@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 333)
+# Carte de knittingOS (patch 334)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 334 : apparence du montage = bloc « Patch 334 » de tool-video.js.
 - 333 : jeu de rangement : PDF (.kos-pdf), paniers = basketsHtml, dossier toujours par auteur.
 - 332 : finitions = FIN_ACC, pjTodo, finChips, pjFinishHtml, .kos-todo ; défi à onglets avec photos (app.js, theme/components.css).
 - 331 : roue du Défi tricot = wheelHtml, wheelSpin (app.js) ; .kos-wheel (theme/components.css).

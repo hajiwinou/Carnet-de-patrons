@@ -44,6 +44,32 @@
     '<button type="button" class="vd-main" data-v="export">Exporter la vidéo</button>' +
     '<button type="button" class="vd-main" data-v="share" hidden>Enregistrer / partager</button></div>';
 
+  /* Patch 334 : écran d'accueil du montage et lecteur façon téléphone */
+  (function () {
+    var main = root.querySelector('[data-r="main"]'), hero = document.createElement('div'), box = document.createElement('div');
+    hero.className = 'vd-hero'; hero.innerHTML = '<span aria-hidden="true">🎬</span><b>Ton prochain reel</b><small>Ajoute tes vidéos, ou laisse-toi guider.</small>';
+    box.className = 'vd-starts';
+    var f = main.querySelector('[data-v="first"]'); main.insertBefore(hero, main.firstChild); main.insertBefore(box, f);
+    [['first', '🌱', 'Guidé', 'plan par plan'], ['quick', '⚡', 'Express', '15 secondes'], ['tpl', '✨', 'Modèles', 'un projet']].forEach(function (x) {
+      var b = main.querySelector('[data-v="' + x[0] + '"]'); if (!b) return;
+      b.innerHTML = '<i aria-hidden="true">' + x[1] + '</i><b>' + x[2] + '</b><small>' + x[3] + '</small>'; box.appendChild(b);
+    });
+    var st = document.createElement('style'), E = '.vd[data-r="main"]:has([data-r="strip"]:empty)';
+    st.textContent = '.vd-starts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}' +
+      '.vd .vd-starts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:108px;padding:8px 4px;border:2px solid var(--ink);border-radius:18px;background:var(--paper);box-shadow:0 4px 0 var(--ink)}' +
+      '.vd-starts i{font-style:normal;font-size:32px}.vd-starts small{font-size:12px;opacity:.7}' +
+      '.vd-hero{display:none}' +
+      E + ' .vd-hero{display:flex;order:-3;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:180px;border:2px solid var(--ink);border-radius:28px;background:repeating-linear-gradient(90deg,var(--pink) 0 14px,var(--surface-alt) 14px 28px);text-align:center;padding:16px}' +
+      '.vd-hero span{font-size:48px}.vd-hero b,.vd-hero small{background:var(--paper);border-radius:10px;padding:2px 10px}.vd-hero b{font-size:20px}' +
+      E + ' .vd-file.vd-main{order:-2;min-height:64px;font-size:18px}' + E + ' .vd-starts{order:-1}' +
+      E + ' canvas,' + E + ' .vd-row:has([data-v="play"]),' + E + ' [data-r="seek"],' + E + ' .vd-row:has([data-r="fmt"]),' + E + ' .vd-row:has([data-v="undo"]),' + E + ' [data-r="edit"],' + E + ' [data-v="export"]{display:none}' +
+      '.vd[data-r="main"] canvas{border:6px solid var(--ink);border-radius:26px;max-height:56vh}' +
+      '.vd .vd-row [data-v="play"]{flex:0 0 56px;height:56px;border-radius:50%;background:var(--accent);color:var(--paper)}' +
+      '.vd .vd-strip{background:var(--ink);border-radius:12px;padding:8px}.vd .vd-strip:empty{display:none}' +
+      '.vd [data-vtab]{border-radius:22px;font-weight:700}';
+    document.head.appendChild(st);
+  })();
+
   function $(r) { return root.querySelector('[data-r="' + r + '"]'); }
   var cv = root.querySelector('canvas'), cx = cv.getContext('2d');
   function len(c) { return (c.out - c.in) / c.speed; }
