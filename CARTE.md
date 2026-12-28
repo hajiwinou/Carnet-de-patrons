@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 336 : montage YouTube = formats yt, short (FMT) et miniature (galAct « thumb ») dans tool-video.js.
 - 335 : Défi tricot réparé (les data-act de kxAct doivent commencer par « kx ») ; Réglages > Appliquer un patch = zipPatchPanel, zipPatchRun (app.js).
 - 334 : apparence du montage = bloc « Patch 334 » de tool-video.js.
 - 333 : jeu de rangement : PDF (.kos-pdf), paniers = basketsHtml, dossier toujours par auteur.
