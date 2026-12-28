@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 337 : mise à jour du zip simplifiée (base gardée dans IndexedDB kos_zip, zpStore ; #zpFile).
 - 336 : montage YouTube = formats yt, short (FMT) et miniature (galAct « thumb ») dans tool-video.js.
 - 335 : Défi tricot réparé (les data-act de kxAct doivent commencer par « kx ») ; Réglages > Appliquer un patch = zipPatchPanel, zipPatchRun (app.js).
 - 334 : apparence du montage = bloc « Patch 334 » de tool-video.js.
@@ -203,140 +204,140 @@ Lire seulement la zone utile.
 6691: Plein écran : glisser pour changer de photo, pincer pour zoo
 6818: Patch 322 : épingles classées par date ou par tableau, en gr
 6901: Onglet Réglages (Apparence, Police, Fond d'écran, Sécurité,
-6924: Patch 335 : appliquer un zip de patch sur le zip complet, di
-6931: dossier qui contient index.html / app.js / sw.js ; à défaut,
-7082: Composants existants (Patrons, Fiche, Ajout)
-7101: Aperçu Bliss : fenêtre des maquettes PC (barre de titre colo
-7146: Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêm
-7424: « À classer » = les patrons sans dossier. Toujours la premiè
-7443: Accueil de la bibliothèque : récents + 4 gros boutons ; coll
-7449: Patch 329 : créer / remplir une collection depuis partout, a
-7641: Rangement des patrons en swipant (patch 96) : le jeu « Paper
-7645: Valeurs affichées sur le dossier : celles du patron, ou cell
-7648: Les patrons d'un même auteur (ou d'une même pièce) se suiven
-7661: Deux tampons par dossier : AUTEUR et PIÈCE. Le tampon AUTEUR
-7672: Le dossier est rangé dès que chaque case renseignée est tamp
-7683: Droite = ranger : pose les deux tampons d'un coup (les cases
-7738: Rangement IA avec Gemini (patch 170)
-7757: IA au choix pour le rangement et le centre de laine
-7805: Un appel IA avec petites attentes automatiques (limite par m
-7868: Étape 2 : trouver l'auteur et la pièce (fiche, sinon heurist
-8148: Sauvegarde automatique Dropbox (patch 174)
-8339: Pin Papers : rangement des épingles
-8436: Barre du jeu (patch 107) : une seule ligne compacte (retour,
-8445: Envol de la carte quand on appuie sur un bouton (comme au gl
-8518: Glisser l'image : droite = ranger, gauche = plus tard (souri
-8566: Patron Match (patch 169) : jeu « Tinder » de la Bibliothèque
-8578: Fil en stock : pour l'instant un simple repère à toucher sur
-8591: Patrons proposés selon les réglages ; « ignore » = ensemble
-8688: Duels : insertion dichotomique. Deux étages (super likes, pu
-8729: Projets « En attente » depuis le classement
-8732: Actions
-8818: Envol de la carte (boutons et clavier) : même mouvement que
-8836: Vues
-8870: Couverture + photos du résultat tricoté (5 au plus) : on les
-9001: Petite carte dans la Bibliothèque : le prochain patron du de
-9010: Make 9 (patch 215) : grilles 3×3 personnalisables
-9034: Suggestions Patron Match : le dernier classement, sans les t
-9101: Patch 282 : Favori, En attente et Make 9 depuis la fiche pat
-9141: Bandeau « Mes Make 9 » en tête des projets en attente + filt
-9148: Bouton « 🎯 » du Patron Match : ajoute / retire un patron du
-9220: Glisser la carte (↑ → ← ↓) et glisser entre deux patrons en
-9294: Wishlist (patch 97) : cœur à côté des favoris, deux rubrique
-9354: Centre de laine + patrons combinés (patch 178)
-9386: Centre de laine + mode développeur (patch 232)
-9406: src : chemin du site, ou clé « yarn_… » d'une photo stockée
-9421: Miniature = gros plan du centre de la grande photo.
-9470: Accueil laine, stock et menu (patch 248)
-9478: Déduit du stock les pelotes comptées depuis la dernière fois
-9501: Code-barres : lu sur l'appareil ; l'étiquette inconnue est l
-9534: Remplir la fiche projet avec les infos d'une laine du centre
-9548: Recopie dans la fiche ce qui a été rangé sur le patron lié ;
-9683: Centre de laine : aide Gemini + export (patch 245)
-9689: Ajoute sans rien écraser : complète les vides et les nouvell
-9713: Capture d'écran : Gemini repère les laines et les couleurs,
-9823: Patch 273 : répare la marque « ' + esc(brand) + ' » créée pa
-9838: Patch 273 : lance le robot GitHub depuis l’appli (le navigat
-9886: Au premier affichage : reprend le laines.json publié avec le
-10032: Patch 187 : Défi tricot (finir un WIP endormi, ou mesurer sa
-10042: Patch 331 : roue du défi, une autre façon de choisir le WIP
-10117: Sets de WIP (patch 97) : un set = un nom + des WIP (champ «
-10124: Patch 107 : en mode « Lier en set », on touche directement l
-10414: Patch 185 : éditeur de patron v2 (stylet, pages, polices, co
-10565: Stylet : saisie
-10631: Export : page en image (modèle + texte + dessin)
-10836: Événements
-10843: knittingOS (patch 94) : accueil, menu « + », veille des nouv
-10907: Patch 116 : accueil vivant (pastilles cliquables, Reprendre,
-10915: Patch 203 : un seul compagnon gratuit (celui de départ, modi
-11019: Patch 117 : Nouveautés interactives + compagnon dans le Spri
-11031: Une boutique publie souvent un produit par langue (« Isa Ves
-11104: Patch 143 : accueil allégé — « Reprendre » juste sous l'en-t
-11189: Patch 108 : Sprint tricot (WIP). Durée choisie → compte à re
-11192: Patch 130 : animations des compagnons. Images numérotées ass
-11224: Patch 129 : jeu — XP, niveaux, pelotes 🧶. Gagnés en tricotan
-11254: Patch 132 : Mon compagnon — console tamagotchi (soins, humeu
-11414: Patch 150 : mode histoire (histoire.js), chargé à la premièr
-11446: Patch 198 : l'histoire s'ouvre aussi dans le plein écran du
-11487: Patch 127 : musique de fin au choix (Réglages) : dreams | ch
-11497: Patch 239 : ne plus couper la musique des autres applis (Spo
-11501: Patch 203 : Réglages > Mon compagnon (départ gratuit, compag
-11558: Patch 204 : sprints « ouverts » (par rangs / jusqu'au procha
-11573: Patch 196 : chaque appui affiche aussi le temps mis pour ce(
-11596: Patch 204 : Sprint branché sur le compteur de rangs
-11625: Patch 220 : rangs restants jusqu'à X cm, d'après la mesure d
-11713: Le compteur du sprint (si l'affichage en est resté sur un au
-11722: Objectif de rangs atteint, rang spécial (alerte + pause auto
-11763: Choix de la durée, dans la fenêtre flottante
-11786: Patch 195 : récap de fin de sprint (arrêté ou terminé) : cor
-11789: Compteur de rangs (Répétitions) qui correspond au projet : s
-11900: Patch 121 : fenêtre flottante du Sprint (compagnon + chrono)
-11916: Patch 203 : onglet Soins (Manger/Jouer contre des 🧶, Câlin g
-11939: Patch 234 : petite pelote toujours visible sur le Sprint (pl
-11965: Retirer un rang compté par erreur pendant le sprint : on ann
-12087: Patch 136/138 : jeu « Répétitions » (câbles, diminutions/aug
-12092: Patch 139 : un rang peut cumuler plusieurs choses (câble + a
-12102: Un compteur par projet : REP.key = id du projet ('' = compte
-12105: Patch 291 : compteur dont le motif a été posé une seule fois
-12146: Couleur de fil de chaque rang (null = pas de rayure).
-12152: Patch 302 : retire la rayure d'un rang (marque, nom de coule
-12187: Patch 205 : boutons Pelotes / PDF du WIP dans le compteur
-12200: Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP
-12209: Patch 243 : les pelotes s'ouvrent en fenêtre, les rangs rest
-12216: Patch 263 : « Plus » remplacé par « Ajouter » et « Options »
-12226: Patch 306 : copies du compteur gardées par les instantanés d
-12314: Prochain rang spécial (skip = 1 : on ne regarde pas le rang
-12323: Ce qu'il faut faire sur un rang : pastilles lisibles (câble,
-12329: Vue d'ensemble de la répétition : une case par rang (faits,
-12360: Modification directe d'un rang : on touche sa case, tout est
-12368: Numéro affiché : repart à 1 après une étape « rs » ; REP.row
-12372: Patch 290 : colorier un seul rang avec les couleurs des rayu
-12386: Patch 297 : sélectionner plusieurs rangs pour les colorier d
-12393: Patch 298 : prévenir avant un changement de fil.
-12403: Patch 299 : manche jumelle et départ de manche (mailles sous
-12467: Étape de patron : « un motif de L rangs, T fois », avec acti
-12473: Étape sans motif enregistré : on le retrouve d'après les ran
-12511: Patch 230 : rang du motif en toutes lettres (à plat : les ra
-12538: Un toucher : la grille va sur l'étape en cours, sinon une ét
-12557: Grille de points liée à l'étape en cours : le rang courant d
-12569: Patch 206 : cocher les mailles du rang sur la grille liée, a
-12601: Patch 207 : formulaire diminutions / augmentations / rangs r
-12604: Patch 212 : grille qui se dessine toute seule à partir du fo
-12625: Patch 225 : augmentations / diminutions en une phrase, aperç
-12694: Glisser le doigt sur les mailles pour les cocher d'un coup (
-12725: Patch 236 : « + Étape » au style de la maquette (4 parties,
-12731: Patch 309 : partie en cours, progression, fin du prévu.
-12776: Numérotation choisie : « 1 » repart à 1, « z » repart à 0 (m
-12823: Insère (d = 1) ou retire (d = -1) le rang à l'index « at » e
-12952: ajoute une note / faute / marqueur sur le rang en cours ; co
-12992: Éditeur du rang sélectionné : on peut cocher plusieurs chose
-13034: Patch 211 : le compteur de rang de la fiche projet et le com
-13051: Ouvrir un autre projet = afficher SON compteur (créé au beso
-13059: Patch 306 : des parties ou des mailles notées après le derni
-13117: Patch 304 : hauteur réglable du panneau (poignée ↕), mémoris
-13308: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
-13337: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
-14644: Support clavier Entrée/Espace sur les en-têtes de dossiers p
-14653: Glisser-déposer PDF & Photos
-14690: préchauffe pdf.js quand le navigateur est au repos (ouvertur
-14816: Patch 308 : taille, noms de couleurs, photo.
+6924: Patch 335/337 : le zip complet est gardé sur le téléphone, o
+6950: dossier qui contient index.html / app.js / sw.js ; à défaut,
+7116: Composants existants (Patrons, Fiche, Ajout)
+7135: Aperçu Bliss : fenêtre des maquettes PC (barre de titre colo
+7180: Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêm
+7458: « À classer » = les patrons sans dossier. Toujours la premiè
+7477: Accueil de la bibliothèque : récents + 4 gros boutons ; coll
+7483: Patch 329 : créer / remplir une collection depuis partout, a
+7675: Rangement des patrons en swipant (patch 96) : le jeu « Paper
+7679: Valeurs affichées sur le dossier : celles du patron, ou cell
+7682: Les patrons d'un même auteur (ou d'une même pièce) se suiven
+7695: Deux tampons par dossier : AUTEUR et PIÈCE. Le tampon AUTEUR
+7706: Le dossier est rangé dès que chaque case renseignée est tamp
+7717: Droite = ranger : pose les deux tampons d'un coup (les cases
+7772: Rangement IA avec Gemini (patch 170)
+7791: IA au choix pour le rangement et le centre de laine
+7839: Un appel IA avec petites attentes automatiques (limite par m
+7902: Étape 2 : trouver l'auteur et la pièce (fiche, sinon heurist
+8182: Sauvegarde automatique Dropbox (patch 174)
+8373: Pin Papers : rangement des épingles
+8470: Barre du jeu (patch 107) : une seule ligne compacte (retour,
+8479: Envol de la carte quand on appuie sur un bouton (comme au gl
+8552: Glisser l'image : droite = ranger, gauche = plus tard (souri
+8600: Patron Match (patch 169) : jeu « Tinder » de la Bibliothèque
+8612: Fil en stock : pour l'instant un simple repère à toucher sur
+8625: Patrons proposés selon les réglages ; « ignore » = ensemble
+8722: Duels : insertion dichotomique. Deux étages (super likes, pu
+8763: Projets « En attente » depuis le classement
+8766: Actions
+8852: Envol de la carte (boutons et clavier) : même mouvement que
+8870: Vues
+8904: Couverture + photos du résultat tricoté (5 au plus) : on les
+9035: Petite carte dans la Bibliothèque : le prochain patron du de
+9044: Make 9 (patch 215) : grilles 3×3 personnalisables
+9068: Suggestions Patron Match : le dernier classement, sans les t
+9135: Patch 282 : Favori, En attente et Make 9 depuis la fiche pat
+9175: Bandeau « Mes Make 9 » en tête des projets en attente + filt
+9182: Bouton « 🎯 » du Patron Match : ajoute / retire un patron du
+9254: Glisser la carte (↑ → ← ↓) et glisser entre deux patrons en
+9328: Wishlist (patch 97) : cœur à côté des favoris, deux rubrique
+9388: Centre de laine + patrons combinés (patch 178)
+9420: Centre de laine + mode développeur (patch 232)
+9440: src : chemin du site, ou clé « yarn_… » d'une photo stockée
+9455: Miniature = gros plan du centre de la grande photo.
+9504: Accueil laine, stock et menu (patch 248)
+9512: Déduit du stock les pelotes comptées depuis la dernière fois
+9535: Code-barres : lu sur l'appareil ; l'étiquette inconnue est l
+9568: Remplir la fiche projet avec les infos d'une laine du centre
+9582: Recopie dans la fiche ce qui a été rangé sur le patron lié ;
+9717: Centre de laine : aide Gemini + export (patch 245)
+9723: Ajoute sans rien écraser : complète les vides et les nouvell
+9747: Capture d'écran : Gemini repère les laines et les couleurs,
+9857: Patch 273 : répare la marque « ' + esc(brand) + ' » créée pa
+9872: Patch 273 : lance le robot GitHub depuis l’appli (le navigat
+9920: Au premier affichage : reprend le laines.json publié avec le
+10066: Patch 187 : Défi tricot (finir un WIP endormi, ou mesurer sa
+10076: Patch 331 : roue du défi, une autre façon de choisir le WIP
+10151: Sets de WIP (patch 97) : un set = un nom + des WIP (champ «
+10158: Patch 107 : en mode « Lier en set », on touche directement l
+10448: Patch 185 : éditeur de patron v2 (stylet, pages, polices, co
+10599: Stylet : saisie
+10665: Export : page en image (modèle + texte + dessin)
+10870: Événements
+10877: knittingOS (patch 94) : accueil, menu « + », veille des nouv
+10941: Patch 116 : accueil vivant (pastilles cliquables, Reprendre,
+10949: Patch 203 : un seul compagnon gratuit (celui de départ, modi
+11053: Patch 117 : Nouveautés interactives + compagnon dans le Spri
+11065: Une boutique publie souvent un produit par langue (« Isa Ves
+11138: Patch 143 : accueil allégé — « Reprendre » juste sous l'en-t
+11222: Patch 108 : Sprint tricot (WIP). Durée choisie → compte à re
+11225: Patch 130 : animations des compagnons. Images numérotées ass
+11257: Patch 129 : jeu — XP, niveaux, pelotes 🧶. Gagnés en tricotan
+11287: Patch 132 : Mon compagnon — console tamagotchi (soins, humeu
+11447: Patch 150 : mode histoire (histoire.js), chargé à la premièr
+11479: Patch 198 : l'histoire s'ouvre aussi dans le plein écran du
+11520: Patch 127 : musique de fin au choix (Réglages) : dreams | ch
+11530: Patch 239 : ne plus couper la musique des autres applis (Spo
+11534: Patch 203 : Réglages > Mon compagnon (départ gratuit, compag
+11591: Patch 204 : sprints « ouverts » (par rangs / jusqu'au procha
+11606: Patch 196 : chaque appui affiche aussi le temps mis pour ce(
+11629: Patch 204 : Sprint branché sur le compteur de rangs
+11658: Patch 220 : rangs restants jusqu'à X cm, d'après la mesure d
+11746: Le compteur du sprint (si l'affichage en est resté sur un au
+11755: Objectif de rangs atteint, rang spécial (alerte + pause auto
+11796: Choix de la durée, dans la fenêtre flottante
+11819: Patch 195 : récap de fin de sprint (arrêté ou terminé) : cor
+11822: Compteur de rangs (Répétitions) qui correspond au projet : s
+11933: Patch 121 : fenêtre flottante du Sprint (compagnon + chrono)
+11949: Patch 203 : onglet Soins (Manger/Jouer contre des 🧶, Câlin g
+11972: Patch 234 : petite pelote toujours visible sur le Sprint (pl
+11998: Retirer un rang compté par erreur pendant le sprint : on ann
+12120: Patch 136/138 : jeu « Répétitions » (câbles, diminutions/aug
+12125: Patch 139 : un rang peut cumuler plusieurs choses (câble + a
+12135: Un compteur par projet : REP.key = id du projet ('' = compte
+12138: Patch 291 : compteur dont le motif a été posé une seule fois
+12179: Couleur de fil de chaque rang (null = pas de rayure).
+12185: Patch 302 : retire la rayure d'un rang (marque, nom de coule
+12220: Patch 205 : boutons Pelotes / PDF du WIP dans le compteur
+12233: Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP
+12242: Patch 243 : les pelotes s'ouvrent en fenêtre, les rangs rest
+12249: Patch 263 : « Plus » remplacé par « Ajouter » et « Options »
+12259: Patch 306 : copies du compteur gardées par les instantanés d
+12347: Prochain rang spécial (skip = 1 : on ne regarde pas le rang
+12356: Ce qu'il faut faire sur un rang : pastilles lisibles (câble,
+12362: Vue d'ensemble de la répétition : une case par rang (faits,
+12393: Modification directe d'un rang : on touche sa case, tout est
+12401: Numéro affiché : repart à 1 après une étape « rs » ; REP.row
+12405: Patch 290 : colorier un seul rang avec les couleurs des rayu
+12419: Patch 297 : sélectionner plusieurs rangs pour les colorier d
+12426: Patch 298 : prévenir avant un changement de fil.
+12436: Patch 299 : manche jumelle et départ de manche (mailles sous
+12500: Étape de patron : « un motif de L rangs, T fois », avec acti
+12506: Étape sans motif enregistré : on le retrouve d'après les ran
+12544: Patch 230 : rang du motif en toutes lettres (à plat : les ra
+12571: Un toucher : la grille va sur l'étape en cours, sinon une ét
+12590: Grille de points liée à l'étape en cours : le rang courant d
+12602: Patch 206 : cocher les mailles du rang sur la grille liée, a
+12634: Patch 207 : formulaire diminutions / augmentations / rangs r
+12637: Patch 212 : grille qui se dessine toute seule à partir du fo
+12658: Patch 225 : augmentations / diminutions en une phrase, aperç
+12727: Glisser le doigt sur les mailles pour les cocher d'un coup (
+12758: Patch 236 : « + Étape » au style de la maquette (4 parties,
+12764: Patch 309 : partie en cours, progression, fin du prévu.
+12809: Numérotation choisie : « 1 » repart à 1, « z » repart à 0 (m
+12856: Insère (d = 1) ou retire (d = -1) le rang à l'index « at » e
+12985: ajoute une note / faute / marqueur sur le rang en cours ; co
+13025: Éditeur du rang sélectionné : on peut cocher plusieurs chose
+13067: Patch 211 : le compteur de rang de la fiche projet et le com
+13084: Ouvrir un autre projet = afficher SON compteur (créé au beso
+13092: Patch 306 : des parties ou des mailles notées après le derni
+13150: Patch 304 : hauteur réglable du panneau (poignée ↕), mémoris
+13341: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
+13370: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
+14677: Support clavier Entrée/Espace sur les en-têtes de dossiers p
+14686: Glisser-déposer PDF & Photos
+14723: préchauffe pdf.js quand le navigateur est au repos (ouvertur
+14849: Patch 308 : taille, noms de couleurs, photo.
