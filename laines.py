@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Ajoute des fiches LindeHobby à laines.json.  Usage : laines.py LIEN [LIEN…]"""
+"""Ajoute des fiches LindeHobby à laines.json.
+
+Usage : laines.py LIEN [LIEN…]
+        laines.py --test   vérifie que la boutique se lit encore (n'écrit rien)
+"""
 import html, json, os, re, sys, time, urllib.parse, urllib.request
 
 # Traductions ratées de la boutique (danois « sort » = noir, « lilla » = violet).
@@ -52,8 +56,61 @@ def ranger(d, marque, y):
         d['brands'].append(b)
     y['brand'] = b['id']
 
+# Knitting for Olive : une fiche par fil, une couleur par coloris (fiches techniques relevées sur la boutique).
+KFO = 'https://knittingforolive.com'
+_LAVAGE = 'Lavage à la main à l’eau froide, séchage à plat'
+KFO_FILS = [  # (collection, nom, composition, poids, aiguilles, échantillon)
+    ('knitting-for-olives-merino', 'Merino', '100 % laine mérinos sans mulesing', '50 g · 250 m', '3 mm', '28 m × 38 rangs = 10 cm'),
+    ('knitting-for-olives-heavy-merino', 'Heavy Merino', '100 % laine mérinos sans mulesing', '50 g · 125 m', '4,5 mm', '18 m × 30 rangs = 10 cm'),
+    ('knitting-for-olive-soft-silk-mohair', 'Soft Silk Mohair', '70 % mohair, 30 % soie', '25 g · 225 m', '', ''),
+    ('knitting-for-olives-pure-silk', 'Pure Silk', '100 % soie', '50 g · 250 m', '3 mm', '28 m × 38 rangs = 10 cm'),
+    ('knitting-for-olive-cottonmerino', 'Cotton Merino', '70 % coton biologique, 30 % mérinos', '50 g · 250 m', '3 mm', '28 m × 38 rangs = 10 cm'),
+    ('knitting-for-olive-no-waste-wool', 'No Waste Wool', '50 % laine recyclée, 50 % mérinos', '50 g · 225 m', '3 mm', '28 m × 38 rangs = 10 cm'),
+    ('compatible-cashmere', 'Compatible Cashmere', '100 % cachemire', '25 g · 150 m', '', ''),
+]
+
+def kfo_produits(collection):
+    produits = []
+    for page in range(1, 10):
+        lot = json.loads(lire(f'{KFO}/fr/collections/{collection}/products.json?limit=250&page={page}'))['products']
+        produits += lot
+        if len(lot) < 250:
+            break
+    return produits
+
+def kfo_fiche(collection, nom, comp, wl, needles, gauge):
+    couleurs, prix = [], ''
+    for p in kfo_produits(collection):
+        if not p.get('images'):
+            continue
+        titre = p['title'].strip()
+        teinte = titre.split(' - ', 1)[1] if ' - ' in titre else re.sub('(?i)^' + re.escape(nom) + r'\W*', '', titre)
+        src = p['images'][0]['src']
+        lien = src + ('&' if '?' in src else '?') + 'width='
+        couleurs.append({'id': f"kfo{p['id']}", 'name': teinte, 'sw': lien + '160', 'img': lien + '800', 'z': 0, 'p': '50% 50%'})
+        prix = prix or p['variants'][0]['price']
+    if not couleurs:
+        raise ValueError('aucune couleur trouvée')
+    return {'id': 'kfo_' + collection, 'name': nom, 'wl': wl, 'price': f'{float(prix):.2f} €'.replace('.', ','), 'desc': '',
+            'comp': comp, 'needles': needles, 'gauge': gauge, 'care': _LAVAGE,
+            'url': f'{KFO}/fr/collections/{collection}', 'img': couleurs[0]['img'], 'colors': couleurs}
+
+def ajouter_kfo(d, bilan):
+    """Un lien Knitting for Olive ajoute ou met à jour tous leurs fils."""
+    ok = 0
+    for fil in KFO_FILS:
+        try:
+            y = kfo_fiche(*fil)
+            ajouter(d, 'Knitting for Olive', y)
+            ok += 1
+            bilan.append(f"OK Knitting for Olive {y['name']} : {len(y['colors'])} couleurs")
+        except Exception as e:
+            bilan.append(f'ÉCHEC Knitting for Olive {fil[1]} : {e}')
+        time.sleep(1)
+    return ok
+
 def lire(url):
-    if not re.match(r'https://(www\.)?lindehobby\.be/', url):
+    if not re.match(r'https://(www\.)?(lindehobby\.be|knittingforolive\.com)/', url):
         raise ValueError('pas un lien lindehobby.be')
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (knittingOS)', 'Accept-Language': 'fr'})
     for essai in (1, 2, 3):
@@ -147,15 +204,45 @@ def developper(liens, connus, bilan, auto):
         yield from fiches[:MAX_MARQUE]
 
 def ajouter(d, marque, y):
+    """Ajoute ou met à jour une fiche, sans jamais perdre ce qui était déjà lu."""
     ranger(d, marque, y)
     for i, x in enumerate(d['yarns']):
         if x.get('url') == y['url']:
             y['id'] = x['id']
+            gardes = [k for k, v in x.items() if v and not y.get(k)]
+            for k in gardes:
+                y[k] = x[k]
+            # la moitié des couleurs a disparu : plus probablement une page mal lue qu'un vrai retrait
+            if len(y['colors']) * 2 < len(x.get('colors', [])):
+                y['colors'] = x['colors']
+                gardes.append('couleurs')
             d['yarns'][i] = y
-            return
+            return gardes
     d['yarns'].append(y)
+    return []
+
+def tester():
+    """Relit 3 fiches déjà connues ; échoue si aucune n'est comprise."""
+    d = json.load(open('laines.json', encoding='utf-8'))
+    urls = [y['url'] for y in d['yarns'] if re.search(r'lindehobby\.be/.*-p\d+$', y.get('url') or '')][-3:]
+    for url in urls:
+        try:
+            _, y = analyser(lire(url), url)
+            if all(y[k] for k in ('wl', 'price', 'comp', 'img')):
+                print(f"OK {y['name']}")
+                return 0
+            print(f'INCOMPLET {url}')
+        except Exception as e:
+            print(f'ÉCHEC {url} : {e}')
+    if not urls:
+        print('Aucune fiche à vérifier.')
+        return 0
+    print('LindeHobby ne se lit plus correctement : il faut adapter laines.py.')
+    return 1
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--test']:
+        sys.exit(tester())
     try:
         d = json.load(open('laines.json', encoding='utf-8'))
     except FileNotFoundError:
@@ -166,14 +253,20 @@ if __name__ == '__main__':
         bilan.append('OK anciennes fiches réparées')
     connus = {y.get('url') for y in d['yarns']} | set(d.get('ignores', []))
     auto, pas_laines = set(), []
-    for url in developper(re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:])), connus, bilan, auto):
+    liens = re.findall(r'https://[^\s,]+', ' '.join(sys.argv[1:]))
+    if any('knittingforolive.com' in u for u in liens):
+        ok += ajouter_kfo(d, bilan)
+        liens = [u for u in liens if 'knittingforolive.com' not in u]
+    for url in developper(liens, connus, bilan, auto):
         try:
             page = lire(url)
             marque, y = analyser(page, url)
-            ajouter(d, marque, y)
+            gardes = ajouter(d, marque, y)
             ok += 1
             time.sleep(1)
             bilan.append(f"OK {marque} {y['name']} : {len(y['colors'])} couleurs")
+            if gardes:
+                bilan.append('ATTENTION : mal relu, ancienne valeur gardée : ' + ', '.join(gardes))
             annonce = re.search(r'(\d+)\s*couleurs\s*·\s*tout voir', page)
             if annonce and int(annonce.group(1)) != len(y['colors']):
                 bilan.append(f"ATTENTION : la page annonce {annonce.group(1)} couleurs")
@@ -196,6 +289,9 @@ if __name__ == '__main__':
     if ok or repare:
         d['stamp'] = int(time.time() * 1000)
         json.dump(d, open('laines.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    if not ok and (rate or pas_laines):
+        bilan.append('ÉCHEC : aucune page lue. LindeHobby est peut-être en panne ou a changé sa présentation : '
+                     'envoie ce bilan et le lien pour faire adapter le robot.')
     if not bilan:
         bilan.append('ÉCHEC : aucun lien https://lindehobby.be trouvé')
     print('\n'.join(bilan))

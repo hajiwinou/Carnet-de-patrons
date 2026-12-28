@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 323)
+# Carte de knittingOS (patch 324)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 324 : Knitting for Olive = KFO_FILS, ajouter_kfo (laines.py) ; lien accepté par botRun.
 - 322 : épingles par date / tableau en grille de 3 = pinGroupsHtml, pinViewBar, S.ui.pinv (app.js) ; .pingroup, .pinrow (theme/components.css).
 - 321 : moteur des hauts (pull, cardigan, robe ; à plat, raglan, empiècement) = tool-ebauche.js ; test : node tools/test-ebauche.js.
 - 320 : sans manches, camisole, col carré = sleeveless() dans tool-ebauche.js.
