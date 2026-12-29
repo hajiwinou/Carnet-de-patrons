@@ -3520,3 +3520,26 @@ body .lz-tabs.lz-tiles button[aria-pressed=true] { background: var(--accent, #b8
 .kos-fold__edit { position: absolute; top: 14px; right: 4px; width: 44px; height: 44px; font-size: 18px; background: var(--surface, #fff); border: 2px solid var(--ink); border-radius: 50%; cursor: pointer; }
 .kos-fold__new { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100px; font: inherit; font-weight: 700; color: var(--ink); background: var(--surface, #fff); border: 3px dashed var(--accent, #b83a72); border-radius: 16px; cursor: pointer; }
 .kos-fold__new span { font-size: 34px; }
+
+/* Patch 345 : devoirs */
+.hw { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); }
+.hw.is-done { background: var(--pink-soft); }
+.hw__big { margin: 0; } .hw__big b { font-size: 2.2rem; }
+.hw__n { width: 6rem; }
+.hw__days, .hw__week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; }
+.hw__days label { display: flex; flex-direction: column; align-items: center; min-height: 44px; justify-content: center; }
+.hw__week span { display: flex; flex-direction: column; } .hw__week i { font-style: normal; font-size: 1.2rem; }
+
+/* Patch 347 : page En attente */
+.dos-xpat { padding: var(--sp-3); }
+.pw { display: flex; flex-direction: column; gap: var(--sp-3); }
+.pw > * { margin: 0; }
+.pw__time, .pw__box > summary { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.pw__time { padding: var(--sp-2) var(--sp-3); }
+.pw__box > summary { min-height: 48px; padding: var(--sp-2) var(--sp-3); cursor: pointer; list-style: none; }
+.pw__box > summary::-webkit-details-marker { display: none; }
+.pw__box > summary small { margin-left: auto; }
+.pw__box > summary::after { content: '▸'; }
+.pw__box[open] > summary::after { content: '▾'; }
+.pw__in { display: flex; flex-direction: column; gap: var(--sp-3); padding: 0 var(--sp-3) var(--sp-3); }
+.pw__in .dos-panel, .pw__in .card { border: 0; box-shadow: none; background: transparent; padding: 0; margin: 0; }
