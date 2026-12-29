@@ -3159,6 +3159,26 @@
     return h;
   }
 
+  /* Patch 347 : page « En attente » : la fiche, « Démarrer », puis des tiroirs fermés */
+  function pwBox(id, title, sub, html) {
+    return '<details class="dos-panel pw__box" data-pw="' + id + '"' + (S.pwOpen && S.pwOpen[id] ? ' open' : '') + '><summary><b>' + title + '</b><small class="dos-muted">' + esc(sub) + '</small></summary><div class="pw__in">' + html + '</div></details>';
+  }
+  document.addEventListener('toggle', function(e) { var d = e.target; if (d && d.dataset && d.dataset.pw) { S.pwOpen = S.pwOpen || {}; S.pwOpen[d.dataset.pw] = d.open; } }, true);
+  function pjWaitHtml(pr, p, head) {
+    var n = (pr.yarnShop || []).length, c = (pr.plannedColors || []).length, ins = inspoItems(pr).length, notes = (pr.log || []).length;
+    var run = !!(pr.timer && pr.timer.start), ms = tmTotal(pr);
+    var yarn = [n ? n + ' laine' + (n > 1 ? 's' : '') : '', c ? c + ' couleur' + (c > 1 ? 's' : '') : ''].filter(Boolean).join(', ') || 'à choisir';
+    return '<div class="pw">' + pjSummaryHtml(pr, 'attente') + head +
+      '<button type="button" class="dos-btn dos-btn--primary dos-btn--big" data-act="pjStep" data-v="wip" data-id="' + esc(pr.id) + '">Démarrer le projet</button>' +
+      (run || ms > 0 ? '<div class="dos-panel pw__time"><span>⏱ ' + tmShort(ms) + ' déjà au chrono</span><button type="button" class="dos-btn dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : 'Reprendre') + '</button></div>' : '') +
+      pwBox('yarn', '🧶 Laine et matériel', yarn, kxPjExtraHtml(pr) + plannedColorsHtml(pr) + dz(pjMatCardHtml(pr, p, 'attente')) + (p ? '<button type="button" class="dos-btn" data-pjpat="1">Remplir avec les infos du patron</button>' : '') + pjFillHtml()) +
+      pjGaugeHtml(pr, p, false) +
+      (p ? pwBox('adapt', '🧮 Adapter le patron', 'à ma gauge', '<div class="dos-row dos-wrap">' + gauBtnHtml(p) + (p.sheet || xlsAuthorOf(p) ? xlsBtnHtml(p, pr.id) : '') + '</div>' + xlsSummaryHtml(p)) : '') +
+      pwBox('inspo', '✨ Inspiration', ins ? String(ins) : 'vide', inspoHtml(pr)) +
+      pwBox('notes', '📝 Notes', notes ? String(notes) : 'vide', pjJournalHtml(pr)) +
+      toolShortcutsHtml(pr) + '</div>';
+  }
+
   function viewPjd() {
     var pr = curPj();
     if (!pr) { S.tab = 'pj'; return viewPj(); }
@@ -3171,7 +3191,8 @@
       (p ? (pjHasPdf(pr) ? kPdf + (st === 'wip' ? '<span class="dos-muted">Compteur de rangs dans le PDF · rang ' + (pr.rows || 0) + '</span>' : st === 'attente' ? '<span class="dos-muted">Compteur de rangs dans le PDF : le projet passe en WIP dès que vous comptez un rang.</span>' : '') : '') + '<button type="button" class="dos-btn" data-act="open" data-id="' + esc(p.id) + '">Fiche du patron</button>' +
         (pjHasPdf(pr) ? '' : '<span class="dos-muted">Pas de PDF enregistré.</span>') : '<span class="dos-muted">Liez un patron pour le consulter d\'un appui.</span>') + kxXpatHtml(pr) + '</div>' + dz(pjSizeChips(pr, p)) + (S.pjHeadEdit ? '<div class="dos-pjhead__needles">' + dz(pjNeedleSel(pr)) + '</div>' : '') + (st === 'termine' ? pjFinTileHtml(pr, S.pjFinOpen) : '') + '</section>');
     h += pjFinishHtml(pr);
-    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + pjHead + (p ? '<section class="dos-panel dos-xls-card"><div class="dos-panel__body"><div class="dos-row dos-wrap">' + gauBtnHtml(p) + (p.sheet || xlsAuthorOf(p) ? xlsBtnHtml(p, pr.id) : '') + '</div>' + xlsSummaryHtml(p) + '</div></section>' : '') + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
+    if (st === 'attente') return h + pjWaitHtml(pr, p, pjHead);
+    h += '<div class="stack' + ((' dos-pjstack')) + '"' + ((' data-tab="' + (S.pjTab === 'notes' ? 'notes' : 'suivi') + '"')) + '>' + ((pjSummaryHtml(pr, st) + (st === 'wip' ? hwHtml(pr) : '') + pjHead + (p ? '<section class="dos-panel dos-xls-card"><div class="dos-panel__body"><div class="dos-row dos-wrap">' + gauBtnHtml(p) + (p.sheet || xlsAuthorOf(p) ? xlsBtnHtml(p, pr.id) : '') + '</div>' + xlsSummaryHtml(p) + '</div></section>' : '') + kxPjExtraHtml(pr) + pjTabsHtml(pr, st))) +
       /* 2. infos du projet + statistiques */
       (('<section class="dos-panel dos-pj-infos"><div class="dos-panel__head"><h2 class="dos-h3">Infos du projet</h2></div><div class="dos-panel__body">')) + (ISLAND_VISIBLE && st==='wip' && !isIsland(pr)?'<button class="' + (('dos-btn')) + '" data-act="sendIsland" data-id="'+esc(pr.id)+'">Envoyer à WIP island</button>':'') + islandBackHtml(pr) + (isIsland(pr) ? '<div class="note info">Ce projet est classé dans WIP Island. Il y restera jusqu’à ce que tu le marques comme terminé.</div>' : '') +
       (st === 'wip' ? dz(pjMatCardHtml(pr, p, st)) + pjFold('matedit', dz(pjMatEditHtml(pr)), '<b>Modifier le matériel</b>', false) : pjFold('mat', dz(pjMatCardHtml(pr, p, st)), '<b>Matériel</b>', true)) +
@@ -4140,7 +4161,81 @@
     }
     return false;
   }
-  function rowsApply(pr, n) { var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0) pr.lastRowAt = Date.now(); if (d > 0 && d <= 200) gameRows(d);
+  /* Patch 345 : devoirs d'un WIP. pr.hw = { n, u:'r'|'m', off:[jours 0-6], day, v:rangs du jour, b:temps au début du jour, easy:jour flemme, ok:{jour:1 ou 2} } */
+  function hwKey(d) { d = d || new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function hwSync(pr) {
+    var h = pr && pr.hw; if (!h) return null;
+    if (h.day !== hwKey()) { h.day = hwKey(); h.v = 0; h.b = tmTotal(pr); h.ok = h.ok || {}; saveSoonPj(); }
+    return h;
+  }
+  function hwState(pr) {
+    var h = hwSync(pr); if (!h) return null;
+    var easy = h.easy === h.day, rest = (h.off || []).indexOf(new Date().getDay()) >= 0;
+    var goal = easy ? Math.max(1, Math.ceil(h.n / 4)) : h.n;
+    var done = Math.max(0, h.u === 'm' ? Math.floor((tmTotal(pr) - h.b) / 60000) : h.v);
+    var ok = done >= goal, was = h.ok[h.day];
+    if (ok !== !!was) { if (ok) h.ok[h.day] = easy ? 2 : 1; else delete h.ok[h.day]; saveSoonPj(); if (ok) toast('Devoirs faits 🎉 Tu as le droit d’arrêter là.'); }
+    return { h: h, easy: easy, rest: rest, goal: goal, done: done, ok: ok, unit: h.u === 'm' ? 'min' : 'rangs' };
+  }
+  function hwTxt(pr) { var x = pr && pr.hw && hwState(pr); return x ? '📚 Devoirs ' + x.done + '/' + x.goal + ' ' + x.unit + (x.ok ? ' ✓' : x.rest ? ' (repos)' : '') : ''; }
+  function hwLine(pr) { var t = hwTxt(pr); return t ? '<small class="sprplan">' + t + '</small>' : ''; }
+  function hwEta(pr, h) {
+    var left = (pr.rowsTotal || 0) - (pr.rows || 0); if (h.u !== 'r' || left <= 0 || (h.off || []).length > 6) return '';
+    var days = Math.ceil(left / h.n), d = new Date(), i = 0;
+    if (days > 1000) return '';
+    while (i < days) { d.setDate(d.getDate() + 1); if ((h.off || []).indexOf(d.getDay()) < 0) i++; }
+    return 'À ce rythme, fini vers le ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + '.';
+  }
+  function hwHtml(pr) {
+    var h = pr.hw, btn = function(a, t, c) { return '<button type="button" class="dos-btn dos-btn--sm' + (c || '') + '" data-act="' + a + '">' + t + '</button>'; };
+    if (S.hwEdit === pr.id) {
+      var off = (h && h.off) || [];
+      return '<section class="dos-panel hw"><b>Mes devoirs</b><div class="dos-row dos-wrap"><input class="dos-input hw__n" id="hwN" type="number" min="1" max="999" inputmode="numeric" value="' + (h ? h.n : 10) + '" aria-label="Quantité par jour"><select class="dos-select" id="hwU" aria-label="Unité"><option value="r">rangs par jour</option><option value="m"' + (h && h.u === 'm' ? ' selected' : '') + '>minutes par jour</option></select></div><span class="dos-muted">Jours de repos</span><div class="hw__days">' +
+        [1, 2, 3, 4, 5, 6, 0].map(function(d) { return '<label><input type="checkbox" data-hwd="' + d + '"' + (off.indexOf(d) >= 0 ? ' checked' : '') + '>' + 'DLMMJVS'.charAt(d) + '</label>'; }).join('') +
+        '</div><span class="dos-muted">Commence petit : un objectif facile se fait, puis tu en as souvent envie d’un peu plus.</span><div class="dos-row dos-wrap">' + btn('hwSave', 'Enregistrer', ' dos-btn--primary') + btn('hwEdit', 'Annuler') + (h ? btn('hwDel', 'Arrêter les devoirs') : '') + '</div></section>';
+    }
+    if (!h) return '<section class="dos-panel hw hw--new">' + btn('hwEdit', '📚 Me donner des devoirs') + '</section>';
+    var x = hwState(pr), pct = Math.min(100, Math.round(x.done / x.goal * 100)), total = Object.keys(h.ok).length, week = '';
+    for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var v = h.ok[hwKey(d)]; week += '<span class="' + (v ? 'is-ok' : '') + '"><i>' + (v === 2 ? '🌱' : v ? '🧶' : (h.off || []).indexOf(d.getDay()) >= 0 ? '☾' : '·') + '</i>' + 'DLMMJVS'.charAt(d.getDay()) + '</span>'; }
+    var msg = x.ok ? 'Devoirs faits. Tu peux ranger ton tricot la conscience tranquille.' : x.rest ? 'Jour de repos. Tout ce que tu fais est du bonus.' : 'Encore ' + (x.goal - x.done) + ' ' + x.unit + (x.easy ? ', version flemme.' : '.');
+    return '<section class="dos-panel hw' + (x.ok ? ' is-done' : '') + '"><div class="dos-row dos-between"><b>📚 Devoirs du jour</b>' + btn('hwEdit', 'Régler') + '</div><p class="hw__big"><b>' + x.done + '</b> / ' + x.goal + ' ' + x.unit + '</p><span class="dos-meter" role="img" aria-label="Devoirs ' + pct + ' %"><i style="width:' + pct + '%"></i></span><span>' + msg + '</span>' +
+      (x.ok ? '' : '<div class="dos-row dos-wrap">' + btn('hwGo', '⏱ Faire mes devoirs', ' dos-btn--primary') + btn('hwEasy', x.easy ? 'Revenir à ' + h.n : 'Flemme : juste ' + Math.max(1, Math.ceil(h.n / 4))) + '</div>') +
+      '<div class="hw__week">' + week + '</div><span class="dos-muted">' + total + (total > 1 ? ' jours réussis' : ' jour réussi') + ' en tout, jamais remis à zéro. ' + hwEta(pr, h) + '</span></section>';
+  }
+  /* Patch 346 : devoirs sur l'accueil (à faire d'abord, puis repos, puis faits) */
+  function hwHomeHtml() {
+    var l = S.projects.filter(function(p) { return p.hw && pjStageOf(p) === 'wip'; }).map(function(p) { return { p: p, x: hwState(p) }; });
+    if (!l.length) return '';
+    var rank = function(o) { return o.x.ok ? 2 : o.x.rest ? 1 : 0; }; l.sort(function(a, b) { return rank(a) - rank(b); });
+    var todo = l.filter(function(o) { return !rank(o); }).length;
+    var btn = function(a, id, t, c) { return '<button type="button" class="dos-btn dos-btn--sm' + (c || '') + '" data-act="' + a + '" data-id="' + esc(id) + '">' + t + '</button>'; };
+    return '<section class="dos-home__sec" aria-labelledby="hmHw"><h2 id="hmHw">' + (todo ? 'Devoirs du jour' : 'Rien d’obligatoire, profite 🎉') + '</h2>' + l.map(function(o) {
+      var p = o.p, x = o.x, r = rank(o), pct = Math.min(100, Math.round(x.done / x.goal * 100));
+      return '<div class="dos-panel hw' + (x.ok ? ' is-done' : '') + '"><div class="dos-row dos-between"><b>' + esc(p.name || 'Projet') + '</b><span>' + (r === 2 ? 'Fait ✓' : r === 1 ? 'Repos ☾' : x.done + ' / ' + x.goal + ' ' + x.unit) + '</span></div>' +
+        (r ? '' : '<span class="dos-meter" role="img" aria-label="Devoirs ' + pct + ' %"><i style="width:' + pct + '%"></i></span>') +
+        '<div class="dos-row dos-wrap">' + (r ? '' : btn('kxHwGo', p.id, '⏱ Faire', ' dos-btn--primary') + btn('kxHwEasy', p.id, x.easy ? 'Objectif normal' : 'Flemme')) + btn('openPj', p.id, 'Ouvrir') + '</div></div>';
+    }).join('') + '</section>';
+  }
+  function hwClick(a, id) {
+    var pr = id ? S.projects.find(function(x) { return x.id === id; }) : curPj(); if (!pr) return;
+    if (a === 'hwEdit') S.hwEdit = S.hwEdit === pr.id ? null : pr.id;
+    else if (a === 'hwDel') { delete pr.hw; S.hwEdit = null; }
+    else if (a === 'hwSave') {
+      var n = parseInt(($('#hwN') || {}).value, 10), u = ($('#hwU') || {}).value === 'm' ? 'm' : 'r';
+      if (!(n > 0 && n <= 999)) { toast('Entre un nombre entre 1 et 999.'); return; }
+      var h = pr.hw || { ok: {} }; h.n = n; h.u = u; h.off = Array.from(document.querySelectorAll('[data-hwd]:checked')).map(function(c) { return +c.dataset.hwd; });
+      pr.hw = h; hwSync(pr); S.hwEdit = null;
+    } else if (a === 'hwEasy') { var e = hwSync(pr); if (e) e.easy = e.easy === e.day ? '' : e.day; }
+    else if (a === 'hwGo') {
+      var x = hwState(pr); if (!x || x.ok) return;
+      var left = x.goal - x.done;
+      if (!sprStart(pr, x.unit === 'min' ? Math.min(600, left) : 600, x.unit === 'min' ? { mode: 'time' } : { mode: 'rows', goal: left })) toast('Termine d’abord le sprint en cours.');
+      return;
+    }
+    saveProjects(); render();
+  }
+  function rowsApply(pr, n) { hwSync(pr); var was = pr.rows || 0, r = rowsApplyRaw(pr, n), d = (pr.rows || 0) - was; if (d > 0) pr.lastRowAt = Date.now(); if (d > 0 && d <= 200) gameRows(d);
+    if (pr.hw && d && Math.abs(d) <= 200) { pr.hw.v = Math.max(0, (pr.hw.v || 0) + d); hwState(pr); }
     try { if (SPR && SPR.id === pr.id && d > 0 && d <= 200) { (SPR.log = SPR.log || []).push({ t: Date.now(), e: sprEl(), n: d }); sprPersist(); } } catch (_x) { globalThis.kErr && globalThis.kErr(_x, 'app.js:4113'); }
     return r; }
   function rowsApplyF(pr, n) {
@@ -7171,7 +7266,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 344; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 347; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11194,7 +11289,7 @@
     }).join('');
     return '<div class="dos-home">' +
       '<header class="dos-home__hello"><div class="dos-home__id">' + hmPalHtml() + '<div><h1 class="dos-h1">Bienvenue dans knittingOS</h1>' + gameBarHtml() + '<div class="dos-home__stats">' + chip(S.patterns.length, 'patrons', 'lib') + chip(wip, 'WIP', 'pj') + chip(toFile, 'à ranger', 'sort') + '<button type="button" class="dos-chip dos-chip--btn dos-chip--dice" data-act="kxHmRand" aria-label="Surprends-moi" title="Surprends-moi">🎲</button></div></div></div></header>' +
-      hmSurpriseHtml() + hmResumeHtml() +
+      hmSurpriseHtml() + hwHomeHtml() + hmResumeHtml() +
       '<section class="dos-home__sec" aria-labelledby="hmP"><h2 id="hmP">Derniers patrons enregistrés</h2>' + (pc ? '<div class="dos-home__row">' + pc + '</div>' : '<p class="dos-muted">Pas encore de patron : ajoutez-en un avec le bouton +.</p>') + '</section>' +
       '<section class="dos-home__sec" aria-labelledby="hmI"><h2 id="hmI">Dernières épingles</h2>' + (ic ? '<div class="dos-home__row">' + ic + '</div>' : '<p class="dos-muted">Aucune épingle pour l’instant.</p>') + '</section>' +
       hmNewsHtml() + '</div>';
@@ -11210,7 +11305,8 @@
   function kxAddClose() { if (DLG) return; var el = $('#dlg'); el.hidden = true; el.innerHTML = ''; }
   document.addEventListener('keydown', function(e) { if (e.key === 'Escape' && !DLG && $('#dlg') && !$('#dlg').hidden) kxAddClose(); });
   function kxAct(a, b, v) {
-    if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
+    if (a === 'kxHwGo' || a === 'kxHwEasy') hwClick('hw' + a.slice(4), b.dataset.id);
+    else if (a.indexOf('kxHm') === 0) kxHmAct(a, b, v);
     else if (a.indexOf('kxMt') === 0) kxMtAct(a, b, v);
     else if (a === 'kxStory') palStory();
     else if (a.indexOf('kxNews') === 0 && a !== 'kxNews') kxNewsAct(a, b, v);
@@ -12106,7 +12202,7 @@
     el.querySelector('[data-t]').textContent = (full ? sprHms(Math.ceil(shown / 1000) * 1000) : sprFmt(shown)) + (pz && mini ? ' ⏸' : '');
     var pb = el.querySelector('[data-pz]'); if (pb) { pb.textContent = pz ? (full ? '▶ Reprendre' : '▶') : (full ? '⏸ Pause' : '⏸'); pb.setAttribute('aria-label', pz ? 'Reprendre' : 'Pause'); }
     if (!mini) sprYarnRefresh();
-    if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint' + (pz && !full ? ' · en pause' : ''); }
+    if (!mini) { el.querySelector('[data-name]').textContent = pr.name || pr.title || 'Sprint tricot'; el.querySelector('[data-r]').textContent = Math.max(0, (pr.rows || 0) - SPR.rows0) + ' rang(s) pendant ce sprint' + (pz && !full ? ' · en pause' : '') + (pr.hw ? ' · ' + hwTxt(pr) : ''); }
     if (full) {
       var tmb = el.querySelector('[data-sp="tm"]'); if (tmb) tmb.disabled = left <= 61000;
       el.querySelectorAll('[data-sp="tm"],[data-sp="tp"]').forEach(function(x) { x.style.visibility = SPR.open ? 'hidden' : ''; });
@@ -12738,7 +12834,7 @@
     return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
       repQuick() + '<button type="button" class="rep__more" data-rp="more" aria-expanded="' + !!REP.more + '">' + (REP.more ? '✕ Fermer' : '⋯ Plus') + '</button>' +
       (!REP.more ? '' : '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn();
+      '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + hwLine(repPj()) + repSprBtn();
   }
   var repTkSet = false, repShape = false, repGAdd = false;
   /* Patch 207 : formulaire diminutions / augmentations / rangs raccourcis -> rangs spéciaux du compteur */
@@ -13250,7 +13346,7 @@
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
         repGridHtml() + repMvBar() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + hwLine(repPj()) + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
       var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
@@ -14237,6 +14333,7 @@
     else if (a === 'openPj') { S.pjTab = 'suivi'; S.pjCoverOpen = false; S.curProj = b.dataset.id; S.tab = 'pjd'; S.pjDel = false; S.pjDelEntry = null; S.pjEdit = null; render(); window.scrollTo(0, 0); }
     else if (a === 'pjCInc') { var pc = curPj(), cc = pc && (pc.counters || []).find(function(x) { return x.id === b.dataset.id; }); if (cc) { cc.v = Math.max(0, (cc.v || 0) + parseInt(v, 10)); saveProjects(); render(); } }
     else if (a === 'pjCDel') { var pd = curPj(); if (pd && pd.counters) { pd.counters = pd.counters.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); render(); } }
+    else if (/^hw(Edit|Del|Save|Easy|Go)$/.test(a)) hwClick(a);
     else if (a === 'pjCAdd') { var pa = curPj(), nm = ($('#pjCn') || {}).value || '', ev = parseInt(($('#pjCe') || {}).value, 10); nm = nm.trim(); if (pa && nm) { pa.counters = pa.counters || []; pa.counters.push({ id: 'c' + uid(), n: nm, v: 0, ev: ev > 1 ? ev : 0 }); saveProjects(); render(); } }
     else if (a === 'pjExtra') { var pe = curPj(); if (pe && pjStageOf(pe) !== 'termine') { pe.extras = pe.extras || {}; pe.extras[v] = !pe.extras[v]; saveProjects(); render(); } }
     else if (a === 'finMore') { S.finMore = !S.finMore; render(); }
