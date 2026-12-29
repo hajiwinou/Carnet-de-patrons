@@ -4234,16 +4234,11 @@
     var x = pr && pr.hw && hwState(pr); if (!x) return '';
     return '<div class="hw__rep">' + hwRingHtml(x, ' hw__ring--sm') + '<span>📚 ' + (x.ok ? 'Devoirs faits 🎉' : x.rest ? 'Repos, tout est bonus' : 'Devoirs : encore ' + (x.goal - x.done) + ' ' + x.unit) + '</span></div>';
   }
-  /* Patch 351 : devoirs et finitions dans le compteur */
-  var repFin = false;
+  /* Patch 351 : devoirs dans le compteur */
   function repLinkHtml(pr) {
     if (!pr) return '';
-    var c = pjFinCount(pr), h = '<div class="rep__link">';
-    if (pr.hw) h += hwRepHtml(pr);
-    else h += '<div class="rep__hwq"><span>📚 Devoirs / jour</span>' + [5, 10, 20].map(function(n) { return '<button type="button" data-rp="hwq" data-k="' + n + '">' + n + '</button>'; }).join('') + '</div>';
-    h += '<button type="button" class="rep__finb" data-rp="finop" aria-expanded="' + repFin + '">🪡 Finitions ' + c[0] + ' / ' + c[1] + (repFin ? ' ▴' : ' ▾') + '</button>';
-    if (repFin) h += '<div class="rep__finl">' + pjFinItems(pr).map(function(x) { return '<button type="button" data-rp="fin" data-k="' + x[2] + '" aria-pressed="' + x[1] + '">' + (x[1] ? '✓ ' : x[3] + ' ') + x[0] + '</button>'; }).join('') + '</div>';
-    return h + '</div>';
+    if (pr.hw) return hwRepHtml(pr);
+    return '<div class="rep__hwq"><span>📚 Devoirs / jour</span>' + [5, 10, 20].map(function(n) { return '<button type="button" data-rp="hwq" data-k="' + n + '">' + n + '</button>'; }).join('') + '</div>';
   }
   /* Patch 346 : devoirs sur l'accueil (à faire d'abord, puis repos, puis faits) */
   function hwHomeHtml() {
@@ -7369,7 +7364,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 351; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 352; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12633,8 +12628,7 @@
   function repMvBar() {
     if (repMv && repMv.key !== repKey()) repMv = null;
     var st = ' style="flex:none;width:100%;margin:4px 0"';
-    if (!repMv) return '<div' + st + '><button type="button" class="rep__sbtn" data-rp="mvon">☑ Déplacer des rangs</button>' +
-      (repMvUndo && repMvUndo.key === repKey() ? '<button type="button" class="rep__sbtn" data-rp="mvundo">↩ Annuler le déplacement</button>' : '') + '</div>';
+    if (!repMv) return '';
     var n = Object.keys(repMv.sel).length, keys = Object.keys(REP.sec || {}).map(Number).sort(function(a, b) { return a - b; });
     var o = keys.map(function(k) { return '<option value="' + k + '"' + (repMv.to === String(k) ? ' selected' : '') + '>' + esc(REP.sec[k]) + ' (rang ' + repNo(k) + ')</option>'; }).join('');
     return '<div' + st + '><small>Touche les rangs à déplacer (' + n + ' choisi' + (n > 1 ? 's' : '') + ').</small>' +
@@ -13091,6 +13085,9 @@
     var sb = repSprBtn();
     return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>' + sb;
   }
+  function repMvLinks() {
+    return '<button type="button" class="rep__wl" data-rp="mvon">☑ Déplacer des rangs</button>' + (repMvUndo && repMvUndo.key === repKey() ? '<button type="button" class="rep__wl" data-rp="mvundo">↩ Annuler le déplacement</button>' : '');
+  }
   function repRpHtml() {
     var ed = repEd >= 0, spx = ed && REP.spr && REP.spr[repEd], p = ed && !spx ? (REP.steps || {})[repEd] || repGuess(repEd) : null;
     var kind = p ? 'motif' : (!ed && repWzKind) || 'free', rs = ed && (REP.rs || {})[repEd], num = !ed ? '1' : rs === 'z' ? '0' : rs ? '1' : 'c';
@@ -13103,7 +13100,7 @@
     if (spx) {
       var pvK = -1; Object.keys(REP.sec || {}).forEach(function(k) { if (+k < repEd && +k > pvK) pvK = +k; });
       return h + name() + '<small class="rep__tot">⏱ ' + sprHms(spx.ms) + ' · ' + spx.rows + ' rang' + (spx.rows > 1 ? 's' : '') + '</small>' + (pvK >= 0 ? '<button type="button" class="rep__wl" data-rp="qmerge">⤴ Fusionner avec « ' + esc(REP.sec[pvK]) + ' »</button>' : '') +
-        '<button type="button" class="rep__okb" data-rp="qblk">Enregistrer</button><button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button></div>';
+        '<button type="button" class="rep__okb" data-rp="qblk">Enregistrer</button><button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button>' + repMvLinks() + '</div>';
     }
     if (!ed) h += q('Comment tricotes-tu cette étape ?', '<div class="rep__wk">' + btn('kind', 'free', '<b>👣 Rang par rang</b><small>Je les ajoute au fur et à mesure</small>', kind === 'free') + btn('kind', 'motif', '<b>🔁 Motif répété</b><small>Ex. 2 rangs, 2 fois</small>', kind === 'motif') + '</div>');
     if (!ed) h += '<div data-free class="rep__wr"><label>Nombre de rangs prévus (facultatif)<input data-f="fn" type="number" inputmode="numeric" min="1" max="500"></label></div>';
@@ -13115,7 +13112,7 @@
     if (opt) h += q('Options', '<div class="rep__wr">' + opt + '</div><div data-grid hidden>' + (S.grids.length ? repGridPicker(gid, 'pgpick') : '<small>Aucune grille enregistrée : crée-la dans Outils → Grilles de points.</small>') + '</div>');
     h += '<input type="hidden" data-f="pg" value="' + esc(gid) + '"><input type="hidden" data-f="ps" value="' + (p && p.st0 > 0 ? p.st0 : '') + '"><input type="hidden" data-f="pd" value="' + (p && p.dlt || 0) + '"><input type="hidden" data-f="pa" value="' + repFree1() + '"><input type="checkbox" data-f="pr" hidden' + (num === 'c' ? '' : ' checked') + '>';
     h += '<p class="rep__wsum" aria-live="polite"></p><button type="button" class="rep__okb" data-wzok data-rp="' + (ed ? 'qblk' : 'qfree') + '">' + (ed ? 'Enregistrer' : 'Ajouter l’étape') + '</button>';
-    if (ed) h += '<button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button>';
+    if (ed) h += '<button type="button" class="rep__wl" data-rp="qnot">Retirer ce titre (les rangs restent)</button>' + repMvLinks();
     setTimeout(repWzSync, 0);
     return h + '</div>';
   }
@@ -13538,7 +13535,7 @@
     else if (a === 'yarp') repYarP = !repYarP;
     else if (a === 'edr') { repPlus = false; repEdR = true; repQ = REP.row; repCnt = 1; }
     else if (a === 'edx') { repEdR = false; repQ = -1; }
-    else if (a === 'mvon') { repMv = { key: repKey(), sel: {}, to: 'new', nm: '' }; repQ = -1; REP.ro = true; }
+    else if (a === 'mvon') { repMv = { key: repKey(), sel: {}, to: repEd >= 0 ? String(repEd) : 'new', nm: '' }; repQ = -1; repRp = false; repEd = -1; REP.ro = true; }
     else if (a === 'mvoff') repMv = null;
     else if (a === 'mvgo') repMvApply();
     else if (a === 'mvundo') { if (repMvUndo && repMvUndo.key === repKey()) { REP = JSON.parse(repMvUndo.json); repMvUndo = null; repSave(); } }
@@ -13634,13 +13631,7 @@
       repWin = 'dot'; repPlus = false; var go = document.createElement('button'); go.dataset.act = 'openPj'; go.dataset.id = b.dataset.id; go.hidden = true; document.body.appendChild(go); setTimeout(function() { go.click(); go.remove(); }, 0); }
     else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a === 'mini' ? 'dot' : a;
     else if (a === 'undot') repWin = 'mini';
-    else if (a === 'finop') repFin = !repFin;
-    else if (a === 'hwq' || a === 'fin') {
-      var pl = repPj(); if (!pl) return;
-      if (a === 'hwq') { pl.hw = { ok: {}, n: +b.dataset.k, u: 'r', off: [] }; hwSync(pl); }
-      else { pl.fin = pl.fin || {}; pl.fin[b.dataset.k] = b.getAttribute('aria-pressed') !== 'true'; }
-      saveProjects(); render();
-    }
+    else if (a === 'hwq') { var pl = repPj(); if (!pl) return; pl.hw = { ok: {}, n: +b.dataset.k, u: 'r', off: [] }; hwSync(pl); saveProjects(); render(); }
     else if (a === 'set' || a === 'motif') { repWin = 'pick'; repDet = false; repMotif = a === 'motif'; repPlus = false; }
     else if (a === 'det') repDet = !repDet;
     else if (a === 'x') repWin = '';
