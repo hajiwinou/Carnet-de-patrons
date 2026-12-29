@@ -3580,3 +3580,18 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { f
 .dos-pjstack > .hw { order: -1; }
 .hw > .dos-between { flex-direction: row; align-items: center; flex-wrap: nowrap; }
 .hw > .dos-between > .dos-btn { width: auto; flex: none; }
+
+/* Patch 351 : finitions et devoirs compacts, reliés au compteur */
+.kos-fin--mini { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.hw.hw--new { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.hw--new .hw__quick { display: flex; gap: 6px; }
+.hw--new .hw__quick button { min-width: 44px; min-height: 44px; flex-direction: row; justify-content: center; padding: 0 8px; }
+.hw__top .dos-btn { width: auto; flex: none; }
+#reppop .rep__link { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+#reppop .rep__hwq { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+#reppop .rep__hwq span { flex: 1; text-align: left; }
+body #reppop .rep__hwq button { min-width: 44px; min-height: 40px; }
+body #reppop .rep__finb { width: 100%; min-height: 40px; font-weight: 700; }
+#reppop .rep__finl { display: flex; flex-wrap: wrap; gap: 6px; }
+body #reppop .rep__finl button { flex: 1 1 110px; min-height: 40px; }
+body #reppop .rep__finl button[aria-pressed="true"] { background: var(--pink-soft, #f6dde8); }
