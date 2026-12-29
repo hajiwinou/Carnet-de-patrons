@@ -3591,7 +3591,6 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { f
 #reppop .rep__hwq { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 #reppop .rep__hwq span { flex: 1; text-align: left; }
 body #reppop .rep__hwq button { min-width: 44px; min-height: 40px; }
-body #reppop .rep__finb { width: 100%; min-height: 40px; font-weight: 700; }
-#reppop .rep__finl { display: flex; flex-wrap: wrap; gap: 6px; }
-body #reppop .rep__finl button { flex: 1 1 110px; min-height: 40px; }
-body #reppop .rep__finl button[aria-pressed="true"] { background: var(--pink-soft, #f6dde8); }
+
+/* Patch 352 : les rangs restent lisibles quand le compteur est redimensionné */
+body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { min-height: 150px !important; flex-shrink: 0; }
