@@ -142,6 +142,9 @@
         };
         req.onsuccess = function(e) {
           self.db = e.target.result;
+          /* iOS ferme parfois la base en arrière-plan : on la rouvrira */
+          self.db.onclose = function() { self.db = null; };
+          self.db.onversionchange = function() { this.close(); self.db = null; };
           resolve(self.db);
         };
         req.onerror = function() {
@@ -149,7 +152,20 @@
         };
       });
     },
+    failed: new Set(),
+    /* Patch 348 : un échec → connexion neuve et second essai ; le bandeau rouge part dès que tout est écrit. */
     put: function(id, blob) {
+      var self = this;
+      return self.write(id, blob).catch(function(e) {
+        if (e && e.name === 'QuotaExceededError') throw e;
+        self.db = null;
+        return self.write(id, blob);
+      }).then(function(r) {
+        if (self.failed.delete(id) && !self.failed.size) { var el = document.getElementById('storageFailure'); if (el) el.remove(); }
+        return r;
+      }, function(e) { self.failed.add(id); throw e; });
+    },
+    write: function(id, blob) {
       return this.open().then(function(db) {
         return new Promise(function(resolve, reject) {
           var tx = db.transaction('blobs', 'readwrite');
@@ -1154,7 +1170,10 @@
     toast('Échec de sauvegarde : gardez cette page ouverte et exportez un ZIP. ' + (e.message || 'Stockage indisponible'));
     if(!document.getElementById('storageFailure')) {
       var el=document.createElement('div'); el.id='storageFailure'; el.className='note bad';
-      el.innerHTML='<span>Certaines modifications ne sont pas sauvegardées.</span><button class="btn small" data-act="fullBackup">Exporter un ZIP</button>'; document.body.appendChild(el);
+      el.innerHTML='<span>Certaines modifications ne sont pas enregistrées sur le téléphone.<small></small></span><div class="row"><button class="btn small" data-act="fullBackup">Exporter un ZIP</button><button type="button" class="btn small" aria-label="Fermer">✕</button></div>';
+      el.querySelector('small').textContent=(e && (e.name+' : '+e.message)) || 'Stockage indisponible';
+      el.querySelector('[aria-label=Fermer]').onclick=function(){el.remove();};
+      document.body.appendChild(el);
     }
   }
   function persistNowPhys() {
@@ -7033,29 +7052,89 @@
       tile('🧩', 'Patch', d ? 'appliqué' : run ? 'en cours' : 'à choisir', d ? 'ok' : n || run ? 'now' : 'off') +
       tile('⬇️', 'Télécharger', d ? 'prêt' : 'après', d ? 'now' : 'off') + '</ol>';
     if (run) h += '<progress class="zp__bar" max="100" value="' + ZP.pct + '" aria-label="Mise à jour"></progress>';
+    if (!ZP.loaded) { ZP.loaded = true; setTimeout(zpLoad, 0); }
     if (d) h += '<a class="btn primary zp__big" href="' + ZP_URL + '" download="' + esc(ZP.name) + '">⬇️ Télécharger<small>' + esc(ZP.name) + '</small></a>' +
       (ZP.files.length ? '<ul class="zp__files">' + ZP.files.map(function(f) { return '<li class="' + (f.neu ? 'is-new' : '') + '">' + (f.neu ? '＋ ' : '↻ ') + esc(f.n) + '</li>'; }).join('') + '</ul><small>↻ remplacé · ＋ ajouté</small>' : '');
     if (ZP.s === 'err') h += '<p class="zp__err" role="alert">⚠️ ' + esc(ZP.msg) + '</p>';
     if (!run) h += '<label class="zp__drop">' + (n ? '🧩<b>Choisir un ou plusieurs patchs</b>' : '📦＋🧩<b>Choisir le zip complet et tes patchs</b>') + '<input type="file" id="zpFile" accept=".zip,application/zip" multiple hidden></label>';
+    if (!run && n) {
+      var old = ZP.prev || [];
+      h += '<div class="zp__tools">' + (ZP.cur && !d ? '<a class="btn small" href="' + ZP.cur + '" download="' + esc(n) + '">⬇️ Télécharger mon zip</a>' : '') +
+        '<label class="btn small">🔁 Changer de zip<input type="file" id="zpNew" accept=".zip,application/zip" hidden></label>' +
+        '<button type="button" class="btn small danger" data-zp="forget">🗑️ Oublier</button></div>' +
+        '<p class="zp__name">Zip actuel : <b>' + esc(n) + '</b></p>' +
+        (old.length ? '<h3 class="zp__h">↩️ Revenir en arrière</h3><ul class="zp__old">' + old.map(function(v, i) {
+          return '<li><span>' + esc(v.name) + '<small>' + new Date(v.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</small></span><a class="btn small" href="' + v.url + '" download="' + esc(v.name) + '" aria-label="Télécharger">⬇️</a><button type="button" class="btn small primary" data-zp="back" data-i="' + i + '">Revenir</button></li>';
+        }).join('') + '</ul>' : '<p class="zp__name">Au prochain patch, la version d’avant sera gardée ici.</p>');
+    }
     return '<section class="dos-panel" id="zpPanel"><div class="dos-panel__body dos-col" aria-live="polite"><h2 class="dos-h2">Mettre à jour mon zip</h2>' + h + '</div></section>';
   }
-  function zpStore(val) {
+  /* Patch 348 : 'base' = zip actuel, 'prev' = les 3 versions d'avant. val absent = lire ; null = effacer. */
+  function zpStore(val, key) {
+    key = key || 'base';
+    var write = val !== undefined;
     return new Promise(function(ok, ko) {
       var o = indexedDB.open('kos_zip', 1);
       o.onupgradeneeded = function() { o.result.createObjectStore('z'); };
       o.onerror = function() { ko(o.error); };
       o.onsuccess = function() {
-        var t = o.result.transaction('z', val ? 'readwrite' : 'readonly'), q = val ? t.objectStore('z').put(val, 'base') : t.objectStore('z').get('base');
+        var t = o.result.transaction('z', write ? 'readwrite' : 'readonly'), st = t.objectStore('z');
+        var q = !write ? st.get(key) : val === null ? st.delete(key) : st.put(val, key);
         t.oncomplete = function() { o.result.close(); ok(q.result); };
         t.onabort = function() { o.result.close(); ko(t.error); };
       };
     });
   }
+  /* remplace le zip actuel et range l'ancien dans l'historique */
+  async function zpKeep(next, drop) {
+    var cur = await zpStore(), prev = (await zpStore(undefined, 'prev')) || [];
+    if (drop !== undefined) prev.splice(drop, 1);
+    if (cur) prev.unshift({ blob: cur.blob, name: cur.name, at: cur.at || Date.now() });
+    await zpStore(prev.slice(0, 3), 'prev');
+    await zpStore({ blob: next.blob, name: next.name, at: Date.now() });
+    localStorage.setItem('carnet.zipbase', next.name);
+  }
+  async function zpLoad() {
+    try {
+      var cur = await zpStore(), prev = (await zpStore(undefined, 'prev')) || [];
+      (ZP.urls || []).forEach(function(u) { URL.revokeObjectURL(u); });
+      ZP.urls = [];
+      var url = function(blob) { var u = URL.createObjectURL(blob); ZP.urls.push(u); return u; };
+      if (!cur) localStorage.removeItem('carnet.zipbase');
+      zpShow({ loaded: true, cur: cur ? url(cur.blob) : '', prev: prev.map(function(v) { return { name: v.name, at: v.at, url: url(v.blob) }; }) });
+    } catch (e) { zpShow({ s: 'err', msg: 'impossible de relire le zip gardé' }); }
+  }
+  async function zpChange(file) {
+    zpShow({ s: 'run', pct: 30 });
+    try {
+      await needZip();
+      var z = await JSZip.loadAsync(file);
+      if (!Object.keys(z.files).some(function(n) { return /(^|\/)index\.html$/.test(n); }) || Object.keys(z.files).length < 30) throw new Error('ce n’est pas un zip complet (pour un patch, utilise le grand cadre).');
+      await zpKeep({ blob: file, name: file.name });
+      zpShow({ s: 'idle' }); await zpLoad(); toast('Nouveau zip gardé.');
+    } catch (e) { zpShow({ s: 'err', msg: e && e.message || 'zip illisible' }); }
+  }
+  document.addEventListener('click', async function(e) {
+    var b = e.target.closest && e.target.closest('[data-zp]');
+    if (!b) return;
+    var act = b.getAttribute('data-zp'), i = +b.getAttribute('data-i');
+    try {
+      if (act === 'back') {
+        var v = ((await zpStore(undefined, 'prev')) || [])[i];
+        if (!v) return;
+        await zpKeep(v, i); zpShow({ s: 'idle' }); await zpLoad(); toast('Revenu à ' + v.name);
+      } else if (act === 'forget') {
+        if (!await dlgOpen({ title: 'Oublier le zip gardé ?', text: 'Le zip actuel et les anciennes versions seront effacés de ce téléphone. Ton site et tes patrons ne changent pas.', ok: 'Oublier', danger: true })) return;
+        await zpStore(null); await zpStore(null, 'prev'); localStorage.removeItem('carnet.zipbase'); zpShow({ s: 'idle' }); await zpLoad();
+      }
+    } catch (err) { zpShow({ s: 'err', msg: err && err.message || 'action impossible' }); }
+  });
   function zpShow(o) { Object.assign(ZP, o); var el = $('#zpPanel'); if (el) el.outerHTML = zipPatchPanel(); }
   document.addEventListener('change', function(e) {
-    if (e.target.id !== 'zpFile') return;
+    if (e.target.id !== 'zpFile' && e.target.id !== 'zpNew') return;
     var f = Array.from(e.target.files); e.target.value = '';
-    if (f.length) zipPatchRun(f);
+    if (!f.length) return;
+    if (e.target.id === 'zpNew') zpChange(f[0]); else zipPatchRun(f);
   });
   /* dossier qui contient index.html / app.js / sw.js ; à défaut, l'unique dossier racine */
   function zpRoot(names) {
@@ -7096,11 +7175,11 @@
       var blob = await base.generateAsync({ type: 'blob', compression: 'DEFLATE' }, function(m) { var v = 30 + Math.round(m.percent * 0.65); if (v >= last + 5) { last = v; zpShow({ pct: v }); } });
       var num = pats.length && pats[pats.length - 1].name.match(/patch-?(\d+)/i);
       var name = num ? 'knittingOS-complet-patch' + num[1] + '.zip' : baseName;
-      await zpStore({ blob: blob, name: name });
-      localStorage.setItem('carnet.zipbase', name);
+      await zpKeep({ blob: blob, name: name });
       if (ZP_URL) URL.revokeObjectURL(ZP_URL);
       ZP_URL = URL.createObjectURL(blob);
       zpShow({ s: 'done', name: name, files: Object.keys(done).map(function(k) { return { n: k, neu: done[k] }; }) });
+      await zpLoad();
       render();
     } catch (e) { zpShow({ s: 'err', msg: e && e.message || 'zip illisible' }); }
   }
@@ -7266,7 +7345,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 347; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 349; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -7544,17 +7623,21 @@
   }
 
 
+  /* Patch 348 : la sauvegarde du PC / Dropbox compte, et « Plus tard » tient 7 jours. */
+  function lastSaved() { return Math.max(+load('carnet.lastBackup', 0) || 0, +dbxGet().last || 0); }
+  function savedRecently() { var t = lastSaved(); return !!t && daysSince(t) < 7; }
+  function bannerSnoozed(k) { var t = +load(k, 0) || 0; return !!t && daysSince(t) < 7; }
   function storageBanner() {
     var st = S.stor; if (!st || !st.quota || !S.patterns.length || S.stHide) return '';
     var pct = Math.round(100 * st.usage / st.quota);
     if (pct < 80 && st.persisted !== false) return '';
-    if (pct < 80 && S.patterns.length < 20) return '';
+    if (pct < 80 && (S.patterns.length < 20 || savedRecently() || bannerSnoozed('carnet.stSnooze'))) return '';
     return '<div class="note warn" role="status"><div class="grow"><b>' + (pct >= 80 ? 'Stockage presque plein (' + pct + ' %).' : 'Stockage non protégé par l’iPhone.') + '</b> ' + (pct >= 80 ? 'Fais une sauvegarde ZIP maintenant, puis allège les photos ou les PDF inutiles.' : 'Il peut être vidé si l’appareil manque de place : garde une sauvegarde ZIP à jour.') +
       '<div class="row"><button class="btn small primary" data-act="fullBackup">Sauvegarder maintenant</button><button class="btn small" data-act="stHide">Plus tard</button></div></div></div>';
   }
   function backupBanner() {
-    if (!S.patterns.length || S.bkHide) return '';
-    var last = load('carnet.lastBackup', 0), old = !last || daysSince(last) >= 7;
+    if (!S.patterns.length || S.bkHide || bannerSnoozed('carnet.bkSnooze')) return '';
+    var last = lastSaved(), old = !last || daysSince(last) >= 7;
     var local = location.protocol === 'file:';
     if (!old && !local) return '';
     var msg = local ?
@@ -14709,8 +14792,8 @@
       var fp = S.patterns.find(function(x) { return x.id === b.dataset.id; });
       if (fp && fp.f.designer) { fp.folder = folderFor(normAuthor(fp.f.designer)).id; persist(); render(); toast('Patron rangé.'); }
     }
-    else if (a === 'bkHide') { S.bkHide = true; render(); }
-    else if (a === 'stHide') { S.stHide = true; render(); }
+    else if (a === 'bkHide') { S.bkHide = true; keep('carnet.bkSnooze', Date.now()); render(); }
+    else if (a === 'stHide') { S.stHide = true; keep('carnet.stSnooze', Date.now()); render(); }
     else if (a === 'favView') { keep('carnet.favView', v === 'list' ? 'list' : 'grid'); render(); }
     else if (a === 'dbxConnect') dbxConnect();
     else if (a === 'dbxPcConnect') dbxPcConnect();
