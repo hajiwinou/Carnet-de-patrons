@@ -7171,7 +7171,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 343; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 344; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -7480,11 +7480,24 @@
   function foldersSectionHtml() {
     if (S.group !== 'all' || S.fOpen === 'inbox') return '';
     var nIn = unfiledPatterns().length;
-    if (!S.folders.length && !nIn) return '';
-    return '<section class="dos-col" aria-labelledby="mesDoss"><h2 class="dos-h2" id="mesDoss">Mes dossiers</h2><div class="dos-foldergrid">' + (nIn ? inboxTileHtml(nIn) : '') + S.folders.map(function(f) {
+    if (!S.folders.length && !S.patterns.length) return '';
+    return '<section class="dos-col" aria-labelledby="mesDoss"><h2 class="dos-h2" id="mesDoss">Mes dossiers</h2><div class="dos-foldergrid">' + (nIn ? inboxTileHtml(nIn) : '') + '<button type="button" class="kos-fold__new" data-act="foldNew"><span aria-hidden="true">＋</span>Nouveau dossier</button>' + S.folders.map(function(f) {
       var n = S.patterns.filter(function(x) { return x.folder === f.id; }).length;
-      return folderTileHtml('folder:' + f.id, f.name, n);
+      return '<div class="kos-fold">' + folderTileHtml('folder:' + f.id, f.name, n) + '<button type="button" class="kos-fold__edit" data-act="foldEdit" data-id="' + esc(f.id) + '" aria-label="Modifier le dossier ' + esc(f.name) + '">✏️</button></div>';
     }).join('') + '</div></section>';
+  }
+  /* Patch 344 : créer / renommer / supprimer un dossier depuis la grille. */
+  async function foldNew() {
+    var n = String(await dlgOpen({ title: '📁 Nouveau dossier', input: true, value: '', placeholder: 'Nom du dossier', ok: 'Créer' }) || '').trim();
+    if (n) { foldersAppend(patNewFolder(n)); saveFolders(); render(); }
+  }
+  async function foldEdit(id) {
+    var f = S.folders.find(function(x) { return x.id === id; }); if (!f) return;
+    var sel = await dlgOpen({ title: '📁 ' + f.name, choices: [{ label: '✏️ Renommer', sub: '' }, { label: '🗑️ Supprimer', sub: 'Les patrons reviennent dans « À classer ».' }], ok: 'Continuer' });
+    if (sel === null || sel === undefined) return;
+    if (sel === 1) return removeFolderSoft(id);
+    var n = String(await dlgOpen({ title: 'Renommer le dossier', input: true, value: f.name, placeholder: 'Nom du dossier', ok: 'Renommer' }) || '').trim();
+    if (n) { patRenameFolder(f, n); saveFolders(); render(); }
   }
   function inboxPageHtml(ps) {
     var un = ps.filter(function(p) { return !p.folder; });
@@ -14510,6 +14523,8 @@
     }
     else if (a === 'docFind') { S.docQ = b.dataset.q || ''; S.docSearch = true; S.tab = 'doc'; S.journalMode = 'blog'; render(); window.scrollTo(0, 0); }
     else if (a === 'folderOpen') { S.fOpen = b.dataset.gid || ''; if (S.group === 'all' && S.fOpen !== 'inbox') patSetGroup('folder'); render(); window.scrollTo(0, 0); }
+    else if (a === 'foldNew') foldNew();
+    else if (a === 'foldEdit') foldEdit(b.dataset.id);
     else if (a === 'folderBack') { S.fOpen = ''; render(); }
     else if (a === 'themePick' && THEMES.some(function(t) { return t[0] === v; })) { S.themeId = v; setKeep('carnet.themeId', v); applyAppearance(); render(); }
     else if (a === 'a11ySize' && (v === 's' || v === 'm' || v === 'l')) { S.a11y.size = v; setKeep('carnet.a11y', S.a11y); applyA11y(); render(); }
