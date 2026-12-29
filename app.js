@@ -4213,13 +4213,22 @@
         [1, 2, 3, 4, 5, 6, 0].map(function(d) { return '<label><input type="checkbox" data-hwd="' + d + '"' + (off.indexOf(d) >= 0 ? ' checked' : '') + '>' + 'DLMMJVS'.charAt(d) + '</label>'; }).join('') +
         '</div><span class="dos-muted">Commence petit : un objectif facile se fait, puis tu en as souvent envie d’un peu plus.</span><div class="dos-row dos-wrap">' + btn('hwSave', 'Enregistrer', ' dos-btn--primary') + btn('hwEdit', 'Annuler') + (h ? btn('hwDel', 'Arrêter les devoirs') : '') + '</div></section>';
     }
-    if (!h) return '<section class="dos-panel hw hw--new">' + btn('hwEdit', '📚 Me donner des devoirs') + '</section>';
-    var x = hwState(pr), pct = Math.min(100, Math.round(x.done / x.goal * 100)), total = Object.keys(h.ok).length, week = '';
-    for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var v = h.ok[hwKey(d)]; week += '<span class="' + (v ? 'is-ok' : '') + '"><i>' + (v === 2 ? '🌱' : v ? '🧶' : (h.off || []).indexOf(d.getDay()) >= 0 ? '☾' : '·') + '</i>' + 'DLMMJVS'.charAt(d.getDay()) + '</span>'; }
-    var msg = x.ok ? 'Devoirs faits. Tu peux ranger ton tricot la conscience tranquille.' : x.rest ? 'Jour de repos. Tout ce que tu fais est du bonus.' : 'Encore ' + (x.goal - x.done) + ' ' + x.unit + (x.easy ? ', version flemme.' : '.');
-    return '<section class="dos-panel hw' + (x.ok ? ' is-done' : '') + '"><div class="dos-row dos-between"><b>📚 Devoirs du jour</b>' + btn('hwEdit', 'Régler') + '</div><p class="hw__big"><b>' + x.done + '</b> / ' + x.goal + ' ' + x.unit + '</p><span class="dos-meter" role="img" aria-label="Devoirs ' + pct + ' %"><i style="width:' + pct + '%"></i></span><span>' + msg + '</span>' +
-      (x.ok ? '' : '<div class="dos-row dos-wrap">' + btn('hwGo', '⏱ Faire mes devoirs', ' dos-btn--primary') + btn('hwEasy', x.easy ? 'Revenir à ' + h.n : 'Flemme : juste ' + Math.max(1, Math.ceil(h.n / 4))) + '</div>') +
-      '<div class="hw__week">' + week + '</div><span class="dos-muted">' + total + (total > 1 ? ' jours réussis' : ' jour réussi') + ' en tout, jamais remis à zéro. ' + hwEta(pr, h) + '</span></section>';
+    if (!h) return '<section class="dos-panel hw hw--new"><b>📚 Mes devoirs</b><span class="dos-muted">Combien de rangs par jour ?</span><div class="hw__quick">' + [5, 10, 20].map(function(n) { return '<button type="button" class="dos-btn" data-act="hwQuick" data-v="' + n + '"><b>' + n + '</b>rangs</button>'; }).join('') + '</div>' + btn('hwEdit', 'Autre réglage (minutes, repos)') + '</section>';
+    var x = hwState(pr), total = Object.keys(h.ok).length, week = '';
+    for (var i = 6; i >= 0; i--) { var d = new Date(); d.setDate(d.getDate() - i); var v = h.ok[hwKey(d)]; week += '<span class="' + (v ? 'is-ok' : '') + (i ? '' : ' is-today') + '"><i>' + (v === 2 ? '🌱' : v ? '🧶' : (h.off || []).indexOf(d.getDay()) >= 0 ? '☾' : '') + '</i>' + 'DLMMJVS'.charAt(d.getDay()) + '</span>'; }
+    var msg = x.ok ? 'C’est fait 🎉' : x.rest ? 'Repos : tout est bonus.' : 'Encore ' + (x.goal - x.done) + ' ' + x.unit;
+    return '<section class="dos-panel hw' + (x.ok ? ' is-done' : '') + '"><div class="dos-row dos-between"><b>📚 Devoirs du jour</b>' + btn('hwEdit', 'Régler') + '</div><div class="hw__top">' + hwRingHtml(x, '') + '<div class="hw__side"><b>' + msg + '</b>' +
+      (x.ok ? '' : btn('hwGo', '⏱ Faire', ' dos-btn--primary') + btn('hwEasy', x.easy ? 'Revenir à ' + h.n : 'Flemme : ' + Math.max(1, Math.ceil(h.n / 4)))) + '</div></div>' +
+      '<div class="hw__week">' + week + '</div><span class="dos-muted">' + total + (total > 1 ? ' jours réussis' : ' jour réussi') + '. ' + hwEta(pr, h) + '</span></section>';
+  }
+  /* Patch 350 : anneau des devoirs, sur la page du projet et dans le compteur */
+  function hwRingHtml(x, cls) {
+    var pct = Math.min(100, Math.round(x.done / x.goal * 100));
+    return '<div class="hw__ring' + cls + '" style="--hw:' + pct + '" role="img" aria-label="Devoirs : ' + x.done + ' sur ' + x.goal + ' ' + x.unit + '"><span><b>' + (x.ok ? '✓' : x.done) + '</b><small>/ ' + x.goal + '</small></span></div>';
+  }
+  function hwRepHtml(pr) {
+    var x = pr && pr.hw && hwState(pr); if (!x) return '';
+    return '<div class="hw__rep">' + hwRingHtml(x, ' hw__ring--sm') + '<span>📚 ' + (x.ok ? 'Devoirs faits 🎉' : x.rest ? 'Repos, tout est bonus' : 'Devoirs : encore ' + (x.goal - x.done) + ' ' + x.unit) + '</span></div>';
   }
   /* Patch 346 : devoirs sur l'accueil (à faire d'abord, puis repos, puis faits) */
   function hwHomeHtml() {
@@ -7345,7 +7354,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 349; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 350; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12917,7 +12926,7 @@
     return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
       repQuick() + '<button type="button" class="rep__more" data-rp="more" aria-expanded="' + !!REP.more + '">' + (REP.more ? '✕ Fermer' : '⋯ Plus') + '</button>' +
       (!REP.more ? '' : '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + hwLine(repPj()) + repSprBtn();
+      '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn();
   }
   var repTkSet = false, repShape = false, repGAdd = false;
   /* Patch 207 : formulaire diminutions / augmentations / rangs raccourcis -> rangs spéciaux du compteur */
@@ -13423,13 +13432,13 @@
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
-        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
+        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' + hwRepHtml(repPj()) +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
         repGridHtml() + repMvBar() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + hwLine(repPj()) + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
       var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
@@ -14417,6 +14426,7 @@
     else if (a === 'pjCInc') { var pc = curPj(), cc = pc && (pc.counters || []).find(function(x) { return x.id === b.dataset.id; }); if (cc) { cc.v = Math.max(0, (cc.v || 0) + parseInt(v, 10)); saveProjects(); render(); } }
     else if (a === 'pjCDel') { var pd = curPj(); if (pd && pd.counters) { pd.counters = pd.counters.filter(function(x) { return x.id !== b.dataset.id; }); saveProjects(); render(); } }
     else if (/^hw(Edit|Del|Save|Easy|Go)$/.test(a)) hwClick(a);
+    else if (a === 'hwQuick') { var hp = curPj(); if (hp) { hp.hw = { ok: {}, n: +b.dataset.v || 10, u: 'r', off: [] }; hwSync(hp); saveProjects(); render(); } }
     else if (a === 'pjCAdd') { var pa = curPj(), nm = ($('#pjCn') || {}).value || '', ev = parseInt(($('#pjCe') || {}).value, 10); nm = nm.trim(); if (pa && nm) { pa.counters = pa.counters || []; pa.counters.push({ id: 'c' + uid(), n: nm, v: 0, ev: ev > 1 ? ev : 0 }); saveProjects(); render(); } }
     else if (a === 'pjExtra') { var pe = curPj(); if (pe && pjStageOf(pe) !== 'termine') { pe.extras = pe.extras || {}; pe.extras[v] = !pe.extras[v]; saveProjects(); render(); } }
     else if (a === 'finMore') { S.finMore = !S.finMore; render(); }
