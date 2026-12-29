@@ -7154,7 +7154,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 338; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 339; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11833,7 +11833,7 @@
   function sprEndCtx(pr, E) {
     var f = sprRepFind(pr), R = f && f.rep, st = sprRepStart(f, E), cs = -1;
     if (R && R.sec) Object.keys(R.sec).forEach(function(k) { if (+k <= st && +k > cs) cs = +k; });
-    return { has: !!R, free: !R || !!R.free, row: R ? R.row : 0, start: st, already: R ? R.row - st : 0, cs: cs, csName: cs >= 0 ? R.sec[cs] : '', csSpr: cs >= 0 && !!(R.spr && R.spr[cs]), here: cs === st && cs >= 0 };
+    return { has: !!R, free: !R || !!R.free, row: R ? R.row : 0, start: st, already: R ? R.row - st : 0, plan: R && R.free && R.n - st > 1 ? R.n - st : 0, cs: cs, csName: cs >= 0 ? R.sec[cs] : '', csSpr: cs >= 0 && !!(R.spr && R.spr[cs]), here: cs === st && cs >= 0 };
   }
   function sprEndOpen(E) {
     var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) { SPE = null; sprEndSave(); return; }
@@ -11851,6 +11851,8 @@
       : !c.has ? 'Un compteur de rangs sera créé pour ce projet (rang 1 → ' + add + ').'
       : c.already > 0 && E.n === c.already ? 'Compteur de rangs déjà à jour (rang ' + (c.row + 1) + ') : rien n’est compté en double.'
       : 'Compteur de rangs : rang ' + (c.row + 1) + ' → rang ' + (c.row + 1 + add) + '.';
+    if (c.plan && E.dest !== 'none' && E.n > 0 && E.plan === 'extra') sum = E.n + ' rang(s) en plus : tes ' + c.plan + ' rangs prévus restent à faire.';
+    else if (c.plan && E.dest !== 'none' && E.n > 0) sum = E.n + ' de tes ' + c.plan + ' rangs prévus seront marqués comme faits.';
     return { hint: hint, sum: sum };
   }
   function sprEndRender() {
@@ -11872,6 +11874,7 @@
       '<label class="sprend__lab">Nom du sprint<input type="text" data-se="name" maxlength="30" autocomplete="off" value="' + esc(E.name) + '"></label>' +
       '<div class="sprend__rows"><button type="button" data-se="m" aria-label="Un rang de moins">−</button><label><input type="number" inputmode="numeric" min="0" max="9999" data-se="n" aria-label="Rangs tricotés" value="' + E.n + '"><small>rangs tricotés</small></label><button type="button" data-se="p" aria-label="Un rang de plus">+</button></div>' +
       '<small class="sprend__hint" data-se-hint>' + esc(info.hint) + '</small>' + cmq +
+      (c.plan ? '<div class="sprend__q">📋 Tu avais prévu ' + c.plan + ' rangs</div><div class="sprend__opts">' + [['do', 'Ce sont mes rangs prévus', 'Ils sont cochés dans le compteur.'], ['extra', 'Ce sont des rangs en plus', 'Ils s’ajoutent ; les prévus restent à faire.']].map(function(x) { return '<button type="button" class="sprend__opt" data-se="plan" data-d="' + x[0] + '" aria-pressed="' + ((E.plan || 'do') === x[0]) + '"><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('') + '</div>' : '') +
       '<div class="sprend__q">Où ranger ces rangs ?</div><div class="sprend__opts">' + o + '</div><small class="sprend__sum" data-se-sum>' + esc(info.sum) + '</small>' +
       '<div class="sprend__btns"><button type="button" class="sprend__ok" data-se="ok">✓ Enregistrer</button><button type="button" data-se="skip">Ne pas enregistrer</button></div></div>';
     var nb = el.querySelector('.sprend__box'); if (nb) nb.scrollTop = top0;
@@ -11892,10 +11895,15 @@
     if (a === 'm') E.n = Math.max(0, E.n - 1);
     else if (a === 'p') E.n = Math.min(9999, E.n + 1);
     else if (a === 'dest') E.dest = b.dataset.d;
+    else if (a === 'plan') E.plan = b.dataset.d;
     else if (a === 'ok') { sprEndConfirm(); return; }
     else if (a === 'skip') { SPE = null; sprEndSave(); sprEndRender(); toast('Sprint non enregistré (les rangs restent dans le projet).'); return; }
     else return;
     sprEndSave(); sprEndRender();
+  }
+  function sprPlanHtml() {
+    var pr = SPR && S.projects.find(function(x) { return x.id === SPR.id; }), f = pr && sprRepFind(pr), n = f && f.rep.free ? f.rep.n - f.rep.row : 0;
+    return n > 1 ? '<small class="sprplan">📋 ' + n + ' rangs prévus à faire</small>' : '';
   }
   function sprRepAdvance(R, k) {
     if (k <= 0) return;
@@ -11906,7 +11914,12 @@
   function sprRepCommit(pr, E, name) {
     var f = sprRepFind(pr), R = f ? f.rep : repNew(pr.id), key = f ? f.key : pr.id, live = !!(f && f.live);
     R.spr = R.spr || {}; R.sec = R.sec || {};
-    var st = sprRepStart(f, E), add = Math.max(0, E.n - (f ? R.row - st : 0));
+    var st = sprRepStart(f, E);
+    /* Patch 339 : rangs « en plus » = insérés avant les rangs prévus, qui restent à faire. */
+    if (E.plan === 'extra' && f && R.free && R.n - st > 1) { var keep = REP; REP = R; R.row = st; for (var x = 0; x < E.n; x++) if (!repShift(st, 1)) break; REP = keep;
+      /* le titre qui commençait ici garde les rangs du sprint, sauf si on en crée un nouveau */
+      if (E.dest !== 'new') ['sec', 'spr', 'rs', 'steps'].forEach(function(k) { if (R[k] && R[k][st + E.n] !== undefined && R[k][st] === undefined) { R[k][st] = R[k][st + E.n]; delete R[k][st + E.n]; } }); }
+    var add = Math.max(0, E.n - (f ? R.row - st : 0));
     if (R.free) {
       if (E.dest === 'new') {
         /* Patch 338 : si un titre commence déjà à ce rang, il passe après les rangs du sprint. */
@@ -12042,10 +12055,10 @@
       if (mini) el.innerHTML = '<button type="button" data-sp="open" aria-label="Agrandir la fenêtre du Sprint">' + img + time + '</button>';
       else if (full) el.innerHTML = '<div class="sprfull__top"><button type="button" data-sp="back" aria-label="Retour au compteur de rangs">←</button><span data-name></span>' + (SPR.rep ? '<button type="button" data-sp="focus" aria-label="Afficher ou masquer les détails (compagnon, soins, histoire)">☰</button>' : '') + '<button type="button" data-sp="open" aria-label="Quitter le plein écran">✕</button></div>' +
         '<div class="sprfull__tabs" role="group" aria-label="Affichage du sprint">' + [['pal', '🐾 Compagnon'], ['care', '🍙 Soins'], ['story', '📖 Histoire']].map(function(t) { return '<button type="button" data-sp="view" data-v="' + t[0] + '" aria-pressed="' + (t[0] === 'pal') + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div><div class="sprballs" data-ball></div></div><small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
+        '<div class="sprfull__clk">' + img + '<div class="sprfull__tm"><button type="button" data-sp="tm" aria-label="Retirer une minute">−</button>' + time + '<button type="button" data-sp="tp" aria-label="Ajouter une minute">+</button></div><div class="sprballs" data-ball></div></div>' + sprPlanHtml() + '<small data-el></small><small data-r></small>' + (SPR.rep ? '<div class="sprfull__alert" data-alert></div>' : '') + '<ul class="sprpop__log" data-log></ul>' +
         '<div class="sprfull__zone"><div class="sprfull__pane" data-pane="care"></div><div class="sprfull__pane" data-pane="story" data-story></div></div>' +
         (SPR.rep ? '<div class="sprfull__count" aria-live="polite"><b data-padn>0</b><span data-pads></span></div><button type="button" class="sprfull__pad" data-sp="row"><em>✓ J’ai fini un rang</em></button>' : '') + '<div class="sprfull__btns">' + (SPR.rep ? '' : '<button type="button" class="sprfull__row" data-sp="row">+1 rang</button>') + '<button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩ −1 rang</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
-      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small><div class="sprballs" data-ball></div><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
+      else el.innerHTML = '<div class="sprpop__head"><span data-name></span><button type="button" data-sp="full" aria-label="Plein écran">⛶</button><button type="button" data-sp="mini" aria-label="Réduire">—</button></div>' + img + time + '<small data-r></small>' + sprPlanHtml() + '<div class="sprballs" data-ball></div><div class="sprpop__btns"><button type="button" data-sp="row">+1 rang</button><button type="button" data-sp="undo" aria-label="Retirer le dernier rang compté">↩</button><button type="button" data-sp="pause" data-pz></button><button type="button" data-sp="stop">Arrêter</button></div>';
     }
     var src = sprFrameSrc(hmPal(), sprPopState()), im = el.querySelector('img');
     if (im.getAttribute('src') !== src) im.setAttribute('src', src);
@@ -13209,9 +13222,10 @@
   /* Patch 304 : hauteur réglable du panneau (poignée ↕), mémorisée. */
   var repH = 0; try { repH = +localStorage.getItem('carnet.repH') || 0; } catch (_h) { globalThis.kErr && globalThis.kErr(_h, 'app.js:repH'); }
   function repSize(el) {
-    var on = el.dataset.mode === 'open' && repH, h = on ? Math.max(200, Math.min(repH, innerHeight - 90)) : 0;
+    var on = el.dataset.mode === 'open' && repH && REP && REP.ro, h = on ? Math.max(200, Math.min(repH, innerHeight - 90)) : 0;
     ['height', 'max-height'].forEach(function(p) { if (h) el.style.setProperty(p, h + 'px', 'important'); else el.style.removeProperty(p); });
     el.dataset.small = h && h < 460 ? '1' : '';
+    el.toggleAttribute('data-sized', !!h);
   }
   function repResize(el, ev) {
     var r = el.getBoundingClientRect(), y0 = ev.clientY;

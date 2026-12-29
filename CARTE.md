@@ -31,6 +31,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 339 : rangs prévus au sprint (sprPlanHtml, E.plan do/extra dans sprRepCommit) ; CSS rep__c--done et data-sized (components.css).
 - 338 : nouveau titre en fin de sprint (dest new, E.title) ; compteur : repMvBar, repMvApply (déplacer des rangs entre titres).
 - 337 : mise à jour du zip simplifiée (base gardée dans IndexedDB kos_zip, zpStore ; #zpFile).
 - 336 : montage YouTube = formats yt, short (FMT) et miniature (galAct « thumb ») dans tool-video.js.
@@ -292,54 +293,54 @@ Lire seulement la zone utile.
 11796: Choix de la durée, dans la fenêtre flottante
 11819: Patch 195 : récap de fin de sprint (arrêté ou terminé) : cor
 11822: Compteur de rangs (Répétitions) qui correspond au projet : s
-11938: Patch 121 : fenêtre flottante du Sprint (compagnon + chrono)
-11954: Patch 203 : onglet Soins (Manger/Jouer contre des 🧶, Câlin g
-11977: Patch 234 : petite pelote toujours visible sur le Sprint (pl
-12003: Retirer un rang compté par erreur pendant le sprint : on ann
-12125: Patch 136/138 : jeu « Répétitions » (câbles, diminutions/aug
-12130: Patch 139 : un rang peut cumuler plusieurs choses (câble + a
-12140: Un compteur par projet : REP.key = id du projet ('' = compte
-12143: Patch 291 : compteur dont le motif a été posé une seule fois
-12184: Couleur de fil de chaque rang (null = pas de rayure).
-12190: Patch 302 : retire la rayure d'un rang (marque, nom de coule
-12225: Patch 205 : boutons Pelotes / PDF du WIP dans le compteur
-12238: Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP
-12247: Patch 243 : les pelotes s'ouvrent en fenêtre, les rangs rest
-12254: Patch 263 : « Plus » remplacé par « Ajouter » et « Options »
-12264: Patch 306 : copies du compteur gardées par les instantanés d
-12352: Prochain rang spécial (skip = 1 : on ne regarde pas le rang
-12361: Ce qu'il faut faire sur un rang : pastilles lisibles (câble,
-12367: Vue d'ensemble de la répétition : une case par rang (faits,
-12375: Patch 338 : sélectionner des rangs et les déplacer sous un a
-12450: Modification directe d'un rang : on touche sa case, tout est
-12458: Numéro affiché : repart à 1 après une étape « rs » ; REP.row
-12462: Patch 290 : colorier un seul rang avec les couleurs des rayu
-12476: Patch 297 : sélectionner plusieurs rangs pour les colorier d
-12483: Patch 298 : prévenir avant un changement de fil.
-12493: Patch 299 : manche jumelle et départ de manche (mailles sous
-12557: Étape de patron : « un motif de L rangs, T fois », avec acti
-12563: Étape sans motif enregistré : on le retrouve d'après les ran
-12601: Patch 230 : rang du motif en toutes lettres (à plat : les ra
-12628: Un toucher : la grille va sur l'étape en cours, sinon une ét
-12647: Grille de points liée à l'étape en cours : le rang courant d
-12659: Patch 206 : cocher les mailles du rang sur la grille liée, a
-12691: Patch 207 : formulaire diminutions / augmentations / rangs r
-12694: Patch 212 : grille qui se dessine toute seule à partir du fo
-12715: Patch 225 : augmentations / diminutions en une phrase, aperç
-12784: Glisser le doigt sur les mailles pour les cocher d'un coup (
-12815: Patch 236 : « + Étape » au style de la maquette (4 parties,
-12821: Patch 309 : partie en cours, progression, fin du prévu.
-12866: Numérotation choisie : « 1 » repart à 1, « z » repart à 0 (m
-12913: Insère (d = 1) ou retire (d = -1) le rang à l'index « at » e
-13042: ajoute une note / faute / marqueur sur le rang en cours ; co
-13082: Éditeur du rang sélectionné : on peut cocher plusieurs chose
-13126: Patch 211 : le compteur de rang de la fiche projet et le com
-13143: Ouvrir un autre projet = afficher SON compteur (créé au beso
-13151: Patch 306 : des parties ou des mailles notées après le derni
-13209: Patch 304 : hauteur réglable du panneau (poignée ↕), mémoris
-13405: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
-13434: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
-14741: Support clavier Entrée/Espace sur les en-têtes de dossiers p
-14750: Glisser-déposer PDF & Photos
-14787: préchauffe pdf.js quand le navigateur est au repos (ouvertur
-14913: Patch 308 : taille, noms de couleurs, photo.
+11949: Patch 121 : fenêtre flottante du Sprint (compagnon + chrono)
+11965: Patch 203 : onglet Soins (Manger/Jouer contre des 🧶, Câlin g
+11988: Patch 234 : petite pelote toujours visible sur le Sprint (pl
+12014: Retirer un rang compté par erreur pendant le sprint : on ann
+12136: Patch 136/138 : jeu « Répétitions » (câbles, diminutions/aug
+12141: Patch 139 : un rang peut cumuler plusieurs choses (câble + a
+12151: Un compteur par projet : REP.key = id du projet ('' = compte
+12154: Patch 291 : compteur dont le motif a été posé une seule fois
+12195: Couleur de fil de chaque rang (null = pas de rayure).
+12201: Patch 302 : retire la rayure d'un rang (marque, nom de coule
+12236: Patch 205 : boutons Pelotes / PDF du WIP dans le compteur
+12249: Patch 144 : « ✓ Rang fait » compte aussi dans le projet. REP
+12258: Patch 243 : les pelotes s'ouvrent en fenêtre, les rangs rest
+12265: Patch 263 : « Plus » remplacé par « Ajouter » et « Options »
+12275: Patch 306 : copies du compteur gardées par les instantanés d
+12363: Prochain rang spécial (skip = 1 : on ne regarde pas le rang
+12372: Ce qu'il faut faire sur un rang : pastilles lisibles (câble,
+12378: Vue d'ensemble de la répétition : une case par rang (faits,
+12386: Patch 338 : sélectionner des rangs et les déplacer sous un a
+12461: Modification directe d'un rang : on touche sa case, tout est
+12469: Numéro affiché : repart à 1 après une étape « rs » ; REP.row
+12473: Patch 290 : colorier un seul rang avec les couleurs des rayu
+12487: Patch 297 : sélectionner plusieurs rangs pour les colorier d
+12494: Patch 298 : prévenir avant un changement de fil.
+12504: Patch 299 : manche jumelle et départ de manche (mailles sous
+12568: Étape de patron : « un motif de L rangs, T fois », avec acti
+12574: Étape sans motif enregistré : on le retrouve d'après les ran
+12612: Patch 230 : rang du motif en toutes lettres (à plat : les ra
+12639: Un toucher : la grille va sur l'étape en cours, sinon une ét
+12658: Grille de points liée à l'étape en cours : le rang courant d
+12670: Patch 206 : cocher les mailles du rang sur la grille liée, a
+12702: Patch 207 : formulaire diminutions / augmentations / rangs r
+12705: Patch 212 : grille qui se dessine toute seule à partir du fo
+12726: Patch 225 : augmentations / diminutions en une phrase, aperç
+12795: Glisser le doigt sur les mailles pour les cocher d'un coup (
+12826: Patch 236 : « + Étape » au style de la maquette (4 parties,
+12832: Patch 309 : partie en cours, progression, fin du prévu.
+12877: Numérotation choisie : « 1 » repart à 1, « z » repart à 0 (m
+12924: Insère (d = 1) ou retire (d = -1) le rang à l'index « at » e
+13053: ajoute une note / faute / marqueur sur le rang en cours ; co
+13093: Éditeur du rang sélectionné : on peut cocher plusieurs chose
+13137: Patch 211 : le compteur de rang de la fiche projet et le com
+13154: Ouvrir un autre projet = afficher SON compteur (créé au beso
+13162: Patch 306 : des parties ou des mailles notées après le derni
+13220: Patch 304 : hauteur réglable du panneau (poignée ↕), mémoris
+13417: Appui long (iPhone) ou survol : bulle d'aide des boutons [da
+13446: Patch 114 : fenêtre « Classer l'épingle » (choisir directeme
+14753: Support clavier Entrée/Espace sur les en-têtes de dossiers p
+14762: Glisser-déposer PDF & Photos
+14799: préchauffe pdf.js quand le navigateur est au repos (ouvertur
+14925: Patch 308 : taille, noms de couleurs, photo.
