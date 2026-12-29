@@ -7154,7 +7154,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 337; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 338; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11839,7 +11839,7 @@
     var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) { SPE = null; sprEndSave(); return; }
     var c = sprEndCtx(pr, E);
     if (E.dest !== 'none' && E.dest !== 'cur' && E.dest !== 'new') E.dest = '';
-    if (!E.dest || (E.dest === 'new' && (!c.free || c.here))) E.dest = (!c.free || c.here) ? 'cur' : 'new';
+    if (!E.dest || (E.dest === 'new' && !c.free)) E.dest = (!c.free || c.here) ? 'cur' : 'new';
     SPE = E; sprEndSave(); sprEndRender();
   }
   function sprEndInfo(pr) {
@@ -11862,7 +11862,7 @@
     if (!el) { el = document.createElement('div'); el.id = 'sprend'; document.body.appendChild(el); el.addEventListener('click', sprEndClick); el.addEventListener('input', sprEndInput); }
     var opt = function(d, t, sub) { return '<button type="button" class="sprend__opt" data-se="dest" data-d="' + d + '" aria-pressed="' + (E.dest === d) + '"><b>' + t + '</b><small>' + sub + '</small></button>'; };
     var o = '';
-    if (c.free && !c.here) o += opt('new', 'Nouvelle étape « <span data-se-nm>' + esc(E.name) + '</span> »', 'Ces rangs restent regroupés sous ce titre, que tu peux renommer.');
+    if (c.free) o += opt('new', '＋ Nouveau titre', 'Ces rangs sont rangés sous un titre à toi.') + (E.dest === 'new' ? '<label class="sprend__lab">Nom du titre<input type="text" data-se="title" maxlength="30" autocomplete="off" placeholder="' + esc(E.name) + '" value="' + esc(E.title || '') + '"></label>' : '');
     if (!c.free) o += opt('cur', 'Ajouter au compteur', 'Le compteur avance de ces rangs.');
     else if (c.csSpr) o += opt('cur', 'Fusionner avec « ' + esc(c.csName) + ' »', 'Les deux sprints ne font plus qu’une seule étape.');
     else if (c.csName) o += opt('cur', 'Ranger dans l’étape « ' + esc(c.csName) + ' »', 'Sans nouveau titre.');
@@ -11880,7 +11880,8 @@
     var q = ev.target.dataset && ev.target.dataset.se; if (SPE && (q === 'cm' || q === 'cmr')) { SPE[q] = parseFloat(ev.target.value.replace(',', '.')) || 0; sprEndSave(); return; }
     var t = ev.target, E = SPE; if (!E || !t.dataset) return;
     var pr = S.projects.find(function(x) { return x.id === E.pid; }); if (!pr) return;
-    if (t.dataset.se === 'name') { E.name = t.value; document.querySelectorAll('#sprend [data-se-nm]').forEach(function(n) { n.textContent = E.name; }); }
+    if (t.dataset.se === 'title') E.title = t.value;
+    else if (t.dataset.se === 'name') { E.name = t.value; document.querySelectorAll('#sprend [data-se-nm]').forEach(function(n) { n.textContent = E.name; }); }
     else if (t.dataset.se === 'n') { var v = parseInt(t.value, 10); E.n = isFinite(v) ? Math.max(0, Math.min(9999, v)) : 0; var i2 = sprEndInfo(pr), h = document.querySelector('#sprend [data-se-hint]'), m = document.querySelector('#sprend [data-se-sum]'); if (h) h.textContent = i2.hint; if (m) m.textContent = i2.sum; }
     sprEndSave();
   }
@@ -11907,7 +11908,11 @@
     R.spr = R.spr || {}; R.sec = R.sec || {};
     var st = sprRepStart(f, E), add = Math.max(0, E.n - (f ? R.row - st : 0));
     if (R.free) {
-      if (E.dest === 'new' && !R.sec[st]) { R.sec[st] = name; R.spr[st] = { name: name, ms: E.ms, rows: E.n }; }
+      if (E.dest === 'new') {
+        /* Patch 338 : si un titre commence déjà à ce rang, il passe après les rangs du sprint. */
+        if (R.sec[st] && E.n > 0) ['sec', 'spr', 'rs', 'steps'].forEach(function(f) { if (R[f] && R[f][st] !== undefined) { if (R[f][st + E.n] === undefined) R[f][st + E.n] = R[f][st]; delete R[f][st]; } });
+        var tt = (E.title || '').trim() || name; R.sec[st] = tt; R.spr[st] = { name: tt, ms: E.ms, rows: E.n };
+      }
       else { var cs = -1; Object.keys(R.sec).forEach(function(k) { if (+k <= st && +k > cs) cs = +k; }); var m = cs >= 0 && R.spr[cs]; if (m) { m.ms += E.ms; m.rows += E.n; } }
     }
     var back = f ? (R.row - st) - E.n : 0; if (back > 0 && R.row >= st) R.row = Math.max(0, R.row - back);
@@ -12367,6 +12372,57 @@
     var nm = REP.sec[ks[ks.length - 1]], n = ks.filter(function(k) { return REP.sec[k] === nm; }).length;
     REP.fold = REP.fold || {}; REP.fold[nm + '#' + n] = 1;
   }
+  /* Patch 338 : sélectionner des rangs et les déplacer sous un autre titre. */
+  var repMv = null, repMvUndo = null;
+  function repMvBar() {
+    if (repMv && repMv.key !== repKey()) repMv = null;
+    var st = ' style="flex:0 0 100%;width:100%;margin:4px 0"';
+    if (!repMv) return '<div' + st + '><button type="button" class="rep__sbtn" data-rp="mvon">☑ Déplacer des rangs</button>' +
+      (repMvUndo && repMvUndo.key === repKey() ? '<button type="button" class="rep__sbtn" data-rp="mvundo">↩ Annuler le déplacement</button>' : '') + '</div>';
+    var n = Object.keys(repMv.sel).length, keys = Object.keys(REP.sec || {}).map(Number).sort(function(a, b) { return a - b; });
+    var o = keys.map(function(k) { return '<option value="' + k + '"' + (repMv.to === String(k) ? ' selected' : '') + '>' + esc(REP.sec[k]) + ' (rang ' + repNo(k) + ')</option>'; }).join('');
+    return '<div' + st + '><small>Touche les rangs à déplacer (' + n + ' choisi' + (n > 1 ? 's' : '') + ').</small>' +
+      '<label>Vers<select data-f="mvto"><option value="new">＋ Nouveau titre</option>' + o + '</select></label>' +
+      (repMv.to === 'new' ? '<label>Nom du titre<input type="text" data-f="mvnm" maxlength="30" value="' + esc(repMv.nm) + '"></label>' : '') +
+      '<button type="button" class="rep__sbtn" data-rp="mvgo">✓ Déplacer</button><button type="button" class="rep__sbtn" data-rp="mvoff">Fermer</button></div>';
+  }
+  function repMvApply() {
+    var sel = repMv.sel, picked = Object.keys(sel).map(Number).sort(function(a, b) { return a - b; });
+    if (!picked.length) { toast('Choisis au moins un rang.'); return; }
+    var segs = [], cur = null;
+    for (var i = 0; i < REP.n; i++) {
+      if (!cur || (REP.sec && REP.sec[i])) segs.push(cur = { k: i, named: !!(REP.sec && REP.sec[i]), rows: [] });
+      cur.rows.push(i);
+    }
+    var target = repMv.to === 'new' ? null : segs.find(function(g) { return String(g.k) === repMv.to; });
+    var src = segs.find(function(g) { return g.rows.indexOf(picked[0]) >= 0; });
+    segs.forEach(function(g) { g.rows = g.rows.filter(function(x) { return !sel[x]; }); });
+    var ahead = function(x) { return x >= REP.row; };
+    if (target) {
+      var at = target.rows.findIndex(ahead);
+      target.rows.splice.apply(target.rows, [at < 0 ? target.rows.length : at, 0].concat(picked));
+    } else segs.splice(segs.indexOf(src) + (src.named && src.rows.some(ahead) ? 0 : 1), 0, { k: -1, named: true, rows: picked });
+    var map = {}, start = {}, pos = 0, fresh = -1;
+    segs.forEach(function(g) {
+      if (!g.rows.length) return;
+      if (g.k < 0) fresh = pos; else if (g.named) start[g.k] = pos;
+      g.rows.forEach(function(x) { map[x] = pos++; });
+    });
+    repMvUndo = { key: repKey(), json: JSON.stringify(REP) };
+    ['marks', 'notes', 'dots', 'tint', 'st', 'sec', 'rs', 'steps', 'spr', 'plan'].forEach(function(f) {
+      if (!REP[f]) return;
+      var bySec = /^(sec|rs|steps|spr|plan)$/.test(f), o = {};
+      Object.keys(REP[f]).forEach(function(k) {
+        var was = segs.some(function(g) { return g.named && g.k === +k; });
+        var to = bySec && was ? start[k] : (map[k] !== undefined ? map[k] : +k);
+        if (to !== undefined) o[to] = REP[f][k];
+      });
+      REP[f] = o;
+    });
+    (REP.log || []).forEach(function(e) { if (map[e.row] !== undefined) e.row = map[e.row]; });
+    if (fresh >= 0) { REP.sec = REP.sec || {}; REP.sec[fresh] = repMv.nm.trim() || 'Nouveau titre'; }
+    repMv = null; repQ = -1; repSave(); toast(picked.length + ' rang(s) déplacé(s).');
+  }
   function repCells() {
     /* Patch 241 : étapes repliables. Mémorisé par nom (+ rang d'apparition) : les ajouts de rangs ne le décalent pas. */
     var h = '', shut = false, seen = {}, cols = repRzColors();
@@ -12377,6 +12433,7 @@
         shut = !!(REP.fold && REP.fold[fk]) && !(repWin === 'full' ? !REP.ro : REP.cr);
         h += '<div class="rep__sec"><button type="button" data-rp="fold" data-k="' + esc(fk) + '" aria-expanded="' + !shut + '">' + (shut ? '▸' : '▾') + ' ' + esc(nm) + '</button><button type="button" data-rp="step" data-i="' + i + '" aria-label="Modifier l’étape">✎</button></div>';
       }
+      if (repMv) shut = false;
       if (shut && i !== REP.row) continue;
       var yc = cols[i], tint = '';
       if (yc) {
@@ -12385,7 +12442,7 @@
         /* la couleur se voit : plus besoin de l'icône 🎨 ni du point */
         a = a.filter(function(k) { return k !== 'o'; }); if (nt === yc.name) nt = '';
       }
-      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (i === repQ) + '" class="rep__c rep__c--' + st + repExtra(i) + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (yc ? ', ' + esc(yc.name) : '') + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '"' + tint + '>' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
+      h += '<button type="button" data-rp="cell" data-i="' + i + '" aria-pressed="' + (repMv ? !!repMv.sel[i] : i === repQ) + '"' + (repMv && repMv.sel[i] ? ' style="outline:4px dashed var(--accent,#b83a72)"' : '') + ' class="rep__c rep__c--' + st + repExtra(i) + (i === repPopI ? ' rep__pop' : '') + '" aria-label="Rang ' + (i + 1) + (yc ? ', ' + esc(yc.name) : '') + (a.length || nt ? ' : ' + esc(repNom(a, nt)) : '') + '"' + tint + '>' + repNo(i) + (REP.st && REP.st[i] ? '<em>' + REP.st[i] + ' m.</em>' : '') +
         (a.length ? '<span class="rep__ic" aria-hidden="true">' + repIco(a) + '</span><u style="' + repStripe(a).replace('to bottom', 'to right') + '"></u>' : '') + ((REP.dots || {})[i] ? '<i class="rep__ring-mk" aria-hidden="true" style="border-color:' + REP.dots[i] + '"></i>' : nt || repLogOf(i).length ? '<i class="rep__pin" style="background:#e0a100"></i>' : '') + '</button>';
     }
     repAnim = repPopI = -1; return h;
@@ -12625,7 +12682,7 @@
         : '<b class="rep__h">➕ Ajouter</b>' + repAddMenu() + '<div class="rep__acts"><button type="button" data-rp="edr">✎ Ajouter ou retirer des rangs</button></div><b class="rep__h">⚙ Options</b>' + repOptMenu()) +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
-    return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div><div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
+    return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
       repQuick() + '<button type="button" class="rep__more" data-rp="more" aria-expanded="' + !!REP.more + '">' + (REP.more ? '✕ Fermer' : '⋯ Plus') + '</button>' +
       (!REP.more ? '' : '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn();
@@ -13055,6 +13112,8 @@
     if (n) { var nb = parseInt(n.value, 10); if (nb >= 1 && nb <= 999 && nb !== d.n) { d.n = nb; Object.keys(d.marks).forEach(function(k) { if (+k >= nb) delete d.marks[k]; }); Object.keys(d.notes).forEach(function(k) { if (+k >= nb) delete d.notes[k]; }); if (repSel >= nb) repSel = -1; } }
   }
   function repInput(ev) {
+    if (repMv && ev.target.dataset && ev.target.dataset.f === 'mvnm') { repMv.nm = ev.target.value; return; }
+    if (repMv && ev.target.dataset && ev.target.dataset.f === 'mvto') { if (repMv.to !== ev.target.value) { repMv.to = ev.target.value; repSync(); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'pl') { var L = Math.max(1, Math.min(300, +ev.target.value || 1)), box = document.getElementById('repLns'), keepV = [], keepT = []; if (box) { box.querySelectorAll('select').forEach(function(x) { keepV.push(x.value); }); box.querySelectorAll('input[data-f^="t"]').forEach(function(x) { keepT.push(x.value); }); box.innerHTML = repLns(L, keepV, null, keepT); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'pg') { var gg = repGridOf(ev.target.value), plI = document.querySelector('#reppop [data-f="pl"]'); if (gg && plI) { plI.value = gg.h; plI.dispatchEvent(new Event('input', { bubbles: true })); } return; }
     if (ev.target.dataset && ev.target.dataset.f === 'st' && REP && repQ >= 0) { REP.st = REP.st || {}; var m = parseInt(ev.target.value, 10); if (m > 0) REP.st[repQ] = Math.min(9999, m); else delete REP.st[repQ]; repSave(); return; }
@@ -13137,7 +13196,7 @@
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
-        repGridHtml() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
+        repGridHtml() + repMvBar() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
         '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
@@ -13222,6 +13281,11 @@
     else if (a === 'yarp') repYarP = !repYarP;
     else if (a === 'edr') { repPlus = false; repEdR = true; repQ = REP.row; repCnt = 1; }
     else if (a === 'edx') { repEdR = false; repQ = -1; }
+    else if (a === 'mvon') { repMv = { key: repKey(), sel: {}, to: 'new', nm: '' }; repQ = -1; REP.ro = true; }
+    else if (a === 'mvoff') repMv = null;
+    else if (a === 'mvgo') repMvApply();
+    else if (a === 'mvundo') { if (repMvUndo && repMvUndo.key === repKey()) { REP = JSON.parse(repMvUndo.json); repMvUndo = null; repSave(); } }
+    else if (a === 'cell' && repMv) { var ci = +b.dataset.i; if (repMv.sel[ci]) delete repMv.sel[ci]; else repMv.sel[ci] = 1; }
     else if (a === 'cell') { repQ = repQ === +b.dataset.i ? -1 : +b.dataset.i; setTimeout(function() { var q = document.querySelector('#reppop .rep__q'); if (q) q.scrollIntoView({ block: 'nearest' }); }, 0); }
     else if (a === 'qx') { repQ = -1; repRp = false; repEd = -1; }
     else if (a === 'fold') { REP.fold = REP.fold || {}; if (REP.fold[b.dataset.k]) delete REP.fold[b.dataset.k]; else REP.fold[b.dataset.k] = 1; repSave(); }
