@@ -6922,12 +6922,19 @@
       '<div class="dos-row dos-wrap">' + tg('motion', 'Réduire les animations', u.motion) + tg('contrast', 'Contraste renforcé', u.contrast) + tg('shadows', 'Ombres des fenêtres', u.shadows) + '</div></div></section>';
   }
   /* Patch 335/337 : le zip complet est gardé sur le téléphone, on ne choisit ensuite que le patch. */
-  var ZP_URL = '', ZP_OUT = '';
+  var ZP_URL = '', ZP = { s: 'idle', pct: 0, files: [], name: '', msg: '' };
   function zipPatchPanel() {
-    var n = localStorage.getItem('carnet.zipbase');
-    return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">Mettre à jour mon zip</h2><span>' +
-      (n ? 'Zip gardé : ' + esc(n) + '. Choisis juste le nouveau patch.' : 'La première fois, choisis ensemble ton zip complet et le patch.') +
-      '</span><label class="btn primary">📦 Choisir ' + (n ? 'le patch' : 'les zips') + '<input type="file" id="zpFile" accept=".zip,application/zip" multiple hidden></label><div id="zpOut" class="dos-col" aria-live="polite">' + ZP_OUT + '</div></div></section>';
+    var n = localStorage.getItem('carnet.zipbase'), d = ZP.s === 'done', run = ZP.s === 'run';
+    var tile = function(ico, t, sub, state) { return '<li class="zp__step is-' + state + '"><span aria-hidden="true">' + (state === 'ok' ? '✅' : ico) + '</span><b>' + t + '</b><small>' + sub + '</small></li>'; };
+    var h = '<ol class="zp">' + tile('📦', 'Mon zip', n ? 'gardé' : 'à choisir', n ? 'ok' : 'now') +
+      tile('🧩', 'Patch', d ? 'appliqué' : run ? 'en cours' : 'à choisir', d ? 'ok' : n || run ? 'now' : 'off') +
+      tile('⬇️', 'Télécharger', d ? 'prêt' : 'après', d ? 'now' : 'off') + '</ol>';
+    if (run) h += '<progress class="zp__bar" max="100" value="' + ZP.pct + '" aria-label="Mise à jour"></progress>';
+    if (d) h += '<a class="btn primary zp__big" href="' + ZP_URL + '" download="' + esc(ZP.name) + '">⬇️ Télécharger<small>' + esc(ZP.name) + '</small></a>' +
+      (ZP.files.length ? '<ul class="zp__files">' + ZP.files.map(function(f) { return '<li class="' + (f.neu ? 'is-new' : '') + '">' + (f.neu ? '＋ ' : '↻ ') + esc(f.n) + '</li>'; }).join('') + '</ul><small>↻ remplacé · ＋ ajouté</small>' : '');
+    if (ZP.s === 'err') h += '<p class="zp__err" role="alert">⚠️ ' + esc(ZP.msg) + '</p>';
+    if (!run) h += '<label class="zp__drop">' + (n ? '🧩<b>Choisir le patch</b>' : '📦＋🧩<b>Choisir le zip complet et le patch</b>') + '<input type="file" id="zpFile" accept=".zip,application/zip" multiple hidden></label>';
+    return '<section class="dos-panel" id="zpPanel"><div class="dos-panel__body dos-col" aria-live="polite"><h2 class="dos-h2">Mettre à jour mon zip</h2>' + h + '</div></section>';
   }
   function zpStore(val) {
     return new Promise(function(ok, ko) {
@@ -6941,7 +6948,7 @@
       };
     });
   }
-  function zpShow(html) { ZP_OUT = html; var el = $('#zpOut'); if (el) el.innerHTML = html; }
+  function zpShow(o) { Object.assign(ZP, o); var el = $('#zpPanel'); if (el) el.outerHTML = zipPatchPanel(); }
   document.addEventListener('change', function(e) {
     if (e.target.id !== 'zpFile') return;
     var f = Array.from(e.target.files); e.target.value = '';
@@ -6955,7 +6962,7 @@
     return names.every(function(n) { return n.indexOf(top) === 0; }) && top !== 'theme/' ? top : '';
   }
   async function zipPatchRun(picked) {
-    zpShow('Mise à jour en cours…');
+    zpShow({ s: 'run', pct: 5 });
     try {
       await needZip();
       var list = function(z) { return Object.keys(z.files).filter(function(n) { return !z.files[n].dir && !/(^|\/)(__MACOSX|\.DS_Store|\._)/.test(n); }); };
@@ -6973,24 +6980,26 @@
         base = await JSZip.loadAsync(kept.blob); baseName = kept.name;
       }
       var br = zpRoot(list(base)), done = {};
+      zpShow({ pct: 30 });
       for (var p = 0; p < pats.length; p++) {
         var pr = zpRoot(pats[p].files);
         for (var j = 0; j < pats[p].files.length; j++) {
           var n = pats[p].files[j], rel = n.slice(pr.length);
+          if (!(rel in done)) done[rel] = !base.file(br + rel);
           base.file(br + rel, await pats[p].z.files[n].async('uint8array'));
-          done[rel] = 1;
         }
       }
-      var blob = await base.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+      var last = 30;
+      var blob = await base.generateAsync({ type: 'blob', compression: 'DEFLATE' }, function(m) { var v = 30 + Math.round(m.percent * 0.65); if (v >= last + 5) { last = v; zpShow({ pct: v }); } });
       var num = pats.length && pats[pats.length - 1].name.match(/patch-?(\d+)/i);
       var name = num ? 'knittingOS-complet-patch' + num[1] + '.zip' : baseName;
       await zpStore({ blob: blob, name: name });
       localStorage.setItem('carnet.zipbase', name);
       if (ZP_URL) URL.revokeObjectURL(ZP_URL);
       ZP_URL = URL.createObjectURL(blob);
-      zpShow('<span>✅ ' + (pats.length ? Object.keys(done).length + ' fichier(s) mis à jour.' : 'Zip complet enregistré.') + '</span><a class="btn primary" href="' + ZP_URL + '" download="' + esc(name) + '">Télécharger ' + esc(name) + '</a>');
+      zpShow({ s: 'done', name: name, files: Object.keys(done).map(function(k) { return { n: k, neu: done[k] }; }) });
       render();
-    } catch (e) { zpShow(esc('Échec : ' + (e && e.message || 'zip illisible'))); }
+    } catch (e) { zpShow({ s: 'err', msg: e && e.message || 'zip illisible' }); }
   }
   function viewSettings() { return (('<div class="dos-pagehead"><h1 class="dos-h1">Réglages</h1></div>')) + ((themePanel() + palsPanel() + sprMusicPanel() + a11yPanel() + zipPatchPanel() + lyDevPanel())) + dz(viewSettingsRaw()) + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0"><button type="button" class="btn" data-kerr="copy">Copier le journal des erreurs</button><button type="button" class="btn" data-kerr="clear">Vider</button></div>'; }
   function viewSettingsRaw() {
@@ -7154,7 +7163,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 339; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 340; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
