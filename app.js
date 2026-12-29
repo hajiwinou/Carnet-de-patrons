@@ -4230,16 +4230,6 @@
     var pct = Math.min(100, Math.round(x.done / x.goal * 100));
     return '<div class="hw__ring' + cls + '" style="--hw:' + pct + '" role="img" aria-label="Devoirs : ' + x.done + ' sur ' + x.goal + ' ' + x.unit + '"><span><b>' + (x.ok ? '✓' : x.done) + '</b><small>/ ' + x.goal + '</small></span></div>';
   }
-  function hwRepHtml(pr) {
-    var x = pr && pr.hw && hwState(pr); if (!x) return '';
-    return '<div class="hw__rep">' + hwRingHtml(x, ' hw__ring--sm') + '<span>📚 ' + (x.ok ? 'Devoirs faits 🎉' : x.rest ? 'Repos, tout est bonus' : 'Devoirs : encore ' + (x.goal - x.done) + ' ' + x.unit) + '</span></div>';
-  }
-  /* Patch 351 : devoirs dans le compteur */
-  function repLinkHtml(pr) {
-    if (!pr) return '';
-    if (pr.hw) return hwRepHtml(pr);
-    return '<div class="rep__hwq"><span>📚 Devoirs / jour</span>' + [5, 10, 20].map(function(n) { return '<button type="button" data-rp="hwq" data-k="' + n + '">' + n + '</button>'; }).join('') + '</div>';
-  }
   /* Patch 346 : devoirs sur l'accueil (à faire d'abord, puis repos, puis faits) */
   function hwHomeHtml() {
     var l = S.projects.filter(function(p) { return p.hw && pjStageOf(p) === 'wip'; }).map(function(p) { return { p: p, x: hwState(p) }; });
@@ -7364,7 +7354,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 352; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 353; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -13082,8 +13072,7 @@
       (p.prevDone ? '<div class="rep__done">« ' + esc(p.prevDone) + ' » terminée 🎉</div>' : '');
   }
   function repMenuHtml() {
-    var sb = repSprBtn();
-    return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>' + sb;
+    return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>';
   }
   function repMvLinks() {
     return '<button type="button" class="rep__wl" data-rp="mvon">☑ Déplacer des rangs</button>' + (repMvUndo && repMvUndo.key === repKey() ? '<button type="button" class="rep__wl" data-rp="mvundo">↩ Annuler le déplacement</button>' : '');
@@ -13444,13 +13433,13 @@
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
       el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         repSwitcher() + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
-        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' + repLinkHtml(repPj()) +
+        '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
         (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
         repGridHtml() + repMvBar() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (/⏱ Sprint</.test(repSprBtn()) ? '' : repSprBtn()) + repHist() + repYarPop());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + repSprBtn() + repHist() + repYarPop());
       el.scrollTop = top0;
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
       var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
@@ -13631,7 +13620,6 @@
       repWin = 'dot'; repPlus = false; var go = document.createElement('button'); go.dataset.act = 'openPj'; go.dataset.id = b.dataset.id; go.hidden = true; document.body.appendChild(go); setTimeout(function() { go.click(); go.remove(); }, 0); }
     else if (a === 'open' || a === 'mini' || a === 'full' || a === 'dot') repWin = a === 'mini' ? 'dot' : a;
     else if (a === 'undot') repWin = 'mini';
-    else if (a === 'hwq') { var pl = repPj(); if (!pl) return; pl.hw = { ok: {}, n: +b.dataset.k, u: 'r', off: [] }; hwSync(pl); saveProjects(); render(); }
     else if (a === 'set' || a === 'motif') { repWin = 'pick'; repDet = false; repMotif = a === 'motif'; repPlus = false; }
     else if (a === 'det') repDet = !repDet;
     else if (a === 'x') repWin = '';
