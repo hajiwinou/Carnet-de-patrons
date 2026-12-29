@@ -3038,7 +3038,7 @@
   function pjPopSync() {
     var el = $('#dlg'); if (!el) return;
     var k = S.pjPop, pr = k && S.tab === 'pjd' ? curPj() : null;
-    if (S.defiOpen) { if (DLG) return; el.dataset.pj = '1'; el.innerHTML = dz('<div class="box dos-pjpop" role="dialog" aria-modal="true" aria-label="Défi tricot">' + defiHtml() + '<button type="button" class="btn" data-act="kxDefiClose">Fermer</button></div>'); el.hidden = false; return; }
+    if (S.defiOpen) { if (DLG) return; var sc = el.querySelector('.dos-pjpop'), top = sc ? sc.scrollTop : 0; el.dataset.pj = '1'; el.innerHTML = dz('<div class="box dos-pjpop" role="dialog" aria-modal="true" aria-label="Défi tricot">' + defiHtml() + '<button type="button" class="btn" data-act="kxDefiClose">Fermer</button></div>'); el.hidden = false; el.querySelector('.dos-pjpop').scrollTop = top; return; }
     if (!pr) { S.pjPop = ''; if (el.dataset.pj) { delete el.dataset.pj; el.hidden = true; el.innerHTML = ''; } return; }
     el.dataset.pj = '1';
     var title = k === 'cover' ? 'Photo de couverture' : k === 'timer' ? 'Chronomètre' : 'Compteurs';
@@ -6861,7 +6861,14 @@
       (v.by === 'date' ? sel('unit', 'Grouper par', [['day', 'Jour'], ['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']]) : '') +
       (v.by === 'date' && v.unit !== 'year' ? sel('title', 'Titres', [['month', 'Sans l’année'], ['monthYear', 'Avec l’année'], ['numbers', 'En chiffres']]) : '') + '</div>';
   }
-  function viewIdeas() { if (KX.pinSortOn) return viewPinSortGame(); return (('<header class="dos-pagehead dos-row dos-between dos-ideas-head"><div><h1 class="dos-h1">Mes idées</h1><p class="dos-muted">Épinglez vos inspirations, rangez-les en tableaux, reliez-les à un projet.</p></div><button type="button" class="dos-btn dos-btn--primary dos-ideas-archive" data-act="kxPinStart">' + blissIco('pin') + ' Ranger mes pins →</button><label class="dos-btn ideas-add" for="ideaMultiIn">📷 Ajouter des photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple hidden></header>')) + dz(viewIdeasRaw()); }
+  /* Patch 341 : en-tête des pins en une seule rangée d’icônes. */
+  function viewIdeas() {
+    if (KX.pinSortOn) return viewPinSortGame();
+    var t = function(act, ico, label, on) { return '<button type="button" class="pintile' + (on ? ' is-on' : '') + '" data-act="' + act + '"' + (on === undefined ? '' : ' aria-pressed="' + !!on + '"') + '><span aria-hidden="true">' + ico + '</span>' + label + '</button>'; };
+    return '<header class="pinhead"><h1 class="dos-h1">Mes idées</h1><div class="pintools"><label class="pintile" for="ideaMultiIn"><span aria-hidden="true">📷</span>Photos</label><input id="ideaMultiIn" type="file" accept="image/*,video/*" multiple hidden>' +
+      t('kxPinForm', '📌', 'Épingler', !!S.pinForm) + t('pinSelMode', '☑️', S.pinSel ? 'Terminer' : 'Choisir', !!S.pinSel) + t('kxPinStart', '🗂️', 'Ranger') +
+      t('kxPinOpts', '⚙️', S.ideaTag !== 'all' ? 'Filtré' : 'Filtres', !!S.pinOpts) + '</div></header>' + dz(viewIdeasRaw());
+  }
   function viewIdeasRaw() {
     var d = S.ideaDraft, bd = S.ideaBoard, tg = S.ideaTag;
     if (bd !== 'all' && bd !== 'none' && !S.boards.some(function(b) { return b.id === bd; })) bd = S.ideaBoard = 'all';
@@ -6887,13 +6894,14 @@
       var sideB = '<nav class="dos-boards" aria-label="Tableaux">' + bchips.map(function(c) { return '<button type="button" class="dos-boards__item' + (bd === c[0] ? ' dos-on' : '') + '" data-act="ideaBoard" data-v="' + esc(c[0]) + '"' + (bd === c[0] ? ' aria-current="true"' : '') + '><span>' + esc(c[1]) + '</span><b>' + cntB(c[0]) + '</b></button>'; }).join('') + '<button type="button" class="dos-boards__new" data-act="boardNew">+ Nouveau tableau</button></nav>';
       var filtB = '<div class="dos-row dos-wrap"><select class="dos-input dos-grow" data-ideafilter="1" aria-label="Filtrer par catégorie"><option value="all">Toutes les catégories</option>' + ideaTags().map(function(t) { return '<option' + (tg === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
         (bd !== 'all' && bd !== 'none' ? '<button type="button" class="dos-btn" data-act="boardRen">Renommer</button><button type="button" class="dos-btn dos-btn--danger" data-act="boardDel">Supprimer le tableau</button>' : '') +
-        '<button type="button" class="dos-btn' + (S.pinSel ? ' dos-btn--primary' : '') + '" data-act="pinSelMode">' + (S.pinSel ? 'Terminer' : 'Sélectionner') + '</button><button type="button" class="dos-btn" data-act="pinBig">' + (S.pinBig ? '▦ Petites images' : '☰ Voir les détails') + '</button></div>';
+        '<button type="button" class="dos-btn" data-act="pinBig">' + (S.pinBig ? '▦ Petites images' : '☰ Voir les détails') + '</button></div>';
       if (!S.pinBig) board = board.replace('class="masonry"', 'class="masonry pins-mini"');
-      var formOpen = (d.title || d.note || d.mediaId) ? ' open' : '';
+      var formOpen = ' open';
+      var showForm = S.pinForm || d.title || d.note || d.mediaId;
       var formB = '<details class="sec"' + formOpen + '><summary><h3>Épingler une inspiration</h3></summary><div class="body"><div class="row"><input class="in grow" id="ideaTitle" placeholder="Titre de l\'idée (ex. : Pull torsades col camionneur)" value="' + esc(d.title) + '"><select class="in" id="ideaTag">' + ideaTags().map(function(t) { return '<option' + (d.tag === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select></div>' +
         '<textarea class="in" id="ideaNote" rows="2" placeholder="Notes, détails de construction, fil imaginé…">' + esc(d.note) + '</textarea><div class="row"><label class="btn small" for="ideaMediaIn">' + (d.mediaId ? '✓ Média prêt (changer)' : '+ Photo ou Vidéo') + '</label><input id="ideaMediaIn" type="file" accept="image/*,video/*"><button class="btn primary small" data-act="ideaAdd">Épingler' + (bd !== 'all' && bd !== 'none' ? ' dans ce tableau' : '') + '</button></div></div></details>';
       var padB = '<details class="sec"><summary><h3>Bloc-note rapide</h3></summary><div class="body"><textarea class="in" id="scratchpad" rows="4" placeholder="Notez vos idées en vrac, échantillons en cours, associations de fils, mesures…">' + esc(S.scratchpad) + '</textarea></div></details>';
-      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + formB + filtB + pinViewBar(pv) + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
+      return '<div class="stack">' + inspoBannerHtml() + '<div class="ideas-cols">' + sideB + '<div class="stack">' + (showForm ? formB : '') + (S.pinOpts ? '<div class="pinopts">' + filtB + pinViewBar(pv) + '</div>' : '') + board + (S.pinSel ? pinSelBar() : '') + padB + (S.pinSel ? '<div style="height:' + (S.pinMore ? 260 : 140) + 'px" aria-hidden="true"></div>' : '') + '</div></div></div>';
     }
     
   }
@@ -6933,7 +6941,7 @@
     if (d) h += '<a class="btn primary zp__big" href="' + ZP_URL + '" download="' + esc(ZP.name) + '">⬇️ Télécharger<small>' + esc(ZP.name) + '</small></a>' +
       (ZP.files.length ? '<ul class="zp__files">' + ZP.files.map(function(f) { return '<li class="' + (f.neu ? 'is-new' : '') + '">' + (f.neu ? '＋ ' : '↻ ') + esc(f.n) + '</li>'; }).join('') + '</ul><small>↻ remplacé · ＋ ajouté</small>' : '');
     if (ZP.s === 'err') h += '<p class="zp__err" role="alert">⚠️ ' + esc(ZP.msg) + '</p>';
-    if (!run) h += '<label class="zp__drop">' + (n ? '🧩<b>Choisir le patch</b>' : '📦＋🧩<b>Choisir le zip complet et le patch</b>') + '<input type="file" id="zpFile" accept=".zip,application/zip" multiple hidden></label>';
+    if (!run) h += '<label class="zp__drop">' + (n ? '🧩<b>Choisir un ou plusieurs patchs</b>' : '📦＋🧩<b>Choisir le zip complet et tes patchs</b>') + '<input type="file" id="zpFile" accept=".zip,application/zip" multiple hidden></label>';
     return '<section class="dos-panel" id="zpPanel"><div class="dos-panel__body dos-col" aria-live="polite"><h2 class="dos-h2">Mettre à jour mon zip</h2>' + h + '</div></section>';
   }
   function zpStore(val) {
@@ -7163,7 +7171,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 340; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 342; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -8424,6 +8432,8 @@
     var s = KX.pinSort, item = kxPinSortCur();
     if ((a === 'kxPinFile' || a === 'kxPinLater') && item && kxFly(a, b, v, kxPinSortAct)) return;
     if (a === 'kxPinSound') { keep('carnet.archiveBureau.sound.enabled', !kxArchiveSoundEnabled()); render(); return; }
+    if (a === 'kxPinForm') { S.pinForm = !S.pinForm; render(); }
+    if (a === 'kxPinOpts') { S.pinOpts = !S.pinOpts; render(); }
     if (a === 'kxPinStart') { kxPinSortStart(); KX.pinSortOn = true; }
     else if (a === 'kxPinQuit') { KX.pinSortOn = false; kxPinSortSave(false); }
     else if (a === 'kxPinHistory') { KX.historyView = 'pins'; KX.pinSortOn = false; }
