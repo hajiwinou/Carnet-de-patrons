@@ -3488,3 +3488,13 @@ body #reppop[data-mode=open][data-sized] .rep__cells:not(.rep__cells--one) { fle
 .zp__files li { padding: 4px 10px; border-radius: 99px; background: var(--pink-soft, #f6dde8); font-size: 13px; overflow-wrap: anywhere; }
 .zp__files li.is-new { border: 2px solid var(--accent, #b83a72); }
 .zp__err { font-weight: 700; margin: 0; }
+/* Patch 341 : en-tête des pins */
+.pinhead { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.pinhead h1 { margin: 0; }
+.pintools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pintools .pintile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 60px; padding: 6px 0; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink); background: var(--surface, #fff); border: 2px solid var(--ink); border-radius: 14px; cursor: pointer; }
+.pintools .pintile span { font-size: 22px; }
+.pintools .pintile.is-on { background: var(--accent, #b83a72); color: #fff; }
+.pinopts { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 2px dashed var(--accent, #b83a72); border-radius: 16px; }
+/* Patch 342 : la carte n'est plus écrasée par #dlg .box (flex), la fenêtre défile */
+#dlg .box.dos-pjpop > * { flex: 0 0 auto; }
