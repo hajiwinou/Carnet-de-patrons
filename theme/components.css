@@ -3559,3 +3559,24 @@ body .lz-tabs.lz-tiles button[aria-pressed=true] { background: var(--accent, #b8
 body #reppop[data-mode=open] .rep__bartop { position: relative; top: auto; }
 body #reppop[data-mode=open] > :not(dialog) { transform: translateZ(0); flex-shrink: 0; }
 body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { flex-shrink: 1; }
+
+/* Patch 350 : devoirs en haut du projet (avant : order 7, tout en bas) et anneau dans le compteur */
+.dos-pjstack > .hw { order: 0; }
+.hw__quick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.hw__quick button { display: flex; flex-direction: column; align-items: center; padding: 10px 0; height: auto; }
+.hw__quick b { font-size: 1.8rem; }
+.hw__top { display: flex; align-items: center; gap: 16px; }
+.hw__side { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.hw__ring { --size: 112px; width: var(--size); height: var(--size); flex: none; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, var(--surface, #fff) 76%, transparent 78%), conic-gradient(var(--accent, #b83a72) calc(var(--hw) * 1%), var(--pink-soft, #f6dde8) 0); }
+.hw.is-done .hw__ring { background: radial-gradient(closest-side, var(--surface, #fff) 76%, transparent 78%), var(--accent, #b83a72); }
+.hw__ring span { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.hw__ring b { font-size: 2rem; }
+.hw__ring--sm { --size: 52px; }
+.hw__ring--sm b { font-size: 1rem; } .hw__ring--sm small { font-size: 10px; }
+.hw__rep { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-size: 13px; }
+.hw__week i { display: grid; place-items: center; width: 32px; height: 32px; margin: 0 auto; border-radius: 50%; border: 2px dashed var(--pink-soft, #f6dde8); }
+.hw__week .is-ok i { border-style: solid; border-color: var(--accent, #b83a72); }
+.hw__week .is-today i { border-color: var(--ink, #2b1f26); }
+.dos-pjstack > .hw { order: -1; }
+.hw > .dos-between { flex-direction: row; align-items: center; flex-wrap: nowrap; }
+.hw > .dos-between > .dos-btn { width: auto; flex: none; }
