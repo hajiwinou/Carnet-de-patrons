@@ -7171,7 +7171,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 342; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 343; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -9547,7 +9547,7 @@
   function lsHead() {
     var cur = LS.pane === 'cart' && KX.shopView === 'center' ? 'cart' : KX.shopView === 'center' ? 'center' : 'stock';
     var n = lyCart().reduce(function(s, l) { return s + l.qty; }, 0);
-    return '<header class="dos-pagehead"><h1 class="dos-h1">Laine</h1>' + lsBtn('view', '', '← Laine', 'dos-btn--sm') + '</header><nav class="lz-tabs" aria-label="Laine">' + [['stock', 'Mon stock'], ['center', 'Catalogue'], ['cart', 'Panier' + (n ? ' (' + n + ')' : '')]].map(function(t) {
+    return '<header class="lz-head">' + lsBtn('view', '', '←', 'dos-btn--sm lz-back') + '<h1 class="dos-h1">Laine</h1></header><nav class="lz-tabs lz-tiles" aria-label="Laine">' + [['stock', '<i aria-hidden="true">🧺</i>Mon stock'], ['center', '<i aria-hidden="true">🧶</i>Catalogue'], ['cart', '<i aria-hidden="true">🛒</i>Panier' + (n ? '<em>' + n + '</em>' : '')]].map(function(t) {
       return '<button type="button" data-ls="tab" data-v="' + t[0] + '" aria-pressed="' + (cur === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</nav>';
   }
   function lsProjects() { return lyOpts(S.projects.filter(function(p) { var t = pjStageOf(p); return t === 'attente' || t === 'wip'; }), ''); }
@@ -9654,6 +9654,14 @@
       }).join('') + '</div>';
   }
   var LS_MAT = [['Alpaga', /alpa/], ['Coton', /coton|cotton/], ['100% coton', /100 ?% (pur )?(coton|cotton)/], ['Coton mélangé', /^(?!.*100 ?% (pur )?co).*(coton|cotton)/], ['Laine', /laine|wool|mérinos|merino/], ['Mérinos', /m[ée]rinos/], ['Mohair', /mohair/], ['Soie', /soie|silk/], ['Acrylique', /acryl/]];
+  /* Patch 343 : marques en vignettes (photo de la marque, sinon d'une de ses laines). */
+  function lsBrandTiles(c, b) {
+    return '<div class="lz-marques">' + c.brands.map(function(x, i) {
+      var ys = c.yarns.filter(function(y) { return y.brand === x.id; }), src = x.img;
+      ys.some(function(y) { return src || (src = y.img || (y.colors[0] && (y.colors[0].img || y.colors[0].sw))); });
+      return '<button type="button" class="lz-marque" data-ls="brand" data-v="' + esc(x.id) + '" aria-pressed="' + (x === b) + '"><span style="--h:' + (i * 67 % 360) + '">' + (src ? lyImg(src) : '<i>' + esc(x.name.slice(0, 2)) + '</i>') + '</span><b>' + esc(x.name) + '</b><small>' + ys.length + ' laine' + (ys.length > 1 ? 's' : '') + '</small></button>';
+    }).join('') + '</div>';
+  }
   function lsBrandView(b) {
     var all = lyCat().yarns.filter(function(y) { return b && y.brand === b.id; });
     var has = function(y, re) { return re.test(lgNorm(y.comp)); };
@@ -9679,7 +9687,7 @@
     var b = c.brands.find(function(x) { return x.id === KX.shopBrand; }) || c.brands[0];
     if (KX.lyEdit && lyYarn(KX.lyEdit)) LS.open = KX.lyEdit;
     var y = lyYarn(LS.open);
-    var nav = LS.pane === 'brand' && !y ? '<div class="lz-brands">' + c.brands.map(function(x) { return lsBtn('brand', x.id, esc(x.name), x === b ? 'dos-btn--primary' : ''); }).join('') + '</div>' : '';
+    var nav = LS.pane === 'brand' && !y ? lsBrandTiles(c, b) : '';
     var body;
     if (LS.pane === 'cart') body = lyCartView();
     else if (LS.pane === 'add') body = lgPanel() + lyBtn('kxShopDev', '', dev ? 'Quitter le mode administrateur' : 'Mode administrateur') +
