@@ -6717,7 +6717,7 @@
   function viewFavRaw() {
     var ps = S.patterns.filter(function(p) { return p.fav; });
     {
-      return (ps.length ? '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="favToPjAll">Créer des projets depuis mes favoris</button></div><ul class="dos-favgrid">' + ps.map(function(p) {
+      return '<div class="dos-row"><button type="button" class="dos-btn" data-act="tab" data-v="wish">♡ Ma wishlist</button></div>' + (ps.length ? '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="favToPjAll">Créer des projets depuis mes favoris</button></div><ul class="dos-favgrid">' + ps.map(function(p) {
         return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' +
           '<button type="button" class="dos-favtile__star" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button>' +
           '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="favToPj" data-id="' + esc(p.id) + '">＋ Projet</button></li>';
@@ -7373,12 +7373,12 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 356; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 357; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
       '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="shop" aria-label="Centre de laine">' + blissIco('yarn') + '</button>' +
-      '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="wish" aria-label="Wishlist"' + (S.tab === 'wish' ? ' aria-current="page"' : '') + '>' + blissIco('top-wish') + '</button>' +
+      '<button type="button" class="dos-btn dos-btn--icon" data-act="tab" data-v="com" aria-label="Communauté"' + (S.tab === 'com' ? ' aria-current="page"' : '') + '>' + blissIco('top-com') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-topbar__narrow" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('top-add') + '</button>' +
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('top-add') + '<span class="dos-topbar__long">Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
       tb('calc', 'Outils', 'top-tools') + tb('set', 'Paramètres', 'top-settings') +
@@ -7392,7 +7392,7 @@
   }
   function blissBottomNav() {
     if (S.tab === 'pj' || S.tab === 'pjd' || S.tab === 'xls') S.atl = 'pj'; else if (blissOn('lib')) S.atl = 'lib';
-    var T = [['home', 'Accueil', 'home', 'Accueil'], [S.atl || 'lib', 'Atelier', 'nav-lib', 'Bibliothèque et projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['com', 'Commu', 'com', 'Communauté'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
+    var T = [['home', 'Accueil', 'home', 'Accueil'], [S.atl || 'lib', 'Atelier', 'nav-lib', 'Bibliothèque et projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + (t[2] === 'com' ? '<svg class="dos-icon" aria-hidden="true" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>' : blissIco(t[2])) + t[1] + '</button>'; }).join('') + '</nav>';
   }
