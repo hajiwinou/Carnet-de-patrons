@@ -3596,7 +3596,7 @@ body #reppop .rep__hwq button { min-width: 44px; min-height: 40px; }
 body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { min-height: 150px !important; flex-shrink: 0; }
 
 /* Patch 354 : Communauté */
-.dos-bottomnav { grid-template-columns: repeat(7, 1fr); }
+.dos-bottomnav { grid-template-columns: repeat(6, 1fr); }
 .dos-bottomnav > button { min-width: 0; padding-inline: 0; }
 #cm { max-width: 720px; margin-inline: auto; display: grid; gap: var(--sp-3); }
 .cm-bar, .cm-head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
