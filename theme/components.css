@@ -3618,3 +3618,11 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .cm-part { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; padding: var(--sp-1) 0; }
 .cm-part progress { flex: 1; accent-color: var(--accent); }
 .cm-done { text-decoration: line-through; color: var(--muted); }
+
+/* Patch 355 : tuiles rangs / chrono actives */
+.dos-pjsum__tiles.dos-live { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dos-pjsum__tiles.dos-live > .dos-panel { align-items: stretch; text-align: center; min-width: 0; gap: var(--sp-2); }
+.dos-live__val { font: 400 var(--fs-xl) var(--font-title); line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dos-live .dos-btn { width: 100%; min-width: 0; min-height: 44px; padding-inline: var(--sp-1); }
+.dos-live__main { display: grid; gap: var(--sp-2); }
+.dos-live__step { grid-template-columns: 1fr 1.6fr; }
