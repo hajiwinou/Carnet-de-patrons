@@ -6110,6 +6110,17 @@
     var sc = document.createElement('script'); sc.src = 'tool-photos.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
     return '<p class="sub">Chargement…</p>';
   }
+  /* Patch 354 : onglet Communauté (tool-communaute.js), chargé à la première ouverture */
+  var cmLoading = false;
+  function viewCommu() {
+    if (window.Commu) return window.Commu.view();
+    if (!cmLoading) {
+      cmLoading = true;
+      var add = function(src, next) { var sc = document.createElement('script'); sc.src = src; sc.onload = next; sc.onerror = function() { cmLoading = false; sc.remove(); toast('Communauté indisponible.'); }; document.head.appendChild(sc); };
+      add('commu-config.js', function() { add('tool-communaute.js', function() { render(); }); });
+    }
+    return '<p class="sub">Chargement…</p>';
+  }
   function viewToolVideo() {
     if (window.Montage) return window.Montage.view();
     var sc = document.createElement('script'); sc.src = 'tool-video.js'; sc.onload = function() { render(); }; document.head.appendChild(sc);
@@ -7354,7 +7365,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 353; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 354; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -7364,7 +7375,7 @@
       '<button type="button" class="dos-btn dos-btn--primary dos-topbar__wide" data-act="kxAdd" aria-label="Ajouter un patron">' + blissIco('top-add') + '<span class="dos-topbar__long">Ajouter un patron</span><span class="dos-topbar__short">+ Patron</span></button>' +
       tb('calc', 'Outils', 'top-tools') + tb('set', 'Paramètres', 'top-settings') +
       '<span class="dos-syncbadge dos-topbar__wide" data-state="local">Données locales</span></div>';
-    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['home', 'Accueil'], ['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Journal']].map(function(t) {
+    var tabs = '<nav class="dos-topbar__tabs" aria-label="Rubriques"><div class="dos-tabs">' + [['home', 'Accueil'], ['lib', 'Bibliothèque'], ['pj', 'Projets'], ['idea', 'Idées'], ['doc', 'Journal'], ['com', 'Communauté']].map(function(t) {
       return '<button type="button" data-act="tab" data-v="' + t[0] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + t[1] + '</button>'; }).join('') + '</div></nav>';
     return bar + tabs;
   }
@@ -7373,9 +7384,9 @@
   }
   function blissBottomNav() {
     if (S.tab === 'pj' || S.tab === 'pjd' || S.tab === 'xls') S.atl = 'pj'; else if (blissOn('lib')) S.atl = 'lib';
-    var T = [['home', 'Accueil', 'home', 'Accueil'], [S.atl || 'lib', 'Atelier', 'nav-lib', 'Bibliothèque et projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
+    var T = [['home', 'Accueil', 'home', 'Accueil'], [S.atl || 'lib', 'Atelier', 'nav-lib', 'Bibliothèque et projets'], ['idea', 'Idées', 'nav-ideas', 'Idées'], ['doc', 'Journal', 'nav-journal', 'Journal'], ['calc', 'Outils', 'nav-tools', 'Outils'], ['com', 'Commu', 'com', 'Communauté'], ['set', 'Réglages', 'nav-settings', 'Réglages']];
     return '<nav class="dos-bottomnav" aria-label="Navigation principale">' + T.map(function(t) {
-      return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + blissIco(t[2]) + t[1] + '</button>'; }).join('') + '</nav>';
+      return '<button type="button" data-act="tab" data-v="' + t[0] + '" aria-label="' + t[3] + '"' + (blissOn(t[0]) ? ' aria-current="page"' : '') + '>' + (t[2] === 'com' ? '<svg class="dos-icon" aria-hidden="true" viewBox="0 0 24 24" style="fill:none;stroke:currentColor;stroke-width:1.8"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>' : blissIco(t[2])) + t[1] + '</button>'; }).join('') + '</nav>';
   }
   /* Jalon 5.5a : lecteur PDF en aperçu Bliss. Même éléments (mêmes id, data-act, data-r) ; seules les classes changent. */
   function blissViewerInit() {
@@ -11042,7 +11053,7 @@
     /* Patch 146 : la feuille d'outil ne survit pas à un changement de page ni à la disparition de son projet */
     if (S.toolSheet && (S.tab !== S.toolSheet.tab || (S.toolSheet.projectId && !S.projects.some(function(x) { return x.id === S.toolSheet.projectId; })))) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; }
     var vk = S.tab + '|' + S.sub + '|' + S.curProj + '|' + S.cur + '|' + (S.toolSheet ? S.toolSheet.prevSub : S.toolSub), sy = vk === lastView ? window.scrollY : 0;
-    var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
+    var a = document.activeElement, keepId = a && a.id && /^(q|title|rawText|pasteText|pasteTitle|newFolder|renameIn|scratchpad|docTitle|docBody|docQ|toolQ|cmMsg|igUrl|igTitle|ideaTitle|ideaNote|pjDraft|pjNotes)$/.test(a.id) ? a.id : null;
     var h = '';
     if (S.tab === 'home') h = viewHome();
     else if (S.tab === 'write') h = viewWrite();
@@ -11060,6 +11071,7 @@
     else if (S.tab === 'shop') h = viewShop();
     else if (S.tab === 'calc') h = S.toolSheet ? toolWithSub(S.toolSheet.prevSub, viewTools) : viewTools();
     else if (S.tab === 'doc') h = viewDocs();
+    else if (S.tab === 'com') h = viewCommu();
     else if (S.tab === 'idea') h = KX.historyView === 'pins' ? viewArchiveHistory('pins') : viewIdeas();
     else h = viewSettings();
 
