@@ -4247,9 +4247,9 @@
     var btn = function(a, id, t, c) { return '<button type="button" class="dos-btn dos-btn--sm' + (c || '') + '" data-act="' + a + '" data-id="' + esc(id) + '">' + t + '</button>'; };
     return '<section class="dos-home__sec" aria-labelledby="hmHw"><h2 id="hmHw">' + (todo ? 'Devoirs du jour' : 'Rien d’obligatoire, profite 🎉') + '</h2>' + l.map(function(o) {
       var p = o.p, x = o.x, r = rank(o), pct = Math.min(100, Math.round(x.done / x.goal * 100));
-      return '<div class="dos-panel hw' + (x.ok ? ' is-done' : '') + '"><div class="dos-row dos-between"><b>' + esc(p.name || 'Projet') + '</b><span>' + (r === 2 ? 'Fait ✓' : r === 1 ? 'Repos ☾' : x.done + ' / ' + x.goal + ' ' + x.unit) + '</span></div>' +
-        (r ? '' : '<span class="dos-meter" role="img" aria-label="Devoirs ' + pct + ' %"><i style="width:' + pct + '%"></i></span>') +
-        '<div class="dos-row dos-wrap">' + (r ? '' : btn('kxHwGo', p.id, '⏱ Faire', ' dos-btn--primary') + btn('kxHwEasy', p.id, x.easy ? 'Objectif normal' : 'Flemme')) + btn('openPj', p.id, 'Ouvrir') + '</div></div>';
+      /* Patch 356 : carte compacte ; le titre ouvre le projet, « Flemme » est un lien discret. */
+      return '<div class="dos-panel hw dos-hwc' + (x.ok ? ' is-done' : '') + '"><button type="button" class="dos-hwc__open" data-act="openPj" data-id="' + esc(p.id) + '"><b>' + esc(p.name || 'Projet') + ' ›</b><span>' + (r === 2 ? 'Fait ✓' : r === 1 ? 'Repos ☾' : x.done + ' / ' + x.goal + ' ' + x.unit) + '</span></button>' +
+        (r ? '' : '<span class="dos-meter" role="img" aria-label="Devoirs ' + pct + ' %"><i style="width:' + pct + '%"></i></span><div class="dos-hwc__acts">' + btn('kxHwGo', p.id, '⏱ Faire', ' dos-btn--primary') + '<button type="button" class="dos-hwc__easy" data-act="kxHwEasy" data-id="' + esc(p.id) + '">' + (x.easy ? 'Objectif normal' : 'Flemme') + '</button></div>') + '</div>';
     }).join('') + '</section>';
   }
   function hwClick(a, id) {
@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 355; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 356; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
