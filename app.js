@@ -3035,6 +3035,20 @@
     }).join('');
     return '<div class="dos-extra">' + rows + '<div class="dos-row dos-wrap"><input class="dos-input" id="pjCn" placeholder="Nom du compteur" aria-label="Nom du compteur"><input class="dos-input" id="pjCe" type="number" min="2" inputmode="numeric" placeholder="Rappel tous les N rangs" aria-label="Rappel tous les N rangs, facultatif"><button type="button" class="dos-btn" data-act="pjCAdd">Ajouter</button></div></div>';
   }
+  /* Patch 355 : en WIP, les tuiles « rangs » et « tricoté » portent directement le compteur et le chrono. */
+  function pjLiveTilesHtml(pr, rest) {
+    var tot = pr.rowsTotal || 0, ms = tmMs(pr), all = tmTotal(pr), run = !!(pr.timer && pr.timer.start), id = esc(pr.id);
+    function btn(act, label, extra, cls) { return '<button type="button" class="dos-btn dos-btn--sm' + (cls || '') + '" data-act="' + act + '"' + (extra || '') + '>' + label + '</button>'; }
+    var part = pr.part && pr.part !== TM_MAIN ? pr.part : '';
+    var info = [part ? esc(part) : '', all - ms >= 60000 ? 'total <span data-tmtot="' + id + '">' + tmShort(all) + '</span>' : '', rest ? 'reste ~' + rest + ' h' : ''].filter(Boolean).join(' · ');
+    return '<div class="dos-pjsum__tiles dos-live">' +
+      '<div class="dos-panel" role="group" aria-label="Compteur de rang"><span class="dos-muted">rangs' + (tot > 0 ? ' · sur ' + tot : '') + '</span><b class="dos-live__val" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b>' +
+        '<div class="dos-live__main dos-live__step">' + btn('pjRows', '−', ' data-v="-1" aria-label="Moins un rang"') + btn('pjRows', '+1', ' data-v="1" aria-label="Plus un rang"', ' dos-btn--primary') + '</div>' +
+        btn('pjRepOpen', '🔢 Mon compteur') + btn('kxPjPop', 'Autres compteurs', ' data-v="counter"') + '</div>' +
+      '<div class="dos-panel" role="group" aria-label="Chronomètre"><span class="dos-muted">' + (info || 'tricoté') + '</span><b class="dos-live__val" data-timer="' + id + '">' + tmFmt(ms) + '</b>' +
+        '<div class="dos-live__main">' + btn('tmToggle', run ? 'Pause' : (ms > 0 ? 'Reprendre' : 'Démarrer'), ' data-id="' + id + '"', ' dos-btn--primary') + '</div>' +
+        btn('tmFix', 'Corriger', ' data-id="' + id + '"') + btn('kxPjPop', 'Mes chronos', ' data-v="timer"') + '</div></div>';
+  }
   function pjSummaryHtml(pr, st) {
     var tot = pr.rowsTotal || 0, rw = pr.rows || 0, pct = tot > 0 ? Math.min(100, Math.round(rw / tot * 100)) : 0;
     var seg = '<div class="dos-seg dos-seg--one" role="group" aria-label="Avancement">' + PJ_STAGES.map(function(x) {
@@ -3043,7 +3057,7 @@
     if (st === 'attente') return '<div class="dos-pjsum">' + seg + '</div>';
     var ms = tmTotal(pr), rest = (st === 'wip' && rw > 0 && tot > rw && ms > 0) ? Math.round((tot - rw) * ms / rw / 3600000) : 0;
     var rav = st === 'termine' ? ratingAvg(pr) : 0;
-    var t3 = '<div class="dos-pjsum__tiles"><div class="dos-panel"><b class="dos-num">' + (tot > 0 ? (st === 'termine' ? tot : rw) + '/' + tot : rw) + '</b><span class="dos-muted">rangs</span></div>' +
+    var t3 = st === 'wip' ? pjLiveTilesHtml(pr, rest) : '<div class="dos-pjsum__tiles"><div class="dos-panel"><b class="dos-num">' + (tot > 0 ? (st === 'termine' ? tot : rw) + '/' + tot : rw) + '</b><span class="dos-muted">rangs</span></div>' +
       (st === 'termine' ? '<button type="button" class="dos-panel dos-tile-btn" data-act="pjRateTog" aria-expanded="' + !!S.pjRateOpen + '"><b class="dos-num">' + (rav ? rav + ' / 5' : 'Pas notée') + '</b><span class="dos-muted">note du patron</span></button>' : (tot > 0 ? '<div class="dos-panel"><b class="dos-num">' + pct + ' %</b><span class="dos-muted">avancement</span></div>' : '')) +
       (statOn('time') ? '<div class="dos-panel"><b class="dos-num" data-tmtot="' + esc(pr.id) + '">' + tmShort(ms) + '</b><span class="dos-muted">' + (rest ? 'reste ~' + rest + ' h' : st === 'termine' ? 'temps' : 'tricoté') + '</span></div>' : '') + '</div>';
     var bar = st === 'wip' && tot > 0 ? '<span class="dos-meter" role="img" aria-label="Avancement ' + pct + ' %"><i style="width:' + pct + '%"></i></span>' : '';
@@ -3234,14 +3248,8 @@
           return '<div class="pjslide"><button type="button" class="pjsl-img" data-act="lightbox" data-id="' + esc(id) + '" aria-label="Agrandir la photo">' + blobImg(id, 'Photo du projet') + '</button>' +
             '<button type="button" class="pjsl-x" data-act="pjPhotoDel" data-id="' + esc(id) + '" aria-label="Supprimer la photo">&#10005;</button></div>';
         }).join('') + '</div></div>' : '<p class="dos-muted">Aucune photo pour l\'instant. Ajoutez celles de votre tricot : elles s\'afficheront ici en carrousel.</p>') + '</div></section>';
-    /* chronomètre + compteur de rang : une ligne, deux colonnes ; « Compléter » ouvre une fenêtre */
-    if (st === 'wip') {
-      var tms = tmMs(pr), run = !!(pr.timer && pr.timer.start);
-      h += '<section class="dos-panel dos-pj-tools" aria-label="Chronomètre et compteur de rang"><div class="dos-tool"><small class="dos-muted">Chrono' + (pr.part && pr.part !== TM_MAIN ? ' · ' + esc(pr.part) : '') + '</small><span class="dos-tool__val timer-big" data-timer="' + esc(pr.id) + '">' + tmFmt(tms) + '</span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--primary dos-btn--sm" data-act="tmToggle" data-id="' + esc(pr.id) + '">' + (run ? 'Pause' : (tms > 0 ? 'Reprendre' : 'Démarrer')) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="tmFix" data-id="' + esc(pr.id) + '">Corriger</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="timer">Mes chronos</button></div></div>' +
-        '<div class="dos-tool"><small class="dos-muted">Compteur de rang' + (pr.rowsTotal > 0 ? ' · sur ' + pr.rowsTotal : '') + '</small><span class="dos-tool__val"><button type="button" class="dos-btn dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="-1" aria-label="Moins un rang">−</button><b class="dos-tool__n" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b><button type="button" class="dos-btn dos-btn--primary dos-btn--icon dos-btn--sm" data-act="pjRows" data-v="1" aria-label="Plus un rang">+1</button></span>' +
-        '<div class="dos-row dos-wrap"><button type="button" class="dos-btn dos-btn--sm" data-act="pjRepOpen">🔢 Mon compteur</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxPjPop" data-v="counter">Autres compteurs</button></div></div></section>' + toolShortcutsHtml(pr) + sprHtml(pr);
-    } else h += toolShortcutsHtml(pr);   /* terminé : les outils restent accessibles */
+    /* chrono et compteur : intégrés aux tuiles du haut (pjSummaryHtml) */
+    h += toolShortcutsHtml(pr) + (st === 'wip' ? sprHtml(pr) : '');
     /* journal */
     h += pjJournalHtml(pr);
     h += '</div>';
@@ -7365,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 354; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 355; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
