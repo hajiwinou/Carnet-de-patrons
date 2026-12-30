@@ -3626,3 +3626,13 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .dos-live .dos-btn { width: 100%; min-width: 0; min-height: 44px; padding-inline: var(--sp-1); }
 .dos-live__main { display: grid; gap: var(--sp-2); }
 .dos-live__step { grid-template-columns: 1fr 1.6fr; }
+
+/* Patch 356 : devoirs compacts sur l'accueil */
+.dos-panel.dos-hwc { display: flex; flex-direction: column; gap: var(--sp-2); padding: var(--sp-3); }
+.dos-hwc__open, .dos-hwc__easy { background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; min-height: 44px; }
+.dos-hwc__open { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); text-align: left; }
+.dos-hwc__open b { min-width: 0; overflow-wrap: anywhere; }
+.dos-hwc__open span { flex: none; }
+.dos-hwc__acts { display: flex; align-items: center; gap: var(--sp-3); }
+.dos-hwc__acts > .dos-btn { flex: 1; }
+.dos-hwc__easy { flex: none; padding-inline: var(--sp-2); text-decoration: underline; opacity: .7; }
