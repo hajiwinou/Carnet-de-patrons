@@ -1,0 +1,758 @@
+MISSION : AUDIT COMPLET ET REFONTE ARCHITECTURALE DU CENTRE DE LAINE — KNITTINGOS
+
+Tu interviens sur mon application KnittingOS, un système de gestion du tricot qui comprend notamment un gestionnaire de projets, un Centre de laine, un catalogue de fils, un inventaire de pelotes et différents outils spécialisés.
+
+Je souhaite entreprendre une refonte fonctionnelle et architecturale approfondie du Centre de laine.
+
+Attention : je ne souhaite absolument pas une simple amélioration visuelle.
+
+Le problème principal est que mon Centre de laine fonctionne actuellement trop indépendamment de mes projets. Les informations existent dans différentes parties de l’application, mais leur circulation, leurs associations et leurs interactions ne sont pas suffisamment cohérentes.
+
+Je veux que le Centre de laine devienne une véritable infrastructure centrale de gestion des fils, entièrement intégrée à l’ensemble de l’expérience projet.
+
+Le résultat doit être un système intelligent, fluide, fiable, agréable à utiliser et surtout réellement opérationnel.
+
+⸻
+
+PARTIE 1 — AUDIT OBLIGATOIRE DE L’EXISTANT
+
+Avant toute modification, inspecte intégralement l’architecture actuelle.
+
+Ne commence pas à coder avant d’avoir compris les structures de données, les relations, les composants, les événements et les workflows existants.
+
+Analyse notamment :
+
+* Le Centre de laine.
+* Le catalogue de fils.
+* Les fiches détaillées des références.
+* Les marques et les références.
+* Les coloris.
+* Les lots et numéros de bain.
+* Le stock personnel.
+* Les pelotes entières et entamées.
+* Les projets.
+* Les fiches projet.
+* Le matériel des projets.
+* Les systèmes de réservation.
+* Les quantités prévues et réellement utilisées.
+* Les systèmes de consommation de laine.
+* Les historiques et journaux.
+* Les listes d’achat.
+* Les outils de recherche et de filtrage.
+* Les éventuels outils de palettes et combinaisons de couleurs.
+
+Inspecte particulièrement les structures et mécanismes existants tels que :
+
+* yarnShop
+* yarns
+* lyStash
+* Projects Store
+* Projects Engine
+* Projects Commands
+
+Ces noms sont des pistes à examiner, pas une liste exhaustive. Identifie les véritables implémentations et leurs dépendances.
+
+Questions auxquelles l’audit doit répondre
+
+1. Comment une référence de laine est-elle actuellement enregistrée ?
+2. Comment ses coloris sont-ils représentés ?
+3. Comment une pelote physique est-elle enregistrée ?
+4. Comment une laine est-elle ajoutée à un projet ?
+5. Quelle différence existe entre une laine sélectionnée dans le catalogue et une laine présente dans le stock ?
+6. Les associations utilisent-elles des identifiants stables ou des copies de données ?
+7. Comment les quantités sont-elles calculées ?
+8. Comment la consommation est-elle enregistrée ?
+9. Les modifications d’un projet actualisent-elles réellement le stock ?
+10. Que se passe-t-il lorsqu’un projet est terminé, archivé ou supprimé ?
+11. Comment les doublons sont-ils gérés ?
+12. Quelles données peuvent devenir incohérentes ?
+13. Quels composants sont déjà réutilisables ?
+14. Quels workflows sont incomplets ou inexistants ?
+
+Pour chaque problème identifié, indique :
+
+* Le fichier concerné.
+* Le fonctionnement actuel.
+* Le problème concret.
+* La conséquence pour l’utilisateur.
+* La solution architecturale recommandée.
+
+Ne suppose jamais qu’une fonctionnalité existe simplement parce qu’un bouton ou un champ est présent.
+
+Vérifie son comportement réel dans le code.
+
+⸻
+
+PARTIE 2 — VISION ARCHITECTURALE
+
+Je veux construire un écosystème de laine organisé autour de trois niveaux complémentaires.
+
+2.1. Le catalogue central
+
+Le catalogue représente les références commerciales de laine.
+
+Il doit contenir les informations communes à une référence :
+
+* Marque.
+* Nom de la gamme.
+* Nom de la référence.
+* Composition.
+* Catégorie de fil.
+* Poids et métrage.
+* Épaisseur.
+* Aiguilles recommandées.
+* Échantillon.
+* Instructions d’entretien.
+* Informations techniques.
+* Photographies.
+* Informations complémentaires.
+
+Une référence peut posséder plusieurs coloris.
+
+Chaque coloris doit disposer de son propre identifiant stable et de ses propres informations :
+
+* Nom du coloris.
+* Numéro de coloris.
+* Photo.
+* Informations spécifiques éventuelles.
+
+Une référence commerciale ne doit pas être confondue avec une pelote physique.
+
+2.2. Le stock personnel
+
+Le stock représente les pelotes que je possède réellement.
+
+Il doit permettre de gérer :
+
+* Référence de laine.
+* Coloris.
+* Numéro de bain.
+* Quantité de pelotes entières.
+* Quantité de fil restant dans les pelotes entamées.
+* Poids initial.
+* Poids restant.
+* Métrage estimé restant.
+* Prix d’achat.
+* Date d’achat.
+* Boutique d’achat.
+* Photographies personnelles.
+* Localisation physique éventuelle.
+* Notes personnelles.
+* État du stock.
+
+Il faut impérativement distinguer :
+
+1. La quantité totale possédée.
+2. La quantité réservée.
+3. La quantité réellement consommée.
+4. La quantité disponible.
+5. Les restes récupérables.
+
+Ne confonds jamais les pelotes entières et les restes de pelotes entamées.
+
+2.3. Les associations avec les projets
+
+Les projets ne doivent plus simplement recopier des informations de laine.
+
+Ils doivent pouvoir faire référence aux références catalogue, aux coloris et aux lots de stock réellement affectés.
+
+Un projet peut utiliser plusieurs fils.
+
+Une même référence peut être utilisée dans plusieurs projets.
+
+Une même référence peut être présente dans plusieurs lots de bain.
+
+Une laine peut également être utilisée dans un projet sans provenir de mon stock personnel.
+
+Le système doit donc supporter les trois situations :
+
+* Laine issue de mon stock.
+* Laine sélectionnée dans le catalogue mais pas encore achetée.
+* Laine externe ajoutée manuellement.
+
+⸻
+
+PARTIE 3 — CRÉER UN VÉRITABLE SYSTÈME DE RELATIONS
+
+C’est la priorité architecturale absolue.
+
+Je veux une relation bidirectionnelle cohérente entre :
+
+CENTRE DE LAINE ↔ STOCK ↔ PROJETS
+
+Lorsqu’une laine est enregistrée, ses informations doivent être réutilisables partout.
+
+Lorsqu’une laine est affectée à un projet, l’association doit être persistante.
+
+Lorsqu’une consommation est déclarée, le stock doit être actualisé de manière fiable.
+
+Lorsqu’un projet est terminé, ses restes doivent pouvoir être récupérés.
+
+Lorsqu’une laine est consultée, je dois pouvoir retrouver les projets qui l’utilisent.
+
+Principes obligatoires
+
+* Utiliser des identifiants stables.
+* Éviter les duplications inutiles.
+* Distinguer les données de référence des données propres à chaque projet.
+* Préserver les données historiques.
+* Éviter les doubles déductions.
+* Éviter les synchronisations en cascade non contrôlées.
+* Prévoir les opérations répétées.
+* Gérer les suppressions et archivages sans casser les associations.
+* Maintenir la compatibilité avec les anciennes données.
+
+Une modification des caractéristiques d’une référence catalogue ne doit pas écraser automatiquement une information historique importante enregistrée dans un ancien projet.
+
+Les données techniques peuvent être importées dans le projet, puis conservées sous forme de snapshot lorsqu’une stabilité historique est nécessaire.
+
+⸻
+
+PARTIE 4 — INTÉGRATION COMPLÈTE DANS LE WORKFLOW DES PROJETS
+
+C’est le cœur de cette refonte.
+
+Je veux que l’utilisation des laines soit naturelle et intégrée dans chaque étape de la vie d’un projet.
+
+4.1. Création d’un projet
+
+Dans la section matériel, créer un système de sélection de laine permettant de :
+
+* Choisir une laine depuis mon stock.
+* Choisir une référence depuis le catalogue.
+* Ajouter une laine externe.
+* Ajouter plusieurs fils.
+* Choisir plusieurs coloris.
+* Définir le rôle du fil : principal, secondaire, contraste, doublure, etc.
+* Définir la quantité nécessaire.
+* Définir la quantité déjà disponible.
+* Définir la quantité à acheter.
+* Affecter des lots de stock spécifiques.
+
+Lorsqu’une laine est sélectionnée, importer automatiquement ses informations techniques.
+
+La sélection doit afficher clairement :
+
+* Le nom de la référence.
+* La marque.
+* Le coloris.
+* La composition.
+* Le métrage.
+* Le poids.
+* Le stock disponible.
+* Les éventuelles réservations.
+* Les quantités nécessaires.
+
+4.2. Prévision des besoins
+
+Je veux un véritable calculateur de besoins.
+
+Le système doit pouvoir comparer :
+
+BESOIN DU PROJET
+
+* Quantité estimée.
+* Métrage estimé.
+* Poids estimé.
+
+STOCK DISPONIBLE
+
+* Pelotes entières.
+* Restes utilisables.
+* Quantités réservées ailleurs.
+* Quantités réellement disponibles.
+
+RÉSULTAT
+
+* Stock suffisant.
+* Stock insuffisant.
+* Quantité à acheter.
+* Marge de sécurité éventuelle.
+
+Les calculs doivent tenir compte des unités.
+
+Ne compare pas directement des grammes et des pelotes sans utiliser le poids réel de référence.
+
+Ne considère pas les restes comme des pelotes complètes.
+
+Si une donnée est inconnue, indique clairement que le calcul est approximatif ou impossible.
+
+4.3. Réservation de laine
+
+Lorsqu’une laine de mon stock est affectée à un projet, je veux pouvoir la réserver.
+
+La réservation ne doit pas être confondue avec la consommation.
+
+Exemple :
+
+Stock physique : 8 pelotes.
+
+Projet A : 3 pelotes réservées.
+
+Projet B : 2 pelotes réservées.
+
+Stock disponible pour de nouveaux projets : 3 pelotes.
+
+Les réservations doivent pouvoir être modifiées ou libérées.
+
+Le système doit éviter qu’une même pelote soit réservée deux fois.
+
+4.4. Pendant le tricot
+
+Créer une interface de suivi du matériel directement dans le projet.
+
+Pour chaque fil, afficher :
+
+* Quantité prévue.
+* Quantité réservée.
+* Quantité utilisée.
+* Quantité restante.
+* Quantité à acheter.
+* Pourcentage de consommation.
+* Lots concernés.
+
+Je veux pouvoir enregistrer facilement une consommation.
+
+Exemples d’actions :
+
+* Déclarer une pelote utilisée.
+* Enregistrer un poids consommé.
+* Ajouter une nouvelle pelote.
+* Modifier une estimation.
+* Enregistrer un reste.
+* Corriger une erreur.
+
+Chaque mouvement doit être traçable.
+
+L’historique doit permettre de comprendre pourquoi et quand le stock a changé.
+
+4.5. Fin d’un projet
+
+Lorsqu’un projet est terminé, proposer un bilan des laines.
+
+Pour chaque fil :
+
+* Quantité initialement affectée.
+* Quantité consommée.
+* Quantité entière restante.
+* Quantité entamée restante.
+* Quantité à retourner au stock.
+
+Ne jamais recréditer automatiquement une pelote complète si seule une partie du fil reste.
+
+Proposer une validation avant de finaliser le retour au stock.
+
+Le projet doit conserver son historique de consommation.
+
+⸻
+
+PARTIE 5 — REFONTE DE L’EXPÉRIENCE DU CENTRE DE LAINE
+
+Le Centre de laine doit devenir un véritable espace de pilotage.
+
+Je veux une interface structurée, claire, élégante et cohérente avec l’identité visuelle existante de KnittingOS.
+
+Ne transforme pas le module en tableau administratif froid.
+
+Le tricot est une activité créative : l’interface doit valoriser les fils, les textures, les coloris et les collections.
+
+5.1. Dashboard
+
+Créer une vue d’ensemble avec des informations réellement utiles :
+
+* Nombre de références possédées.
+* Nombre de coloris.
+* Nombre de pelotes.
+* Quantité totale de laine.
+* Quantité réservée.
+* Quantité disponible.
+* Nombre de projets utilisant mon stock.
+* Nombre de projets en attente de laine.
+* Nombre de restes disponibles.
+* Achats récents.
+
+Ajouter des indicateurs pertinents, sans multiplier les statistiques décoratives.
+
+5.2. Mes collections
+
+Créer une navigation claire permettant de retrouver :
+
+* Toutes mes laines.
+* Mes laines disponibles.
+* Mes laines réservées.
+* Mes laines utilisées.
+* Mes restes.
+* Mes laines à racheter.
+* Mes laines favorites.
+* Mes laines archivées.
+
+Ces catégories doivent être calculées à partir des données réelles.
+
+Éviter de créer des états redondants qui pourraient devenir incohérents.
+
+5.3. Fiche détaillée d’une laine
+
+Chaque référence doit disposer d’une fiche complète.
+
+Je veux retrouver :
+
+Informations générales
+
+* Marque.
+* Référence.
+* Composition.
+* Description.
+* Photographies.
+
+Caractéristiques techniques
+
+* Poids.
+* Métrage.
+* Épaisseur.
+* Aiguilles.
+* Échantillon.
+* Entretien.
+
+Coloris
+
+* Galerie des couleurs.
+* Références des coloris.
+* Numéros de bain.
+
+Mon stock
+
+* Quantités physiques.
+* Lots.
+* Pelotes entières.
+* Pelotes entamées.
+* Restes.
+
+Utilisation
+
+* Projets associés.
+* Projets terminés.
+* Projets en cours.
+* Historique des consommations.
+
+Actions
+
+* Modifier.
+* Ajouter au stock.
+* Affecter à un projet.
+* Ajouter aux favoris.
+* Archiver.
+
+5.4. Recherche intelligente
+
+Créer une recherche transversale permettant de rechercher :
+
+* Une marque.
+* Une référence.
+* Un coloris.
+* Une composition.
+* Une épaisseur.
+* Un métrage.
+* Une laine disponible.
+* Une laine utilisée dans un projet.
+* Un reste de laine.
+
+Prévoir des filtres combinables et des tris pertinents.
+
+⸻
+
+PARTIE 6 — FONCTIONNALITÉS INTELLIGENTES TRANSVERSALES
+
+Je veux que le Centre de laine puisse véritablement aider à prendre des décisions.
+
+6.1. Trouver une laine pour un projet
+
+À partir des besoins du projet, proposer des références adaptées.
+
+Critères :
+
+* Composition.
+* Épaisseur.
+* Métrage.
+* Poids.
+* Aiguilles.
+* Échantillon.
+* Quantité disponible.
+* Budget.
+
+Distinguer clairement les références présentes dans le stock de celles qui nécessitent un achat.
+
+6.2. Alternatives
+
+Lorsqu’une laine manque, proposer des alternatives.
+
+Comparer les caractéristiques techniques.
+
+Ne jamais prétendre que deux fils sont parfaitement interchangeables uniquement parce qu’ils ont une épaisseur similaire.
+
+6.3. Gestion des restes
+
+Je veux pouvoir retrouver les restes de mes projets précédents.
+
+Afficher :
+
+* Référence.
+* Coloris.
+* Quantité estimée.
+* Poids restant.
+* Métrage restant si connu.
+* Provenance.
+* Projet d’origine.
+
+Permettre de rechercher des projets pouvant utiliser ces restes.
+
+6.4. Palettes de couleurs
+
+Permettre de composer des palettes à partir :
+
+* Des coloris de mon catalogue.
+* De mon stock.
+* Des fils sélectionnés dans un projet.
+
+Les palettes doivent pouvoir être sauvegardées et réutilisées.
+
+6.5. Liste d’achat globale
+
+Centraliser les besoins de laine de plusieurs projets.
+
+Éviter les doublons.
+
+Regrouper les besoins selon les références et coloris compatibles.
+
+Tenir compte des quantités déjà disponibles et réservées.
+
+Ne jamais mélanger automatiquement des lots de bain différents sans signaler le risque.
+
+⸻
+
+PARTIE 7 — MODÈLE DE DONNÉES ET FIABILITÉ
+
+Propose un modèle de données cohérent avant de l’implémenter.
+
+Tu peux adapter les structures existantes si elles sont déjà pertinentes.
+
+Je souhaite au minimum une séparation logique entre :
+
+1. YarnReference.
+2. YarnColorway.
+3. YarnInventoryLot.
+4. YarnInventoryUnit ou YarnQuantity, selon l’architecture retenue.
+5. YarnProjectAllocation.
+6. YarnMovement.
+7. ProjectYarnSnapshot.
+
+Ces entités sont des concepts fonctionnels : ne crée pas obligatoirement sept collections si l’architecture existante permet de faire mieux.
+
+Définis clairement :
+
+* Les relations.
+* Les identifiants.
+* Les champs obligatoires.
+* Les champs optionnels.
+* Les règles de validation.
+* Les unités.
+* Les règles de calcul.
+* Les règles de synchronisation.
+* Les règles de suppression.
+* Les règles d’archivage.
+
+Règles de cohérence indispensables
+
+* Une consommation ne peut pas être appliquée deux fois.
+* Une réservation ne peut pas dépasser les quantités réellement disponibles.
+* Une correction doit pouvoir être tracée.
+* Un retour de stock doit être confirmé.
+* Une suppression de projet ne doit pas faire disparaître silencieusement l’historique.
+* Une modification de référence ne doit pas corrompre les anciens projets.
+* Les quantités doivent être recalculables à partir des mouvements lorsque l’architecture le permet.
+* Les anciennes données doivent rester exploitables.
+
+Prévoir des migrations non destructives.
+
+Ne supprimer aucune donnée existante sans justification et stratégie de migration explicite.
+
+⸻
+
+PARTIE 8 — DESIGN ET UX
+
+Le résultat doit être visuellement très travaillé.
+
+Je veux une expérience premium, cohérente avec KnittingOS.
+
+Principes :
+
+* Interface chaleureuse.
+* Hiérarchie visuelle claire.
+* Photographies de laine mises en valeur.
+* Palettes de couleurs élégantes.
+* Cartes informatives mais non surchargées.
+* Navigation intuitive.
+* Actions accessibles.
+* Responsive desktop et mobile.
+* États vides soignés.
+* Messages de confirmation explicites.
+* Gestion des erreurs compréhensible.
+
+Évite :
+
+* Les dashboards remplis de statistiques inutiles.
+* Les formulaires interminables.
+* Les doubles informations.
+* Les boutons sans véritable action.
+* Les informations techniques affichées partout sans contexte.
+* Les interfaces qui nécessitent trop de clics pour une opération simple.
+
+Les actions les plus fréquentes doivent être rapides.
+
+⸻
+
+PARTIE 9 — TESTS FONCTIONNELS OBLIGATOIRES
+
+Ne considère jamais le travail terminé parce que l’interface semble fonctionner.
+
+Teste les scénarios réels suivants.
+
+Scénario 1 : création d’une laine
+
+Créer une référence avec plusieurs coloris et vérifier que les identifiants sont correctement générés.
+
+Scénario 2 : ajout au stock
+
+Ajouter plusieurs pelotes de deux bains différents et vérifier les quantités.
+
+Scénario 3 : création d’un projet
+
+Sélectionner une laine existante depuis le stock.
+
+Vérifier que les données et les relations sont correctement enregistrées.
+
+Scénario 4 : réservation
+
+Réserver des pelotes et vérifier que le stock disponible est correctement actualisé sans modifier le stock physique.
+
+Scénario 5 : consommation
+
+Déclarer une consommation et vérifier que le mouvement n’est appliqué qu’une seule fois.
+
+Scénario 6 : plusieurs projets
+
+Affecter une même référence à plusieurs projets et vérifier les réservations indépendantes.
+
+Scénario 7 : pelote entamée
+
+Enregistrer un reste partiel et vérifier que le système ne le compte pas comme une pelote entière.
+
+Scénario 8 : fin de projet
+
+Terminer un projet et retourner les quantités restantes au stock après validation.
+
+Scénario 9 : suppression et archivage
+
+Vérifier que les associations et historiques restent cohérents.
+
+Scénario 10 : migration
+
+Tester les anciennes données et vérifier qu’aucune information importante n’est perdue.
+
+Scénario 11 : utilisation mobile
+
+Tester les workflows principaux sur petit écran.
+
+Scénario 12 : cohérence globale
+
+Vérifier que les quantités affichées dans le Centre de laine, le stock et les projets correspondent.
+
+⸻
+
+PARTIE 10 — MÉTHODE DE TRAVAIL
+
+Je veux une implémentation sérieuse, progressive et vérifiable.
+
+Respecte impérativement cet ordre :
+
+ÉTAPE 1 : AUDIT
+
+Inspecte le code existant et rédige un diagnostic complet.
+
+ÉTAPE 2 : ARCHITECTURE
+
+Présente le modèle de données, les relations et les workflows proposés.
+
+ÉTAPE 3 : PLAN D’IMPLÉMENTATION
+
+Identifie les fichiers à modifier et les dépendances.
+
+ÉTAPE 4 : IMPLÉMENTATION
+
+Développe les fonctionnalités en respectant l’architecture actuelle.
+
+ÉTAPE 5 : MIGRATION
+
+Préserve et migre les anciennes données.
+
+ÉTAPE 6 : TESTS
+
+Teste les fonctionnalités et les interactions entre modules.
+
+ÉTAPE 7 : AUDIT FINAL
+
+Vérifie les régressions, les incohérences, les fonctionnalités incomplètes et les problèmes d’interface.
+
+Ne remplace pas des fonctionnalités existantes sans comprendre leurs dépendances.
+
+Ne crée pas de nouveaux systèmes redondants lorsqu’un module existant peut être amélioré.
+
+Ne laisse pas de boutons décoratifs ou de fonctionnalités simulées.
+
+Ne masque pas les erreurs.
+
+Ne déclare pas une fonctionnalité terminée sans l’avoir vérifiée.
+
+Si une fonctionnalité est impossible à implémenter proprement sans une modification préalable, explique pourquoi et propose la bonne séquence.
+
+⸻
+
+LIVRABLES ATTENDUS
+
+Je veux obtenir :
+
+1. Un audit détaillé de l’existant.
+2. Une cartographie des relations entre modules.
+3. Une architecture cible documentée.
+4. Un modèle de données cohérent.
+5. Un plan de migration.
+6. Une liste des fichiers modifiés.
+7. Une implémentation fonctionnelle.
+8. Des tests documentés.
+9. Un audit final des régressions.
+10. Un ZIP complet actualisé.
+
+Le ZIP final doit conserver l’intégralité des fonctionnalités de KnittingOS.
+
+Il ne doit contenir ni fichiers manquants, ni modifications non documentées, ni fonctionnalités cassées.
+
+DIRECTIVE FINALE
+
+Ne traite pas le Centre de laine comme un simple inventaire.
+
+Je veux qu’il devienne le système central de gestion de toutes les matières premières utilisées dans mes projets de tricot.
+
+Le catalogue doit alimenter les projets.
+
+Le stock doit alimenter les projets.
+
+Les projets doivent actualiser le stock.
+
+Les projets terminés doivent permettre de récupérer les restes.
+
+Le Centre de laine doit connaître l’utilisation réelle des références dans l’ensemble de mes projets.
+
+Je veux une expérience dans laquelle les différents modules communiquent naturellement, sans avoir à refaire manuellement les mêmes opérations à plusieurs endroits.
+
+Priorité absolue : cohérence des données, intégration des workflows, fiabilité des calculs et qualité de l’expérience utilisateur.
+
+Prends le temps de comprendre l’application avant de modifier le code. Je préfère une architecture solide et une implémentation progressive à une grosse refonte superficielle qui introduit de nouveaux problèmes.
