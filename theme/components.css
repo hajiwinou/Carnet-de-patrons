@@ -3594,3 +3594,27 @@ body #reppop .rep__hwq button { min-width: 44px; min-height: 40px; }
 
 /* Patch 352 : les rangs restent lisibles quand le compteur est redimensionné */
 body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { min-height: 150px !important; flex-shrink: 0; }
+
+/* Patch 354 : Communauté */
+.dos-bottomnav { grid-template-columns: repeat(7, 1fr); }
+.dos-bottomnav > button { min-width: 0; padding-inline: 0; }
+#cm { max-width: 720px; margin-inline: auto; display: grid; gap: var(--sp-3); }
+.cm-bar, .cm-head { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.cm-form { display: grid; gap: var(--sp-2); }
+.cm-list { list-style: none; margin: 0; padding: 0; }
+.cm-row { display: flex; width: 100%; align-items: center; gap: var(--sp-3); padding: var(--sp-3) 0; border: 0; border-bottom: var(--border-dashed); background: none; color: inherit; font: inherit; text-align: left; }
+.cm-av { flex: 0 0 44px; height: 44px; display: grid; place-items: center; border: var(--border); border-radius: 50%; background: var(--pink); font: 700 20px var(--font-title); text-transform: uppercase; }
+.cm-row__txt { flex: 1; min-width: 0; display: grid; }
+.cm-row__txt > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cm-msgs { display: flex; flex-direction: column; gap: var(--sp-2); height: max(260px, calc(100dvh - 340px)); overflow-y: auto; padding: var(--sp-2); border: var(--border); border-radius: var(--radius); background: var(--surface-alt); }
+.cm-msg { align-self: flex-start; max-width: 82%; flex: 0 0 auto; display: grid; padding: var(--sp-2) var(--sp-3); border: var(--border); border-radius: var(--radius-lg); background: var(--surface); }
+.cm-msg--me { align-self: flex-end; background: var(--pink-soft); }
+.cm-msg span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.cm-msg small { justify-self: end; color: var(--muted); }
+.cm-msg small button { border: 0; background: none; color: inherit; padding: 0 0 0 var(--sp-2); }
+.cm-day { align-self: center; margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+.cm-send { display: flex; gap: var(--sp-2); }
+.cm-send textarea { flex: 1; min-width: 0; resize: none; font-size: 16px; }
+.cm-part { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; padding: var(--sp-1) 0; }
+.cm-part progress { flex: 1; accent-color: var(--accent); }
+.cm-done { text-decoration: line-through; color: var(--muted); }
