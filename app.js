@@ -6717,7 +6717,7 @@
   function viewFavRaw() {
     var ps = S.patterns.filter(function(p) { return p.fav; });
     {
-      return '<div class="dos-row"><button type="button" class="dos-btn" data-act="tab" data-v="wish">♡ Ma wishlist</button></div>' + (ps.length ? '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="favToPjAll">Créer des projets depuis mes favoris</button></div><ul class="dos-favgrid">' + ps.map(function(p) {
+      return (ps.length ? '<div class="dos-row"><button type="button" class="dos-btn dos-btn--primary" data-act="favToPjAll">Créer des projets depuis mes favoris</button></div><ul class="dos-favgrid">' + ps.map(function(p) {
         return '<li class="dos-favtile"><button type="button" class="dos-favtile__img" data-act="viewPdf" data-id="' + esc(p.id) + '" aria-label="Ouvrir le PDF : ' + esc(p.title) + '">' + coverImgHtml(p, '') + '</button>' +
           '<button type="button" class="dos-favtile__star" data-act="favPat" data-id="' + esc(p.id) + '" aria-pressed="true" aria-label="Retirer des favoris">★</button>' +
           '<button type="button" class="dos-favtile__t" data-act="open" data-id="' + esc(p.id) + '">' + esc(p.title) + '</button><button type="button" class="dos-btn dos-btn--sm" data-act="favToPj" data-id="' + esc(p.id) + '">＋ Projet</button></li>';
@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 357; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 358; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
