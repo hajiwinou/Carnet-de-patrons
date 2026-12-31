@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 362; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 363; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12911,20 +12911,14 @@
     var k = REP.kc, i = REP.row, n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
     return '<div class="rep__kc"><div class="rep__gcap"><b>' + esc(k.name) + '</b><small>' + (n ? 'rang ' + n + ' / ' + k.rows.length + (n % 2 ? ' · endroit' : ' · envers') : 'rang de mise en place · envers') + '</small></div><div class="rep__kcs">' +
       l.map(function(t) { return '<span class="rep__kct' + (t.indexOf('/') > 0 ? ' is-cable' : '') + '" data-kct="' + esc(t) + '">' + esc(t) + '</span>'; }).join('') +
-      '</div><div class="rep__kctip" role="status">Appui long sur une maille : quoi faire.</div></div>';
+      '</div><div class="rep__kctip" role="status">Touche une maille : quoi faire.</div></div>';
   }
   function repKcTip(el) {
     var t = el.dataset.kct, h = REP.kc.help || {}, m = /^([kp])(\d+)$/.exec(t), d = h[m ? m[1] : t] || [t, ''];
-    el.closest('.rep__kc').querySelector('.rep__kctip').innerHTML = '<b>' + esc(t) + ' · ' + esc(m && +m[2] > 1 ? m[2] + ' fois : ' + d[0] : d[0]) + '</b><br>' + esc(d[1]);
+    el.closest('.rep__kc').querySelector('.rep__kctip').innerHTML = '<b>' + esc(t) + ' · ' + esc(m && +m[2] > 1 ? m[2] + ' × ' + d[0] : d[0]) + '</b><br>' + esc(d[1]);
     repVib(15);
   }
-  document.addEventListener('pointerdown', function(e) {
-    var el = e.target.closest && e.target.closest('[data-kct]'); if (!el) return;
-    var x = e.clientX, y = e.clientY, id = setTimeout(function() { stop(); repKcTip(el); }, 400);
-    function mv(v) { if (Math.abs(v.clientX - x) + Math.abs(v.clientY - y) > 10) stop(); }
-    function stop() { clearTimeout(id); removeEventListener('pointermove', mv, true); removeEventListener('pointerup', stop, true); removeEventListener('pointercancel', stop, true); }
-    addEventListener('pointermove', mv, true); addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true);
-  }, true);
+  document.addEventListener('click', function(e) { var el = e.target.closest && e.target.closest('[data-kct]'); if (el) repKcTip(el); }, true); /* Patch 363 : un simple toucher */
   document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('[data-kct]')) e.preventDefault(); });
   document.addEventListener('change', function(e) {
     var inp = e.target; if (!inp.matches || !inp.matches('[data-kcfile]') || !inp.files[0]) return;
