@@ -3636,3 +3636,9 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .dos-hwc__acts { display: flex; align-items: center; gap: var(--sp-3); }
 .dos-hwc__acts > .dos-btn { flex: 1; }
 .dos-hwc__easy { flex: none; padding-inline: var(--sp-2); text-decoration: underline; opacity: .7; }
+
+/* Patch 359 : Favoris centrés, espacés, boutons « + Projet » alignés */
+.bliss-preview #view > .dos-window.dos-window--narrow { margin-inline: auto; }
+.dos-window--narrow .dos-favgrid { margin-top: var(--sp-3); }
+.dos-favtile { display: flex; flex-direction: column; }
+.dos-favtile > .dos-btn { margin-top: auto; }
