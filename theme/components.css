@@ -3653,3 +3653,9 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .dos-pjhead__hw { grid-column: 1 / -1; width: 100%; min-width: 0; border-top: var(--border-dashed); padding-top: var(--sp-2); }
 .dos-pjhead__hw > .dos-panel { border: 0; box-shadow: none; background: transparent; padding: 0; margin: 0; outline: 0; }
 .dos-pjhead__hw > .dos-panel::before, .dos-pjhead__hw > .dos-panel::after { display: none; }
+
+/* Patch 362 : mailles visibles et plus grandes en plein écran */
+#reppop[data-mode=full] .rep__kc { width: 100%; max-width: 460px; flex: none; text-align: center; }
+#reppop[data-mode=full] .rep__kcs { justify-content: center; gap: 6px; }
+#reppop[data-mode=full] .rep__kct { min-width: 52px; min-height: 52px; font-size: 18px; }
+#reppop[data-mode=full] .rep__kctip { font-size: 17px; }
