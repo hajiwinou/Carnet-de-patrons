@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 361; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 362; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12968,7 +12968,7 @@
     var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = function() { repRzBusy = false; then(); }; sc.onerror = function() { repRzBusy = false; }; document.head.appendChild(sc);
   }
   function repTabbedBody(tot) {
-    var tabs = []; if (repGridHtml()) tabs.push(['grille', 'Grille']); else if (REP.shp) tabs.push(['grille', 'Aug./dim.']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
+    var tabs = []; if (!REP.kc && repGridHtml()) tabs.push(['grille', 'Grille']); else if (REP.shp) tabs.push(['grille', 'Aug./dim.']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
       if (cur === 'grille') body = (repGridHtml() || repShapeChart()) + repLegend();
@@ -12978,7 +12978,7 @@
         : '<b class="rep__h">➕ Ajouter</b>' + repAddMenu() + '<div class="rep__acts"><button type="button" data-rp="edr">✎ Ajouter ou retirer des rangs</button></div><b class="rep__h">⚙ Options</b>' + repOptMenu()) +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
-    return '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
+    return (REP.kc ? repKcHtml() : '') + '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
       repQuick() + '<button type="button" class="rep__more" data-rp="more" aria-expanded="' + !!REP.more + '">' + (REP.more ? '✕ Fermer' : '⋯ Plus') + '</button>' +
       (!REP.more ? '' : '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
       '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + repSprBtn();
