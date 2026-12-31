@@ -3044,7 +3044,7 @@
     return '<div class="dos-pjsum__tiles dos-live">' +
       '<div class="dos-panel" role="group" aria-label="Compteur de rang"><span class="dos-muted">rangs' + (tot > 0 ? ' · sur ' + tot : '') + '</span><b class="dos-live__val" data-rowcount aria-live="polite">' + (pr.rows || 0) + '</b>' +
         '<div class="dos-live__main dos-live__step">' + btn('pjRows', '−', ' data-v="-1" aria-label="Moins un rang"') + btn('pjRows', '+1', ' data-v="1" aria-label="Plus un rang"', ' dos-btn--primary') + '</div>' +
-        btn('pjRepOpen', '🔢 Mon compteur') + btn('kxPjPop', 'Autres compteurs', ' data-v="counter"') + '</div>' +
+        btn('pjRepOpen', '🔢 Mon compteur') + btn('kxPjPop', 'Autres compteurs', ' data-v="counter"') + '<label class="dos-btn dos-btn--sm">⬆ Importer<input type="file" accept=".json,application/json" data-kcfile hidden></label></div>' +
       '<div class="dos-panel" role="group" aria-label="Chronomètre"><span class="dos-muted">' + (info || 'tricoté') + '</span><b class="dos-live__val" data-timer="' + id + '">' + tmFmt(ms) + '</b>' +
         '<div class="dos-live__main">' + btn('tmToggle', run ? 'Pause' : (ms > 0 ? 'Reprendre' : 'Démarrer'), ' data-id="' + id + '"', ' dos-btn--primary') + '</div>' +
         btn('tmFix', 'Corriger', ' data-id="' + id + '"') + btn('kxPjPop', 'Mes chronos', ' data-v="timer"') + '</div></div>';
@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 359; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 360; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12906,7 +12906,43 @@
   }
   /* Grille de points liée à l'étape en cours : le rang courant du motif est surligné. */
   function repFeat(k) { var pr = repPj(), f = pr && pr.feat; if (!f || f.all) return true; if (k === 'grille') return !!(f.dentelle || f.cables || f.color); return !!f[k]; }
+  /* Patch 360 : rangs importés maille par maille (fichier .json) ; appui long sur une maille = explication. */
+  function repKcHtml() {
+    var k = REP.kc, i = REP.row, n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
+    return '<div class="rep__kc"><div class="rep__gcap"><b>' + esc(k.name) + '</b><small>' + (n ? 'rang ' + n + ' / ' + k.rows.length + (n % 2 ? ' · endroit' : ' · envers') : 'rang de mise en place · envers') + '</small></div><div class="rep__kcs">' +
+      l.map(function(t) { return '<span class="rep__kct' + (t.indexOf('/') > 0 ? ' is-cable' : '') + '" data-kct="' + esc(t) + '">' + esc(t) + '</span>'; }).join('') +
+      '</div><div class="rep__kctip" role="status">Appui long sur une maille : quoi faire.</div></div>';
+  }
+  function repKcTip(el) {
+    var t = el.dataset.kct, h = REP.kc.help || {}, m = /^([kp])(\d+)$/.exec(t), d = h[m ? m[1] : t] || [t, ''];
+    el.closest('.rep__kc').querySelector('.rep__kctip').innerHTML = '<b>' + esc(t) + ' · ' + esc(m && +m[2] > 1 ? m[2] + ' fois : ' + d[0] : d[0]) + '</b><br>' + esc(d[1]);
+    repVib(15);
+  }
+  document.addEventListener('pointerdown', function(e) {
+    var el = e.target.closest && e.target.closest('[data-kct]'); if (!el) return;
+    var x = e.clientX, y = e.clientY, id = setTimeout(function() { stop(); repKcTip(el); }, 400);
+    function mv(v) { if (Math.abs(v.clientX - x) + Math.abs(v.clientY - y) > 10) stop(); }
+    function stop() { clearTimeout(id); removeEventListener('pointermove', mv, true); removeEventListener('pointerup', stop, true); removeEventListener('pointercancel', stop, true); }
+    addEventListener('pointermove', mv, true); addEventListener('pointerup', stop, true); addEventListener('pointercancel', stop, true);
+  }, true);
+  document.addEventListener('contextmenu', function(e) { if (e.target.closest && e.target.closest('[data-kct]')) e.preventDefault(); });
+  document.addEventListener('change', function(e) {
+    var inp = e.target; if (!inp.matches || !inp.matches('[data-kcfile]') || !inp.files[0]) return;
+    var pr = curPj(), f = inp.files[0];
+    f.text().then(function(txt) {
+      var d = JSON.parse(txt), list = function(a) { return Array.isArray(a) && a.length && a.every(function(t) { return typeof t === 'string'; }); };
+      if (!pr || d.type !== 'knitos-rangs' || !list(d.setup) || !Array.isArray(d.rows) || !d.rows.length || !d.rows.every(list)) throw new Error('format');
+      var old = repAll()[pr.id];
+      if (old && (old.row || old.reps) && !confirm('Remplacer le compteur actuel de ce projet ?')) return;
+      var times = Math.max(1, Math.min(50, d.times | 0 || 1)), len = d.rows.length, R = repNew(pr.id), sec = { 0: 'Mise en place' }, rs = {};
+      for (var j = 0; j < times; j++) { sec[1 + j * len] = 'Répétition ' + (j + 1) + ' / ' + times; rs[1 + j * len] = 'u'; }
+      R.n = 1 + len * times; R.free = false; R.sec = sec; R.rs = rs; R.first = 0; R.label = String(d.name || 'Motif');
+      R.row = Math.min(pr.rows || 0, R.n - 1); R.kc = { name: R.label, setup: d.setup, rows: d.rows, help: d.help };
+      if (REP) repSave(); REP = R; repSeen = pr.id; repQ = -1; repEd = -1; repMsg = 0; repPlus = ''; if (repWin !== 'full') repWin = 'open'; repSave(); repSync();
+    }).catch(function() { toast('Ce fichier n’est pas un compteur valide.'); }).then(function() { inp.value = ''; });
+  });
   function repGridHtml() {
+    if (REP && REP.kc) return repKcHtml();
     if (!repFeat('grille')) return '';
     var hit = null; Object.keys(REP.steps || {}).forEach(function(k) { var st = REP.steps[k], a = +k; if (st && st.gid && REP.row >= a && REP.row < a + st.len * st.times) hit = { a: a, st: st }; });
     var g = hit && repGridOf(hit.st.gid); if (!g || !g.cells || !g.cells.length) return '';
