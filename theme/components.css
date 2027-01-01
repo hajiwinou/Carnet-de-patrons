@@ -3670,3 +3670,7 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 
 /* Patch 365 : bandeau sprint */
 .rep__kcspr { font-weight: 700; padding: 4px 10px; border: 1px solid currentColor; border-radius: 999px; display: inline-block; margin: 4px 0; font-variant-numeric: tabular-nums; }
+
+/* Patch 366 : motif dessiné */
+.rep__kcv { display: block; width: 100%; min-height: 44px; margin: 4px 0; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 12px; }
+.rep__kcchart { display: block; width: 100%; height: auto; margin: 6px 0; }
