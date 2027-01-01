@@ -3674,3 +3674,13 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 /* Patch 366 : motif dessiné */
 .rep__kcv { display: block; width: 100%; min-height: 44px; margin: 4px 0; font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 12px; }
 .rep__kcchart { display: block; width: 100%; height: auto; margin: 6px 0; }
+
+/* Patch 367 : en-tête plein écran sur une ligne, rond x/y */
+#reppop[data-mode=full] .sprfull__top { display: flex; align-items: center; gap: 8px; }
+#reppop[data-mode=full] .sprfull__top > :not(button:last-child) { flex: 1; min-width: 0; margin: 0; }
+#reppop[data-mode=full] .sprfull__top > button:last-child { flex: none; }
+.rep__ring--kc b { white-space: nowrap; line-height: 1.1; }
+.rep__ring--kc b small { font-size: .45em; font-weight: 600; opacity: .7; }
+#reppop .rep__ring--kc .rep__side { display: block !important; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+#reppop .rep__ring.rep__ring--kc { width: 116px; height: 116px; min-width: 116px; flex: 0 0 116px; }
+#reppop .rep__ring--kc > * { line-height: 1.1; margin: 0; }
