@@ -1,6 +1,7 @@
 /* Patch 375 : « Ma page », page publique libre façon Skyblog (éditeur du Journal + page.html). */
 (function () {
   var KEY = 'knitos.page';
+  var ONLINE = false; /* true = publication par Supabase (supabase-pages.sql) */
   var COL = [['fond', 'Fond'], ['boite', 'Blocs'], ['texte', 'Texte'], ['accent', 'Titres'], ['bord', 'Bordures']];
   var SEL = { police: ['Police', { ronde: '"Arial Rounded MT Bold",system-ui', machine: 'ui-monospace,Menlo,monospace', livre: 'Georgia,serif', manuscrite: '"Bradley Hand","Segoe Print",cursive', bulle: '"Comic Sans MS","Chalkboard SE",cursive', simple: 'system-ui' }], motif: ['Motif du fond', { uni: 1, damier: 1, pois: 1, rayures: 1, carreaux: 1, image: 1 }], cadre: ['Forme des blocs', { fenetre: 1, simple: 1, arrondi: 1, pointille: 1 }], colonnes: ['Colonnes', { 1: 1, 2: 1, 3: 1 }], effet: ['Grand titre', { ombre: 1, neon: 1, simple: 1 }] };
   var PRE = { skyblog: ['#000000', '#1c1c1c', '#f2f2f2', '#ff3fa4', '#6a6a6a', 'simple', 'uni', 'simple'], y2k: ['#fff0fa', '#ffffff', '#33202d', '#ff5fb2', '#7a1650', 'machine', 'damier', 'fenetre'], doux: ['#f3efe6', '#fffdf8', '#43382f', '#7c9a6d', '#b9a98f', 'livre', 'carreaux', 'arrondi'], nuit: ['#14163a', '#222657', '#e8e9ff', '#8ff0e0', '#6c70c9', 'ronde', 'pois', 'pointille'] };
@@ -61,8 +62,15 @@
       Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') +
       '<label>Image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') +
       d.blocs.map(function (x, i) { return '<fieldset><legend>Bloc ' + (i + 1) + '</legend>' + field('t:' + i, 'Titre', x.t) + '<label>Texte (les liens https deviennent cliquables)<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label><div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></fieldset>'; }).join('') +
-      btn('add', 0, '+ Ajouter un bloc') + field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) +
-      '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="pub">Publier ma page</button>' + btn('unpub', 0, 'Retirer de la publication') + '<p id="pgmsg" role="status">Tout ce qui est publié est visible par toute personne qui a le lien.</p></div></div>';
+      btn('add', 0, '+ Ajouter un bloc') + (ONLINE ? field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) : field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug)) +
+      '<div class="pgrow">' + btn('see', 0, 'Voir en plein écran') + btn('file', 0, 'Exporter ma page (.html)') + '</div>' +
+      (ONLINE ? '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="pub">Publier ma page</button>' + btn('unpub', 0, 'Retirer de la publication') : '') + '<p id="pgmsg" role="status"></p></div></div>';
+  }
+  function save(d) {
+    var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.pseudo || 'Ma page') + '</title><style>' + CSS + '</style></head><body style="margin:0 auto;max-width:900px;padding:8px">' + page(d) + '</body></html>';
+    var f = new File([html], (d.slug || 'ma-page') + '.html', { type: 'text/html' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') say('Partage impossible.'); }); return; }
+    var l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 5000);
   }
   function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(d); }
   function redraw() { var n = document.getElementById('pgroot'); if (n) n.outerHTML = view(); }
@@ -91,6 +99,12 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pgdo]'); if (!b) return;
     var a = b.getAttribute('data-pgdo'), i = b.getAttribute('data-i'), d = get();
+    if (a === 'see') {
+      var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#000;padding:calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px';
+      o.innerHTML = '<button type="button" class="dos-btn dos-btn--sm" style="margin-bottom:8px">Fermer</button>' + page(d);
+      o.firstChild.onclick = function () { o.remove(); }; document.body.appendChild(o); return;
+    }
+    if (a === 'file') return save(d);
     if (a !== 'pub' && a !== 'unpub') {
       var l = d.blocs, n = +i;
       if (a === 'pre') COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
