@@ -29,3 +29,10 @@ returns jsonb language sql stable security definer set search_path = public as $
 $$;
 
 grant execute on function public.publish_page(text, text, jsonb), public.unpublish_page(text, text), public.get_page(text) to anon, authenticated;
+
+-- Patch 379 : page « Découvrir » (ne contient que les pages rendues publiques).
+create or replace function public.list_pages()
+returns table (slug text, pseudo text, avatar text) language sql stable security definer set search_path = public as $$
+  select k.slug, k.data->>'pseudo', k.data->>'avatar' from kos_pages k order by k.updated_at desc limit 60;
+$$;
+grant execute on function public.list_pages() to anon, authenticated;

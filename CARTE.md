@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 378)
+# Carte de knittingOS (patch 379)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -33,6 +33,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 379 : « Ma page » façon Neopets et Journal > Découvrir (list_pages) = tool-page.js, supabase-pages.sql.
 - 378 : Journal à 4 grosses cases = viewDocs (app.js) ; « Ma page » en 3 étapes = view (tool-page.js).
 - 377 : « Ma page » affiche le bujo et le blog = collect, widget, SRC (tool-page.js).
 - 376 : « Ma page » sans Supabase (ONLINE = false) : plein écran et export .html = tool-page.js.

@@ -1,13 +1,14 @@
 /* Patch 375 : « Ma page », page publique libre façon Skyblog (éditeur du Journal + page.html). */
 (function () {
   var KEY = 'knitos.page';
-  var ONLINE = false; /* true = publication par Supabase (supabase-pages.sql) */
+  var ONLINE = true; /* true = publication par Supabase (supabase-pages.sql) */
   var COL = [['fond', 'Fond'], ['boite', 'Blocs'], ['texte', 'Texte'], ['accent', 'Titres'], ['bord', 'Bordures']];
-  var SEL = { police: ['Police', { ronde: '"Arial Rounded MT Bold",system-ui', machine: 'ui-monospace,Menlo,monospace', livre: 'Georgia,serif', manuscrite: '"Bradley Hand","Segoe Print",cursive', bulle: '"Comic Sans MS","Chalkboard SE",cursive', simple: 'system-ui' }], motif: ['Motif du fond', { uni: 1, damier: 1, pois: 1, rayures: 1, carreaux: 1, image: 1 }], cadre: ['Forme des blocs', { fenetre: 1, simple: 1, arrondi: 1, pointille: 1 }], colonnes: ['Colonnes', { 1: 1, 2: 1, 3: 1 }], effet: ['Grand titre', { ombre: 1, neon: 1, simple: 1 }] };
-  var PRE = { skyblog: ['#000000', '#1c1c1c', '#f2f2f2', '#ff3fa4', '#6a6a6a', 'simple', 'uni', 'simple'], y2k: ['#fff0fa', '#ffffff', '#33202d', '#ff5fb2', '#7a1650', 'machine', 'damier', 'fenetre'], doux: ['#f3efe6', '#fffdf8', '#43382f', '#7c9a6d', '#b9a98f', 'livre', 'carreaux', 'arrondi'], nuit: ['#14163a', '#222657', '#e8e9ff', '#8ff0e0', '#6c70c9', 'ronde', 'pois', 'pointille'] };
+  var SEL = { police: ['Police', { ronde: '"Arial Rounded MT Bold",system-ui', machine: 'ui-monospace,Menlo,monospace', livre: 'Georgia,serif', manuscrite: '"Bradley Hand","Segoe Print",cursive', bulle: '"Comic Sans MS","Chalkboard SE",cursive', simple: 'system-ui' }], motif: ['Motif du fond', { emojis: 1, uni: 1, damier: 1, pois: 1, rayures: 1, carreaux: 1, image: 1 }], cadre: ['Forme des blocs', { fenetre: 1, simple: 1, arrondi: 1, pointille: 1 }], colonnes: ['Colonnes', { 1: 1, 2: 1, 3: 1 }], effet: ['Grand titre', { ombre: 1, neon: 1, simple: 1 }] };
+  var PETS = ['🐙', '🐢', '🐱', '🐰', '🦊', '🐸', '🦄', '🐧'];
+  var PRE = { fraise: ['#ffd9e6', '#fffafc', '#5a1c36', '#e83e7c', '#e83e7c', 'ronde', 'emojis', 'arrondi'], ocean: ['#bfe8ff', '#f6fcff', '#123e5c', '#0d7fc2', '#0d7fc2', 'ronde', 'emojis', 'arrondi'], foret: ['#cfe8c4', '#fbfff6', '#25401f', '#4e8a35', '#4e8a35', 'livre', 'emojis', 'arrondi'], galaxie: ['#1b1446', '#2b2266', '#f1eeff', '#ffd45e', '#8f7bea', 'ronde', 'emojis', 'arrondi'], skyblog: ['#000000', '#1c1c1c', '#f2f2f2', '#ff3fa4', '#6a6a6a', 'simple', 'uni', 'simple'], y2k: ['#fff0fa', '#ffffff', '#33202d', '#ff5fb2', '#7a1650', 'machine', 'damier', 'fenetre'], doux: ['#f3efe6', '#fffdf8', '#43382f', '#7c9a6d', '#b9a98f', 'livre', 'carreaux', 'arrondi'], nuit: ['#14163a', '#222657', '#e8e9ff', '#8ff0e0', '#6c70c9', 'ronde', 'pois', 'pointille'] };
   var TOP = [['pseudo', 'Nom de la page'], ['titre', 'Grand titre'], ['intro', 'Sous-titre'], ['stickers', 'Stickers (les emojis que tu veux)']];
-  var DEF = { pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
-  var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:8px 0 14px}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
+  var DEF = { fait: false, avatar: '🐙', nomc: '', humeur: 'a envie de tricoter', av: '', pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
+  var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:10px;margin-bottom:12px;background:var(--x);border:3px solid var(--b);border-radius:18px}.skp>div{display:flex;gap:14px;align-items:center}.skpet{font-size:64px;line-height:1.1;text-align:center;flex:none;width:96px}.skpet img{border-radius:50%;aspect-ratio:1;object-fit:cover;margin:0}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
     '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}.sk .skw{grid-column:1/-1}.skm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;text-align:center}.skm i{border:1px solid var(--b);border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-style:normal}.skbar{height:8px;border:1px solid var(--b)}.skbar i{display:block;height:100%;background:var(--a)}.skc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;text-align:center}' +
     '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pgts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgt{display:grid;gap:4px;justify-items:center;align-content:center;min-height:78px;padding:8px 4px;border:2px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:12px}.pgt i{font-size:28px;font-style:normal}.pgt.on{background:#ffd3ec;color:#4a1032;box-shadow:3px 3px 0 #ff5fb2}.pgsteps{margin-bottom:10px}#pgprev{max-height:45vh;overflow:auto}.pgb{border:2px solid currentColor;border-radius:12px;padding:10px}.pgb summary{font-weight:700;min-height:28px}.pgb>div{display:grid;gap:8px;margin-top:8px}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
   function css() { if (document.getElementById('y2css')) return; var s = document.createElement('style'); s.id = 'y2css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -30,21 +31,25 @@
   function say(t) { var n = document.getElementById('pgmsg'); if (n) n.textContent = t; else alert(t); }
   function ok(v) { return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v || ''); }
   function text(v) { return esc(v).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a target="_blank" rel="noopener nofollow" href="' + u + '">' + u + '</a>'; }); }
-  var SRC = { mood: 'Mon mood du mois', level: 'Level 10 Life', habit: 'Mes habitudes', books: 'Ma bibliothèque', movies: 'Mes films', series: 'Mes séries', blog: 'Mon blog' };
+  var SRC = { wip: 'Sur mes aiguilles', fini: 'Mes trophées', mood: 'Mon mood du mois', level: 'Level 10 Life', habit: 'Mes habitudes', books: 'Ma bibliothèque', movies: 'Mes films', series: 'Mes séries', blog: 'Mon blog' };
   var HUE = ['#e8679a', '#a88bd0', '#6c7fd8', '#4fa8a0', '#e0705a', '#f0a04b', '#e7c94f', '#c77dca', '#6dbd7a', '#62b6d9'];
   /* Copie ce qu'affiche un bloc du bujo : seuls les blocs ajoutés sont lus. */
   function collect(k) {
     var b = {}; try { b = JSON.parse(localStorage.getItem('knitos.bujo')) || {}; } catch (e) {}
     var n = new Date(), pre = n.getFullYear() + '-' + (n.getMonth() + 1) + '-', days = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(), all = Array.from({ length: days }, function (_, i) { return i + 1; });
+    var pj = API.projects ? API.projects() : [], of = function (st) { return pj.filter(function (p) { return p.stage === st; }); };
+    if (k === 'wip' || k === 'fini') return of(k === 'wip' ? 'wip' : 'termine').slice(-9).map(function (p) { return p.name || 'Projet'; });
+    if (k === 'stats') return [of('wip').length, of('termine').length, of('attente').length];
     if (k === 'mood') return all.map(function (j) { var m = (b.mood || {})[pre + j]; return m === undefined ? -1 : +m; });
     if (k === 'level') return (b.areas || []).map(function (a) { return [a.n, +a.v || 0, 10]; });
     if (k === 'habit') return (b.habits || []).map(function (h) { return [h.n, all.filter(function (j) { return (h.done || {})[pre + j]; }).length, days]; });
     if (k === 'blog') return (API.blog ? API.blog() : []).slice().sort(function (x, y) { return (y.created || 0) - (x.created || 0); }).slice(0, 3).map(function (p) { return [p.title || 'Sans titre', String(p.content || '').slice(0, 600)]; });
     return (b[k] || []).slice(-6).map(function (x) { return { t: x.t, r: +x.r || 0, img: x.img || '' }; });
   }
-  function snap(d) { return Object.assign({}, d, { blocs: d.blocs.map(function (x) { return x.k ? Object.assign({}, x, { data: collect(x.k) }) : x; }) }); }
+  function snap(d) { return Object.assign({}, d, { stats: collect('stats'), blocs: d.blocs.map(function (x) { return x.k ? Object.assign({}, x, { data: collect(x.k) }) : x; }) }); }
   function widget(k, a) {
     if (!Array.isArray(a) || !a.length) return '<i>Rien à afficher pour l’instant.</i>';
+    if (k === 'wip' || k === 'fini') return '<div class="skc">' + a.map(function (n) { return '<div><span style="font-size:32px">' + (k === 'wip' ? '🧶' : '🏆') + '</span><br>' + esc(n) + '</div>'; }).join('') + '</div>';
     if (k === 'mood') return '<div class="skm">' + a.map(function (m, i) { return '<i style="background:' + (HUE[m] || 'transparent') + '">' + (i + 1) + '</i>'; }).join('') + '</div>';
     if (k === 'level' || k === 'habit') return a.map(function (r) { return '<div>' + esc(r[0]) + ' <small>' + (+r[1]) + '/' + (+r[2]) + '</small><div class="skbar"><i style="width:' + Math.min(100, 100 * r[1] / r[2] || 0) + '%"></i></div></div>'; }).join('');
     if (k === 'blog') return a.map(function (p) { return '<b>' + esc(p[0]) + '</b><div>' + text(p[1]) + '</div>'; }).join('<hr>');
@@ -55,7 +60,10 @@
     var c = {}; COL.forEach(function (k) { c[k[0]] = /^#[0-9a-f]{6}$/i.test(d[k[0]]) ? d[k[0]] : DEF[k[0]]; });
     var v = {}; Object.keys(SEL).forEach(function (k) { v[k] = Object.prototype.hasOwnProperty.call(SEL[k][1], d[k]) ? d[k] : DEF[k]; });
     var b = c.bord + '55', m = { damier: 'background-image:repeating-conic-gradient(' + b + ' 0 25%,transparent 0 50%);background-size:28px 28px', pois: 'background-image:radial-gradient(' + c.bord + ' 20%,transparent 22%);background-size:22px 22px', rayures: 'background-image:repeating-linear-gradient(45deg,' + b + ' 0 10px,transparent 10px 20px)', carreaux: 'background-image:linear-gradient(' + b + ' 2px,transparent 2px),linear-gradient(90deg,' + b + ' 2px,transparent 2px);background-size:24px 24px', image: ok(d.bg) ? 'background-image:url(' + d.bg + ');background-size:cover' : '' }[v.motif] || '';
-    return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><b>' + esc(d.pseudo) + '</b><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' +
+    if (v.motif === 'emojis') m = 'background-image:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" font-size="22" opacity=".45"><text x="8" y="30">' + esc(Array.from(String(d.stickers).split(' ')[0] || '⭐').slice(0, 2).join('')) + '</text><text x="52" y="75">' + esc(d.avatar) + '</text></svg>').replace(/'/g, '%27') + '")';
+    var st = Array.isArray(d.stats) ? d.stats : [0, 0, 0];
+    var card = '<section class="skw skp"><b>' + esc(d.pseudo || 'Mon profil') + '</b><div><div class="skpet">' + (ok(d.av) ? '<img alt="" src="' + d.av + '">' : esc(d.avatar)) + '</div><div><strong>' + esc(d.nomc || 'Mon compagnon') + '</strong><br>' + esc(d.humeur) + '<br>🧶 ' + (+st[0]) + ' en cours<br>🏆 ' + (+st[1]) + ' terminés<br>⏳ ' + (+st[2]) + ' en attente</div></div></section>';
+    return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' + card +
       d.blocs.map(function (x) { return '<section' + (x.w ? ' class="skw"' : '') + '><b>' + esc(x.t) + '</b><div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + text(x.x) + (x.k ? widget(x.k, x.data) : '') + '</div></section>'; }).join('') + '</div></div>';
   }
   /* L'adresse et la clé publique sont lues dans commu-config.js, quel que soit le nom des variables. */
@@ -76,17 +84,18 @@
   function btn(a, i, t) { return '<button type="button" class="dos-btn dos-btn--sm" data-pgdo="' + a + '" data-i="' + i + '">' + t + '</button>'; }
   function field(k, label, v) { return '<label>' + label + '<input class="dos-input" maxlength="80" data-pg="' + k + '" value="' + esc(v) + '"></label>'; }
   var STEP = 'bloc', OPEN = -1;
-  var ICO = { mood: '🌈', level: '🫙', habit: '✅', books: '📚', movies: '🎬', series: '📺', blog: '📝' };
+  var ICO = { wip: '🧶', fini: '🏆', mood: '🌈', level: '🫙', habit: '✅', books: '📚', movies: '🎬', series: '📺', blog: '📝' };
   function tile(a, i, ico, label, on) { return '<button type="button" class="pgt' + (on ? ' on' : '') + '" data-pgdo="' + a + '" data-i="' + i + '"' + (on ? ' aria-pressed="true"' : '') + '><i aria-hidden="true">' + ico + '</i>' + label + '</button>'; }
   function view() {
     css(); var d = get(), h;
+    if (!d.fait) return '<div id="pgroot" class="pged"><h2 class="dos-h2">Crée ta page en 3 touches ✨</h2>' + field('pseudo', '1. Ton pseudo', d.pseudo) + '<b>2. Ton compagnon</b><div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div><b>3. Ton univers (un appui crée la page)</b><div class="pgts">' + ['fraise', 'ocean', 'foret', 'galaxie', 'y2k', 'skyblog'].map(function (k) { return tile('make', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><p id="pgmsg" role="status"></p></div>';
     if (STEP === 'decor') {
       h = '<p>Choisis un style, puis change ce que tu veux. L’aperçu suit en direct.</p><div class="pgts">' + Object.keys(PRE).map(function (k) { return tile('pre', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
         Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') + '<label>🖼 Ma propre image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>';
     } else if (STEP === 'share') {
-      h = field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug) + '<div class="pgts">' + tile('see', 0, '👀', 'Voir ma page') + tile('file', 0, '📤', 'Exporter') + (ONLINE ? tile('pub', 0, '🌍', 'Publier') + tile('unpub', 0, '🔒', 'Retirer') : '') + '</div>';
+      h = '<p><b>Privée</b> : visible seulement par toi. <b>Publique</b> : visible dans Découvrir par tout le monde. Après une modification, touche à nouveau « Rendre publique ».</p>' + field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) + '<div class="pgts">' + tile('see', 0, '👀', 'Voir ma page') + tile('file', 0, '📤', 'Exporter') + (ONLINE ? tile('pub', 0, '🌍', 'Rendre publique') + tile('unpub', 0, '🔒', 'Rendre privée') : '') + '</div>';
     } else {
-      h = '<b>Mon en-tête</b>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') + '<b>Ajouter quelque chose</b><div class="pgts">' + tile('add', 0, '✏️', 'Texte ou photo') + Object.keys(SRC).map(function (k) { return tile('src', k, ICO[k], SRC[k]); }).join('') + '</div><b>Mes blocs (touche pour modifier)</b>' +
+      h = '<b>Mon compagnon</b><div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div>' + field('nomc', 'Son nom', d.nomc) + field('humeur', 'Son humeur', d.humeur) + '<label>Ou ma propre image de profil<input type="file" accept="image/*" data-pgimg="av"></label><b>Mon en-tête</b>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') + '<b>Ajouter quelque chose</b><div class="pgts">' + tile('add', 0, '✏️', 'Texte ou photo') + Object.keys(SRC).map(function (k) { return tile('src', k, ICO[k], SRC[k]); }).join('') + '</div><b>Mes blocs (touche pour modifier)</b>' +
         d.blocs.map(function (x, i) { return '<details class="pgb" data-n="' + i + '"' + (i === OPEN ? ' open' : '') + '><summary>' + (ICO[x.k] || '✏️') + ' ' + esc(x.t || 'Sans titre') + '</summary><div>' + field('t:' + i, 'Titre', x.t) + (x.k ? '<p>Ce bloc se remplit tout seul depuis ton journal.</p>' : '<label>Texte<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label>') + '<div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></div></details>'; }).join('');
     }
     return '<div id="pgroot"><div class="pgts pgsteps">' + tile('step', 'bloc', '🧩', '1. Contenu', STEP === 'bloc') + tile('step', 'decor', '🎨', '2. Décor', STEP === 'decor') + tile('step', 'share', '📤', '3. Partager', STEP === 'share') + '</div><b>Aperçu (fais-le défiler)</b><div id="pgprev">' + page(snap(d)) + '</div><div class="pged">' + h + '<p id="pgmsg" role="status"></p></div></div>';
@@ -97,6 +106,19 @@
     var f = new File([html], (d.slug || 'ma-page') + '.html', { type: 'text/html' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') say('Partage impossible.'); }); return; }
     var l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 5000);
+  }
+  function open(d) {
+    var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;padding:calc(env(safe-area-inset-top, 0px) + 8px) 0 0;background:' + (/^#[0-9a-f]{6}$/i.test(d.fond) ? d.fond : '#fff');
+    o.innerHTML = '<button type="button" class="dos-btn dos-btn--sm" style="margin:0 8px 8px">← Retour</button>' + page(d);
+    o.lastChild.style.borderRadius = '0'; o.lastChild.style.minHeight = '100%'; o.firstChild.onclick = function () { o.remove(); }; document.body.appendChild(o);
+  }
+  function discover() {
+    css();
+    rpc('list_pages', {}).then(function (l) {
+      var n = document.getElementById('pgdisc'); if (!n) return;
+      n.innerHTML = l && l.length ? l.map(function (p) { return tile('visit', esc(p.slug), esc(p.avatar || '🧶'), esc(p.pseudo || p.slug)); }).join('') : '<p>Aucune page publique pour l’instant. Sois la première !</p>';
+    }).catch(function (e) { var n = document.getElementById('pgdisc'); if (n) n.textContent = e.message; });
+    return '<div id="pgdisc" class="pgts">Chargement…</div>';
   }
   function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(snap(d)); }
   function redraw() { var n = document.getElementById('pgroot'); if (n) n.outerHTML = view(); }
@@ -112,10 +134,10 @@
     if (!el.files[0]) return;
     var url = URL.createObjectURL(el.files[0]), im = new Image();
     im.onload = function () {
-      var s = Math.min(1, (k === 'bg' ? 800 : 500) / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      var s = Math.min(1, (k === 'bg' ? 800 : k === 'av' ? 240 : 500) / Math.max(im.width, im.height)), c = document.createElement('canvas');
       c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url); var d = get(), v = c.toDataURL('image/jpeg', 0.68);
-      if (k === 'bg') { d.bg = v; d.motif = 'image'; } else d.blocs[+k].img = v;
+      if (k === 'av') d.av = v; else if (k === 'bg') { d.bg = v; d.motif = 'image'; } else d.blocs[+k].img = v;
       if (new Blob([JSON.stringify(d)]).size > 750000) return say('Page trop lourde : retire une photo avant d’en ajouter.');
       if (put(d)) redraw();
     };
@@ -125,11 +147,16 @@
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-pgdo]'); if (!b) return;
     var a = b.getAttribute('data-pgdo'), i = b.getAttribute('data-i'), d = get();
-    if (a === 'see') {
-      var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#000;padding:calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px';
-      o.innerHTML = '<button type="button" class="dos-btn dos-btn--sm" style="margin-bottom:8px">Fermer</button>' + page(snap(d));
-      o.firstChild.onclick = function () { o.remove(); }; document.body.appendChild(o); return;
+    if (a === 'pet') { d.avatar = i; put(d); redraw(); return; }
+    if (a === 'make') {
+      COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
+      if (d.blocs.length < 2) d.blocs = [{ t: 'Bienvenue', x: (d.blocs[0] || {}).x || 'Coucou, bienvenue chez moi ♡', img: (d.blocs[0] || {}).img || '' }, { t: 'Sur mes aiguilles', x: '', img: '', k: 'wip' }, { t: 'Mes trophées', x: '', img: '', k: 'fini' }];
+      if (d.titre === DEF.titre) d.titre = 'Chez ' + (d.pseudo || 'moi');
+      if (!d.slug) d.slug = d.pseudo.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 30);
+      d.fait = true; if (put(d)) redraw(); return;
     }
+    if (a === 'visit') return rpc('get_page', { p_slug: i }).then(function (p) { if (p) open(fix(p)); }).catch(function (err) { alert(err.message); });
+    if (a === 'see') return open(snap(d));
     if (a === 'file') return save(d);
     if (a === 'step') { STEP = i; redraw(); return; }
     if (a !== 'pub' && a !== 'unpub') {
@@ -153,7 +180,7 @@
       n.innerHTML = a === 'pub' ? 'Publiée : <a target="_blank" rel="noopener" href="' + esc(link(d.slug)) + '">' + esc(link(d.slug)) + '</a>' : 'Page retirée.';
     }).catch(function (err) { say(err.message); });
   });
-  var API = window.PagePerso = { view: view, onSave: null, show: function (el, slug) {
+  var API = window.PagePerso = { view: view, discover: discover, onSave: null, show: function (el, slug) {
     rpc('get_page', { p_slug: slug }).then(function (d) { if (!d) { el.textContent = 'Cette page n’existe pas.'; return; } el.innerHTML = page(fix(d)); document.title = d.pseudo || slug; }).catch(function (e) { el.textContent = e.message; });
   } };
 })();
