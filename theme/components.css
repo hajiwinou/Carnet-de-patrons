@@ -3659,3 +3659,11 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 #reppop[data-mode=full] .rep__kcs { justify-content: center; gap: 6px; }
 #reppop[data-mode=full] .rep__kct { min-width: 52px; min-height: 52px; font-size: 18px; }
 #reppop[data-mode=full] .rep__kctip { font-size: 17px; }
+
+/* Patch 364 : couleurs des gestes + mailles faites */
+.rep__kct.is-knit { background: #fff; color: #222; }
+.rep__kct.is-purl { background: #e6ddf5; color: #222; }
+.rep__kct.is-tbl { background: #d4efc9; color: #222; }
+.rep__kct.is-left { background: #bfe0fa; color: #222; font-weight: 700; border-width: 2px; }
+.rep__kct.is-right { background: #ffd9ad; color: #222; font-weight: 700; border-width: 2px; }
+.rep__kct.is-done { background: #d9d9d9; color: #666; border-style: dashed; font-weight: 400; }
