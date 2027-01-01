@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 365; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 367; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12623,7 +12623,7 @@
   function repTags(a, nt) {
     var h = a.map(function(k) { return '<span class="rep__tag rep__tag--' + k + '">' + REP_MK[k][1] + ' ' + REP_MK[k][0] + '</span>'; }).join('');
     if (nt) h += '<span class="rep__tag rep__tag--n">✎ ' + esc(nt) + '</span>';
-    return h || '<span class="rep__tag rep__tag--0">Rang normal</span>';
+    return h || (REP.kc ? '' : '<span class="rep__tag rep__tag--0">Rang normal</span>');
   }
   /* Vue d'ensemble de la répétition : une case par rang (faits, en cours, à venir) avec une pastille de couleur pour les rangs spéciaux */
   /* Patch 242 : une nouvelle étape replie celle juste avant. */
@@ -12909,9 +12909,9 @@
   /* Patch 360 : rangs importés maille par maille (fichier .json) ; appui long sur une maille = explication. */
   function repKcHtml() {
     var k = REP.kc, i = REP.row, n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
-    return '<div class="rep__kc"><div class="rep__gcap"><b>' + esc(k.name) + '</b>' + repKcSpr() + '<small>' + (n ? 'rang ' + n + ' / ' + k.rows.length + (n % 2 ? ' · endroit' : ' · envers') : 'rang de mise en place · envers') + '</small></div><div class="rep__kcs">' +
+    return '<div class="rep__kc">' + repKcSpr() + '<div class="rep__kcs">' +
       l.map(function(t, x) { return '<span class="rep__kct is-' + repKcKind(t) + (x < repKcDone() ? ' is-done' : '') + '" data-kct="' + esc(t) + '">' + esc(t) + '</span>'; }).join('') +
-      '</div><div class="rep__kctip" role="status">Touche une maille : quoi faire.</div></div>';
+      '</div><button type="button" class="rep__kcv" data-kcv aria-expanded="' + repKcShow + '">' + (repKcShow ? 'Masquer le motif' : '👀 Voir le motif') + '</button>' + (repKcShow ? repKcChart(n) : '') + '<div class="rep__kctip" role="status">Touche une maille : quoi faire.</div></div>';
   }
   /* Patch 364 : une couleur par geste, et les mailles faites (touchée + précédentes) se grisent. */
   /* Patch 365 : pendant un sprint, temps et rangs affichés ; toutes les mailles grisées = « Rang fait ». */
@@ -12920,6 +12920,32 @@
     var p = repKcSprint(); if (!p) return '';
     var d = Math.max(0, (p.rows || 0) - SPR.rows0);
     return '<div class="rep__kcspr">⏱ <span data-sprleft>' + sprFmt(sprShown()) + '</span> · ' + d + (SPR.goal ? ' / ' + SPR.goal : '') + ' rang' + (d > 1 || SPR.goal > 1 ? 's' : '') + ' ce sprint' + (SPR.pauseAt ? ' · en pause' : '') + '</div>';
+  }
+  /* Patch 366 : le motif dessiné (rang 1 en bas, vu côté endroit), rang en cours encadré. */
+  var repKcShow = false;
+  function repKcChart(cur) {
+    var k = REP.kc, N = k.rows.length, W = 0, o = '', col = { knit: '#fff', purl: '#e6ddf5', tbl: '#d4efc9', left: '#bfe0fa', right: '#ffd9ad' };
+    var size = function(t) { var m = /^(\d+)(tbl)?\/(\d+)/.exec(t), x = /^[kp](\d+)$/.exec(t); return m ? +m[1] + +m[3] : x ? +x[1] : 1; };
+    k.rows[0].forEach(function(t) { W += size(t); });
+    k.rows.forEach(function(row, r) {
+      var ws = r % 2, x = 0, y = (N - 1 - r) * 10;
+      row.forEach(function(t) {
+        var w = size(t), kind = repKcKind(t), X = (ws ? x : W - x - w) * 10, j;
+        if (ws && (kind === 'knit' || kind === 'purl')) kind = kind === 'knit' ? 'purl' : 'knit';
+        if (kind === 'left' || kind === 'right') {
+          o += '<rect x="' + X + '" y="' + y + '" width="' + w * 10 + '" height="10" fill="' + col[kind] + '" stroke="#555" stroke-width=".8"/><path d="M' + (kind === 'left' ? X + w * 10 - 1 : X + 1) + ' ' + (y + 9) + 'L' + (kind === 'left' ? X + 1 : X + w * 10 - 1) + ' ' + (y + 1) + '" stroke="#222" stroke-width="1.8" fill="none"/>';
+        } else for (j = 0; j < w; j++) o += '<rect x="' + (X + j * 10) + '" y="' + y + '" width="10" height="10" fill="' + col[kind] + '" stroke="#999" stroke-width=".4"/>';
+        x += w;
+      });
+    });
+    if (cur) o += '<rect x="1" y="' + ((N - cur) * 10 + 1) + '" width="' + (W * 10 - 2) + '" height="8" fill="none" stroke="#d6006e" stroke-width="2.5"/>';
+    return '<svg class="rep__kcchart" viewBox="0 0 ' + W * 10 + ' ' + N * 10 + '" role="img" aria-label="Motif de ' + N + ' rangs, rang ' + cur + ' encadré">' + o + '</svg>';
+  }
+  document.addEventListener('click', function(e) { if (e.target.closest && e.target.closest('[data-kcv]') && REP && REP.kc) { repKcShow = !repKcShow; repSync(); } }, true);
+  /* Patch 367 : le rond porte rang x/y et endroit/envers. */
+  function repKcRing() {
+    var N = REP.kc.rows.length, n = REP.row ? (REP.row - 1) % N + 1 : 0, side = n && n % 2 ? 'endroit' : 'envers';
+    return '<div class="rep__ring rep__ring--kc" style="--p:' + Math.round(n / N * 100) + '" role="img" aria-label="' + (n ? 'Rang ' + n + ' sur ' + N : 'Mise en place') + ', ' + side + '"><span>rang</span>' + (n ? '<b>' + n + '<small>/' + N + '</small></b>' : '<b><small>prépa</small></b>') + '<span class="rep__side">' + side + '</span></div>';
   }
   function repKcKind(t) { return /LC$/.test(t) ? 'left' : /RC$/.test(t) ? 'right' : /tbl/.test(t) ? 'tbl' : t.charAt(0) === 'p' ? 'purl' : 'knit'; }
   function repKcDone() { var d = REP.kcd; return d && d.i === REP.row && d.r === REP.reps ? d.n : 0; }
@@ -13500,8 +13526,8 @@
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
-      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '"><span class="rep__ttl">' + (full ? 'Rang ' + repNo(REP.row) : esc(REP.label || 'Rangs')) + '</span>' + (full ? '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
-        repSwitcher() + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero"><div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' +
+      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '">' + (full ? '' : '<span class="rep__ttl">' + esc(REP.label || 'Rangs') + '</span>') + '' + (full ? repSwitcher() + '<button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+        (full ? '' : repSwitcher()) + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero">' + (REP.kc ? repKcRing() : '<div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' ) +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
