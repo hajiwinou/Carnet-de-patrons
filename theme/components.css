@@ -3716,3 +3716,8 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 #reppop[data-mode=full] .sprfull__top > button.rep__hmore[aria-expanded=true] { background: #222; color: #fff; }
 #reppop[data-mode=full] .rep__swr .rep__fiche, #reppop[data-mode=full] .rep__swr .rep__sw { font-size: 16px; min-width: 0; }
 #reppop[data-mode=full] .rep__fiche span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Patch 372 : menu ⋯ et choix du motif en pop-up */
+body #reppop dialog.rep__plus { width: calc(100vw - 24px); max-width: 440px; max-height: 85dvh; margin: auto; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; padding: 16px; border: 3px solid var(--accent); border-radius: 22px; background: var(--card, #fff); color: var(--ink, #222); }
+body #reppop dialog.rep__plus::backdrop { background: rgba(40, 20, 30, .45); }
+body #reppop .rep__ask .rep__menu.rep__menu--help button { min-height: 60px; }
