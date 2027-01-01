@@ -8,7 +8,7 @@
   var TOP = [['pseudo', 'Nom de la page'], ['titre', 'Grand titre'], ['intro', 'Sous-titre'], ['stickers', 'Stickers (les emojis que tu veux)']];
   var DEF = { pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
   var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:8px 0 14px}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
-    '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}' +
+    '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}.sk .skw{grid-column:1/-1}.skm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;text-align:center}.skm i{border:1px solid var(--b);border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-style:normal}.skbar{height:8px;border:1px solid var(--b)}.skbar i{display:block;height:100%;background:var(--a)}.skc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;text-align:center}' +
     '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
   function css() { if (document.getElementById('y2css')) return; var s = document.createElement('style'); s.id = 'y2css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
@@ -30,13 +30,33 @@
   function say(t) { var n = document.getElementById('pgmsg'); if (n) n.textContent = t; else alert(t); }
   function ok(v) { return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v || ''); }
   function text(v) { return esc(v).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a target="_blank" rel="noopener nofollow" href="' + u + '">' + u + '</a>'; }); }
+  var SRC = { mood: 'Mon mood du mois', level: 'Level 10 Life', habit: 'Mes habitudes', books: 'Ma bibliothèque', movies: 'Mes films', series: 'Mes séries', blog: 'Mon blog' };
+  var HUE = ['#e8679a', '#a88bd0', '#6c7fd8', '#4fa8a0', '#e0705a', '#f0a04b', '#e7c94f', '#c77dca', '#6dbd7a', '#62b6d9'];
+  /* Copie ce qu'affiche un bloc du bujo : seuls les blocs ajoutés sont lus. */
+  function collect(k) {
+    var b = {}; try { b = JSON.parse(localStorage.getItem('knitos.bujo')) || {}; } catch (e) {}
+    var n = new Date(), pre = n.getFullYear() + '-' + (n.getMonth() + 1) + '-', days = new Date(n.getFullYear(), n.getMonth() + 1, 0).getDate(), all = Array.from({ length: days }, function (_, i) { return i + 1; });
+    if (k === 'mood') return all.map(function (j) { var m = (b.mood || {})[pre + j]; return m === undefined ? -1 : +m; });
+    if (k === 'level') return (b.areas || []).map(function (a) { return [a.n, +a.v || 0, 10]; });
+    if (k === 'habit') return (b.habits || []).map(function (h) { return [h.n, all.filter(function (j) { return (h.done || {})[pre + j]; }).length, days]; });
+    if (k === 'blog') return (API.blog ? API.blog() : []).slice().sort(function (x, y) { return (y.created || 0) - (x.created || 0); }).slice(0, 3).map(function (p) { return [p.title || 'Sans titre', String(p.content || '').slice(0, 600)]; });
+    return (b[k] || []).slice(-6).map(function (x) { return { t: x.t, r: +x.r || 0, img: x.img || '' }; });
+  }
+  function snap(d) { return Object.assign({}, d, { blocs: d.blocs.map(function (x) { return x.k ? Object.assign({}, x, { data: collect(x.k) }) : x; }) }); }
+  function widget(k, a) {
+    if (!Array.isArray(a) || !a.length) return '<i>Rien à afficher pour l’instant.</i>';
+    if (k === 'mood') return '<div class="skm">' + a.map(function (m, i) { return '<i style="background:' + (HUE[m] || 'transparent') + '">' + (i + 1) + '</i>'; }).join('') + '</div>';
+    if (k === 'level' || k === 'habit') return a.map(function (r) { return '<div>' + esc(r[0]) + ' <small>' + (+r[1]) + '/' + (+r[2]) + '</small><div class="skbar"><i style="width:' + Math.min(100, 100 * r[1] / r[2] || 0) + '%"></i></div></div>'; }).join('');
+    if (k === 'blog') return a.map(function (p) { return '<b>' + esc(p[0]) + '</b><div>' + text(p[1]) + '</div>'; }).join('<hr>');
+    return '<div class="skc">' + a.map(function (x) { return '<div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + esc(x.t) + '<br>' + '★'.repeat(Math.max(0, Math.min(5, x.r | 0))) + '</div>'; }).join('') + '</div>';
+  }
   function page(d) {
     css();
     var c = {}; COL.forEach(function (k) { c[k[0]] = /^#[0-9a-f]{6}$/i.test(d[k[0]]) ? d[k[0]] : DEF[k[0]]; });
     var v = {}; Object.keys(SEL).forEach(function (k) { v[k] = Object.prototype.hasOwnProperty.call(SEL[k][1], d[k]) ? d[k] : DEF[k]; });
     var b = c.bord + '55', m = { damier: 'background-image:repeating-conic-gradient(' + b + ' 0 25%,transparent 0 50%);background-size:28px 28px', pois: 'background-image:radial-gradient(' + c.bord + ' 20%,transparent 22%);background-size:22px 22px', rayures: 'background-image:repeating-linear-gradient(45deg,' + b + ' 0 10px,transparent 10px 20px)', carreaux: 'background-image:linear-gradient(' + b + ' 2px,transparent 2px),linear-gradient(90deg,' + b + ' 2px,transparent 2px);background-size:24px 24px', image: ok(d.bg) ? 'background-image:url(' + d.bg + ');background-size:cover' : '' }[v.motif] || '';
     return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><b>' + esc(d.pseudo) + '</b><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' +
-      d.blocs.map(function (x) { return '<section><b>' + esc(x.t) + '</b><div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + text(x.x) + '</div></section>'; }).join('') + '</div></div>';
+      d.blocs.map(function (x) { return '<section' + (x.w ? ' class="skw"' : '') + '><b>' + esc(x.t) + '</b><div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + text(x.x) + (x.k ? widget(x.k, x.data) : '') + '</div></section>'; }).join('') + '</div></div>';
   }
   /* L'adresse et la clé publique sont lues dans commu-config.js, quel que soit le nom des variables. */
   function cfg() {
@@ -57,22 +77,22 @@
   function field(k, label, v) { return '<label>' + label + '<input class="dos-input" maxlength="80" data-pg="' + k + '" value="' + esc(v) + '"></label>'; }
   function view() {
     css(); var d = get();
-    return '<div id="pgroot"><div id="pgprev">' + page(d) + '</div><div class="pged"><b>Partir d’un style (puis tout changer)</b><div class="pgrow">' + Object.keys(PRE).map(function (k) { return btn('pre', k, k); }).join('') + '</div>' +
+    return '<div id="pgroot"><div id="pgprev">' + page(snap(d)) + '</div><div class="pged"><b>Partir d’un style (puis tout changer)</b><div class="pgrow">' + Object.keys(PRE).map(function (k) { return btn('pre', k, k); }).join('') + '</div>' +
       '<div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
       Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') +
       '<label>Image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') +
-      d.blocs.map(function (x, i) { return '<fieldset><legend>Bloc ' + (i + 1) + '</legend>' + field('t:' + i, 'Titre', x.t) + '<label>Texte (les liens https deviennent cliquables)<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label><div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></fieldset>'; }).join('') +
-      btn('add', 0, '+ Ajouter un bloc') + (ONLINE ? field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) : field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug)) +
+      d.blocs.map(function (x, i) { return '<fieldset><legend>Bloc ' + (i + 1) + '</legend>' + field('t:' + i, 'Titre', x.t) + '<label>Texte (les liens https deviennent cliquables)<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label><div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + btn('del', i, 'Supprimer') + '</div></fieldset>'; }).join('') +
+      btn('add', 0, '+ Ajouter un bloc') + '<b>Ajouter depuis mon journal</b><div class="pgrow">' + Object.keys(SRC).map(function (k) { return btn('src', k, '+ ' + SRC[k]); }).join('') + '</div>' + (ONLINE ? field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) : field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug)) +
       '<div class="pgrow">' + btn('see', 0, 'Voir en plein écran') + btn('file', 0, 'Exporter ma page (.html)') + '</div>' +
       (ONLINE ? '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="pub">Publier ma page</button>' + btn('unpub', 0, 'Retirer de la publication') : '') + '<p id="pgmsg" role="status"></p></div></div>';
   }
   function save(d) {
-    var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.pseudo || 'Ma page') + '</title><style>' + CSS + '</style></head><body style="margin:0 auto;max-width:900px;padding:8px">' + page(d) + '</body></html>';
+    var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.pseudo || 'Ma page') + '</title><style>' + CSS + '</style></head><body style="margin:0 auto;max-width:900px;padding:8px">' + page(snap(d)) + '</body></html>';
     var f = new File([html], (d.slug || 'ma-page') + '.html', { type: 'text/html' });
     if (navigator.canShare && navigator.canShare({ files: [f] })) { navigator.share({ files: [f] }).catch(function (e) { if (e.name !== 'AbortError') say('Partage impossible.'); }); return; }
     var l = document.createElement('a'); l.href = URL.createObjectURL(f); l.download = f.name; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(l.href); }, 5000);
   }
-  function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(d); }
+  function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(snap(d)); }
   function redraw() { var n = document.getElementById('pgroot'); if (n) n.outerHTML = view(); }
   function edit(e) {
     var el = e.target, k = el.getAttribute && el.getAttribute('data-pg'); if (!k) return;
@@ -101,7 +121,7 @@
     var a = b.getAttribute('data-pgdo'), i = b.getAttribute('data-i'), d = get();
     if (a === 'see') {
       var o = document.createElement('div'); o.style.cssText = 'position:fixed;inset:0;z-index:99999;overflow:auto;background:#000;padding:calc(env(safe-area-inset-top, 0px) + 8px) 8px 8px';
-      o.innerHTML = '<button type="button" class="dos-btn dos-btn--sm" style="margin-bottom:8px">Fermer</button>' + page(d);
+      o.innerHTML = '<button type="button" class="dos-btn dos-btn--sm" style="margin-bottom:8px">Fermer</button>' + page(snap(d));
       o.firstChild.onclick = function () { o.remove(); }; document.body.appendChild(o); return;
     }
     if (a === 'file') return save(d);
@@ -109,6 +129,8 @@
       var l = d.blocs, n = +i;
       if (a === 'pre') COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
       else if (a === 'add') l.push({ t: 'Nouveau bloc', x: '', img: '' });
+      else if (a === 'src') l.push({ t: SRC[i], x: '', img: '', k: i });
+      else if (a === 'wide') l[n].w = !l[n].w;
       else if (a === 'noimg') l[n].img = '';
       else if (a === 'del') { if (!confirm('Supprimer ce bloc ?')) return; l.splice(n, 1); }
       else { var m = n + (a === 'up' ? -1 : 1); if (m < 0 || m >= l.length) return; l.splice(m, 0, l.splice(n, 1)[0]); }
@@ -117,7 +139,7 @@
     if (!/^[a-z0-9-]{3,30}$/.test(d.slug)) return say('Choisis une adresse de 3 à 30 caractères.');
     if (!d.secret) { d.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (n) { return n.toString(16).padStart(2, '0'); }).join(''); put(d); }
     say('Envoi…');
-    var pub = Object.assign({}, d); delete pub.secret; delete pub.slug;
+    var pub = Object.assign({}, snap(d)); delete pub.secret; delete pub.slug;
     rpc(a === 'pub' ? 'publish_page' : 'unpublish_page', a === 'pub' ? { p_slug: d.slug, p_secret: d.secret, p_data: pub } : { p_slug: d.slug, p_secret: d.secret }).then(function () {
       var n = document.getElementById('pgmsg'); if (!n) return;
       n.innerHTML = a === 'pub' ? 'Publiée : <a target="_blank" rel="noopener" href="' + esc(link(d.slug)) + '">' + esc(link(d.slug)) + '</a>' : 'Page retirée.';
