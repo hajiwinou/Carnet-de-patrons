@@ -1,0 +1,115 @@
+/* Patch 375 : « Ma page », page publique libre façon Skyblog (éditeur du Journal + page.html). */
+(function () {
+  var KEY = 'knitos.page';
+  var COL = [['fond', 'Fond'], ['boite', 'Blocs'], ['texte', 'Texte'], ['accent', 'Titres'], ['bord', 'Bordures']];
+  var SEL = { police: ['Police', { ronde: '"Arial Rounded MT Bold",system-ui', machine: 'ui-monospace,Menlo,monospace', livre: 'Georgia,serif', manuscrite: '"Bradley Hand","Segoe Print",cursive', bulle: '"Comic Sans MS","Chalkboard SE",cursive', simple: 'system-ui' }], motif: ['Motif du fond', { uni: 1, damier: 1, pois: 1, rayures: 1, carreaux: 1, image: 1 }], cadre: ['Forme des blocs', { fenetre: 1, simple: 1, arrondi: 1, pointille: 1 }], colonnes: ['Colonnes', { 1: 1, 2: 1, 3: 1 }], effet: ['Grand titre', { ombre: 1, neon: 1, simple: 1 }] };
+  var PRE = { skyblog: ['#000000', '#1c1c1c', '#f2f2f2', '#ff3fa4', '#6a6a6a', 'simple', 'uni', 'simple'], y2k: ['#fff0fa', '#ffffff', '#33202d', '#ff5fb2', '#7a1650', 'machine', 'damier', 'fenetre'], doux: ['#f3efe6', '#fffdf8', '#43382f', '#7c9a6d', '#b9a98f', 'livre', 'carreaux', 'arrondi'], nuit: ['#14163a', '#222657', '#e8e9ff', '#8ff0e0', '#6c70c9', 'ronde', 'pois', 'pointille'] };
+  var TOP = [['pseudo', 'Nom de la page'], ['titre', 'Grand titre'], ['intro', 'Sous-titre'], ['stickers', 'Stickers (les emojis que tu veux)']];
+  var DEF = { pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
+  var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:8px 0 14px}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
+    '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}' +
+    '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
+  function css() { if (document.getElementById('y2css')) return; var s = document.createElement('style'); s.id = 'y2css'; s.textContent = CSS; document.head.appendChild(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  /* Reprend les pages faites avec le patch 374 (champs fixes -> blocs). */
+  function fix(o) {
+    var d = Object.assign({}, DEF, o);
+    if (!Array.isArray(d.blocs)) {
+      d.blocs = [];
+      var add = function (t, x, img) { if (x || img) d.blocs.push({ t: t, x: x || '', img: img || '' }); };
+      add('Bienvenue', d.bienvenue || (o.pseudo === undefined ? 'Raconte ce que tu veux ici ♡' : ''), d.photo);
+      [1, 2, 3].forEach(function (n) { add('Ma création', d['l' + n], d['c' + n]); });
+      add('En-cours', d.encours); add('Coin blog', d.blog); add('Pense-bête', d.pensebete); add('En écoute', o.musique); add('Liens', d.liens);
+      ['bienvenue', 'photo', 'c1', 'c2', 'c3', 'l1', 'l2', 'l3', 'encours', 'blog', 'pensebete', 'musique', 'liens', 'message', 'theme'].forEach(function (k) { delete d[k]; });
+    }
+    return d;
+  }
+  function get() { var d = {}; try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} return fix(d); }
+  function put(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { say('Stockage plein : non enregistré.'); return false; } if (API.onSave) API.onSave(); return true; }
+  function say(t) { var n = document.getElementById('pgmsg'); if (n) n.textContent = t; else alert(t); }
+  function ok(v) { return /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(v || ''); }
+  function text(v) { return esc(v).replace(/https?:\/\/[^\s<]+/g, function (u) { return '<a target="_blank" rel="noopener nofollow" href="' + u + '">' + u + '</a>'; }); }
+  function page(d) {
+    css();
+    var c = {}; COL.forEach(function (k) { c[k[0]] = /^#[0-9a-f]{6}$/i.test(d[k[0]]) ? d[k[0]] : DEF[k[0]]; });
+    var v = {}; Object.keys(SEL).forEach(function (k) { v[k] = Object.prototype.hasOwnProperty.call(SEL[k][1], d[k]) ? d[k] : DEF[k]; });
+    var b = c.bord + '55', m = { damier: 'background-image:repeating-conic-gradient(' + b + ' 0 25%,transparent 0 50%);background-size:28px 28px', pois: 'background-image:radial-gradient(' + c.bord + ' 20%,transparent 22%);background-size:22px 22px', rayures: 'background-image:repeating-linear-gradient(45deg,' + b + ' 0 10px,transparent 10px 20px)', carreaux: 'background-image:linear-gradient(' + b + ' 2px,transparent 2px),linear-gradient(90deg,' + b + ' 2px,transparent 2px);background-size:24px 24px', image: ok(d.bg) ? 'background-image:url(' + d.bg + ');background-size:cover' : '' }[v.motif] || '';
+    return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><b>' + esc(d.pseudo) + '</b><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' +
+      d.blocs.map(function (x) { return '<section><b>' + esc(x.t) + '</b><div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + text(x.x) + '</div></section>'; }).join('') + '</div></div>';
+  }
+  /* L'adresse et la clé publique sont lues dans commu-config.js, quel que soit le nom des variables. */
+  function cfg() {
+    return fetch('commu-config.js', { cache: 'no-cache' }).then(function (r) { return r.text(); }).then(function (s) {
+      var u = s.match(/https:\/\/[a-z0-9-]+\.supabase\.co/i), k = s.match(/sb_publishable_[\w-]+|eyJ[\w-]+\.[\w-]+\.[\w-]+/);
+      if (!u || !k) throw new Error('Supabase n’est pas configuré dans commu-config.js.');
+      return { u: u[0], k: k[0] };
+    });
+  }
+  function rpc(fn, body) {
+    return cfg().then(function (c) {
+      var h = { apikey: c.k, 'Content-Type': 'application/json' }; if (c.k.indexOf('eyJ') === 0) h.Authorization = 'Bearer ' + c.k;
+      return fetch(c.u + '/rest/v1/rpc/' + fn, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    }).then(function (r) { return r.text().then(function (x) { var j = x ? JSON.parse(x) : null; if (!r.ok) throw new Error(r.status === 404 ? 'Lance d’abord supabase-pages.sql dans Supabase.' : (j && j.message) || 'Erreur ' + r.status); return j; }); });
+  }
+  function link(s) { return new URL('page.html?u=' + encodeURIComponent(s), location.href).href; }
+  function btn(a, i, t) { return '<button type="button" class="dos-btn dos-btn--sm" data-pgdo="' + a + '" data-i="' + i + '">' + t + '</button>'; }
+  function field(k, label, v) { return '<label>' + label + '<input class="dos-input" maxlength="80" data-pg="' + k + '" value="' + esc(v) + '"></label>'; }
+  function view() {
+    css(); var d = get();
+    return '<div id="pgroot"><div id="pgprev">' + page(d) + '</div><div class="pged"><b>Partir d’un style (puis tout changer)</b><div class="pgrow">' + Object.keys(PRE).map(function (k) { return btn('pre', k, k); }).join('') + '</div>' +
+      '<div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
+      Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') +
+      '<label>Image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') +
+      d.blocs.map(function (x, i) { return '<fieldset><legend>Bloc ' + (i + 1) + '</legend>' + field('t:' + i, 'Titre', x.t) + '<label>Texte (les liens https deviennent cliquables)<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label><div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></fieldset>'; }).join('') +
+      btn('add', 0, '+ Ajouter un bloc') + field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) +
+      '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="pub">Publier ma page</button>' + btn('unpub', 0, 'Retirer de la publication') + '<p id="pgmsg" role="status">Tout ce qui est publié est visible par toute personne qui a le lien.</p></div></div>';
+  }
+  function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(d); }
+  function redraw() { var n = document.getElementById('pgroot'); if (n) n.outerHTML = view(); }
+  function edit(e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute('data-pg'); if (!k) return;
+    var d = get(), p = k.split(':');
+    if (p[1]) d.blocs[+p[1]][p[0]] = el.value; else d[k] = k === 'slug' ? el.value.toLowerCase().replace(/[^a-z0-9-]/g, '') : el.value;
+    put(d); prev(d);
+  }
+  document.addEventListener('input', edit);
+  document.addEventListener('change', function (e) {
+    var el = e.target, k = el.getAttribute && el.getAttribute('data-pgimg'); if (k === null || k === undefined) return edit(e);
+    if (!el.files[0]) return;
+    var url = URL.createObjectURL(el.files[0]), im = new Image();
+    im.onload = function () {
+      var s = Math.min(1, (k === 'bg' ? 800 : 500) / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); var d = get(), v = c.toDataURL('image/jpeg', 0.68);
+      if (k === 'bg') { d.bg = v; d.motif = 'image'; } else d.blocs[+k].img = v;
+      if (new Blob([JSON.stringify(d)]).size > 750000) return say('Page trop lourde : retire une photo avant d’en ajouter.');
+      if (put(d)) redraw();
+    };
+    im.onerror = function () { URL.revokeObjectURL(url); say('Image illisible.'); };
+    im.src = url;
+  });
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-pgdo]'); if (!b) return;
+    var a = b.getAttribute('data-pgdo'), i = b.getAttribute('data-i'), d = get();
+    if (a !== 'pub' && a !== 'unpub') {
+      var l = d.blocs, n = +i;
+      if (a === 'pre') COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
+      else if (a === 'add') l.push({ t: 'Nouveau bloc', x: '', img: '' });
+      else if (a === 'noimg') l[n].img = '';
+      else if (a === 'del') { if (!confirm('Supprimer ce bloc ?')) return; l.splice(n, 1); }
+      else { var m = n + (a === 'up' ? -1 : 1); if (m < 0 || m >= l.length) return; l.splice(m, 0, l.splice(n, 1)[0]); }
+      if (put(d)) redraw(); return;
+    }
+    if (!/^[a-z0-9-]{3,30}$/.test(d.slug)) return say('Choisis une adresse de 3 à 30 caractères.');
+    if (!d.secret) { d.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (n) { return n.toString(16).padStart(2, '0'); }).join(''); put(d); }
+    say('Envoi…');
+    var pub = Object.assign({}, d); delete pub.secret; delete pub.slug;
+    rpc(a === 'pub' ? 'publish_page' : 'unpublish_page', a === 'pub' ? { p_slug: d.slug, p_secret: d.secret, p_data: pub } : { p_slug: d.slug, p_secret: d.secret }).then(function () {
+      var n = document.getElementById('pgmsg'); if (!n) return;
+      n.innerHTML = a === 'pub' ? 'Publiée : <a target="_blank" rel="noopener" href="' + esc(link(d.slug)) + '">' + esc(link(d.slug)) + '</a>' : 'Page retirée.';
+    }).catch(function (err) { say(err.message); });
+  });
+  var API = window.PagePerso = { view: view, onSave: null, show: function (el, slug) {
+    rpc('get_page', { p_slug: slug }).then(function (d) { if (!d) { el.textContent = 'Cette page n’existe pas.'; return; } el.innerHTML = page(fix(d)); document.title = d.pseudo || slug; }).catch(function (e) { el.textContent = e.message; });
+  } };
+})();

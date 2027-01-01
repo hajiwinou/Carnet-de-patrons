@@ -6352,7 +6352,7 @@
     return d;
   }
   function bjSave(d) { keep('knitos.bujo', d); dbxSoon(); render(); }
-  function bjBackup() { return { coll: COLL, pages: load('knitos.bujo', null), cats: load('knitos.docCats', null), defis: load('knitos.defiLog', null) }; }
+  function bjBackup() { return { coll: COLL, pages: load('knitos.bujo', null), cats: load('knitos.docCats', null), defis: load('knitos.defiLog', null), site: load('knitos.page', null) }; }
   /* Restauration : on ajoute ce qui manque, sans écraser ce qui est déjà sur l'appareil. */
   /* Fusion générique : le local gagne sur les valeurs simples ; objets fusionnés clé par clé ; listes complétées (par id, sinon par contenu). */
   function bjMerge(n, o) {
@@ -6370,6 +6370,7 @@
     if (Array.isArray(b.coll)) { b.coll.forEach(function(c) { var h = collById(c.id); if (!h) COLL.push(c); else c.ids.forEach(function(i) { if (h.ids.indexOf(i) < 0) h.ids.push(i); }); }); collSave(); }
     if (b.cats) keep('knitos.docCats', docCats().concat(b.cats.filter(function(c) { return docCats().indexOf(c) < 0; })));
     if (b.defis && !load('knitos.defiLog', null)) keep('knitos.defiLog', b.defis);
+    if (b.site && !load('knitos.page', null)) keep('knitos.page', b.site);
     var x = b.pages; if (!x) return;
     if (!load('knitos.bujo', null)) { keep('knitos.bujo', x); return; }
     var d = bjData();
@@ -6681,9 +6682,16 @@
     var d = bjData();
     return '<div class="journal-modal-backdrop"><section class="journal-manage" role="dialog" aria-modal="true" aria-label="Gérer les pages du carnet"><div class="journal-section-head"><div><small>PERSONNALISATION</small><h2>Mes pages BuJo</h2></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjManageClose">Fermer</button></div><p>Active uniquement les pages que tu utilises. Désactiver une page la masque sans effacer son contenu.</p>' + BJ_TABS.filter(function(x) { return x[0] !== ''; }).map(function(x) { var on = d.pageEnabled[x[0]] !== false; return '<label class="journal-manage-row"><span>' + esc(x[1]) + '</span><input type="checkbox" data-act="kxBjTogglePage" data-v="' + esc(x[0]) + '" ' + (on ? 'checked' : '') + '></label>'; }).join('') + '</section></div>';
   }
+  /* Patch 374 : page publique (tool-page.js), chargé à la première ouverture. */
+  var pgBusy = false;
+  function journalPageHtml() {
+    if (window.PagePerso) { window.PagePerso.onSave = function() { dbxSoon(); }; return window.PagePerso.view(); }
+    if (!pgBusy) { pgBusy = true; var sc = document.createElement('script'); sc.src = 'tool-page.js'; sc.onload = function() { render(); }; sc.onerror = function() { pgBusy = false; sc.remove(); toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc); }
+    return '<p class="sub">Chargement…</p>';
+  }
   function viewDocs() {
     var mode = S.journalMode || 'bujo';
-    return '<div class="journal-shell"><header class="journal-top"><div><h1>Journal</h1><p>Ton carnet créatif et ton espace de notes.</p></div><div class="journal-mode"><button type="button" data-act="kxJournalMode" data-v="bujo" class="' + (mode === 'bujo' ? 'is-active' : '') + '">✦ BuJo</button><button type="button" data-act="kxJournalMode" data-v="blog" class="' + (mode === 'blog' ? 'is-active' : '') + '">▤ Blog</button></div></header>' + (mode === 'blog' ? journalBlogHtml() : journalBujoHome()) + (S.bjManage ? journalManageHtml() : '') + '</div>';
+    return '<div class="journal-shell"><header class="journal-top"><div><h1>Journal</h1><p>Ton carnet créatif et ton espace de notes.</p></div><div class="journal-mode"><button type="button" data-act="kxJournalMode" data-v="bujo" class="' + (mode === 'bujo' ? 'is-active' : '') + '">✦ BuJo</button><button type="button" data-act="kxJournalMode" data-v="blog" class="' + (mode === 'blog' ? 'is-active' : '') + '">▤ Blog</button><button type="button" data-act="kxJournalMode" data-v="page" class="' + (mode === 'page' ? 'is-active' : '') + '">♡ Ma page</button></div></header>' + (mode === 'page' ? journalPageHtml() : mode === 'blog' ? journalBlogHtml() : journalBujoHome()) + (S.bjManage ? journalManageHtml() : '') + '</div>';
   }
 
   /* ============ Onglet Idées (Tableau Pinterest + Bloc-note rapide) ============ */
@@ -7373,7 +7381,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 373; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 375; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11441,7 +11449,7 @@
     else if (a === 'kxDefiStop') defiSet(null);
     else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
     else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
-    else if (a === 'kxJournalMode') { S.journalMode = v === 'blog' ? 'blog' : 'bujo'; if (S.journalMode === 'blog') S.docCat = ''; keep('knitos.journalMode', S.journalMode); render(); }
+    else if (a === 'kxJournalMode') { S.journalMode = v === 'blog' || v === 'page' ? v : 'bujo'; if (S.journalMode === 'blog') S.docCat = ''; keep('knitos.journalMode', S.journalMode); render(); }
     else if (a === 'kxJournalWriter') { S.tab = 'write'; kxWrInit(); render(); window.scrollTo(0,0); }
     else if (a === 'kxJournalNewArticle') { var jc = S.docCat || 'Notes personnelles'; S.docEditId = ''; S.docDraft = { title: '', category: jc, content: '', media: [] }; S.docEditorOpen = true; render(); var jt = $('#docTitle'); if (jt) jt.focus(); }
     else if (a.indexOf('kxBj') === 0) bjAct(a, v);
