@@ -6590,14 +6590,20 @@
   function bjAct(a, v) {
     if (a === 'kxBjHome') { S.bj = ''; render(); return; }
     if (a === 'kxBjCalDay') { S.bjCalDay = +v; render(); return; }
-    if (a === 'kxBjDayAdd' || a === 'kxBjDayDone' || a === 'kxBjDayDel') {
+    if (a === 'kxBjDayGo') { var g = v.split('-'), now = new Date(); S.bjOff = (g[0] - now.getFullYear()) * 12 + (g[1] - 1 - now.getMonth()); S.bjCalDay = +g[2]; S.bjDayEdit = null; S.bjFind = ''; render(); var dt = document.querySelector('.jcal-detail'); if (dt) dt.scrollIntoView(); return; }
+    if (a === 'kxBjDayCancel') { S.bjDayEdit = null; render(); return; }
+    if (a === 'kxBjDayAdd' || a === 'kxBjDayDone' || a === 'kxBjDayDel' || a === 'kxBjDayEdit') {
       var dd = bjData(), dk = bjKey(bjMonth(), S.bjCalDay), dl = dd.days[dk] || [];
+      if (a === 'kxBjDayEdit') { S.bjDayEdit = { k: dk, i: +v }; render(); var tf = document.getElementById('bjDayText'); if (tf) tf.focus(); return; }
       if (a === 'kxBjDayAdd') {
-        var ti = document.getElementById('bjDayText'), hr = document.getElementById('bjDayTime'), tx = ti ? ti.value.trim() : '';
+        var ti = document.getElementById('bjDayText'), hr = document.getElementById('bjDayTime'), co = document.querySelector('input[name="bjDayCol"]:checked'), tx = ti ? ti.value.trim() : '';
         if (!tx) { toast('Écris quelque chose d’abord.'); return; }
-        dl.push({ t: tx, h: hr ? hr.value : '' }); dl.sort(function(x, y) { return (x.h || '').localeCompare(y.h || ''); });
+        var old = S.bjDayEdit && S.bjDayEdit.k === dk ? dl[S.bjDayEdit.i] : null, nv = { t: tx, h: hr ? hr.value : '', c: co ? co.value : '#ffffff', ok: !!(old && old.ok) };
+        if (old) dl[S.bjDayEdit.i] = nv; else dl.push(nv);
+        dl.sort(function(x, y) { return (x.h || '').localeCompare(y.h || ''); });
       } else if (a === 'kxBjDayDone') dl[+v].ok = !dl[+v].ok;
-      else { if (!confirm('Supprimer cet ajout ?')) return; dl.splice(+v, 1); }
+      else { if (!confirm('Supprimer cette note ?')) return; dl.splice(+v, 1); }
+      S.bjDayEdit = null;
       if (dl.length) dd.days[dk] = dl; else delete dd.days[dk];
       bjSave(dd); return;
     }
@@ -6659,11 +6665,29 @@
     S.projects.forEach(function(pr) { (pr.log || []).forEach(function(e) { if (same(e.ts)) out.push({ k: 'pj', t: (pr.name || 'Projet') + (e.text ? ' · ' + String(e.text).slice(0, 60) : ''), id: pr.id }); }); });
     return out;
   }
+  /* Patch 385 : calendrier avec couleurs, grande zone de texte, modification et recherche. */
+  var CAL_COL = [['#ffffff', 'Blanc'], ['#ffc9de', 'Rose'], ['#ffd9b0', 'Orange'], ['#fff0a8', 'Jaune'], ['#c9efc9', 'Vert'], ['#c5e4ff', 'Bleu'], ['#e0d1ff', 'Lilas']];
+  function calColor(n) { return CAL_COL.some(function(c) { return c[0] === n.c; }) ? n.c : '#ffffff'; }
+  function calBtn(act, v, t) { return '<button type="button" class="dos-btn dos-btn--sm" data-act="' + act + '" data-v="' + esc(v) + '" style="width:auto!important;flex:0 0 auto">' + t + '</button>'; }
+  function calFound(q) {
+    var k = gkey(q || ''), d = bjData(), out = [];
+    if (!k) return '';
+    Object.keys(d.days).forEach(function(day) { d.days[day].forEach(function(n) { if (gkey(n.t).indexOf(k) >= 0) out.push([day, n.t]); }); });
+    Object.keys(d.calendarNotes).forEach(function(m) { var t = d.calendarNotes[m]; if (t && gkey(t).indexOf(k) >= 0) out.push([m + '-1', 'Note du mois : ' + t]); });
+    var ts = function(x) { var p = x.split('-'); return new Date(+p[0], p[1] - 1, +p[2]).getTime(); };
+    out.sort(function(x, y) { return ts(y[0]) - ts(x[0]); });
+    return out.length ? out.slice(0, 30).map(function(r) { return '<button type="button" data-act="kxBjDayGo" data-v="' + esc(r[0]) + '" style="display:block;width:100%;text-align:left;font:inherit;color:inherit;background:#fff;border:1px solid #a59c8c;border-radius:12px;padding:10px;margin-top:6px;overflow-wrap:anywhere"><b>' + new Date(ts(r[0])).toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' }) + '</b><br>' + esc(r[1].slice(0, 100)) + '</button>'; }).join('') : '<p class="sub">Aucune note trouvée.</p>';
+  }
   function journalDayHtml(y, mo) {
     var day = S.bjCalDay; if (!day) return '';
-    var items = journalDayItems(y, mo, day), mine = bjData().days[y + '-' + (mo + 1) + '-' + day] || [], lab = new Date(y, mo, day).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
-    return '<div class="jcal-detail"><b>' + esc(lab) + '</b>' + mine.map(function(n, i) { return '<div style="display:flex;gap:6px;align-items:center;margin:6px 0">' + bjB('kxBjDayDone', i, n.ok ? '✅' : '⬜', 'dos-btn dos-btn--sm', n.ok ? 'Marquer à faire' : 'Marquer fait') + '<span style="flex:1;min-width:0;overflow-wrap:anywhere' + (n.ok ? ';text-decoration:line-through' : '') + '">' + (n.h ? '<b>' + esc(n.h) + '</b> ' : '') + linkify(n.t) + '</span>' + bjB('kxBjDayDel', i, '×', 'dos-btn dos-btn--sm', 'Supprimer') + '</div>'; }).join('') +
-      '<div style="display:grid;gap:8px;margin-top:8px"><input class="dos-input" id="bjDayText" maxlength="200" aria-label="Quoi ajouter" placeholder="Rendez-vous, à faire, idée…"><label>Heure (facultatif) <input class="dos-input" type="time" id="bjDayTime"></label><button type="button" class="dos-btn dos-btn--primary" data-act="kxBjDayAdd">＋ Ajouter à ce jour</button></div>' +
+    var items = journalDayItems(y, mo, day), key = y + '-' + (mo + 1) + '-' + day, mine = bjData().days[key] || [], lab = new Date(y, mo, day).toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' });
+    var ed = S.bjDayEdit && S.bjDayEdit.k === key ? mine[S.bjDayEdit.i] : null, cur = ed ? calColor(ed) : '#ffffff';
+    return '<div class="jcal-detail"><b>' + esc(lab) + '</b>' + mine.map(function(n, i) {
+      return '<div style="background:' + calColor(n) + ';color:#2b2126;border:1px solid #a59c8c;border-radius:14px;padding:12px;margin:8px 0"><div style="white-space:pre-wrap;overflow-wrap:anywhere' + (n.ok ? ';text-decoration:line-through' : '') + '">' + (n.h ? '<b>' + esc(n.h) + '</b> ' : '') + linkify(n.t) + '</div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">' + calBtn('kxBjDayDone', i, n.ok ? '✅ Fait' : '⬜ À faire') + calBtn('kxBjDayEdit', i, '✎ Modifier') + calBtn('kxBjDayDel', i, '× Supprimer') + '</div></div>';
+    }).join('') +
+      '<div style="display:grid;gap:10px;margin-top:10px"><textarea class="dos-input" id="bjDayText" rows="6" maxlength="2000" aria-label="Ma note" placeholder="Écris ici…" style="min-height:150px">' + esc(ed ? ed.t : '') + '</textarea>' +
+      '<div role="radiogroup" aria-label="Couleur" style="display:flex;flex-wrap:wrap;gap:8px">' + CAL_COL.map(function(c) { return '<label title="' + c[1] + '" style="display:grid;justify-items:center;gap:2px;width:38px"><span style="width:32px;height:32px;border-radius:50%;border:2px solid #7a1650;background:' + c[0] + '"></span><input type="radio" name="bjDayCol" aria-label="' + c[1] + '" value="' + c[0] + '"' + (cur === c[0] ? ' checked' : '') + '></label>'; }).join('') + '</div>' +
+      '<label>Heure (facultatif) <input class="dos-input" type="time" id="bjDayTime" value="' + esc(ed ? ed.h : '') + '"></label><button type="button" class="dos-btn dos-btn--primary" data-act="kxBjDayAdd">' + (ed ? 'Enregistrer la modification' : '＋ Ajouter à ce jour') + '</button>' + (ed ? calBtn('kxBjDayCancel', 0, 'Annuler') : '') + '</div>' +
       items.map(function(it) {
       return it.k === 'pj' ? '<button type="button" class="jcal-item" data-act="openPj" data-id="' + esc(it.id) + '">🧶 ' + esc(it.t) + '</button>' : '<button type="button" class="jcal-item" data-act="docFind" data-q="' + esc(it.t) + '">📝 ' + esc(it.t) + '</button>';
     }).join('') + '</div>';
@@ -6676,10 +6700,10 @@
     for (var z = 0; z < offset; z++) cells += '<i class="jcal-empty"></i>';
     for (var day = 1; day <= max; day++) {
       var key = bjKey(m, day), has = journalDayItems(y, mo, day).length > 0 || !!d.days[key];
-      cells += '<button type="button" class="jcal-day' + (day === new Date().getDate() && mo === new Date().getMonth() && y === new Date().getFullYear() ? ' is-today' : '') + (S.bjCalDay === day ? ' is-picked' : '') + (has ? ' has-entry' : '') + '" data-act="kxBjCalDay" data-v="' + day + '"><span>' + day + '</span>' + (has ? '<i></i>' : '') + '</button>';
+      cells += '<button type="button" class="jcal-day' + (day === new Date().getDate() && mo === new Date().getMonth() && y === new Date().getFullYear() ? ' is-today' : '') + (S.bjCalDay === day ? ' is-picked' : '') + (has ? ' has-entry' : '') + '"' + ((d.days[key] || []).length ? ' style="background:' + calColor(d.days[key][0]) + (calColor(d.days[key][0]) === '#ffffff' ? '' : ';color:#2b2126') + '"' : '') + ' data-act="kxBjCalDay" data-v="' + day + '"><span>' + day + '</span>' + (has ? '<i></i>' : '') + '</button>';
     }
     var noteKey = y + '-' + (mo + 1), note = d.calendarNotes[noteKey] || '';
-    return '<section class="journal-calendar"><div class="journal-section-head"><div><small>MON BULLET JOURNAL</small><h2>' + m.toLocaleDateString('fr-BE',{month:'long',year:'numeric'}) + '</h2></div><div class="jcal-nav">' + bjB('kxBjMonth',-1,'‹','dos-btn dos-btn--sm','Mois précédent') + bjB('kxBjMonth',1,'›','dos-btn dos-btn--sm','Mois suivant') + '</div></div><div class="jcal-grid">' + cells + '</div>' + journalDayHtml(y, mo) + '<label class="jcal-note"><span>NOTES DU MOIS</span><textarea id="bjCalendarNote" data-month-key="' + noteKey + '" rows="2" placeholder="Rendez-vous, idées, dates à retenir…">' + esc(note) + '</textarea></label></section>';
+    return '<section class="journal-calendar"><div class="journal-section-head"><div><small>MON BULLET JOURNAL</small><h2>' + m.toLocaleDateString('fr-BE',{month:'long',year:'numeric'}) + '</h2></div><div class="jcal-nav">' + bjB('kxBjMonth',-1,'‹','dos-btn dos-btn--sm','Mois précédent') + bjB('kxBjMonth',1,'›','dos-btn dos-btn--sm','Mois suivant') + '</div></div><input class="dos-input" type="search" id="bjFind" aria-label="Rechercher dans mes notes" placeholder="🔎 Rechercher dans mes notes" value="' + esc(S.bjFind || '') + '"><div id="bjFound">' + calFound(S.bjFind) + '</div><div class="jcal-grid">' + cells + '</div>' + journalDayHtml(y, mo) + '<label class="jcal-note"><span>NOTES DU MOIS</span><textarea id="bjCalendarNote" data-month-key="' + noteKey + '" rows="2" placeholder="Rendez-vous, idées, dates à retenir…">' + esc(note) + '</textarea></label></section>';
   }
   function journalBujoHome() {
     var d = bjData(), enabled = journalEnabledPages(d), cur = S.bj || '', active = enabled.filter(function(x) { return x[0] === cur; })[0];
@@ -7417,7 +7441,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 384; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 385; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -14062,6 +14086,7 @@
       if (dcn) dcn.textContent = dqk ? S.docs.filter(function(x) { return gkey([x.title, x.content, x.category].join(' ')).indexOf(dqk) >= 0; }).length + ' / ' + S.docs.length : '';
       resolveLazyMedia(); return;
     }
+    if (t.id === 'bjFind') { S.bjFind = t.value; var fr = document.getElementById('bjFound'); if (fr) fr.innerHTML = calFound(t.value); return; }
     if (t.id === 'bjCalendarNote') { var bd = bjData(); bd.calendarNotes[t.dataset.monthKey] = t.value; keep('knitos.bujo', bd); dbxSoon(); return; }
     if (t.id === 'docTitle') { S.docDraft.title = t.value; return; }
     if (t.id === 'toolQ') { S.toolQ = t.value; patchFrom(viewTools(), 'toolHub'); return; }

@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 384)
+# Carte de knittingOS (patch 385)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -33,6 +33,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 385 : calendrier (couleurs, texte, modifier, recherche) = CAL_COL, calFound, journalDayHtml.
 - 384 : lecteur YouTube sous les liens des notes et du calendrier = ytPlayer (app.js).
 - 383 : calendrier du carnet avec ajouts par jour (knitos.bujo.days) = journalDayHtml, kxBjDayAdd.
 - 382 : liens cliquables dans le Journal de progression = linkify (app.js).
