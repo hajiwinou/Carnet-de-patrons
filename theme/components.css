@@ -3697,3 +3697,8 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .rep__kcz1 { position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: grid; place-items: center; border: 1px solid #555; color: #222; font-size: 13px; font-weight: 700; user-select: none; -webkit-user-select: none; }
 .rep__kcz1.is-knit { background: #fff; } .rep__kcz1.is-purl { background: #e6ddf5; } .rep__kcz1.is-tbl { background: #d4efc9; } .rep__kcz1.is-left { background: #bfe0fa; } .rep__kcz1.is-right { background: #ffd9ad; }
 .rep__kcz1.is-done { background: #9a9a9a; color: #fff; }
+
+/* Patch 369 : icônes sprint + PDF */
+#reppop .rep__kcico { display: flex; justify-content: center; gap: 10px; margin: 4px 0; }
+#reppop .rep__kcico button { width: 56px; min-width: 56px; height: 48px; min-height: 48px; margin: 0; padding: 0; border: 1px solid currentColor; border-radius: 14px; background: transparent; color: inherit; font-size: 22px; box-shadow: none; }
+#reppop .rep__kcico button.is-run { background: #222; color: #fff; }
