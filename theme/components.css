@@ -3667,3 +3667,6 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 .rep__kct.is-left { background: #bfe0fa; color: #222; font-weight: 700; border-width: 2px; }
 .rep__kct.is-right { background: #ffd9ad; color: #222; font-weight: 700; border-width: 2px; }
 .rep__kct.is-done { background: #d9d9d9; color: #666; border-style: dashed; font-weight: 400; }
+
+/* Patch 365 : bandeau sprint */
+.rep__kcspr { font-weight: 700; padding: 4px 10px; border: 1px solid currentColor; border-radius: 999px; display: inline-block; margin: 4px 0; font-variant-numeric: tabular-nums; }
