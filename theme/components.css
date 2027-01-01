@@ -3702,3 +3702,17 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 #reppop .rep__kcico { display: flex; justify-content: center; gap: 10px; margin: 4px 0; }
 #reppop .rep__kcico button { width: 56px; min-width: 56px; height: 48px; min-height: 48px; margin: 0; padding: 0; border: 1px solid currentColor; border-radius: 14px; background: transparent; color: inherit; font-size: 22px; box-shadow: none; }
 #reppop .rep__kcico button.is-run { background: #222; color: #fff; }
+
+/* Patch 370 : Mes motifs */
+#reppop .rep__lib { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
+#reppop .rep__lib > div { display: flex; gap: 8px; }
+#reppop .rep__lib button, #reppop .rep__lib label { min-height: 48px; margin: 0; padding: 8px 12px; border: 1px solid currentColor; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: center; box-shadow: none; box-sizing: border-box; cursor: pointer; }
+#reppop .rep__lib > div > button:first-child { flex: 1; min-width: 0; text-align: left; }
+#reppop .rep__lib button.is-on { font-weight: 700; opacity: 1; border-width: 2px; }
+#reppop .rep__lib label { border-style: dashed; }
+
+/* Patch 371 : ⋯ sur la ligne de la croix */
+#reppop[data-mode=full] .sprfull__top > button.rep__hmore { flex: none; width: 48px; min-width: 48px; height: 48px; padding: 0; margin: 0; }
+#reppop[data-mode=full] .sprfull__top > button.rep__hmore[aria-expanded=true] { background: #222; color: #fff; }
+#reppop[data-mode=full] .rep__swr .rep__fiche, #reppop[data-mode=full] .rep__swr .rep__sw { font-size: 16px; min-width: 0; }
+#reppop[data-mode=full] .rep__fiche span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
