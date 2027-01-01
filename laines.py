@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Ajoute des fiches LindeHobby à laines.json.
+"""Ajoute des fiches à laines.json : LindeHobby, Knitting for Olive, Sandnes Garn, Malabrigo, Isager, Holst.
 
 Usage : laines.py LIEN [LIEN…]
         laines.py --test   vérifie que la boutique se lit encore (n'écrit rien)
 """
-import html, json, os, re, sys, time, urllib.parse, urllib.request
+import html, json, os, re, shutil, subprocess, sys, time, urllib.parse, urllib.request
 
 # Traductions ratées de la boutique (danois « sort » = noir, « lilla » = violet).
 CORRECTIONS = {'trier': 'Noir', 'petit': 'Violet'}
@@ -22,7 +22,7 @@ def poids(texte):
 MARQUES = ['BC Garn', 'Cewec', 'Dale Garn', 'DMC', 'DROPS', 'Du Store Alpakka', 'Erika Knight', 'Gjestal', 'Go Handmade',
            'Hjertegarn', 'Hoooked', 'Ístex', 'Järbo', 'Katia', 'Kremke Soul Wool', 'Lammy', 'Lana Grossa', 'Lang Yarns', 'LindeHobby',
            'Lion Brand', 'Malabrigo', 'Manos del Uruguay', 'Mayflower', 'Natural Club', 'Navia', 'ONION', 'Opal', 'Permin', 'Phildar',
-           'Regia', 'Rico Design', 'Rowan', 'Sandnes Garn', 'Scheepjes', 'Svarta Fåret', 'Viking', 'Yarn and Colors']
+           'Regia', 'Rico Design', 'Rowan', 'Sandnes Garn', 'Scheepjes', 'Svarta Fåret', 'Viking', 'Yarn and Colors', 'Isager', 'Holst Garn']
 
 def trouver_marque(nom, h=''):
     for m in sorted(MARQUES, key=len, reverse=True):
@@ -110,8 +110,9 @@ def ajouter_kfo(d, bilan):
     return ok
 
 def lire(url):
-    if not re.match(r'https://(www\.)?(lindehobby\.be|knittingforolive\.com)/', url):
-        raise ValueError('pas un lien lindehobby.be')
+    if not re.match(r'https://(www\.)?(lindehobby\.be|knittingforolive\.com|sandnes-garn\.com|sandnesgarn\.no|malabrigoyarn\.com|isagerstrik\.dk|holst-garn\.de)/', url):
+        raise ValueError('boutique non prise en charge')
+    url = urllib.parse.quote(url, safe=':/?&=%#+,()!@;~')  # Highland-Handgefärbt
     req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (knittingOS)', 'Accept-Language': 'fr'})
     for essai in (1, 2, 3):
         try:
@@ -221,6 +222,268 @@ def ajouter(d, marque, y):
     d['yarns'].append(y)
     return []
 
+# --- Sandnes Garn, Malabrigo, Isager, Holst -----------------------------------
+MAX_SITE = 8  # nouvelles laines par lancement quand on donne la page d'un site entier
+SITES = r'https://(www\.)?(sandnes-garn\.com|sandnesgarn\.no|malabrigoyarn\.com|isagerstrik\.dk|holst-garn\.de)(/|$)'
+
+def rendu(url):
+    """Page après exécution du JavaScript (Chrome est déjà installé sur la machine de GitHub)."""
+    chrome = next((c for c in (os.environ.get('CHROME'), 'google-chrome', 'chromium-browser', 'chromium') if c and shutil.which(c)), None)
+    if not chrome:
+        raise ValueError('Chrome introuvable : ce site ne se lit qu’avec un navigateur')
+    r = subprocess.run([chrome, '--headless=new', '--no-sandbox', '--disable-gpu', '--virtual-time-budget=25000', '--dump-dom', url],
+                       capture_output=True, timeout=120)
+    return r.stdout.decode('utf-8', 'replace')
+
+def texte(h):
+    h = re.sub(r'(?s)<(script|style)\b.*?</\1>', '', h)
+    h = re.sub(r'</?(strong|b|em|i|span|sup|a)\b[^>]*>', '', h)
+    h = html.unescape(re.sub(r'<[^>]+>', '\n', h)).replace('\xa0', ' ')
+    return '\n'.join(l.strip() for l in h.split('\n') if l.strip())
+
+def trouve(motif, t, defaut=''):
+    m = re.search(motif, t, re.S | re.I)
+    return re.sub(r'\s+', ' ', m.group(1)).strip() if m else defaut
+
+def attr(balise, nom):
+    m = re.search(r'(?<![\w-])' + nom + r'\s*=\s*("([^"]*)"|\'([^\']*)\')', balise)
+    return html.unescape(m.group(2) if m.group(2) is not None else m.group(3)) if m else ''
+
+def meta(h, cle):
+    for b in re.findall(r'<meta\b[^>]*>', h):
+        if cle in (attr(b, 'property'), attr(b, 'name')):
+            return attr(b, 'content')
+    return ''
+
+def identifiant(url):
+    return re.sub(r'\W+', '', url.split('//', 1)[1].lower())[-48:]
+
+def couleur(pid, i, nom, sw, img):
+    return {'id': f'{pid}_{i}', 'name': nom, 'sw': sw, 'img': img, 'z': 0, 'p': '50% 50%'}
+
+def fiche(url, nom, couleurs, **infos):
+    if not nom or not couleurs:
+        raise ValueError('page non reconnue (nom ou couleurs introuvables)')
+    y = {'id': 'w' + identifiant(url), 'name': nom, 'wl': '', 'price': '', 'desc': '', 'comp': '', 'needles': '',
+         'gauge': '', 'care': '', 'url': url, 'img': couleurs[0]['img'], 'colors': couleurs}
+    y.update({k: v for k, v in infos.items() if v})
+    return y
+
+def malabrigo(url):
+    h = rendu(url)
+    nom = trouve(r'property="og:title" content="malabrigo - ([^"]+)"', h) or url.rstrip('/').split('/')[-1].replace('-', ' ').title()
+    pid = 'mal' + identifiant(url)
+    couleurs, vus, image, titre = [], set(), '', ''
+    # dans l'ordre de la page : photo(s), nom de la couleur, code (ex. RIO455)
+    for img, h_, code in re.findall(r'<img\b[^>]*?\ssrc="(https://images\.prismic\.io/[^"]+)"|<h[1-6][^>]*>(.*?)</h[1-6]>|>\s*([A-Z]{2,8}\d{2,4})\s*<', h, re.S):
+        if img:
+            image = html.unescape(img).split('?')[0]
+        elif h_:
+            titre = html.unescape(re.sub(r'<[^>]+>', '', h_)).strip().rstrip('*').strip()
+        elif code not in vus and image and titre:
+            vus.add(code)
+            couleurs.append(couleur(pid, len(couleurs), titre, image + '?auto=format,compress&w=160', image + '?auto=format,compress&w=800'))
+            image = titre = ''
+    t = texte(h)
+    champ = lambda k: trouve(k + r'\s*:\s*\n?([^\n]+)', t)
+    m, g = trouve(r'Yardage/Meters\s*:[^\n]*?\((\d+)\s*met', t), trouve(r'Skein Weight\s*:\s*\n?(\d+)\s*gram', t)
+    return 'Malabrigo', fiche(url, nom, couleurs, wl=f'{g} g · {m} m' if g and m else '', comp=champ('Content'),
+                              needles=champ('Needle Size'), gauge=champ('Gauge'), care=champ('Care'))
+
+def sandnes(url):
+    h = lire(url)
+    nom = html.unescape(re.sub(r'<[^>]+>', '', trouve(r'<h1[^>]*>(.*?)</h1>', h)))
+    principale = meta(h, 'og:image')
+    gamme = trouve(r'/(\d{4})\d{4}_', urllib.parse.unquote(principale))  # les 4 premiers chiffres = la qualité
+    def couleurs_de(page):
+        vus = {}
+        brut = page.replace('\\/', '/').replace('\\u002F', '/')
+        for u in re.findall(r'https://[^"\'\s?\\<>)]+/media/catalog/product/[^"\'\s?\\<>)]+', brut):
+            fichier = urllib.parse.unquote(u.split('/')[-1])
+            m = re.match(r'(\d{4})(\d{4})[_-]([^.]*)', fichier)
+            if not m or (gamme and m.group(1) != gamme):
+                continue
+            teinte = re.sub(r'(?i)[_-]*(300\s*dpi|noste|nøste).*$', '', m.group(3))
+            teinte = re.sub(r'[_-]+', ' ', teinte).strip().title()
+            u = re.sub(r'/cache/[0-9a-f]+', '', u)
+            if m.group(2) not in vus or 'noste' in fichier.lower():
+                vus[m.group(2)] = (f'{m.group(2)} {teinte}'.strip(), u)
+        return vus
+    vus = couleurs_de(h)
+    if len(vus) < 2:  # couleurs chargées par JavaScript
+        try:
+            vus.update(couleurs_de(rendu(url)))
+        except (ValueError, OSError, subprocess.SubprocessError):
+            pass
+    pid = 'san' + identifiant(url)
+    reduit = '?quality=90&fit=bounds&height={0}&width={0}'
+    couleurs = [couleur(pid, i, n, u + reduit.format(200), u + reduit.format(900)) for i, (_, (n, u)) in enumerate(sorted(vus.items()))]
+    t = texte(h)
+    m = re.search(r'Yardage\s*:\s*(?:Approx\.?\s*)?(\d+)\s*met\w*\s*per\s*(\d+)\s*gram', t, re.I)
+    aig = trouve(r'Needle no\.?\s*([\d.,]+)', t)
+    prix, devise = meta(h, 'product:price:amount'), meta(h, 'product:price:currency')
+    return 'Sandnes Garn', fiche(url, nom, couleurs, comp=meta(h, 'og:description'), wl=f'{m.group(2)} g · {m.group(1)} m' if m else '',
+                                 needles=aig + ' mm' if aig else '', gauge=trouve(r'Knitting tension\s*:\s*([^\n]+)', t),
+                                 price=f'{prix} {devise}'.strip() if prix else '')
+
+def isager_variation(produit, attribut, valeur):
+    donnees = urllib.parse.urlencode({'product_id': produit, attribut: valeur}).encode()
+    req = urllib.request.Request('https://isagerstrik.dk/en/?wc-ajax=get_variation', data=donnees,
+                                 headers={'User-Agent': 'Mozilla/5.0 (knittingOS)', 'X-Requested-With': 'XMLHttpRequest'})
+    return json.loads(urllib.request.urlopen(req, timeout=60).read().decode('utf-8'))
+
+def isager(url):
+    h = lire(url)
+    nom = html.unescape(re.sub(r'<[^>]+>', '', trouve(r'<h1[^>]*>(.*?)</h1>', h)))
+    choix = None
+    for sel, options in re.findall(r'(<select\b[^>]*>)(.*?)</select>', h, re.S):
+        if re.search(r'colou?r|farve', attr(sel, 'data-attribute_name') or attr(sel, 'name'), re.I):
+            choix = (attr(sel, 'data-attribute_name') or attr(sel, 'name'),
+                     [(attr(b, 'value'), html.unescape(l).strip()) for b, l in re.findall(r'(<option\b[^>]*>)(.*?)</option>', options, re.S) if attr(b, 'value')])
+            break
+    forme = re.search(r'<form\b[^>]*data-product_variations[^>]*>', h)
+    if not choix or not forme:
+        raise ValueError('page non reconnue (choix des couleurs introuvable)')
+    attribut, options = choix
+    libelles = dict(options)
+    try:
+        variations = json.loads(attr(forme.group(0), 'data-product_variations'))
+    except ValueError:
+        variations = False
+    if not variations:  # plus de 30 couleurs : la boutique les donne une par une
+        variations = []
+        for valeur, _ in options:
+            v = isager_variation(attr(forme.group(0), 'data-product_id'), attribut, valeur)
+            if v:
+                v.setdefault('attributes', {})[attribut] = valeur
+                variations.append(v)
+            time.sleep(0.3)
+    pid = 'isa' + identifiant(url)
+    couleurs, prix = [], ''
+    for v in variations:
+        valeur = v.get('attributes', {}).get(attribut, '')
+        photo = v.get('image') or {}
+        grande = photo.get('src') or photo.get('full_src') or photo.get('url')
+        if not grande:
+            continue
+        couleurs.append(couleur(pid, len(couleurs), libelles.get(valeur, valeur), photo.get('gallery_thumbnail_src') or photo.get('thumb_src') or grande, grande))
+        prix = prix or v.get('display_price') or ''
+    t = texte(h)
+    m = re.search(r'Meterage\s*:\s*(\d+)\s*m in (\d+)\s*g', t, re.I)
+    aig = trouve(r'([\d.,]+)\s*mm needles', t)
+    return 'Isager', fiche(url, nom, couleurs, wl=f'{m.group(2)} g · {m.group(1)} m' if m else '',
+                           comp=trouve(r'\n(\d+\s*%[^\n]+)', t), needles=aig + ' mm' if aig else '',
+                           gauge=trouve(r'mm needles\s*=\s*([^\n]+)', t),
+                           price=f'{float(prix):.2f} €'.replace('.', ',') if prix else '')
+
+MATIERES = {'Schurwolle': 'laine vierge', 'Baumwolle': 'coton', 'Wolle': 'laine', 'Seide': 'soie', 'Alpaka': 'alpaga', 'Polyamid': 'polyamide', 'Polyacryl': 'acrylique'}
+
+def holst_base(url):
+    """Un lien de couleur -> la page du fil : /Garne/Marque/Fil."""
+    p = urllib.parse.unquote(url.split('#')[0].split('?')[0]).split('/')
+    if len(p) < 6 or p[3] != 'Garne':
+        raise ValueError('donne la page d’un fil, par exemple holst-garn.de/Garne/Holst-Garn/Supersoft')
+    return '/'.join(p[:6])
+
+def holst_liens(page, base):
+    """Liens des couleurs d'un fil, avec leur vignette quand elle est là."""
+    o = {}
+    for balise, dedans in re.findall(r'(<a\b[^>]*>)(.*?)</a>', page, re.S):
+        u = urllib.parse.unquote(urllib.parse.urljoin('https://holst-garn.de/', attr(balise, 'href'))).split('#')[0]
+        if '?' in u or not u.startswith(base + '/'):
+            continue
+        img = re.search(r'<img\b[^>]*>', dedans)
+        src = (attr(img.group(0), 'data-src') or attr(img.group(0), 'data-original') or attr(img.group(0), 'src')) if img else ''
+        if 'vorschau' not in src:
+            src = ''
+        o[u] = o.get(u) or (urllib.parse.urljoin('https://holst-garn.de/', src) if src else '')
+    return o
+
+def holst(url):
+    base = holst_base(url)
+    liens = holst_liens(lire(base), base)
+    if not liens:
+        raise ValueError('page non reconnue (aucune couleur)')
+    premiere = lire(next(iter(liens)))
+    for u, v in holst_liens(premiere, base).items():  # la page d'une couleur montre toutes les vignettes
+        liens[u] = v or liens.get(u, '')
+    marque, fil = [p.replace('-', ' ') for p in base.split('/')[4:6]]
+    pid, couleurs = 'hol' + identifiant(base), []
+    for u, vignette in liens.items():
+        grande = ''
+        try:
+            page = lire(u)
+            grande = trouve(r'((?:https://holst-garn\.de/|/)?image/produkt/[^"\'>]+?\.(?:jpe?g|png|webp))', page)
+            time.sleep(0.3)
+        except OSError:
+            pass
+        grande = urllib.parse.urljoin('https://holst-garn.de/', grande) if grande else vignette
+        if grande:
+            couleurs.append(couleur(pid, len(couleurs), u.split('/')[-1].replace('-', ' '), vignette or grande, grande))
+    t = texte(premiere)
+    comp = trouve(r'\nZusammensetzung\n([^\n]+)', t)
+    for de, fr in MATIERES.items():
+        comp = comp.replace(de, fr)
+    m, g = trouve(r'\nLauflänge / \d+\s*g\n(\d+)', t), trouve(r'\nLauflänge / (\d+)\s*g', t)
+    aig = trouve(r'\nNadelstärke\n([^\n]+)', t)
+    gauge = trouve(r'\nMaschenprobe\n(.*?)\nNadelstärke', t).replace('fädig', 'brin(s)').replace('Maschen für 10cm', 'mailles = 10 cm').replace('Nadeln', 'aiguilles')
+    prix = trouve(r'(\d+,\d\d)\s*€\s*\n?[^\n]*pro 1 kg', t)
+    return marque, fiche(base, fil, couleurs, wl=f'{g} g · {m} m' if g and m else '', comp=comp, needles=aig + ' mm' if aig else '',
+                         gauge=gauge, price=prix + ' €' if prix else '')
+
+def site_liste(url):
+    """Page d'accueil ou liste d'un site -> ses fils. None si le lien est déjà un fil."""
+    u = url.split('#')[0].split('?')[0].rstrip('/')
+    chemin = re.sub(r'https://[^/]+', '', u)
+    if 'malabrigoyarn' in u and chemin in ('', '/yarns'):
+        return list(dict.fromkeys('https://malabrigoyarn.com' + x for x in re.findall(r'href="(?:https://malabrigoyarn\.com)?(/yarns/[\w-]+)"', rendu(u + '/'))))
+    if 'sandnes' in u and chemin in ('', '/yarn'):
+        page = lire('https://www.sandnes-garn.com/yarn')
+        return list(dict.fromkeys(attr(b, 'href') for b in re.findall(r'<a\b[^>]*product-item[^>]*>', page) if attr(b, 'href').startswith('https://')))
+    if 'isagerstrik' in u and (chemin in ('', '/en') or 'product-category' in chemin):
+        page = lire('https://isagerstrik.dk/en/product-category/isager-yarn/')
+        return list(dict.fromkeys(re.findall(r'href="(https://isagerstrik\.dk/en/product/[\w-]+/)"', page)))
+    if 'holst-garn' in u and chemin in ('', '/index.php'):
+        page = lire('https://holst-garn.de/')
+        fils = re.findall(r'href="(?:https://holst-garn\.de)?/?(Garne/Holst-Garn/[^"/?#]+)"', page)
+        return list(dict.fromkeys('https://holst-garn.de/' + f for f in fils if not re.search(r'Konen|Farbkarten|Shade-Bag', f)))
+    return None
+
+def ajouter_sites(d, liens, connus, bilan):
+    ok = rate = 0
+    lecteurs = (('malabrigoyarn', malabrigo), ('sandnes', sandnes), ('isagerstrik', isager), ('holst-garn', holst))
+    a_lire = []
+    for url in liens:
+        try:
+            liste = site_liste(url)
+            if liste is None:
+                a_lire.append(url)
+                continue
+            neuves = [u for u in liste if u not in connus and u.rstrip('/') not in connus]
+            if not liste:
+                raise ValueError('aucun fil trouvé sur cette page')
+            bilan.append(f'OK site : {len(neuves)} nouvelles laines' + (f', {MAX_SITE} ajoutées, relance pour la suite' if len(neuves) > MAX_SITE else ''))
+            a_lire += neuves[:MAX_SITE]
+        except Exception as e:
+            rate += 1
+            bilan.append(f'ÉCHEC {url} : {e}')
+    for url in a_lire:
+        url = url.split('#')[0].split('?')[0]
+        try:
+            marque, y = next(f for cle, f in lecteurs if cle in url)(url)
+            ajouter(d, marque, y)
+            ok += 1
+            bilan.append(f"OK {marque} {y['name']} : {len(y['colors'])} couleurs")
+            if len(y['colors']) < 2:
+                bilan.append('ATTENTION : une seule couleur lue, envoie ce bilan pour adapter le robot')
+            vides = [k for k in ('wl', 'comp', 'needles', 'gauge') if not y[k]]
+            if vides:
+                bilan.append('ATTENTION : infos manquantes : ' + ', '.join(vides))
+        except Exception as e:
+            rate += 1
+            bilan.append(f'ÉCHEC {url} : {e}')
+    return ok, rate
+
 def tester():
     """Relit 3 fiches déjà connues ; échoue si aucune n'est comprise."""
     d = json.load(open('laines.json', encoding='utf-8'))
@@ -257,6 +520,11 @@ if __name__ == '__main__':
     if any('knittingforolive.com' in u for u in liens):
         ok += ajouter_kfo(d, bilan)
         liens = [u for u in liens if 'knittingforolive.com' not in u]
+    sites = [u for u in liens if re.match(SITES, u)]
+    if sites:
+        n, r = ajouter_sites(d, sites, connus, bilan)
+        ok, rate = ok + n, rate + r
+        liens = [u for u in liens if u not in sites]
     for url in developper(liens, connus, bilan, auto):
         try:
             page = lire(url)
@@ -290,10 +558,10 @@ if __name__ == '__main__':
         d['stamp'] = int(time.time() * 1000)
         json.dump(d, open('laines.json', 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     if not ok and (rate or pas_laines):
-        bilan.append('ÉCHEC : aucune page lue. LindeHobby est peut-être en panne ou a changé sa présentation : '
+        bilan.append('ÉCHEC : aucune page lue. la boutique est peut-être en panne ou a changé sa présentation : '
                      'envoie ce bilan et le lien pour faire adapter le robot.')
     if not bilan:
-        bilan.append('ÉCHEC : aucun lien https://lindehobby.be trouvé')
+        bilan.append('ÉCHEC : aucun lien de boutique trouvé')
     print('\n'.join(bilan))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as s:

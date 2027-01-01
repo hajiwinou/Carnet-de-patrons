@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 372; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 373; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -10124,8 +10124,8 @@
     if (BOT.live) return;
     var field = document.getElementById('botTok');
     if (field && field.value.trim()) { try { localStorage.setItem('carnet.ghTok', field.value.trim()); } catch (e) { botSay('Impossible de garder le jeton sur cet appareil.'); return; } }
-    var links = (document.getElementById('botUrls').value.match(/https:\/\/(www\.)?(lindehobby\.be|knittingforolive\.com)\/[^\s,]+/g) || []).join(' ');
-    if (!links) { botSay('Colle au moins un lien lindehobby.be ou knittingforolive.com.'); return; }
+    var links = (document.getElementById('botUrls').value.match(/https:\/\/(www\.)?(lindehobby\.be|knittingforolive\.com|sandnes-garn\.com|sandnesgarn\.no|malabrigoyarn\.com|isagerstrik\.dk|holst-garn\.de)\/[^\s,]*/g) || []).join(' ');
+    if (!links) { botSay('Colle au moins un lien : LindeHobby, Knitting for Olive, Sandnes, Malabrigo, Isager ou Holst.'); return; }
     if (!botToken()) { botSay('Colle d’abord ton jeton GitHub.'); return; }
     var redo = links.split(' ').map(function(u) { return u.split('#')[0].split('?')[0]; });
     keep('carnet.lyDel', load('carnet.lyDel', []).filter(function(x) { return redo.indexOf(x.url) < 0; }));
@@ -10157,7 +10157,7 @@
   }
   function botPanel() {
     return '<section class="dos-panel"><div class="dos-panel__body dos-col"><h2 class="dos-h2">🤖 Robot laines</h2>' +
-      '<textarea class="dos-input" id="botUrls" rows="3" aria-label="Liens de laines" placeholder="Liens lindehobby.be ou knittingforolive.com"></textarea>' +
+      '<textarea class="dos-input" id="botUrls" rows="3" aria-label="Liens de laines" placeholder="Liens LindeHobby, Knitting for Olive, Sandnes, Malabrigo, Isager, Holst"></textarea>' +
       (botToken() ? '' : '<input class="dos-input" id="botTok" type="password" autocomplete="off" aria-label="Jeton GitHub" placeholder="Jeton GitHub (une seule fois)"><a target="_blank" rel="noopener" href="https://github.com/settings/personal-access-tokens/new">Créer mon jeton</a>') +
       '<button type="button" class="dos-btn dos-btn--primary" data-lg="bot">Ajouter avec le robot</button><p id="botMsg" aria-live="polite">' + esc(BOT.msg) + '</p>' +
       '<a target="_blank" rel="noopener" href="https://github.com/hajiwinou/Carnet-de-patrons/actions/workflows/laines.yml">Voir le bilan sur GitHub</a>' +

@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 372)
+# Carte de knittingOS (patch 373)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -12,6 +12,7 @@
 | app-late.js | appui visible sur les boutons du haut |
 | err.js | journal des erreurs |
 | models.js | liste des modèles Gemini |
+| laines.py, .github/workflows/laines*.yml | robot des laines (lit les boutiques, écrit laines.json) |
 | dreamOS/ | modules (stockage, sauvegarde, projets, patrons…) |
 | tool-video.js | montage vidéo, galerie (base kos_montage) |
 | tool-photos.js | photos Instagram |
@@ -32,6 +33,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 373 : robot Sandnes / Malabrigo / Isager / Holst = laines.py (malabrigo, sandnes, isager, holst, site_liste) ; liens acceptés = botRun (app.js).
 - 372 : motifs avant / après / redémarrer = repKcUse, repKcAdd, REP.kcs (repKcSel, repKcQ) ; pop-up ⋯ = repPopHtml, repMoreHtml, dialog.rep__plus (app.js, theme/components.css).
 - 371 : bouton ⋯ dans l’en-tête plein écran = .rep__hmore.
 - 370 : « Mes motifs » = repKcMenu, repKcLib (clé carnet.kcLib), import [data-kcfile].
