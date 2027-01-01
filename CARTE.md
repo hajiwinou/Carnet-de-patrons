@@ -1,4 +1,4 @@
-# Carte de knittingOS (patch 380)
+# Carte de knittingOS (patch 381)
 
 À chaque patch : `APP_VERSION` (app.js), `CACHE` (sw.js), une ligne ci-dessous, puis `python3 tools/carte.py`.
 
@@ -33,6 +33,7 @@
 
 ## Où trouver quoi (derniers patchs)
 
+- 381 : « Ma page » = posts + options (view, options, pick dans tool-page.js) ; photos réparées.
 - 380 : Journal rangé en 3 cases (viewDocs), carnet en grille + calendrier (journalBujoHome).
 - 379 : « Ma page » façon Neopets et Journal > Découvrir (list_pages) = tool-page.js, supabase-pages.sql.
 - 378 : Journal à 4 grosses cases = viewDocs (app.js) ; « Ma page » en 3 étapes = view (tool-page.js).

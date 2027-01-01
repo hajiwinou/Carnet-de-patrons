@@ -7,15 +7,16 @@
   var PETS = ['🐙', '🐢', '🐱', '🐰', '🦊', '🐸', '🦄', '🐧'];
   var PRE = { fraise: ['#ffd9e6', '#fffafc', '#5a1c36', '#e83e7c', '#e83e7c', 'ronde', 'emojis', 'arrondi'], ocean: ['#bfe8ff', '#f6fcff', '#123e5c', '#0d7fc2', '#0d7fc2', 'ronde', 'emojis', 'arrondi'], foret: ['#cfe8c4', '#fbfff6', '#25401f', '#4e8a35', '#4e8a35', 'livre', 'emojis', 'arrondi'], galaxie: ['#1b1446', '#2b2266', '#f1eeff', '#ffd45e', '#8f7bea', 'ronde', 'emojis', 'arrondi'], skyblog: ['#000000', '#1c1c1c', '#f2f2f2', '#ff3fa4', '#6a6a6a', 'simple', 'uni', 'simple'], y2k: ['#fff0fa', '#ffffff', '#33202d', '#ff5fb2', '#7a1650', 'machine', 'damier', 'fenetre'], doux: ['#f3efe6', '#fffdf8', '#43382f', '#7c9a6d', '#b9a98f', 'livre', 'carreaux', 'arrondi'], nuit: ['#14163a', '#222657', '#e8e9ff', '#8ff0e0', '#6c70c9', 'ronde', 'pois', 'pointille'] };
   var TOP = [['pseudo', 'Nom de la page'], ['titre', 'Grand titre'], ['intro', 'Sous-titre'], ['stickers', 'Stickers (les emojis que tu veux)']];
-  var DEF = { fait: false, avatar: '🐙', nomc: '', humeur: 'a envie de tricoter', av: '', pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
+  var DEF = { posts: null, pub: false, fait: false, avatar: '🐙', nomc: '', humeur: 'a envie de tricoter', av: '', pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
   var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:10px;margin-bottom:12px;background:var(--x);border:3px solid var(--b);border-radius:18px}.skp>div{display:flex;gap:14px;align-items:center}.skpet{font-size:64px;line-height:1.1;text-align:center;flex:none;width:96px}.skpet img{border-radius:50%;aspect-ratio:1;object-fit:cover;margin:0}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
     '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}.sk .skw{grid-column:1/-1}.skm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;text-align:center}.skm i{border:1px solid var(--b);border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-style:normal}.skbar{height:8px;border:1px solid var(--b)}.skbar i{display:block;height:100%;background:var(--a)}.skc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;text-align:center}' +
-    '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pgts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgt{display:grid;gap:4px;justify-items:center;align-content:center;min-height:78px;padding:8px 4px;border:2px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:12px}.pgt i{font-size:28px;font-style:normal}.pgt.on{background:#ffd3ec;color:#4a1032;box-shadow:3px 3px 0 #ff5fb2}.pgsteps{margin-bottom:10px}#pgprev{max-height:45vh;overflow:auto}.pgb{border:2px solid currentColor;border-radius:12px;padding:10px}.pgb summary{font-weight:700;min-height:28px}.pgb>div{display:grid;gap:8px;margin-top:8px}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
+    '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pgts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgt{display:grid;gap:4px;justify-items:center;align-content:center;min-height:78px;padding:8px 4px;border:2px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:12px}.pgt i{font-size:28px;font-style:normal}.pgt.on{background:#ffd3ec;color:#4a1032;box-shadow:3px 3px 0 #ff5fb2}.pgsteps{margin-bottom:10px}.pgb{border:2px solid currentColor;border-radius:12px;padding:10px}.pgb summary{font-weight:700;min-height:28px}.pgb>div{display:grid;gap:8px;margin-top:8px}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
   function css() { if (document.getElementById('y2css')) return; var s = document.createElement('style'); s.id = 'y2css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   /* Reprend les pages faites avec le patch 374 (champs fixes -> blocs). */
   function fix(o) {
     var d = Object.assign({}, DEF, o);
+    if (!Array.isArray(d.posts)) d.posts = [];
     if (!Array.isArray(d.blocs)) {
       d.blocs = [];
       var add = function (t, x, img) { if (x || img) d.blocs.push({ t: t, x: x || '', img: img || '' }); };
@@ -63,7 +64,7 @@
     if (v.motif === 'emojis') m = 'background-image:url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" font-size="22" opacity=".45"><text x="8" y="30">' + esc(Array.from(String(d.stickers).split(' ')[0] || '⭐').slice(0, 2).join('')) + '</text><text x="52" y="75">' + esc(d.avatar) + '</text></svg>').replace(/'/g, '%27') + '")';
     var st = Array.isArray(d.stats) ? d.stats : [0, 0, 0];
     var card = '<section class="skw skp"><b>' + esc(d.pseudo || 'Mon profil') + '</b><div><div class="skpet">' + (ok(d.av) ? '<img alt="" src="' + d.av + '">' : esc(d.avatar)) + '</div><div><strong>' + esc(d.nomc || 'Mon compagnon') + '</strong><br>' + esc(d.humeur) + '<br>🧶 ' + (+st[0]) + ' en cours<br>🏆 ' + (+st[1]) + ' terminés<br>⏳ ' + (+st[2]) + ' en attente</div></div></section>';
-    return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' + card +
+    return '<div class="sk sk--' + v.cadre + ' sk--' + v.effet + '" style="' + esc('--a:' + c.accent + ';--b:' + c.bord + ';--x:' + c.boite + ';--n:' + v.colonnes + ';color:' + c.texte + ';background-color:' + c.fond + ';font-family:' + SEL.police[1][v.police] + ';' + m) + '"><header><div style="font-size:24px">' + esc(d.stickers) + '</div><h1>' + esc(d.titre) + '</h1><div>' + esc(d.intro) + '</div></header><div class="skg">' + card + (d.posts || []).map(function (p) { return '<section class="skw"><b>' + esc(p.t || 'Post') + '</b><div>' + (ok(p.img) ? '<img alt="" src="' + p.img + '">' : '') + text(p.x) + '<br><small>' + esc(p.date) + '</small></div></section>'; }).join('') +
       d.blocs.map(function (x) { return '<section' + (x.w ? ' class="skw"' : '') + '><b>' + esc(x.t) + '</b><div>' + (ok(x.img) ? '<img alt="" src="' + x.img + '">' : '') + text(x.x) + (x.k ? widget(x.k, x.data) : '') + '</div></section>'; }).join('') + '</div></div>';
   }
   /* L'adresse et la clé publique sont lues dans commu-config.js, quel que soit le nom des variables. */
@@ -83,22 +84,39 @@
   function link(s) { return new URL('page.html?u=' + encodeURIComponent(s), location.href).href; }
   function btn(a, i, t) { return '<button type="button" class="dos-btn dos-btn--sm" data-pgdo="' + a + '" data-i="' + i + '">' + t + '</button>'; }
   function field(k, label, v) { return '<label>' + label + '<input class="dos-input" maxlength="80" data-pg="' + k + '" value="' + esc(v) + '"></label>'; }
-  var STEP = 'bloc', OPEN = -1;
+  var STEP = 'home', OPEN = -1, DRAFT = null;
   var ICO = { wip: '🧶', fini: '🏆', mood: '🌈', level: '🫙', habit: '✅', books: '📚', movies: '🎬', series: '📺', blog: '📝' };
   function tile(a, i, ico, label, on) { return '<button type="button" class="pgt' + (on ? ' on' : '') + '" data-pgdo="' + a + '" data-i="' + i + '"' + (on ? ' aria-pressed="true"' : '') + '><i aria-hidden="true">' + ico + '</i>' + label + '</button>'; }
-  function view() {
-    css(); var d = get(), h;
-    if (!d.fait) return '<div id="pgroot" class="pged"><h2 class="dos-h2">Crée ta page en 3 touches ✨</h2>' + field('pseudo', '1. Ton pseudo', d.pseudo) + '<b>2. Ton compagnon</b><div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div><b>3. Ton univers (un appui crée la page)</b><div class="pgts">' + ['fraise', 'ocean', 'foret', 'galaxie', 'y2k', 'skyblog'].map(function (k) { return tile('make', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><p id="pgmsg" role="status"></p></div>';
-    if (STEP === 'decor') {
+  function options(d) {
+    var h;
+    if (STEP === 'pet') {
+      h = '<div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div>' + field('nomc', 'Son nom', d.nomc) + field('humeur', 'Son humeur', d.humeur) + pick('av', '📷 Ma propre image de profil');
+    } else if (STEP === 'head') {
+      h = field('pseudo', 'Mon pseudo', d.pseudo) + TOP.slice(1).map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('');
+    } else if (STEP === 'decor') {
       h = '<p>Choisis un style, puis change ce que tu veux. L’aperçu suit en direct.</p><div class="pgts">' + Object.keys(PRE).map(function (k) { return tile('pre', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
-        Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') + '<label>🖼 Ma propre image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>';
+        Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') + pick('bg', '🖼 Ma propre image de fond');
     } else if (STEP === 'share') {
       h = '<p><b>Privée</b> : visible seulement par toi. <b>Publique</b> : visible dans Découvrir par tout le monde. Après une modification, touche à nouveau « Rendre publique ».</p>' + field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) + '<div class="pgts">' + tile('see', 0, '👀', 'Voir ma page') + tile('file', 0, '📤', 'Exporter') + (ONLINE ? tile('pub', 0, '🌍', 'Rendre publique') + tile('unpub', 0, '🔒', 'Rendre privée') : '') + '</div>';
     } else {
-      h = '<b>Mon compagnon</b><div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div>' + field('nomc', 'Son nom', d.nomc) + field('humeur', 'Son humeur', d.humeur) + '<label>Ou ma propre image de profil<input type="file" accept="image/*" data-pgimg="av"></label><b>Mon en-tête</b>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') + '<b>Ajouter quelque chose</b><div class="pgts">' + tile('add', 0, '✏️', 'Texte ou photo') + Object.keys(SRC).map(function (k) { return tile('src', k, ICO[k], SRC[k]); }).join('') + '</div><b>Mes blocs (touche pour modifier)</b>' +
-        d.blocs.map(function (x, i) { return '<details class="pgb" data-n="' + i + '"' + (i === OPEN ? ' open' : '') + '><summary>' + (ICO[x.k] || '✏️') + ' ' + esc(x.t || 'Sans titre') + '</summary><div>' + field('t:' + i, 'Titre', x.t) + (x.k ? '<p>Ce bloc se remplit tout seul depuis ton journal.</p>' : '<label>Texte<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label>') + '<div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></div></details>'; }).join('');
+      h = '<b>Ajouter quelque chose</b><div class="pgts">' + tile('add', 0, '📌', 'Encadré fixe') + Object.keys(SRC).map(function (k) { return tile('src', k, ICO[k], SRC[k]); }).join('') + '</div><b>Mes blocs (touche pour modifier)</b>' +
+        d.blocs.map(function (x, i) { return '<details class="pgb" data-n="' + i + '"' + (i === OPEN ? ' open' : '') + '><summary>' + (ICO[x.k] || '✏️') + ' ' + esc(x.t || 'Sans titre') + '</summary><div>' + field('t:' + i, 'Titre', x.t) + (x.k ? '<p>Ce bloc se remplit tout seul depuis ton journal.</p>' : '<label>Texte<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label>' + pick(i, '📷 Photo')) + '<div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></div></details>'; }).join('');
     }
-    return '<div id="pgroot"><div class="pgts pgsteps">' + tile('step', 'bloc', '🧩', '1. Contenu', STEP === 'bloc') + tile('step', 'decor', '🎨', '2. Décor', STEP === 'decor') + tile('step', 'share', '📤', '3. Partager', STEP === 'share') + '</div><b>Aperçu (fais-le défiler)</b><div id="pgprev">' + page(snap(d)) + '</div><div class="pged">' + h + '<p id="pgmsg" role="status"></p></div></div>';
+    return h;
+  }
+  function pick(k, label) { return '<label class="dos-btn">' + label + '<input type="file" accept="image/*" data-pgimg="' + k + '" hidden></label>'; }
+  function big(a, i, label) { return '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="' + a + '" data-i="' + i + '">' + label + '</button>'; }
+  function view() {
+    css(); var d = get(), h;
+    if (!d.fait) {
+    return '<div id="pgroot" class="pged"><h2 class="dos-h2">Crée ta page en 3 touches ✨</h2>' + field('pseudo', '1. Ton pseudo', d.pseudo) + '<b>2. Ton compagnon</b><div class="pgts">' + PETS.map(function (p) { return tile('pet', p, p, '', d.avatar === p); }).join('') + '</div><b>3. Ton univers (un appui crée la page)</b><div class="pgts">' + ['fraise', 'ocean', 'foret', 'galaxie', 'y2k', 'skyblog'].map(function (k) { return tile('make', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><p id="pgmsg" role="status"></p></div>';
+    }
+    if (DRAFT) h = '<h2 class="dos-h2">' + (DRAFT.i < 0 ? 'Nouveau post' : 'Modifier le post') + '</h2><label>Titre (si tu veux)<input class="dos-input" maxlength="80" data-pgd="t" value="' + esc(DRAFT.t) + '"></label><label>Ton texte<textarea class="dos-input" rows="6" data-pgd="x">' + esc(DRAFT.x) + '</textarea></label>' + (ok(DRAFT.img) ? '<img alt="" style="max-width:100%;max-height:220px;object-fit:contain" src="' + DRAFT.img + '">' + btn('noshot', 0, 'Retirer la photo') : '') + pick('post', '📷 Ajouter une photo') + big('send', 0, DRAFT.i < 0 ? 'Poster ♡' : 'Enregistrer') + btn('cancel', 0, 'Annuler') + '<p id="pgmsg" role="status"></p>';
+    else if (STEP === 'home') h = big('new', 0, '✏️ Nouveau post') + btn('step', 'menu', '⚙️ Options de ma page') + (d.pub && ONLINE ? btn('pub', 0, '🌍 Mettre à jour ma page publique') : '') + '<p id="pgmsg" role="status"></p><div id="pgprev">' + page(snap(d)) + '</div>' +
+      (d.posts.length ? '<details class="pgb"><summary>Modifier mes posts</summary><div>' + d.posts.map(function (p, i) { return '<div class="pgrow"><span style="flex:1">' + esc(p.t || p.x.slice(0, 30) || 'Photo') + '</span>' + btn('editpost', i, 'Modifier') + btn('delpost', i, 'Supprimer') + '</div>'; }).join('') + '</div></details>' : '');
+    else if (STEP === 'menu') h = btn('step', 'home', '← Retour à ma page') + '<h2 class="dos-h2">Options de ma page</h2><div class="pgts">' + tile('step', 'head', '🔤', 'Titres') + tile('step', 'pet', esc(d.avatar), 'Compagnon') + tile('step', 'decor', '🎨', 'Décor') + tile('step', 'bloc', '🧩', 'Encadrés') + tile('step', 'share', '📤', 'Partager') + '</div><p id="pgmsg" role="status"></p>';
+    else h = btn('step', 'menu', '← Options') + options(d) + '<p id="pgmsg" role="status"></p><b>Aperçu</b><div id="pgprev" style="max-height:45vh;overflow:auto">' + page(snap(d)) + '</div>';
+    return '<div id="pgroot" class="pged">' + h + '</div>';
   }
   document.addEventListener('toggle', function (e) { var t = e.target; if (t.className !== 'pgb') return; var n = +t.getAttribute('data-n'); if (t.open) OPEN = n; else if (OPEN === n) OPEN = -1; }, true);
   function save(d) {
@@ -123,7 +141,8 @@
   function prev(d) { var n = document.getElementById('pgprev'); if (n) n.innerHTML = page(snap(d)); }
   function redraw() { var n = document.getElementById('pgroot'); if (n) n.outerHTML = view(); }
   function edit(e) {
-    var el = e.target, k = el.getAttribute && el.getAttribute('data-pg'); if (!k) return;
+    var el = e.target, f = el.getAttribute && el.getAttribute('data-pgd'); if (f && DRAFT) { DRAFT[f] = el.value; return; }
+    var k = el.getAttribute && el.getAttribute('data-pg'); if (!k) return;
     var d = get(), p = k.split(':');
     if (p[1]) d.blocs[+p[1]][p[0]] = el.value; else d[k] = k === 'slug' ? el.value.toLowerCase().replace(/[^a-z0-9-]/g, '') : el.value;
     put(d); prev(d);
@@ -137,6 +156,7 @@
       var s = Math.min(1, (k === 'bg' ? 800 : k === 'av' ? 240 : 500) / Math.max(im.width, im.height)), c = document.createElement('canvas');
       c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url); var d = get(), v = c.toDataURL('image/jpeg', 0.68);
+      if (k === 'post') { if (DRAFT) { DRAFT.img = v; redraw(); } return; }
       if (k === 'av') d.av = v; else if (k === 'bg') { d.bg = v; d.motif = 'image'; } else d.blocs[+k].img = v;
       if (new Blob([JSON.stringify(d)]).size > 750000) return say('Page trop lourde : retire une photo avant d’en ajouter.');
       if (put(d)) redraw();
@@ -159,6 +179,17 @@
     if (a === 'see') return open(snap(d));
     if (a === 'file') return save(d);
     if (a === 'step') { STEP = i; redraw(); return; }
+    if (a === 'new') { DRAFT = { i: -1, t: '', x: '', img: '' }; redraw(); return; }
+    if (a === 'cancel') { DRAFT = null; redraw(); return; }
+    if (a === 'noshot') { DRAFT.img = ''; redraw(); return; }
+    if (a === 'editpost') { var p0 = d.posts[+i]; DRAFT = { i: +i, t: p0.t, x: p0.x, img: p0.img }; redraw(); b = document.getElementById('pgroot'); if (b) b.scrollIntoView(); return; }
+    if (a === 'delpost') { if (confirm('Supprimer ce post ?')) { d.posts.splice(+i, 1); if (put(d)) redraw(); } return; }
+    if (a === 'send') {
+      if (!DRAFT.t.trim() && !DRAFT.x.trim() && !DRAFT.img) return say('Écris quelque chose ou ajoute une photo.');
+      var post = { t: DRAFT.t.trim(), x: DRAFT.x, img: DRAFT.img, date: DRAFT.i < 0 ? new Date().toLocaleDateString('fr-BE') : d.posts[DRAFT.i].date };
+      if (DRAFT.i < 0) d.posts.unshift(post); else d.posts[DRAFT.i] = post;
+      if (put(d)) { DRAFT = null; redraw(); } return;
+    }
     if (a !== 'pub' && a !== 'unpub') {
       var l = d.blocs, n = +i;
       if (a === 'pre') COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
@@ -174,9 +205,9 @@
     if (!/^[a-z0-9-]{3,30}$/.test(d.slug)) return say('Choisis une adresse de 3 à 30 caractères.');
     if (!d.secret) { d.secret = Array.from(crypto.getRandomValues(new Uint8Array(24)), function (n) { return n.toString(16).padStart(2, '0'); }).join(''); put(d); }
     say('Envoi…');
-    var pub = Object.assign({}, snap(d)); delete pub.secret; delete pub.slug;
+    var pub = Object.assign({}, snap(d)); delete pub.secret; delete pub.slug; delete pub.pub; pub.posts = pub.posts.slice(); while (pub.posts.length && new Blob([JSON.stringify(pub)]).size > 750000) pub.posts.pop();
     rpc(a === 'pub' ? 'publish_page' : 'unpublish_page', a === 'pub' ? { p_slug: d.slug, p_secret: d.secret, p_data: pub } : { p_slug: d.slug, p_secret: d.secret }).then(function () {
-      var n = document.getElementById('pgmsg'); if (!n) return;
+      var now = get(); now.pub = a === 'pub'; put(now); var n = document.getElementById('pgmsg'); if (!n) return;
       n.innerHTML = a === 'pub' ? 'Publiée : <a target="_blank" rel="noopener" href="' + esc(link(d.slug)) + '">' + esc(link(d.slug)) + '</a>' : 'Page retirée.';
     }).catch(function (err) { say(err.message); });
   });
