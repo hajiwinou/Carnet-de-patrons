@@ -3684,3 +3684,16 @@ body #reppop[data-mode=open][data-sized] > .rep__cells:not(.rep__cells--one) { m
 #reppop .rep__ring--kc .rep__side { display: block !important; font-size: 13px; font-weight: 700; letter-spacing: 0; text-transform: none; }
 #reppop .rep__ring.rep__ring--kc { width: 116px; height: 116px; min-width: 116px; flex: 0 0 116px; }
 #reppop .rep__ring--kc > * { line-height: 1.1; margin: 0; }
+
+/* Patch 368 : vues texte / motif / les deux */
+#reppop .rep__kcseg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; padding: 3px; border: 1px solid currentColor; border-radius: 14px; width: 100%; box-sizing: border-box; }
+#reppop .rep__kcseg button { min-height: 40px; min-width: 0; padding: 0 2px; margin: 0; border: 0; border-radius: 11px; background: transparent; color: inherit; font: inherit; font-size: 14px; font-weight: 700; box-shadow: none; }
+#reppop .rep__kcseg button[aria-pressed="true"] { background: #222; color: #fff; }
+.rep__kc { width: 100%; min-width: 0; }
+.rep__kcdir { font-size: 13px; opacity: .75; text-align: center; margin: 4px 0; }
+.rep__kcz { overflow-x: auto; width: 100%; border: 1px solid #999; border-radius: 12px; background: #fff; }
+.rep__kcz svg { display: block; opacity: .55; }
+.rep__kcnow { position: relative; height: 52px; border-block: 3px solid #d6006e; }
+.rep__kcz1 { position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: grid; place-items: center; border: 1px solid #555; color: #222; font-size: 13px; font-weight: 700; user-select: none; -webkit-user-select: none; }
+.rep__kcz1.is-knit { background: #fff; } .rep__kcz1.is-purl { background: #e6ddf5; } .rep__kcz1.is-tbl { background: #d4efc9; } .rep__kcz1.is-left { background: #bfe0fa; } .rep__kcz1.is-right { background: #ffd9ad; }
+.rep__kcz1.is-done { background: #9a9a9a; color: #fff; }
