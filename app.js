@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 371; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 372; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12556,15 +12556,16 @@
       '<details class="rep__zone"><summary>Effacer ou supprimer…</summary><div class="rep__menu rep__menu--help rep__danger">' + repRow('zero', '↺ Remettre à 0', 'Efface aussi le total de rangs du projet.') + repRow('del', '🗑 Supprimer ce compteur', 'Avec ses notes et ses repères.') + '</div></details>';
   }
   function repPanel() {
-    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes', back: '⏪ Anciennes versions', menu: '⋯ Plus' }, k = t[repPlus] ? repPlus : 'add', body = '';
+    var t = { add: '➕ Ajouter', opt: '⚙ Options', shp: '± Augmentations / diminutions', grid: '▦ Grille', yar: '🧶 Pelotes', back: '⏪ Anciennes versions', menu: '⋯ Plus', mot: '🧶 Motifs' }, k = t[repPlus] ? repPlus : 'add', body = '';
     if (k === 'shp') body = repShapeHtml();
     else if (k === 'grid') body = (repGridHtml() || repGridEmpty()) + repLegend();
     else if (k === 'yar') { var keep = repYar; repYar = true; body = repLinkBtns(true); repYar = keep; }
     else if (k === 'back') body = repBackHtml();
     else if (k === 'menu') body = repMenuHtml();
+    else if (k === 'mot') body = repKcMenu().replace(/<b class="rep__h">[^<]*<\/b>/, '');
     else if (k === 'opt') body = repOptMenu() + '<small class="rep__lk">' + repLinkTxt() + '</small>';
     else body = repAddMenu();
-    return '<div class="rep__phead">' + (k === 'shp' || k === 'grid' ? '<button type="button" data-rp="pan" data-k="add" aria-label="Retour">‹</button>' : '') + '<b>' + t[k] + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
+    return '<div class="rep__phead">' + (k === 'shp' || k === 'grid' || k === 'mot' ? '<button type="button" data-rp="pan" data-k="' + (k === 'mot' ? 'menu' : 'add') + '" aria-label="Retour">‹</button>' : '') + '<b>' + t[k] + '</b><button type="button" data-rp="plus" aria-label="Fermer">✕</button></div>' + body;
   }
   function repPj() {
     if (!REP || REP.pj === '') return null;
@@ -12908,7 +12909,7 @@
   function repFeat(k) { var pr = repPj(), f = pr && pr.feat; if (!f || f.all) return true; if (k === 'grille') return !!(f.dentelle || f.cables || f.color); return !!f[k]; }
   /* Patch 360 : rangs importés maille par maille (fichier .json) ; appui long sur une maille = explication. */
   function repKcHtml() {
-    var k = REP.kc, i = REP.row, n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
+    var k = REP.kc, i = repKcQ(), n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
     var m = repKcMode;
     return '<div class="rep__kc">' + repKcSpr() + (m !== 'txt' ? repKcZoom(n, l) : '') +
       (m !== 'motif' ? '<div class="rep__kcs" data-kcrow>' + l.map(function(t, x) { return '<span class="rep__kct is-' + repKcKind(t) + (x < repKcDone() ? ' is-done' : '') + '" data-kct="' + esc(t) + '">' + esc(t) + '</span>'; }).join('') + '</div>' : '') +
@@ -12984,7 +12985,7 @@
   document.addEventListener('click', function(e) { if (e.target.closest && e.target.closest('[data-kcv]') && REP && REP.kc) { repKcShow = !repKcShow; repSync(); } }, true);
   /* Patch 367 : le rond porte rang x/y et endroit/envers. */
   function repKcRing() {
-    var N = REP.kc.rows.length, n = REP.row ? (REP.row - 1) % N + 1 : 0, side = n && n % 2 ? 'endroit' : 'envers';
+    var N = REP.kc.rows.length, q = repKcQ(), n = q ? (q - 1) % N + 1 : 0, side = n && n % 2 ? 'endroit' : 'envers';
     return '<div class="rep__ring rep__ring--kc" style="--p:' + Math.round(n / N * 100) + '" role="img" aria-label="' + (n ? 'Rang ' + n + ' sur ' + N : 'Mise en place') + ', ' + side + '"><span>rang</span>' + (n ? '<b>' + n + '<small>/' + N + '</small></b>' : '<b><small>prépa</small></b>') + '<span class="rep__side">' + side + '</span></div>';
   }
   function repKcKind(t) { return /LC$/.test(t) ? 'left' : /RC$/.test(t) ? 'right' : /tbl/.test(t) ? 'tbl' : t.charAt(0) === 'p' ? 'purl' : 'knit'; }
@@ -13015,23 +13016,75 @@
     var list = function(a) { return Array.isArray(a) && a.length && a.every(function(t) { return typeof t === 'string'; }); };
     return d && d.type === 'knitos-rangs' && list(d.setup) && Array.isArray(d.rows) && d.rows.length && d.rows.every(list);
   }
-  function repKcUse(d, pr) {
-    var old = repAll()[pr.id];
-    if (old && (old.row || old.reps) && !confirm('Remplacer le compteur actuel de ce projet ? Il repart avec ce motif.')) return;
-    var times = Math.max(1, Math.min(50, d.times | 0 || 1)), len = d.rows.length, R = repNew(pr.id), sec = { 0: 'Mise en place' }, rs = {};
-    for (var j = 0; j < times; j++) { sec[1 + j * len] = 'Répétition ' + (j + 1) + ' / ' + times; rs[1 + j * len] = 'u'; }
-    R.n = 1 + len * times; R.free = false; R.sec = sec; R.rs = rs; R.first = 0; R.label = String(d.name || 'Motif');
-    R.row = Math.min(pr.rows || 0, R.n - 1); R.kc = { name: R.label, setup: d.setup, rows: d.rows, help: d.help };
-    if (REP) repSave(); REP = R; repSeen = pr.id; repQ = -1; repEd = -1; repMsg = 0; repPlus = ''; if (repWin !== 'full') repWin = 'open'; repSave(); repSync();
+  /* Patch 372 : plusieurs motifs à la suite dans un compteur. REP.kcs = [{ at: rang de départ, from: rang du motif à ce départ, kc }] ; REP.kc = motif du rang en cours. */
+  var repKcAsk = null, repKcUndo = null, repMore = false;
+  function repKcSegAt(i) { var l = REP.kcs, o = l[0]; l.forEach(function(g) { if (g.at <= i) o = g; }); return o; }
+  function repKcSel() { if (!REP || !REP.kcs || !REP.kcs.length) return; var g = repKcSegAt(REP.row); if (g.kc) REP.kc = g.kc; else delete REP.kc; }
+  /* Rang à l'intérieur du motif en cours (0 = mise en place). */
+  function repKcQ() { if (!REP.kcs || !REP.kcs.length) return REP.row; var g = repKcSegAt(REP.row); return Math.max(0, g.from + REP.row - g.at); }
+  function repKcShort(n) { return String(n || 'Motif').slice(0, 16); }
+  function repKcTimes(d) { return Math.max(1, Math.min(50, d.times | 0 || 1)); }
+  function repKcAdd(d, mode) {
+    var times = repKcTimes(d), len = d.rows.length, total = 1 + len * times, name = String(d.name || 'Motif');
+    if (REP.n + total > 999) { toast('Trop long : un compteur s’arrête à 999 rangs.'); return false; }
+    REP.kcs = REP.kcs && REP.kcs.length ? REP.kcs : [{ at: 0, from: 0, kc: REP.kc || null }];
+    var r = REP.row, cur = repKcSegAt(r), p = r, from = cur.from + r - cur.at, split = mode === 'before' && r > cur.at;
+    if (mode === 'after') { p = REP.n; REP.kcs.forEach(function(g) { if (g.at > r && g.at < p) p = g.at; }); }
+    for (var i = 0; i < total; i++) repShift(p, 1);
+    REP.sec = REP.sec || {}; REP.rs = REP.rs || {}; REP.free = true; REP.fold = {}; delete REP.kcd;
+    REP.kcs.push({ at: p, from: 0, kc: { name: name, setup: d.setup, rows: d.rows, help: d.help } });
+    REP.sec[p] = repKcShort(name) + ' · mise en place'; REP.rs[p] = 'z';
+    for (var j = 0; j < times; j++) { REP.sec[p + 1 + j * len] = repKcShort(name) + ' · ' + (j + 1) + ' / ' + times; REP.rs[p + 1 + j * len] = 'u'; }
+    if (split) {
+      var back = p + total;
+      REP.kcs.push({ at: back, from: from, kc: cur.kc });
+      if (!REP.sec[back]) REP.sec[back] = 'Reprise' + (cur.kc ? ' · ' + repKcShort(cur.kc.name) : '');
+      if (!REP.rs[back]) REP.rs[back] = 1;
+    }
+    REP.kcs.sort(function(a, b) { return a.at - b.at; });
+    return true;
   }
+  function repKcUse(d, pr, mode) {
+    var old = REP && repKey() === pr.id ? REP : repAll()[pr.id];
+    if (old && old !== REP) { if (REP) repSave(); REP = old; REP.key = REP.pj = pr.id; }
+    if (!mode && old && (old.kc || old.row || old.reps)) { /* on demande quoi faire */
+      repKcAsk = { d: d, key: pr.id }; repSeen = pr.id; repMore = false; repPlus = false; repQ = -1; if (repWin !== 'full') repWin = 'open'; repSync(); return;
+    }
+    var before = old ? JSON.stringify(old) : '';
+    if (mode === 'before' || mode === 'after') { if (!repKcAdd(d, mode)) return; }
+    else {
+      var times = repKcTimes(d), len = d.rows.length, R = repNew(pr.id), sec = { 0: 'Mise en place' }, rs = {};
+      for (var j = 0; j < times; j++) { sec[1 + j * len] = 'Répétition ' + (j + 1) + ' / ' + times; rs[1 + j * len] = 'u'; }
+      R.n = 1 + len * times; R.free = false; R.sec = sec; R.rs = rs; R.first = 0; R.label = String(d.name || 'Motif');
+      R.row = mode ? 0 : Math.min(pr.rows || 0, R.n - 1); R.kc = { name: R.label, setup: d.setup, rows: d.rows, help: d.help };
+      REP = R;
+    }
+    repSeen = pr.id; repQ = -1; repEd = -1; repMsg = 0; repPlus = false; repMore = false; if (repWin !== 'full') repWin = 'open';
+    repKcSel(); repKcUndo = before ? { key: pr.id, json: before, row: REP.row, reps: REP.reps } : null; repSave(); repSync();
+    if (mode) toast(mode === 'before' ? 'Motif ajouté avant ✓ Tu le tricotes maintenant.' : mode === 'after' ? 'Motif ajouté à la suite ✓' : 'Compteur redémarré ✓');
+  }
+  function repKcAskHtml() {
+    var n = esc(repKcAsk.d.name || 'Motif'), plain = !REP.kc;
+    return '<div class="rep__phead"><b>🧶 ' + n + '</b><button type="button" data-rp="kcno" aria-label="Fermer">✕</button></div><div class="rep__menu rep__menu--help">' +
+      repRow('kcgo', '⬆ L’ajouter avant', 'Tu le tricotes maintenant, puis tu reprends où tu en étais.', 'before') +
+      repRow('kcgo', '⬇ L’ajouter après', plain ? 'Il commence après le dernier rang du compteur.' : 'Il s’enchaîne à la fin du motif en cours.', 'after') +
+      repRow('kcgo', '↺ Redémarrer avec lui', 'Le compteur repart de zéro avec ce seul motif.', 'restart') + '</div>';
+  }
+  /* Patch 372 : menu ⋯ et choix du motif en pop-up. */
+  function repPopHtml(full, tot) {
+    if (repKcAsk && repKcAsk.key !== repKey()) repKcAsk = null;
+    var body = repKcAsk ? repKcAskHtml() : !full ? (repPlus ? repPanel() : '') : repPlus === 'back' ? repPanel() : repMore ? '<div class="rep__phead"><b>⋯ Plus</b><button type="button" data-rp="more" aria-label="Fermer">✕</button></div>' + repMoreHtml(tot) : '';
+    return body ? '<dialog class="rep__plus' + (repKcAsk ? ' rep__ask' : '') + '" aria-label="' + (repKcAsk ? 'Charger un motif' : 'Plus') + '">' + body + '</dialog>' : '';
+  }
+  function repPopClose() { repMore = false; repPlus = false; repKcAsk = null; }
   function repKcMenu() {
     var l = repKcLib();
     /* le motif déjà chargé avant ce patch rejoint la liste */
-    if (REP.kc && !l.some(function(x) { return x.name === REP.kc.name; })) { repKcKeep({ type: 'knitos-rangs', name: REP.kc.name, setup: REP.kc.setup, rows: REP.kc.rows, help: REP.kc.help, times: Math.max(1, Math.round((REP.n - 1) / REP.kc.rows.length)) }); l = repKcLib(); }
+    if (REP.kc && !REP.kcs && !l.some(function(x) { return x.name === REP.kc.name; })) { repKcKeep({ type: 'knitos-rangs', name: REP.kc.name, setup: REP.kc.setup, rows: REP.kc.rows, help: REP.kc.help, times: Math.max(1, Math.round((REP.n - 1) / REP.kc.rows.length)) }); l = repKcLib(); }
     return '<div class="rep__lib"><b class="rep__h">🧶 Mes motifs</b>' + l.map(function(d, i) {
       var on = REP.kc && REP.kc.name === d.name;
-      return '<div><button type="button" data-rp="kcuse" data-k="' + i + '"' + (on ? ' class="is-on" disabled' : '') + '>' + (on ? '✓ ' : '') + esc(d.name || 'Motif') + (d.times > 1 ? ' ×' + d.times : '') + '</button>' + (on ? '' : '<button type="button" data-rp="kcdel" data-k="' + i + '" aria-label="Supprimer ' + esc(d.name || 'ce motif') + ' de la liste">🗑</button>') + '</div>';
-    }).join('') + '<label>⬆ Importer des motifs<input type="file" accept=".json,application/json" data-kcfile multiple hidden></label></div>';
+      return '<div><button type="button" data-rp="kcuse" data-k="' + i + '"' + (on ? ' class="is-on"' : '') + '>' + (on ? '✓ ' : '') + esc(d.name || 'Motif') + (d.times > 1 ? ' ×' + d.times : '') + '</button>' + (on ? '' : '<button type="button" data-rp="kcdel" data-k="' + i + '" aria-label="Supprimer ' + esc(d.name || 'ce motif') + ' de la liste">🗑</button>') + '</div>';
+    }).join('') + (repKcUndo && repKcUndo.key === repKey() && repKcUndo.row === REP.row && repKcUndo.reps === REP.reps ? '<button type="button" data-rp="kcundo">↩ Annuler le dernier chargement</button>' : '') + '<label>⬆ Importer des motifs<input type="file" accept=".json,application/json" data-kcfile multiple hidden></label></div>';
   }
   document.addEventListener('change', function(e) {
     var inp = e.target; if (!inp.matches || !inp.matches('[data-kcfile]') || !inp.files[0]) return;
@@ -13070,7 +13123,7 @@
     if (repRzBusy) return; repRzBusy = true;
     var sc = document.createElement('script'); sc.src = 'tool-rayures.js'; sc.onload = function() { repRzBusy = false; then(); }; sc.onerror = function() { repRzBusy = false; }; document.head.appendChild(sc);
   }
-  function repTabbedBody(tot) {
+  function repMoreHtml(tot) {
     var tabs = []; if (!REP.kc && repGridHtml()) tabs.push(['grille', 'Grille']); else if (REP.shp) tabs.push(['grille', 'Aug./dim.']); if (repFeat('rayures')) tabs.push(['rayures', 'Rayures']); tabs.push(['notes', 'Notes'], ['outils', 'Outils']);
     var cur = tabs.some(function(t) { return t[0] === REP.tab; }) ? REP.tab : tabs[0][0], body = '';
     if (!REP.cp) {
@@ -13081,10 +13134,13 @@
         : '<b class="rep__h">➕ Ajouter</b>' + repAddMenu() + '<div class="rep__acts"><button type="button" data-rp="edr">✎ Ajouter ou retirer des rangs</button></div><b class="rep__h">⚙ Options</b>' + repOptMenu()) +
         '<small class="rep__lk">' + repLinkTxt() + '</small><small class="rep__tot">' + REP.reps + ' répétition' + (REP.reps > 1 ? 's' : '') + ' faite' + (REP.reps > 1 ? 's' : '') + ' · ' + tot + ' rang' + (tot > 1 ? 's' : '') + ' tricoté' + (tot > 1 ? 's' : '') + '</small>';
     }
+    return repKcMenu() + '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="rep__tpanel">' + body + '</div>';
+  }
+  function repTabbedBody(tot) {
     return (REP.kc ? repKcHtml() : '') + '<div class="rep__fold"><button type="button" data-rp="rows2" aria-expanded="' + !!REP.ro + '">' + (REP.ro ? '⌃ Une ligne' : '⌄ Tous les rangs') + '</button></div>' + repMvBar() + '<div class="rep__cells' + (REP.ro ? '' : ' rep__cells--one') + '">' + repCells() + '</div>' +
       repQuick() + 
-      (!REP.more ? '' : repKcMenu() + '<div class="rep__tabs" role="tablist">' + tabs.map(function(t) { return '<button type="button" role="tab" data-rp="tab" data-k="' + t[0] + '" aria-selected="' + (t[0] === cur && !REP.cp) + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-      '<div class="rep__tpanel">' + body + '</div>') + '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + (REP.kc ? '' : repSprBtn());
+      '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button></div>' + (REP.kc ? '' : repSprBtn());
   }
   var repTkSet = false, repShape = false, repGAdd = false;
   /* Patch 207 : formulaire diminutions / augmentations / rangs raccourcis -> rangs spéciaux du compteur */
@@ -13231,7 +13287,7 @@
       (p.prevDone ? '<div class="rep__done">« ' + esc(p.prevDone) + ' » terminée 🎉</div>' : '');
   }
   function repMenuHtml() {
-    return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>';
+    return '<div class="rep__menu rep__menu--help">' + repRow('pan', '➕ Ajouter', 'Étape, motif, grille, rayures.', 'add') + repRow('medr', '✎ Modifier les rangs', 'Ajouter, vider ou supprimer.') + repRow('pan', '🧶 Mes motifs', 'Charger, enchaîner ou importer un motif.', 'mot') + repRow('pan', '⚙ Options', 'Anciennes versions, nom, remise à 0.', 'opt') + '</div>';
   }
   function repMvLinks() {
     return '<button type="button" class="rep__wl" data-rp="mvon">☑ Déplacer des rangs</button>' + (repMvUndo && repMvUndo.key === repKey() ? '<button type="button" class="rep__wl" data-rp="mvundo">↩ Annuler le déplacement</button>' : '');
@@ -13324,6 +13380,7 @@
     if (REP.log) REP.log = REP.log.filter(function(e) { return !(d < 0 && e.row === at); }).map(function(e) { if (e.row >= at) e.row += d; return e; });
     var z = REP.rz; if (z) { if (at < z.done) { z.done += d; z.from += d; } if (at < z.end) z.end += d; }
     if (REP.off != null && at < REP.off) REP.off += d;
+    (REP.kcs || []).forEach(function(g) { if (g.at > at || (d > 0 && g.at === at)) g.at += d; });
     if (at < REP.row) REP.row += d;
     REP.n += d; REP.row = Math.min(REP.row, REP.n - 1); return true;
   }
@@ -13563,11 +13620,13 @@
     if (repQ < 0) repEdR = false;
     if (repWin !== 'open') repYarP = false;
     if (repWin !== 'open' && repWin !== 'full') { repQ = -1; repRp = false; repEd = -1; }
-    var top0 = el ? el.scrollTop : 0;
+    var top0 = el ? el.scrollTop : 0, pp0 = el && el.querySelector('dialog.rep__plus:not(.rep__ask)'), popTop = pp0 ? pp0.scrollTop : 0;
+    if (repWin !== 'open' && repWin !== 'full') repPopClose();
     if (!repWin || (!REP && repWin !== 'pick')) { if (el) el.remove(); sprWake(false); return; }
     if (!el) { el = document.createElement('div'); el.id = 'reppop'; document.body.appendChild(el); el.addEventListener('click', repClick); el.addEventListener('pointerdown', repDrag); el.addEventListener('pointerdown', repTkDown); el.addEventListener('input', repInput); el.addEventListener('change', repSwitch); }
     if (REP) REP.cp = false; /* plus de panneau masquable */
     if (REP) repUncut();
+    repKcSel();
     if (REP && !REP.mt) { REP.mt = 1; REP.sec = REP.sec || {}; if (!REP.sec[0]) REP.sec[0] = 'Montage'; repSave(); } /* Patch 303 */
     if (REP && !REP.rz) { repRzGrow(); if (REP.rz) repSave(); }
     /* Patch 284 : les anciens compteurs jamais utilisés perdent leurs 14 cases vides (une seule fois). */
@@ -13590,16 +13649,18 @@
     }
     else {
       var full = repWin === 'full', ok = Date.now() < repMsg, nt1 = REP.notes[REP.row] || '', sp = repSpec(REP.row), nx = repNext(1), goal = REP.goal > 0, tot = REP.reps * REP.n + REP.row;
-      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '">' + (full ? '' : '<span class="rep__ttl">' + esc(REP.label || 'Rangs') + '</span>') + '' + (full ? repSwitcher() + '<button type="button" class="rep__hmore" data-rp="more" aria-expanded="' + !!REP.more + '" aria-label="Plus">⋯</button><button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
+      el.innerHTML = '<div class="rep__bartop"><div class="' + (full ? 'sprfull__top' : 'sprpop__head') + '">' + (full ? '' : '<span class="rep__ttl">' + esc(REP.label || 'Rangs') + '</span>') + '' + (full ? repSwitcher() + '<button type="button" class="rep__hmore" data-rp="more" aria-expanded="' + repMore + '" aria-label="Plus">⋯</button><button type="button" data-rp="open" aria-label="Quitter le plein écran">✕</button>' : '<button type="button" class="rep__grip" data-rp="grip" aria-label="Glisser pour redimensionner">↕</button>' + repHeadIco() + '<button type="button" data-rp="full" aria-label="Plein écran">⛶</button><button type="button" data-rp="mini" aria-label="Réduire">—</button>') + '</div>' +
         (full ? '' : repSwitcher()) + '</div>' + (full ? '' : repPartHtml()) + '<div class="rep__hero">' + (REP.kc ? repKcRing() : '<div class="rep__ring" style="--p:' + Math.round(REP.row / REP.n * 100) + '" role="img" aria-label="Rang ' + (REP.row + 1) + ' sur ' + REP.n + '"><span>rang</span><b>' + repNo(REP.row) + '</b><span>sur ' + REP.n + '</span></div>' ) +
         '<div class="rep__now"><small class="rep__rep">Répétition ' + (REP.reps + 1) + (goal ? (REP.reps >= REP.goal ? ' · objectif ✔' : ' sur ' + REP.goal) : '') + '</small>' + (REP.kc ? repKcSeg() : '') + (repNo(REP.row) !== REP.row + 1 ? '<small class="rep__glob">Total ' + (REP.row + 1) + '</small>' : '') + (repWhere() ? '<b class="rep__where">' + esc(repWhere()) + '</b>' : '') + (REP.kc ? repKcIcons() : '') + '<div class="rep__todo' + (sp ? ' is-special' : '') + '">' + ((REP.tint || {})[REP.row] ? '<span class="rep__tag rep__tag--o">🎨 ' + esc(REP.tint[REP.row]) + '</span>' + (a1.some(function(k) { return k !== 'o'; }) ? repTags(a1.filter(function(k) { return k !== 'o'; }), '') : '') : repTags(a1, nt1)) + '</div>' + (nx ? '<small class="rep__next">' + esc(nx) + '</small>' : '') + '</div></div>' +
         (goal ? '<div class="rep__bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + REP.goal + '" aria-valuenow="' + Math.min(REP.reps, REP.goal) + '"><i style="width:' + Math.min(100, Math.round((REP.reps + REP.row / REP.n) / REP.goal * 100)) + '%"></i></div>' : '') +
         repYarnAlert() + repSlvAlert() +
         (ok ? '<div class="rep__ok' + (REP.goal > 0 && REP.reps === REP.goal ? ' rep__ok--goal' : '') + '" role="status">' + esc(repMsgTxt) + '</div>' : '') +
-        (full ? repTabbedBody(tot) : repPlus ? repPanel() : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
+        (full ? repTabbedBody(tot) : /* Patch 313 : pas de bouton « une seule ligne » sur la petite fenêtre. */
         repGridHtml() + repMvBar() + '<div class="rep__cells">' + repCells() + '</div>' + repQuick() +
-        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (REP.kc ? '' : repSprBtn()) + repHist() + repYarPop());
+        '<div class="rep__btns"><button type="button" class="rep__go" data-rp="tap">✓ Rang fait</button><button type="button" data-rp="undo" aria-label="Annuler le dernier rang">↩</button><button type="button" data-rp="pan" data-k="menu" aria-label="Plus d’actions">⋯</button></div>' + (REP.kc ? '' : repSprBtn()) + repHist() + repYarPop()) + repPopHtml(full, tot);
       el.scrollTop = top0;
+      var pp = el.querySelector('dialog.rep__plus');
+      if (pp) { if (pp.showModal) pp.showModal(); pp.scrollTop = popTop; pp.addEventListener('cancel', function(e) { e.preventDefault(); repPopClose(); repSync(); }); }
       /* Patch 244 : couche du dessus, jamais rognée par la petite fenêtre du compteur (iPhone). */
       repKcScroll(el);
       var dg = el.querySelector('dialog.rep__edpop'); if (dg && dg.showModal) dg.showModal();
@@ -13656,9 +13717,22 @@
   }
   function repClick(ev) {
     ev.stopPropagation();
+    if (ev.target.matches && ev.target.matches('dialog.rep__plus')) { /* toucher à côté ferme le pop-up */
+      var rc = ev.target.getBoundingClientRect();
+      if (ev.clientX < rc.left || ev.clientX > rc.right || ev.clientY < rc.top || ev.clientY > rc.bottom) { repPopClose(); repSync(); }
+      return;
+    }
     var b = ev.target.closest('[data-rp]'); if (!b || repDragged) { repDragged = false; return; }
     var a = b.dataset.rp, el = ev.currentTarget;
     if (repWin === 'pick') repReadDraft(el);
+    /* ces actions ouvrent autre chose : le pop-up se ferme d'abord */
+    if (/^(cell|step|rpt|motif|set|edr|medr|mvon|lg|stripes|qstripes|feat|spr|sprshow|pdf|fiche|bk|open|full|mini|dot)$/.test(a)) {
+      repMore = false; repKcAsk = null; if (a !== 'medr') repPlus = false;
+      el.querySelectorAll('dialog.rep__plus').forEach(function(x) { x.remove(); });
+    }
+    if (a === 'kcno') { repKcAsk = null; repSync(); return; }
+    if (a === 'kcgo') { var ka = repKcAsk, kpj = repPj(); repKcAsk = null; if (ka && kpj && kpj.id === ka.key) repKcUse(ka.d, kpj, b.dataset.k); else repSync(); return; }
+    if (a === 'kcundo') { if (repKcUndo && repKcUndo.key === repKey()) { REP = JSON.parse(repKcUndo.json); repKcUndo = null; repMore = false; repPlus = false; repSave(); repSync(); toast('Compteur remis comme avant ✓'); } return; }
     if (a === 'kcuse') { var kd = repKcLib()[+b.dataset.k], kp = repPj(); if (!kp) toast('Lie d’abord un projet à ce compteur.'); else if (kd) repKcUse(kd, kp); return; }
     if (a === 'kcdel') { var kl = repKcLib(); if (kl[+b.dataset.k] && confirm('Retirer ce motif de la liste ?')) { kl.splice(+b.dataset.k, 1); repKcStore(kl); repSync(); } return; }
     if (a === 'pgpick') {
@@ -13700,7 +13774,7 @@
     else if (a === 'medr') { repPlus = false; repSync(); var eb = document.createElement('button'); eb.dataset.rp = 'edr'; document.querySelector('#reppop').appendChild(eb); eb.click(); return; }
     else if (a === 'bk') { var bk = repBackList && repBackList[+b.dataset.k]; if (!bk || !confirm('Remettre le compteur comme dans cette copie ?')) return; REP = JSON.parse(bk.json); REP.fold = {}; repPlus = false; repQ = -1; repSave(); toast('Compteur retrouvé ✓'); }
     else if (a === 'plus') { repPlus = !repPlus; repShape = false; }
-    else if (a === 'more') { REP.more = !REP.more; repGAdd = false; repSave(); if (REP.more) setTimeout(function() { var m = el.querySelector('.rep__tabs'); if (m) (el.querySelector('.rep__lib') || m).scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+    else if (a === 'more') { repMore = !repMore; repPlus = false; repGAdd = false; }
     else if (a === 'pan' && repWin === 'full' && b.dataset.k === 'grid') repGAdd = true;
     else if (a === 'pan') { repPlus = b.dataset.k; repShape = repPlus === 'shp'; }
     else if (a === 'tk') {
