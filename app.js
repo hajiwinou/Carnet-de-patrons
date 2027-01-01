@@ -7373,7 +7373,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 364; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 365; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -12909,17 +12909,28 @@
   /* Patch 360 : rangs importés maille par maille (fichier .json) ; appui long sur une maille = explication. */
   function repKcHtml() {
     var k = REP.kc, i = REP.row, n = i ? (i - 1) % k.rows.length + 1 : 0, l = n ? k.rows[n - 1] : k.setup;
-    return '<div class="rep__kc"><div class="rep__gcap"><b>' + esc(k.name) + '</b><small>' + (n ? 'rang ' + n + ' / ' + k.rows.length + (n % 2 ? ' · endroit' : ' · envers') : 'rang de mise en place · envers') + '</small></div><div class="rep__kcs">' +
+    return '<div class="rep__kc"><div class="rep__gcap"><b>' + esc(k.name) + '</b>' + repKcSpr() + '<small>' + (n ? 'rang ' + n + ' / ' + k.rows.length + (n % 2 ? ' · endroit' : ' · envers') : 'rang de mise en place · envers') + '</small></div><div class="rep__kcs">' +
       l.map(function(t, x) { return '<span class="rep__kct is-' + repKcKind(t) + (x < repKcDone() ? ' is-done' : '') + '" data-kct="' + esc(t) + '">' + esc(t) + '</span>'; }).join('') +
       '</div><div class="rep__kctip" role="status">Touche une maille : quoi faire.</div></div>';
   }
   /* Patch 364 : une couleur par geste, et les mailles faites (touchée + précédentes) se grisent. */
+  /* Patch 365 : pendant un sprint, temps et rangs affichés ; toutes les mailles grisées = « Rang fait ». */
+  function repKcSprint() { var p = SPR && repPj(); return p && p.id === SPR.id ? p : null; }
+  function repKcSpr() {
+    var p = repKcSprint(); if (!p) return '';
+    var d = Math.max(0, (p.rows || 0) - SPR.rows0);
+    return '<div class="rep__kcspr">⏱ <span data-sprleft>' + sprFmt(sprShown()) + '</span> · ' + d + (SPR.goal ? ' / ' + SPR.goal : '') + ' rang' + (d > 1 || SPR.goal > 1 ? 's' : '') + ' ce sprint' + (SPR.pauseAt ? ' · en pause' : '') + '</div>';
+  }
   function repKcKind(t) { return /LC$/.test(t) ? 'left' : /RC$/.test(t) ? 'right' : /tbl/.test(t) ? 'tbl' : t.charAt(0) === 'p' ? 'purl' : 'knit'; }
   function repKcDone() { var d = REP.kcd; return d && d.i === REP.row && d.r === REP.reps ? d.n : 0; }
   function repKcMark(el) {
     var all = [].slice.call(el.parentNode.children), x = all.indexOf(el), n = repKcDone() === x + 1 ? x : x + 1;
     REP.kcd = { i: REP.row, r: REP.reps, n: n }; repSave();
     all.forEach(function(c, j) { c.classList.toggle('is-done', j < n); });
+    if (n === all.length && repKcSprint() && !SPR.pauseAt) {
+      var row = REP.row, reps = REP.reps;
+      setTimeout(function() { var b = document.querySelector('#reppop [data-rp="tap"]'); if (b && REP.row === row && REP.reps === reps && repKcDone() === all.length) b.click(); }, 900);
+    }
   }
   function repKcTip(el) {
     var t = el.dataset.kct, h = REP.kc.help || {}, m = /^([kp])(\d+)$/.exec(t), d = h[m ? m[1] : t] || [t, ''];
