@@ -9,7 +9,7 @@
   var DEF = { pseudo: '', titre: 'Mon blog tricot', intro: 'Bienvenue chez moi', stickers: '🧶 ⭐ 💖', fond: '#000000', boite: '#1c1c1c', texte: '#f2f2f2', accent: '#ff3fa4', bord: '#6a6a6a', police: 'simple', motif: 'uni', cadre: 'simple', colonnes: '1', effet: 'ombre', bg: '', blocs: null, slug: '', secret: '' };
   var CSS = '.sk{padding:12px;border-radius:12px;overflow:hidden;font-size:14px;line-height:1.5}.sk *{box-sizing:border-box}.sk header{text-align:center;padding:8px 0 14px}.sk h1{font:inherit;font-size:34px;font-weight:900;line-height:1.1;color:var(--a);margin:6px 0;overflow-wrap:anywhere}.sk--ombre h1{text-shadow:3px 3px 0 var(--b)}.sk--neon h1{text-shadow:0 0 6px var(--a),0 0 18px var(--a)}' +
     '.skg{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fit,minmax(max(150px,calc((100% - (var(--n) - 1)*12px)/var(--n))),1fr))}.sk section{background:var(--x);border:2px solid var(--b);min-width:0}.sk section>b{display:block;padding:4px 10px;color:var(--a);border-bottom:2px solid var(--b)}.sk section>div{padding:10px;white-space:pre-line;overflow-wrap:anywhere}.sk img{display:block;width:100%;margin-bottom:8px}.sk a{color:var(--a)}.sk .skw{grid-column:1/-1}.skm{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10px;text-align:center}.skm i{border:1px solid var(--b);border-radius:50%;aspect-ratio:1;display:grid;place-items:center;font-style:normal}.skbar{height:8px;border:1px solid var(--b)}.skbar i{display:block;height:100%;background:var(--a)}.skc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:11px;text-align:center}' +
-    '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
+    '.sk--fenetre section>b:after{content:"_ □ ×";float:right}.sk--arrondi section{border-radius:18px;overflow:hidden}.sk--pointille section,.sk--pointille section>b{border-style:dashed}.pgts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pgt{display:grid;gap:4px;justify-items:center;align-content:center;min-height:78px;padding:8px 4px;border:2px solid currentColor;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:12px}.pgt i{font-size:28px;font-style:normal}.pgt.on{background:#ffd3ec;color:#4a1032;box-shadow:3px 3px 0 #ff5fb2}.pgsteps{margin-bottom:10px}#pgprev{max-height:45vh;overflow:auto}.pgb{border:2px solid currentColor;border-radius:12px;padding:10px}.pgb summary{font-weight:700;min-height:28px}.pgb>div{display:grid;gap:8px;margin-top:8px}.pged{display:grid;gap:10px;margin-top:14px}.pged label{display:grid;gap:4px}.pged fieldset{display:grid;gap:8px;min-width:0}.pgrow{display:flex;flex-wrap:wrap;gap:8px}';
   function css() { if (document.getElementById('y2css')) return; var s = document.createElement('style'); s.id = 'y2css'; s.textContent = CSS; document.head.appendChild(s); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   /* Reprend les pages faites avec le patch 374 (champs fixes -> blocs). */
@@ -75,17 +75,23 @@
   function link(s) { return new URL('page.html?u=' + encodeURIComponent(s), location.href).href; }
   function btn(a, i, t) { return '<button type="button" class="dos-btn dos-btn--sm" data-pgdo="' + a + '" data-i="' + i + '">' + t + '</button>'; }
   function field(k, label, v) { return '<label>' + label + '<input class="dos-input" maxlength="80" data-pg="' + k + '" value="' + esc(v) + '"></label>'; }
+  var STEP = 'bloc', OPEN = -1;
+  var ICO = { mood: '🌈', level: '🫙', habit: '✅', books: '📚', movies: '🎬', series: '📺', blog: '📝' };
+  function tile(a, i, ico, label, on) { return '<button type="button" class="pgt' + (on ? ' on' : '') + '" data-pgdo="' + a + '" data-i="' + i + '"' + (on ? ' aria-pressed="true"' : '') + '><i aria-hidden="true">' + ico + '</i>' + label + '</button>'; }
   function view() {
-    css(); var d = get();
-    return '<div id="pgroot"><div id="pgprev">' + page(snap(d)) + '</div><div class="pged"><b>Partir d’un style (puis tout changer)</b><div class="pgrow">' + Object.keys(PRE).map(function (k) { return btn('pre', k, k); }).join('') + '</div>' +
-      '<div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
-      Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') +
-      '<label>Image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') +
-      d.blocs.map(function (x, i) { return '<fieldset><legend>Bloc ' + (i + 1) + '</legend>' + field('t:' + i, 'Titre', x.t) + '<label>Texte (les liens https deviennent cliquables)<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label><div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + btn('del', i, 'Supprimer') + '</div></fieldset>'; }).join('') +
-      btn('add', 0, '+ Ajouter un bloc') + '<b>Ajouter depuis mon journal</b><div class="pgrow">' + Object.keys(SRC).map(function (k) { return btn('src', k, '+ ' + SRC[k]); }).join('') + '</div>' + (ONLINE ? field('slug', 'Adresse de ma page (a-z, 0-9, tirets)', d.slug) : field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug)) +
-      '<div class="pgrow">' + btn('see', 0, 'Voir en plein écran') + btn('file', 0, 'Exporter ma page (.html)') + '</div>' +
-      (ONLINE ? '<button type="button" class="dos-btn dos-btn--primary" data-pgdo="pub">Publier ma page</button>' + btn('unpub', 0, 'Retirer de la publication') : '') + '<p id="pgmsg" role="status"></p></div></div>';
+    css(); var d = get(), h;
+    if (STEP === 'decor') {
+      h = '<p>Choisis un style, puis change ce que tu veux. L’aperçu suit en direct.</p><div class="pgts">' + Object.keys(PRE).map(function (k) { return tile('pre', k, '<span style="display:inline-block;width:34px;height:34px;border-radius:50%;border:3px solid ' + PRE[k][3] + ';background:' + PRE[k][0] + '"></span>', k); }).join('') + '</div><div class="pgrow">' + COL.map(function (k) { return '<label>' + k[1] + '<input type="color" data-pg="' + k[0] + '" value="' + esc(d[k[0]]) + '"></label>'; }).join('') + '</div>' +
+        Object.keys(SEL).map(function (k) { return '<label>' + SEL[k][0] + '<select class="dos-input" data-pg="' + k + '">' + Object.keys(SEL[k][1]).map(function (o) { return '<option' + (d[k] === o ? ' selected' : '') + '>' + o + '</option>'; }).join('') + '</select></label>'; }).join('') + '<label>🖼 Ma propre image de fond<input type="file" accept="image/*" data-pgimg="bg"></label>';
+    } else if (STEP === 'share') {
+      h = field('slug', 'Nom du fichier (a-z, 0-9, tirets)', d.slug) + '<div class="pgts">' + tile('see', 0, '👀', 'Voir ma page') + tile('file', 0, '📤', 'Exporter') + (ONLINE ? tile('pub', 0, '🌍', 'Publier') + tile('unpub', 0, '🔒', 'Retirer') : '') + '</div>';
+    } else {
+      h = '<b>Mon en-tête</b>' + TOP.map(function (f) { return field(f[0], f[1], d[f[0]]); }).join('') + '<b>Ajouter quelque chose</b><div class="pgts">' + tile('add', 0, '✏️', 'Texte ou photo') + Object.keys(SRC).map(function (k) { return tile('src', k, ICO[k], SRC[k]); }).join('') + '</div><b>Mes blocs (touche pour modifier)</b>' +
+        d.blocs.map(function (x, i) { return '<details class="pgb" data-n="' + i + '"' + (i === OPEN ? ' open' : '') + '><summary>' + (ICO[x.k] || '✏️') + ' ' + esc(x.t || 'Sans titre') + '</summary><div>' + field('t:' + i, 'Titre', x.t) + (x.k ? '<p>Ce bloc se remplit tout seul depuis ton journal.</p>' : '<label>Texte<textarea class="dos-input" rows="3" data-pg="x:' + i + '">' + esc(x.x) + '</textarea></label><label>Photo<input type="file" accept="image/*" data-pgimg="' + i + '"></label>') + '<div class="pgrow">' + btn('up', i, '↑ Monter') + btn('down', i, '↓ Descendre') + btn('wide', i, x.w ? 'Largeur normale' : 'Pleine largeur') + (x.img ? btn('noimg', i, 'Retirer la photo') : '') + btn('del', i, 'Supprimer') + '</div></div></details>'; }).join('');
+    }
+    return '<div id="pgroot"><div class="pgts pgsteps">' + tile('step', 'bloc', '🧩', '1. Contenu', STEP === 'bloc') + tile('step', 'decor', '🎨', '2. Décor', STEP === 'decor') + tile('step', 'share', '📤', '3. Partager', STEP === 'share') + '</div><b>Aperçu (fais-le défiler)</b><div id="pgprev">' + page(snap(d)) + '</div><div class="pged">' + h + '<p id="pgmsg" role="status"></p></div></div>';
   }
+  document.addEventListener('toggle', function (e) { var t = e.target; if (t.className !== 'pgb') return; var n = +t.getAttribute('data-n'); if (t.open) OPEN = n; else if (OPEN === n) OPEN = -1; }, true);
   function save(d) {
     var html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(d.pseudo || 'Ma page') + '</title><style>' + CSS + '</style></head><body style="margin:0 auto;max-width:900px;padding:8px">' + page(snap(d)) + '</body></html>';
     var f = new File([html], (d.slug || 'ma-page') + '.html', { type: 'text/html' });
@@ -125,6 +131,7 @@
       o.firstChild.onclick = function () { o.remove(); }; document.body.appendChild(o); return;
     }
     if (a === 'file') return save(d);
+    if (a === 'step') { STEP = i; redraw(); return; }
     if (a !== 'pub' && a !== 'unpub') {
       var l = d.blocs, n = +i;
       if (a === 'pre') COL.map(function (k) { return k[0]; }).concat('police', 'motif', 'cadre').forEach(function (k, j) { d[k] = PRE[i][j]; });
@@ -134,6 +141,7 @@
       else if (a === 'noimg') l[n].img = '';
       else if (a === 'del') { if (!confirm('Supprimer ce bloc ?')) return; l.splice(n, 1); }
       else { var m = n + (a === 'up' ? -1 : 1); if (m < 0 || m >= l.length) return; l.splice(m, 0, l.splice(n, 1)[0]); }
+      if (a === 'add' || a === 'src') OPEN = l.length - 1; else if (a === 'up' || a === 'down') OPEN = m; else if (a === 'del') OPEN = -1;
       if (put(d)) redraw(); return;
     }
     if (!/^[a-z0-9-]{3,30}$/.test(d.slug)) return say('Choisis une adresse de 3 à 30 caractères.');

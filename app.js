@@ -6658,10 +6658,10 @@
     var d = bjData(), enabled = journalEnabledPages(d), cur = S.bj || '', active = enabled.filter(function(x) { return x[0] === cur; })[0];
     var cards = enabled.map(function(x, i) {
       var labels = { '':'Vue d’ensemble', mood:'Mood tracker', level:'Level 10 Life', habit:'Habit tracker', books:'Bookshelf', movies:'Films', series:'Séries', lune:'Moon journal', me:'Moi & futur moi', hair:'Routine cheveux', flags:'Objectifs', week:'Menu de la semaine', maze:'Labyrinthe' };
-      return '<button type="button" class="journal-page-card' + (x[0] === cur ? ' is-active' : '') + '" data-act="kxBjTab" data-v="' + esc(x[0]) + '"><span class="journal-page-no">' + String(i+1).padStart(2,'0') + '</span><b>' + esc(labels[x[0]] || x[1]) + '</b><small>' + esc(x[1]) + '</small><i>Ouvrir →</i></button>';
+      return '<button type="button" class="journal-page-card' + (x[0] === cur ? ' is-active' : '') + '" data-act="kxBjTab" data-v="' + esc(x[0]) + '"><span class="journal-page-no" style="font-size:30px">' + ({ mood: '🌈', level: '🫙', habit: '✅', books: '📚', movies: '🎬', series: '📺', lune: '🌙', me: '💌', hair: '💇', flags: '🚩', week: '🍽️', maze: '🌀' }[x[0]] || '✨') + '</span><b>' + esc(labels[x[0]] || x[1]) + '</b><small>' + esc(x[1]) + '</small><i>Ouvrir →</i></button>';
     }).join('');
     var content = cur && active ? '<section class="journal-open-page"><div class="journal-open-head"><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjHome">← Sommaire</button><span>PAGE ' + String(enabled.indexOf(active)+1).padStart(2,'0') + '</span></div>' + bjPage() + '<div class="journal-page-turn"><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjPrev">← Précédente</button><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjNext">Suivante →</button></div></section>' : '<section class="journal-pages"><div class="journal-section-head"><div><small>MES PAGES</small><h2>Mon carnet</h2></div><button type="button" class="dos-btn dos-btn--sm" data-act="kxBjManage">⚙ Gérer</button></div><div class="journal-pages-carousel" aria-label="Pages du bullet journal">' + (cards || '<p class="dos-muted">Aucune page active. Utilise « Gérer » pour en réactiver.</p>') + '</div></section>';
-    return '<div class="journal-bujo-home">' + journalCalendarHtml(d) + content + '</div>';
+    return '<div class="journal-bujo-home">' + content + '</div>';
   }
   function journalBlogHtml() {
     var cats = docCats(), dcx = docHost(), dq = gkey(S.docQ || ''), selected = S.docCat || '';
@@ -6689,9 +6689,14 @@
     if (!pgBusy) { pgBusy = true; var sc = document.createElement('script'); sc.src = 'tool-page.js'; sc.onload = function() { render(); }; sc.onerror = function() { pgBusy = false; sc.remove(); toast('Module indisponible, réessaie.'); }; document.head.appendChild(sc); }
     return '<p class="sub">Chargement…</p>';
   }
+  /* Patch 378 : Journal à grosses cases, comme la page Laine. */
   function viewDocs() {
-    var mode = S.journalMode || 'bujo';
-    return '<div class="journal-shell"><header class="journal-top"><div><h1>Journal</h1><p>Ton carnet créatif et ton espace de notes.</p></div><div class="journal-mode"><button type="button" data-act="kxJournalMode" data-v="bujo" class="' + (mode === 'bujo' ? 'is-active' : '') + '">✦ BuJo</button><button type="button" data-act="kxJournalMode" data-v="blog" class="' + (mode === 'blog' ? 'is-active' : '') + '">▤ Blog</button><button type="button" data-act="kxJournalMode" data-v="page" class="' + (mode === 'page' ? 'is-active' : '') + '">♡ Ma page</button></div></header>' + (mode === 'page' ? journalPageHtml() : mode === 'blog' ? journalBlogHtml() : journalBujoHome()) + (S.bjManage ? journalManageHtml() : '') + '</div>';
+    var mode = S.journalMode || '';
+    var tiles = [['cal', '📅', 'Calendrier'], ['bujo', '📔', 'Mon carnet'], ['blog', '📝', 'Mon blog'], ['page', '💖', 'Ma page']].map(function(t) {
+      return '<button type="button" data-act="kxJournalMode" data-v="' + t[0] + '" aria-pressed="' + (mode === t[0]) + '" style="display:grid;justify-items:center;gap:6px;min-height:96px;padding:14px 8px;font:inherit;font-weight:700;border:2px solid #7a1650;border-radius:16px;color:#4a1032;background:' + (mode === t[0] ? '#ffb3da' : '#fff') + ';box-shadow:3px 3px 0 #7a1650"><i aria-hidden="true" style="font-size:34px;font-style:normal">' + t[1] + '</i>' + t[2] + '</button>';
+    }).join('');
+    var body = mode === 'page' ? journalPageHtml() : mode === 'blog' ? journalBlogHtml() : mode === 'cal' ? '<div class="journal-bujo-home">' + journalCalendarHtml(bjData()) + '</div>' : mode === 'bujo' ? journalBujoHome() : '<p class="sub">Que veux-tu faire aujourd’hui ? Touche une case.</p>';
+    return '<div class="journal-shell"><header class="lz-head"><h1 class="dos-h1">Journal</h1></header><nav aria-label="Journal" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 16px">' + tiles + '</nav>' + body + (S.bjManage ? journalManageHtml() : '') + '</div>';
   }
 
   /* ============ Onglet Idées (Tableau Pinterest + Bloc-note rapide) ============ */
@@ -7381,7 +7386,7 @@
   function blissTopbar() {
     function ib(act, v, label, ic, on) { return '<button type="button" class="dos-btn dos-btn--icon" data-act="' + act + '" data-v="' + v + '" aria-label="' + label + '"' + (on ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '</button>'; }
     function tb(v, label, ic) { return '<button type="button" class="dos-btn dos-topbar__wide" data-act="tab" data-v="' + v + '" aria-label="' + label + '"' + (blissOn(v) ? ' aria-current="page"' : '') + '>' + blissIco(ic) + '<span class="dos-topbar__lbl">' + label + '</span></button>'; }
-    var APP_VERSION = 377; /* numéro du patch : à augmenter à chaque patch */
+    var APP_VERSION = 378; /* numéro du patch : à augmenter à chaque patch */
     var bar = '<div class="dos-topbar"><button type="button" class="dos-logo dos-topbar__home" data-act="tab" data-v="home" aria-label="Accueil knittingOS">knittingOS<small class="dos-logo__ver">v' + APP_VERSION + '</small></button>' +
       '<input type="search" class="dos-input dos-topbar__search dos-topbar__wide" id="tbq" placeholder="Rechercher…" aria-label="Rechercher un patron, un projet ou une épingle" autocomplete="off" value="' + esc(S.tab === 'find' ? (S.fq || '') : '') + '">' +
       ib('tab', 'find', 'Rechercher', 'top-search', S.tab === 'find').replace('class="dos-btn dos-btn--icon"', 'class="dos-btn dos-btn--icon dos-topbar__narrow"') + ib('tab', 'fav', 'Favoris', 'top-fav', S.tab === 'fav') +
@@ -11449,7 +11454,7 @@
     else if (a === 'kxDefiStop') defiSet(null);
     else if (a === 'kxDefiFinish') { var fp = S.projects.filter(function(x) { return x.id === v; }); if (fp.length) defiSet({ type: 'finish', start: Date.now(), snap: defiSnap(fp) }); }
     else if (a === 'kxDefiTime' || a === 'kxDefiCustom') { var dms = a === 'kxDefiTime' ? +v : parseFloat(($('#defiH') || {}).value) * 36e5; if (!(dms > 0)) toast('Entre un nombre d’heures.'); else defiSet({ type: 'time', start: Date.now(), end: Date.now() + dms, goal: parseInt(($('#defiGoal') || {}).value, 10) || 0, snap: defiSnap(defiWips()) }); }
-    else if (a === 'kxJournalMode') { S.journalMode = v === 'blog' || v === 'page' ? v : 'bujo'; if (S.journalMode === 'blog') S.docCat = ''; keep('knitos.journalMode', S.journalMode); render(); }
+    else if (a === 'kxJournalMode') { S.journalMode = ['cal', 'bujo', 'blog', 'page'].indexOf(v) >= 0 ? v : ''; if (S.journalMode === 'blog') S.docCat = ''; keep('knitos.journalMode', S.journalMode); render(); }
     else if (a === 'kxJournalWriter') { S.tab = 'write'; kxWrInit(); render(); window.scrollTo(0,0); }
     else if (a === 'kxJournalNewArticle') { var jc = S.docCat || 'Notes personnelles'; S.docEditId = ''; S.docDraft = { title: '', category: jc, content: '', media: [] }; S.docEditorOpen = true; render(); var jt = $('#docTitle'); if (jt) jt.focus(); }
     else if (a.indexOf('kxBj') === 0) bjAct(a, v);
@@ -14400,7 +14405,7 @@
       if (b.tagName === 'A') e.preventDefault();
       if (v !== 'idea' && S.inspoTarget) { S.inspoTarget = null; S.pinSel = null; }
       if (S.toolSheet) { S.toolSub = S.toolSheet.prevSub || ''; S.toolSheet = null; toolSheetSync(); }
-      var fromDet = S.tab === 'det'; S.tab = v; if (v === 'lib' && !fromDet) { S.libHub = true; S.libColl = false; S.collOpen = ''; S.collPick = ''; S.q = ''; S.fFav = S.fNoFolder = S.fProj = false; S.fGar = ''; S.fOpen = ''; } S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; KX.arOn = false; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
+      var fromDet = S.tab === 'det'; S.tab = v; if (v === 'doc') { S.journalMode = ''; S.bj = ''; } if (v === 'lib' && !fromDet) { S.libHub = true; S.libColl = false; S.collOpen = ''; S.collPick = ''; S.q = ''; S.fFav = S.fNoFolder = S.fProj = false; S.fGar = ''; S.fOpen = ''; } S.delAsk = false; KX.historyView = ''; if (v === 'calc') S.toolSub = ''; KX.arOn = false; if (v === 'lib') { KX.matchOn = !!load('carnet.patronMatch.active', false); KX.sortOn = !KX.matchOn && !!load('carnet.archiveBureau.patterns.active', false); } if (v === 'idea') KX.pinSortOn = !!load('carnet.archiveBureau.pins.active', false); render(); window.scrollTo(0, 0);
     }
     else if (a === 'stepNum') {
       var sw = b.closest('.dos-stepper'), si = sw && sw.querySelector('input');
